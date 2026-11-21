@@ -18,7 +18,7 @@ After the four changes of the sequence there are three ways to estimate in Retro
 |---|---|---|---|
 | **A poker room** (standalone) | An estimation session that is not part of a retro: a refinement with its own people, tickets typed or imported | The room's own ledger (ADR-0042, kind `poker`) | `scrum-poker`, finished by `poker-design-v2`, made part of the product by this change |
 | **A poker room started from a board** | The same, with stories brought from a board's library entry | The room's own ledger | This change, group 7 |
-| **The estimation phase of a board** (preferred in a retro) | Tickets already on a board: the facilitator runs a voting phase on the same board, same link, same people | The board's own ledger, in a field of its own (the recommendation of ADR-0045) | `board-estimation-phase` |
+| **The estimation phase of a board** (preferred in a retro) | Tickets already on a board: the facilitator runs a voting phase on the same board, same link, same people | The board's own ledger, in a field of its own (the recommendation of ADR-0046) | `board-estimation-phase` |
 
 This change does not build a second way into a retro. It does not hand a retro's people to a separate room, and it does not write a room's result into a board by a side channel: where a board and a room meet, the board's side is the phase of `board-estimation-phase`.
 
@@ -362,7 +362,7 @@ The room's content stays encrypted with the room key, which stays in the fragmen
 
 - **The shared session is the big task.** Moving the room onto the board transport (group 5) touches the shared store and the ledger fold; the board tests stay unchanged and gate it, as `scrum-poker` 1.2 did. If it proves too large for one group, the order of groups 1 to 4 already ships the owner-visible parts (theme, creation, library, share, export) on the current client.
 - **Passcode by default in one press.** Boards propose a generated passcode by default and ask for confirmation when it is emptied. An estimation keeps that rule; the one-press path uses the generated one and shows it in the share dialog. If the owner prefers a room with no passcode by default, it is one default in the form.
-- **The allowlist is a decision.** It refines ADR-0042's content rule, so it gets its own ADR; `board-estimation-phase` widens the same fold for the phase (ADR-0045, proposed), and the two ADRs must be read together.
+- **The allowlist is a decision.** It refines ADR-0042's content rule, so it gets its own ADR; `board-estimation-phase` widens the same fold for the phase (ADR-0046, proposed), and the two ADRs must be read together.
 - **Two consistent but different homes for an estimate.** A room keeps its estimates in the room; a board keeps them in the board's estimates map. Sending one to the other is an explicit action, never automatic.
 - **Hue and theme of a room made before this change.** It has no `room.theme`, so it shows each person's own theme until its moderator sets one; the Options say so.
 - Not decided here: a room that is both a board and a poker room (ADR-0042), a practice room for one person, sharing a deck by link or file, reactions beyond emoji throws.
