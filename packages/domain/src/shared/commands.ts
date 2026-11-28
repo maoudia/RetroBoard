@@ -69,6 +69,8 @@ export type Command =
   | { t: 'vote.reset' }
   | { t: 'roti.set'; score: number }
   | { t: 'chat.post'; text: string }
+  | { t: 'chat.edit'; id: string; text: string }
+  | { t: 'chat.delete'; id: string }
   | { t: 'chat.clear' }
   | { t: 'turn.set'; columnId: string | null }
   | { t: 'presenter.set'; on: boolean }

@@ -140,13 +140,18 @@ export interface BoardSettings {
 /** One line of the board chat (change board-chat). `name` is null when the author posts anonymously. */
 export interface ChatMessage {
   id: string
-  cid: string
-  name: string | null
+  /** Gone from a removed message (change chat-message-controls): a tombstone holds neither author nor text. */
+  cid?: string
+  name?: string | null
   at: number
-  text: string
+  text?: string
+  /** The author changed the text after posting. */
+  edited?: true
+  /** Tombstone: who removed the message, the author or a facilitator. */
+  removed?: 'author' | 'moderator'
 }
 
-export interface SnapshotChatMessage { id: string; name: string | null; mine: boolean; at: number; text: string }
+export interface SnapshotChatMessage { id: string; name: string | null; mine: boolean; at: number; text: string; edited?: true; removed?: 'author' | 'moderator' }
 
 /** One sealed vote: who cast it (public, it is what makes the per-person budget checkable) and the ciphertext. */
 export interface SealedBallot { cid: string; sealed: string }

@@ -62,4 +62,96 @@ describe('board chat (change board-chat)', () => {
     expect(theirs.chat?.map((m) => m.mine)).toEqual([false, true])
     expect(buildSnapshot(harness().state, { cid: alice.cid }, [], 0).chat).toEqual([])
   })
+  describe('edit and delete (change chat-message-controls)', () => {
+    const mod = { cid: 'cid-mod', name: 'Mod', showName: true, moderator: true }
+    const posted = () => {
+      const h = harness()
+      h.run({ t: 'chat.post', text: 'minuts' }, alice)
+      h.tick(5)
+      h.run({ t: 'chat.post', text: 'from bob' }, bob)
+      return { h, a: h.state.chat![0]!.id, b: h.state.chat![1]!.id }
+    }
+
+    it('the author edits and the message carries the edited mark; same text is a no-op', () => {
+      const { h, a } = posted()
+      const out = h.run({ t: 'chat.edit', id: a, text: '  minutes ' }, alice)
+      expect(out.ok && out.dirty.meta).toBe(true)
+      expect(h.state.chat![0]).toMatchObject({ text: 'minutes', edited: true, cid: alice.cid })
+      const same = h.run({ t: 'chat.edit', id: a, text: 'minutes' }, alice)
+      expect(same.ok && same.dirty.meta).toBe(false)
+      const fresh = posted()
+      const noop = fresh.h.run({ t: 'chat.edit', id: fresh.a, text: 'minuts' }, alice)
+      expect(noop.ok && noop.dirty.meta).toBe(false)
+      expect(fresh.h.state.chat![0]!.edited).toBeUndefined()
+    })
+
+    it('nobody else edits, not even a facilitator; invalid text and unknown ids are refused', () => {
+      const { h, a } = posted()
+      expect(h.run({ t: 'chat.edit', id: a, text: 'x' }, mod)).toEqual({ ok: false, error: 'forbidden' })
+      expect(h.run({ t: 'chat.edit', id: a, text: '   ' }, alice)).toEqual({ ok: false, error: 'invalid' })
+      expect(h.run({ t: 'chat.edit', id: a, text: 'x'.repeat(CHAT_TEXT_MAX + 1) }, alice)).toEqual({ ok: false, error: 'invalid' })
+      expect(h.run({ t: 'chat.edit', id: a, text: 'x'.repeat(CHAT_TEXT_MAX) }, alice).ok).toBe(true)
+      expect(h.run({ t: 'chat.edit', id: 'nope', text: 'x' }, alice)).toEqual({ ok: false, error: 'not-found' })
+      expect(h.state.chat![0]!.text).toBe('x'.repeat(CHAT_TEXT_MAX))
+    })
+
+    it('the author deletes: the tombstone keeps id, time and the reason, never the text or the author', () => {
+      const { h, a } = posted()
+      const at = h.state.chat![0]!.at
+      const out = h.run({ t: 'chat.delete', id: a }, alice)
+      expect(out.ok && out.dirty.meta).toBe(true)
+      expect(h.state.chat![0]).toStrictEqual({ id: a, at, removed: 'author' })
+      expect(JSON.stringify(h.state.chat)).not.toContain('minuts')
+      expect(JSON.stringify(h.state.chat)).not.toContain(alice.cid)
+    })
+
+    it('a facilitator removes anyone, a participant only their own', () => {
+      const { h, a, b } = posted()
+      expect(h.run({ t: 'chat.delete', id: a }, bob)).toEqual({ ok: false, error: 'forbidden' })
+      expect(h.run({ t: 'chat.delete', id: 'nope' }, mod)).toEqual({ ok: false, error: 'not-found' })
+      expect(h.run({ t: 'chat.delete', id: a }, mod).ok).toBe(true)
+      expect(h.state.chat![0]).toMatchObject({ id: a, removed: 'moderator' })
+      expect(h.state.chat![1]).toMatchObject({ id: b, text: 'from bob' })
+      expect(h.run({ t: 'chat.delete', id: b }, bob).ok).toBe(true)
+      expect(h.state.chat![1]).toMatchObject({ removed: 'author' })
+    })
+
+    it('an edit or a second delete after a delete changes nothing', () => {
+      const { h, a } = posted()
+      h.run({ t: 'chat.delete', id: a }, alice)
+      const before = h.state.chat
+      const edit = h.run({ t: 'chat.edit', id: a, text: 'back' }, alice)
+      const again = h.run({ t: 'chat.delete', id: a }, mod)
+      expect(edit.ok && edit.dirty.meta).toBe(false)
+      expect(again.ok && again.dirty.meta).toBe(false)
+      expect(h.state.chat).toStrictEqual(before)
+    })
+
+    it('tombstones count toward the cap and leave with the clear', () => {
+      const { h, a } = posted()
+      h.run({ t: 'chat.delete', id: a }, alice)
+      for (let i = 0; i < CHAT_MAX_MESSAGES; i++) h.run({ t: 'chat.post', text: `m${i}` })
+      expect(h.state.chat).toHaveLength(CHAT_MAX_MESSAGES)
+      expect(h.state.chat!.some((m) => m.removed)).toBe(false)
+      const p = posted()
+      p.h.run({ t: 'chat.delete', id: p.a }, alice)
+      p.h.run({ t: 'chat.clear' })
+      expect(p.h.state.chat).toEqual([])
+      expect(p.h.run({ t: 'chat.edit', id: p.a, text: 'x' }, alice)).toEqual({ ok: false, error: 'not-found' })
+    })
+
+    it('the snapshot shows the mark and the tombstone, with no text and no name', () => {
+      const { h, a, b } = posted()
+      h.run({ t: 'chat.edit', id: a, text: 'minutes' }, alice)
+      h.run({ t: 'chat.delete', id: b }, mod)
+      const view = buildSnapshot(h.state, { cid: alice.cid }, [], h.now).chat!
+      expect(view[0]).toStrictEqual({ id: a, name: 'Alice', mine: true, at: view[0]!.at, text: 'minutes', edited: true })
+      expect(view[1]).toStrictEqual({ id: b, name: null, mine: false, at: view[1]!.at, text: '', removed: 'moderator' })
+    })
+
+    it('the chat commands carry no privilege except the clear', () => {
+      expect(isPrivileged({ t: 'cmd', cmd: { t: 'chat.edit', id: 'x', text: 'y' } } as never)).toBe(false)
+      expect(isPrivileged({ t: 'cmd', cmd: { t: 'chat.delete', id: 'x' } } as never)).toBe(false)
+    })
+  })
 })

@@ -209,7 +209,7 @@ export function phaseAllows(phase: PhaseKind | Pick<Phase, 'kind' | 'policy'>, c
 export function allowedInPhase(a: AgendaState | null, command: CommandType): boolean {
   if (!agendaRunning(a) || !a.rules) return true
   // Taking and giving back one's own speaking turn is never a phase matter.
-  if (command === 'talk.self' || command === 'talk.done' || command === 'chat.post' || command === 'presenter.set') return true
+  if (command === 'talk.self' || command === 'talk.done' || command === 'chat.post' || command === 'chat.edit' || command === 'chat.delete' || command === 'presenter.set') return true
   if (a.voteOpen && phaseAllows('vote', command)) return true
   return phaseAllows(a.phases[a.current]!, command)
 }

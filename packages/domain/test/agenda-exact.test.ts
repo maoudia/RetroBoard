@@ -112,7 +112,7 @@ describe('what a phase is about, exactly', () => {
     actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
     close: ['roti.set'],
   }
-  const everything = [...new Set(Object.values(EXPECTED).flat()), 'chat.post', 'timer.start', 'settings.update'] as CommandType[]
+  const everything = [...new Set(Object.values(EXPECTED).flat()), 'chat.post', 'chat.edit', 'chat.delete', 'timer.start', 'settings.update'] as CommandType[]
 
   it('lets a participant do exactly the commands of the phase, and nothing else', () => {
     for (const [kind, commands] of Object.entries(EXPECTED) as [PhaseKind, CommandType[]][]) {
@@ -131,7 +131,7 @@ describe('what a phase is about, exactly', () => {
   })
 
   it('never makes taking a speaking turn, chatting or presenting a matter of phase', () => {
-    for (const command of ['talk.self', 'talk.done', 'chat.post', 'presenter.set'] as CommandType[]) expect(allowedInPhase(agenda({ phases: [phase('checkin', 5)] }), command), command).toBe(true)
+    for (const command of ['talk.self', 'talk.done', 'chat.post', 'chat.edit', 'chat.delete', 'presenter.set'] as CommandType[]) expect(allowedInPhase(agenda({ phases: [phase('checkin', 5)] }), command), command).toBe(true)
     expect(allowedInPhase(agenda({ phases: [phase('checkin', 5)] }), 'talk.assign')).toBe(false)
   })
 

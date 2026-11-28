@@ -91,6 +91,16 @@ describe('chat commands (change board-chat)', () => {
     expect(parseCommand({ t: 'chat.post', text: '   ' })).toBeNull()
     expect(parseCommand({ t: 'chat.clear' })).toEqual({ t: 'chat.clear' })
   })
+
+  it('edit trims and bounds the text, delete needs an id (change chat-message-controls)', () => {
+    expect(parseCommand({ t: 'chat.edit', id: 'm1', text: '  hi  ' })).toEqual({ t: 'chat.edit', id: 'm1', text: 'hi' })
+    expect(parseCommand({ t: 'chat.edit', id: 'm1', text: 'a'.repeat(280) })).toMatchObject({ t: 'chat.edit' })
+    expect(parseCommand({ t: 'chat.edit', id: 'm1', text: 'a'.repeat(281) })).toBeNull()
+    expect(parseCommand({ t: 'chat.edit', id: 'm1', text: '   ' })).toBeNull()
+    expect(parseCommand({ t: 'chat.edit', text: 'x' })).toBeNull()
+    expect(parseCommand({ t: 'chat.delete', id: 'm1' })).toEqual({ t: 'chat.delete', id: 'm1' })
+    expect(parseCommand({ t: 'chat.delete' })).toBeNull()
+  })
 })
 
 describe('turn command (change ux-irritants-wave-3)', () => {
