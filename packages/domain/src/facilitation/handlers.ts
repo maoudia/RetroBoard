@@ -3,7 +3,7 @@ import { DEFAULT_COLUMN_ICON } from '../shared/icons'
 import { getTemplate, localizeTemplate } from '../catalogue/templates'
 import { KEY_RE } from '../access/keyring'
 import { LIMITS, NOTE_TEXT_MIN } from '../shared/limits'
-import { type BoardSettings, type BoardState, DISPLAY_SCALES, type ErrorCode, VOTE_STYLES } from '../shared/types'
+import { type BoardSettings, type BoardState, DISPLAY_SCALES, type ErrorCode } from '../shared/types'
 import { clean, done, fail, type HandlerMap, noteCount } from '../shared/outcome'
 import { columnsFromTemplate, mapColumns } from './board'
 import { emptyTalk } from './talk'
@@ -28,7 +28,6 @@ const hasVotes = (s: BoardState): boolean =>
 /** Vote style switch (change up-down-votes): fixed once a vote exists, `vote.reset` starts again. Dots is stored as absence. */
 function withVoteStyle(s: BoardState, style: BoardSettings['voteStyle'], settings: BoardSettings): BoardSettings | ErrorCode {
   if (style === undefined) return settings
-  if (!VOTE_STYLES.includes(style)) return 'invalid'
   if (style === (s.settings.voteStyle ?? 'dots')) return settings
   if (hasVotes(s)) return 'not-empty'
   const { voteStyle: _old, ...rest } = settings

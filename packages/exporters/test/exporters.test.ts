@@ -71,4 +71,20 @@ describe('exports respect hidden counts until voting closes', () => {
     expect(csv[1]!.endsWith(',"","Idea","0","1","1","Alice"')).toBe(true)
     expect(toJson(snap)).not.toContain('myChoice')
   })
+
+  it('up and down style with hidden counts: no score in Markdown, empty count cells in CSV', () => {
+    const h = harness()
+    const col = h.state.columns[0]!.id
+    h.run({ t: 'settings.update', voteStyle: 'updown', secretVoting: true })
+    h.run({ t: 'note.add', columnId: col, text: 'Idea' })
+    h.run({ t: 'vote.up', kind: 'note', id: Object.keys(h.state.notes)[0]! })
+    const snap = buildSnapshot(h.state, { cid: alice.cid }, [], h.now)
+    expect(toMarkdown(snap, { date: new Date(0), labels })).toContain('- Idea - Alice\n')
+    expect(toCsv(snap, labels).split('\n')[1]!.endsWith(',"","Idea","","","","Alice"')).toBe(true)
+    // A note that carries a count but no ups (an older snapshot) falls back to the plain count.
+    const old = { ...snap, notes: snap.notes.map((n) => ({ ...n, votes: 2, ups: undefined, downs: undefined })) }
+    expect(toCsv(old, labels).split('\n')[1]!).toContain('"2","","","Alice"')
+    const partial = { ...snap, notes: snap.notes.map((n) => ({ ...n, votes: 1, ups: 1, downs: undefined })) }
+    expect(toMarkdown({ ...partial, settings: { ...partial.settings, secretVoting: false }, votesHidden: false } as never, { date: new Date(0), labels: (k, p) => (p ? `${k}:${p.up}:${p.down}` : k) })).toContain('export.score:1:0')
+  })
 })

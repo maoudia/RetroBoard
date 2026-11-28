@@ -1,5 +1,5 @@
 import type { VotableKind } from '../shared/commands'
-import type { BoardState, ErrorCode, SealedBallot } from '../shared/types'
+import type { BoardState, ErrorCode, Group, SealedBallot } from '../shared/types'
 
 /** Up and down style (change up-down-votes)? Absent setting: dots, like boards created before. */
 export const isUpDown = (s: Pick<BoardState, 'settings'>): boolean => s.settings.voteStyle === 'updown'
@@ -61,8 +61,6 @@ export function clusterVoters(s: BoardState, groupId: string): string[] {
 }
 
 /** Cluster down votes: on the cluster plus on its notes (up and down style). */
-export function clusterDowners(s: BoardState, groupId: string): string[] {
-  const g = s.groups[groupId]
-  if (!g) return []
-  return [...downsOf(g), ...Object.values(s.notes).filter((n) => n.groupId === groupId).flatMap((n) => [...downsOf(n)])]
+export function clusterDowners(s: BoardState, g: Group): string[] {
+  return [...downsOf(g), ...Object.values(s.notes).filter((n) => n.groupId === g.id).flatMap((n) => [...downsOf(n)])]
 }

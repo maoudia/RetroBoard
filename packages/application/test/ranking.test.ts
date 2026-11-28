@@ -51,4 +51,9 @@ describe('ranking and votable columns (change column-voting-scope)', () => {
     expect(r.map((x) => [x.id, x.rank, x.ups, x.downs])).toEqual([['b', 1, 3, 2], ['c', 1, 3, 2], ['a', 3, 1, 0], ['d', 4, 0, 2]])
     expect(podium(r).map((x) => x.id)).toEqual(['b', 'c', 'a'])
   })
+
+  it('up and down style: a snapshot that carries ups without downs counts zero downs', () => {
+    const r = buildRanking({ notes: [{ ...note('a', 2), ups: 2 }], groups: [] })!
+    expect(r.map((x) => [x.ups, x.downs])).toEqual([[2, 0]])
+  })
 })
