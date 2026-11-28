@@ -1,10 +1,9 @@
 import { DEFAULT_COLUMN_ICON } from '../shared/icons'
 import { DEFAULT_NOTE_MAX_LENGTH, LIMITS, NOTE_COLOR_EXTENDED } from '../shared/limits'
 import { clean, done, fail, type HandlerMap, noteCount } from '../shared/outcome'
-import type { BoardState, NoteRecord, Outcome } from '../shared/types'
+import type { BoardState, Group, NoteRecord, Outcome } from '../shared/types'
 import { makeNote, normalizeGroups } from './notes'
 import { choiceOf, downsOf, isUpDown } from '../voting/policy'
-import type { BoardState, Group } from '../shared/types'
 
 /** The votes of a merged cluster. Up and down style: one choice per person, the receiving cluster's choice wins. */
 function mergedVotes(s: BoardState, onto: Group, from: Group): Group {
