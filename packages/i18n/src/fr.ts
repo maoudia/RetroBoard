@@ -1483,6 +1483,8 @@ export const fr = {
   'profile.systemNotify': 'Notification système à la fin du temps',
   'profile.systemNotify.hint': 'Seulement quand l\'onglet est en arrière-plan. Aucun service de push : tout reste dans votre navigateur.',
   'profile.systemNotify.denied': 'Notifications refusées par le navigateur',
+  'profile.attentionBlink': 'Faire clignoter le titre de l\'onglet quand quelque chose attend',
+  'profile.attentionBlink.hint': 'Seulement quand l\'onglet est caché, et jamais si votre appareil demande moins d\'animations.',
   'notice.phase.auto': 'Temps écoulé : place à {phase}',
   'notice.phase.next': '{name} a démarré {phase}',
   'note.toAction': 'Créer une action',

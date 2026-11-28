@@ -177,6 +177,7 @@ async function wipe() {
       </div>
       <ToggleSwitch v-if="advanced" plain :label="t('profile.phaseWarning')" :model-value="settings.s.phaseWarning" data-testid="set-phase-warning" @update:model-value="(on: boolean) => set({ phaseWarning: on })" />
       <ToggleSwitch v-if="advanced && canNotify()" plain :label="t('profile.systemNotify')" :hint="notifyDenied ? t('profile.systemNotify.denied') : t('profile.systemNotify.hint')" :model-value="settings.s.systemNotify" data-testid="set-system-notify" @update:model-value="toggleNotify" />
+      <ToggleSwitch v-if="advanced" plain :label="t('profile.attentionBlink')" :hint="t('profile.attentionBlink.hint')" :model-value="settings.s.attentionBlink" data-testid="set-attention-blink" @update:model-value="(on: boolean) => set({ attentionBlink: on })" />
       <ToggleSwitch :model-value="settings.s.chatStatus" class="line-toggle" :label="t('profile.chatStatus')" :hint="t('profile.chatStatus.hint')" icon="lucide:message-circle" data-testid="set-chat-status" @update:model-value="(on: boolean) => set({ chatStatus: on })" />
       <div class="line" data-testid="chat-button-setting">
         <span><strong>{{ t('profile.chatButton') }}</strong><small class="muted">{{ t('profile.chatButton.hint') }}</small></span>
