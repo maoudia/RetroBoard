@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.0](https://github.com/maoudia/RetroBoard/compare/v1.77.0...v1.78.0) (2026-11-28)
+
+
+### Features
+
+* **application:** attention model, policy and events (attention-and-notifications 1.1-1.2) ([9dcc670](https://github.com/maoudia/RetroBoard/commit/9dcc670e06923c28af36ae02bbd9342cb446c183))
+
 ## [1.77.0](https://github.com/maoudia/RetroBoard/compare/v1.76.0...v1.77.0) (2026-11-28)
 
 
