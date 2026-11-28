@@ -1,4 +1,4 @@
-import { type Command, LIMITS, type Snapshot } from '@retroboard/domain'
+import { CHAT_TEXT_MAX, type Command, LIMITS, type Snapshot } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
 import { type BoardChannel, createBoardCommands } from '../src'
 
@@ -20,6 +20,48 @@ function rig(view: Snapshot | null = baseView(), online = true) {
   const commands = createBoardCommands({ channel: () => channel, view: () => view, onHistory: (u, r) => sizes.push([u, r]) })
   return { sent, sizes, commands }
 }
+
+describe('chat edit and delete use cases (change chat-message-controls)', () => {
+  const line = (id: string, mine: boolean, removed?: 'author') => ({ id, name: null, mine, at: 1, text: 't', ...(removed ? { removed } : {}) })
+  const chatView = (canSteer: boolean) => baseView({ chat: [line('m1', true), line('m2', false), line('m3', true, 'author')], access: { canSteer } })
+
+  it('sends the trimmed edit of my own line', () => {
+    const { sent, commands } = rig(chatView(false))
+    expect(commands.editChatMessage('m1', '  fixed ')).toEqual({ ok: true })
+    expect(sent).toStrictEqual([{ t: 'chat.edit', id: 'm1', text: 'fixed' }])
+  })
+
+  it('refuses an edit that is empty, too long, of someone else, of a removed or unknown line', () => {
+    const { sent, commands } = rig(chatView(true))
+    expect(commands.editChatMessage('m1', '   ')).toEqual({ ok: false, error: 'invalid' })
+    expect(commands.editChatMessage('m1', 'x'.repeat(CHAT_TEXT_MAX + 1))).toEqual({ ok: false, error: 'invalid' })
+    expect(commands.editChatMessage('m1', 'x'.repeat(CHAT_TEXT_MAX))).toEqual({ ok: true })
+    expect(commands.editChatMessage('m2', 'x')).toEqual({ ok: false, error: 'forbidden' })
+    expect(commands.editChatMessage('m3', 'x')).toEqual({ ok: false, error: 'not-found' })
+    expect(commands.editChatMessage('zz', 'x')).toEqual({ ok: false, error: 'not-found' })
+    expect(sent).toHaveLength(1)
+  })
+
+  it('deletes my own line, and any line for a facilitator, never another\'s for a participant', () => {
+    const participant = rig(chatView(false))
+    expect(participant.commands.deleteChatMessage('m1')).toEqual({ ok: true })
+    expect(participant.commands.deleteChatMessage('m2')).toEqual({ ok: false, error: 'forbidden' })
+    expect(participant.commands.deleteChatMessage('m3')).toEqual({ ok: false, error: 'not-found' })
+    expect(participant.commands.deleteChatMessage('zz')).toEqual({ ok: false, error: 'not-found' })
+    expect(participant.sent).toStrictEqual([{ t: 'chat.delete', id: 'm1' }])
+    const facilitator = rig(chatView(true))
+    expect(facilitator.commands.deleteChatMessage('m2')).toEqual({ ok: true })
+    expect(facilitator.sent).toStrictEqual([{ t: 'chat.delete', id: 'm2' }])
+  })
+
+  it('sends without a local check before the first snapshot, and reports offline', () => {
+    const early = rig(null)
+    expect(early.commands.editChatMessage('m1', 'x')).toEqual({ ok: true })
+    expect(early.commands.deleteChatMessage('m1')).toEqual({ ok: true })
+    expect(early.sent).toHaveLength(2)
+    expect(rig(chatView(true), false).commands.deleteChatMessage('m1')).toEqual({ ok: false, error: 'offline' })
+  })
+})
 
 describe('use cases that send one command, exactly', () => {
   const cases: [string, (c: ReturnType<typeof rig>['commands']) => unknown, Command][] = [

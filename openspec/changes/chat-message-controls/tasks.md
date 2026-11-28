@@ -2,8 +2,8 @@
 
 ## 1. Domain and protocol
 
-- [ ] 1.1 `chat.edit` and `chat.delete` handlers (author or moderator, tombstone shape, `edited`, no-ops, not-found), `ChatMessage` and snapshot mapping, valibot schemas in the protocol; verify unit tests incl. invalid and forbidden events ignored, out-of-order fold through the event log, late joiner state, cap with tombstones, `chat.clear` removing tombstones
-- [ ] 1.2 Application use cases `editChatMessage`, `deleteChatMessage` with local checks (own message, facilitator) and the rate-limit refusal; verify unit tests with fakes
+- [x] 1.1 `chat.edit` and `chat.delete` handlers (author or moderator, tombstone shape, `edited`, no-ops, not-found), `ChatMessage` and snapshot mapping, valibot schemas in the protocol; verify unit tests incl. invalid and forbidden events ignored, out-of-order fold through the event log, late joiner state, cap with tombstones, `chat.clear` removing tombstones
+- [x] 1.2 Application use cases `editChatMessage`, `deleteChatMessage` with local checks (own message, facilitator) and the rate-limit refusal; verify unit tests with fakes
 
 ## 2. Chat panel
 

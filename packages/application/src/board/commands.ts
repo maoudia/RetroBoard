@@ -1,4 +1,4 @@
-import { type ActionStatusName, type Command, type PhaseKindName, type ErrorCode, type ImportedAction, LIMITS, type NewNote, type PhasePolicy, type Snapshot, type TimerMinutes, type VotableKind } from '@retroboard/domain'
+import { CHAT_TEXT_MAX, type ActionStatusName, type Command, type PhaseKindName, type ErrorCode, type ImportedAction, LIMITS, type NewNote, type PhasePolicy, type Snapshot, type TimerMinutes, type VotableKind } from '@retroboard/domain'
 import { err, ok, type Result } from '../result'
 import type { BoardChannel } from '../ports'
 import { createUndoStack, inverseOf, type UndoLabel } from './history'
@@ -157,6 +157,23 @@ export function createBoardCommands(deps: BoardCommandDeps) {
     revealDrafts: (seconds?: number) => send({ t: 'drafts.reveal', ...(seconds ? { seconds } : {}) }),
     setRoti: (score: number) => send({ t: 'roti.set', score }),
     postChat: (text: string) => send({ t: 'chat.post', text }),
+    /** Edit one of my own lines (change chat-message-controls); nobody else's, a facilitator included. */
+    editChatMessage(id: string, text: string): BoardResult {
+      const clean = text.trim()
+      if (!clean || clean.length > CHAT_TEXT_MAX) return err('invalid')
+      const m = deps.view()?.chat?.find((x) => x.id === id)
+      if (deps.view() && (!m || m.removed)) return err('not-found')
+      if (m && !m.mine) return err('forbidden')
+      return send({ t: 'chat.edit', id, text: clean })
+    },
+    /** Delete my own line, or any line for a facilitator. */
+    deleteChatMessage(id: string): BoardResult {
+      const view = deps.view()
+      const m = view?.chat?.find((x) => x.id === id)
+      if (view && (!m || m.removed)) return err('not-found')
+      if (m && !m.mine && !view?.access?.canSteer) return err('forbidden')
+      return send({ t: 'chat.delete', id })
+    },
     clearChat: () => send({ t: 'chat.clear' }),
     setPresenting: (on: boolean) => send({ t: 'presenter.set', on }),
     setTurn: (columnId: string | null) => send({ t: 'turn.set', columnId }),
