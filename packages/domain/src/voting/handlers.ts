@@ -45,7 +45,7 @@ function removeVote(s: BoardState, kind: VotableKind, id: string, a: Actor): Out
  * old one, so a participant is in at most one of the two lists. `null` clears it. Idempotent: the same choice twice is a no-op.
  */
 function setChoice(s: BoardState, kind: VotableKind, id: string, a: Actor, choice: 'up' | 'down' | null): Outcome {
-  if (!isUpDown(s) || s.settings.sealedBallot) return fail('forbidden')
+  if (!isUpDown(s)) return fail('forbidden')
   const blocked = guard(s)
   if (blocked) return blocked
   // Clearing is allowed on an idea that became unvotable, like the undo of a dot vote.

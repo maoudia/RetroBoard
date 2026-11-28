@@ -20,8 +20,8 @@ export function toMarkdown(s: Snapshot, meta: ExportMeta): string {
     const items = buildColumnItems(s, col.id, secret ? 'time' : 'votes')
     if (!items.length) lines.push(t('export.noNote'), '')
     // Up and down style: the score with its ups and downs; dots: the count.
-    const votes = (n: number, x?: { ups?: number | null; downs?: number | null }) =>
-      secret ? '' : ` (${x?.ups == null ? t('export.votes', { n }) : t('export.score', { n, up: x.ups, down: x.downs ?? 0 })})`
+    const votes = (n: number, x: { ups?: number | null; downs?: number | null }) =>
+      secret ? '' : ` (${x.ups == null ? t('export.votes', { n }) : t('export.score', { n, up: x.ups, down: x.downs ?? 0 })})`
     for (const it of items) {
       if (it.kind === 'note') {
         lines.push(`- ${oneLine(it.note.text)}${votes(it.votes, it.note)}${it.note.author ? ` - ${it.note.author}` : ''}`)

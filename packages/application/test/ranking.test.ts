@@ -52,6 +52,11 @@ describe('ranking and votable columns (change column-voting-scope)', () => {
     expect(podium(r).map((x) => x.id)).toEqual(['b', 'c', 'a'])
   })
 
+  it('dots style and hidden counts carry no ups or downs', () => {
+    const r = buildRanking({ notes: [note('a', 2), { ...note('b', 1), ups: null, downs: null }], groups: [] })!
+    for (const x of r) { expect(x).not.toHaveProperty('ups'); expect(x).not.toHaveProperty('downs') }
+  })
+
   it('up and down style: a snapshot that carries ups without downs counts zero downs', () => {
     const r = buildRanking({ notes: [{ ...note('a', 2), ups: 2 }], groups: [] })!
     expect(r.map((x) => [x.ups, x.downs])).toEqual([[2, 0]])

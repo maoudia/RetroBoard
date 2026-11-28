@@ -126,11 +126,12 @@ export const facilitationHandlers: HandlerMap<FacilitationCommand> = {
       ...(c.noteText !== undefined && DISPLAY_SCALES.includes(c.noteText) ? { noteText: c.noteText } : {}),
     }
     const styled = withVoteStyle(s, c.voteStyle, settings)
-    if (typeof styled === 'string') return fail(styled)
-    const next = withSealedBallot(s, c, styled)
+    // Stryker disable next-line ConditionalExpression,StringLiteral: a style error is 'not-empty' (a vote exists), and withSealedBallot answers the same on that board
+    const next = typeof styled === 'string' ? styled : withSealedBallot(s, c, styled)
+    if (typeof next === 'string') return fail(next)
     // The two modes exclude each other: a sealed ballot counts dots only.
-    if (typeof next !== 'string' && next.sealedBallot && next.voteStyle === 'updown') return fail('invalid')
-    return typeof next === 'string' ? fail(next) : done({ ...s, settings: next }, { meta: true })
+    if (next.sealedBallot && next.voteStyle === 'updown') return fail('invalid')
+    return done({ ...s, settings: next }, { meta: true })
   },
 
   /** Countdown for everyone: at `endsAt` each client publishes its own drafts (clients decide, drafts are local). */
