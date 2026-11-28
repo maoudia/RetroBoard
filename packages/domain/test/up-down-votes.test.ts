@@ -102,4 +102,58 @@ describe('up and down votes', () => {
     expect(h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'clean', voteStyle: 'updown' }).ok).toBe(true)
     expect(h.state.settings.voteStyle).toBe('updown')
   })
+
+  it('refuses a sealed ballot and an unknown style', () => {
+    const { h } = board()
+    expect(h.run({ t: 'vote.seal', sealed: 'S001'.padEnd(134, 'x') })).toEqual({ ok: false, error: 'forbidden' })
+    expect(h.run({ t: 'settings.update', voteStyle: 'bogus' as never })).toEqual({ ok: false, error: 'invalid' })
+  })
+
+  it('merging two clusters keeps one choice per person, the receiving cluster wins', () => {
+    const h = harness()
+    for (const t of ['a', 'b', 'c', 'd']) h.run({ t: 'note.add', columnId: h.col(0), text: t })
+    h.run({ t: 'settings.update', voteStyle: 'updown' })
+    const id = (t: string) => Object.values(h.state.notes).find((n) => n.text === t)!.id
+    h.run({ t: 'note.group', id: id('a'), ontoId: id('b') })
+    h.run({ t: 'note.group', id: id('c'), ontoId: id('d') })
+    const [g1, g2] = Object.keys(h.state.groups) as [string, string]
+    h.run({ t: 'vote.up', kind: 'cluster', id: g1 })
+    h.run({ t: 'vote.down', kind: 'cluster', id: g2 })
+    h.run({ t: 'vote.down', kind: 'cluster', id: g1 }, bob)
+    h.run({ t: 'vote.up', kind: 'cluster', id: g2 }, bob)
+    h.run({ t: 'vote.down', kind: 'cluster', id: g2 }, { ...bob, cid: 'carol---client-id-0003', name: 'Carol' })
+    expect(h.run({ t: 'group.merge', id: g2, ontoId: g1 }).ok).toBe(true)
+    const g = buildSnapshot(h.state, { cid: alice.cid }, [], h.now).groups.find((x) => x.id === g1)!
+    // Alice up and Bob down stay as they were on the receiving cluster; Carol's down comes over.
+    expect(g).toMatchObject({ ups: 1, downs: 2, votes: -1, myChoice: 'up' })
+  })
+
+  it('merging clusters that only hold ups leaves no downs behind', () => {
+    const h = harness()
+    for (const t of ['a', 'b', 'c', 'd']) h.run({ t: 'note.add', columnId: h.col(0), text: t })
+    h.run({ t: 'settings.update', voteStyle: 'updown' })
+    const id = (t: string) => Object.values(h.state.notes).find((n) => n.text === t)!.id
+    h.run({ t: 'note.group', id: id('a'), ontoId: id('b') })
+    h.run({ t: 'note.group', id: id('c'), ontoId: id('d') })
+    const [g1, g2] = Object.keys(h.state.groups) as [string, string]
+    h.run({ t: 'vote.up', kind: 'cluster', id: g2 })
+    h.run({ t: 'group.merge', id: g2, ontoId: g1 })
+    expect(h.state.groups[g1]!.downVoters).toBeUndefined()
+    expect(buildSnapshot(h.state, { cid: alice.cid }, [], h.now).groups.find((x) => x.id === g1)).toMatchObject({ ups: 1, downs: 0 })
+  })
+
+  it('shows no count for an idea in a column that is not votable, and hides counts for clusters when secret', () => {
+    const { h, a, b } = board()
+    h.run({ t: 'vote.up', kind: 'note', id: a })
+    h.run({ t: 'note.group', id: a, ontoId: b })
+    const gid = Object.keys(h.state.groups)[0]!
+    h.run({ t: 'vote.down', kind: 'cluster', id: gid })
+    h.run({ t: 'column.update', id: h.col(0), votable: false })
+    const snap = () => buildSnapshot(h.state, { cid: alice.cid }, [], h.now)
+    expect(snap().notes.find((n) => n.id === a)).toMatchObject({ votes: 0, ups: 0, downs: 0, myChoice: null })
+    expect(snap().groups.find((x) => x.id === gid)).toMatchObject({ votes: 0, ups: 0, downs: 0, myChoice: null })
+    h.run({ t: 'column.update', id: h.col(0), votable: true })
+    h.run({ t: 'settings.update', secretVoting: true })
+    expect(snap().groups.find((x) => x.id === gid)).toMatchObject({ votes: null, ups: null, downs: null, myChoice: 'down' })
+  })
 })

@@ -91,7 +91,6 @@ export type DisplayScale = 'small' | 'normal' | 'large'
 export const DISPLAY_SCALES: readonly DisplayScale[] = ['small', 'normal', 'large']
 
 export type VoteStyle = 'dots' | 'updown'
-export const VOTE_STYLES: readonly VoteStyle[] = ['dots', 'updown']
 
 export interface BoardSettings {
   title: string

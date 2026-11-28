@@ -86,6 +86,25 @@ describe('vote use cases check what the participant can know', () => {
     return { sent, commands }
   }
 
+  it('up and down choices: checks what is known locally, sends the right command', () => {
+    const { sent, commands } = make()
+    expect(commands.setChoice('note', 'ghost', 'up')).toEqual({ ok: false, error: 'not-found' })
+    expect(commands.setChoice('note', 'inner', 'down')).toEqual({ ok: false, error: 'not-votable' })
+    expect(make({ settings: { votingClosed: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({ ok: false, error: 'voting-closed' })
+    expect(make({ settings: { locked: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({ ok: false, error: 'locked' })
+    expect(sent).toEqual([])
+    expect(commands.setChoice('note', 'n1', 'up')).toEqual({ ok: true })
+    expect(commands.setChoice('cluster', 'g1', 'down')).toEqual({ ok: true })
+    // Taking a choice back is allowed even on an idea that is no longer votable.
+    expect(commands.setChoice('note', 'inner', null)).toEqual({ ok: true })
+    expect(sent).toEqual([{ t: 'vote.up', kind: 'note', id: 'n1' }, { t: 'vote.down', kind: 'cluster', id: 'g1' }, { t: 'vote.clear', kind: 'note', id: 'inner' }])
+    // Without a view yet, the room decides.
+    const blind: unknown[] = []
+    const noView = createBoardCommands({ channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: (c) => (blind.push(c), true) }), view: () => null })
+    expect(noView.setChoice('note', 'x', 'up')).toEqual({ ok: true })
+    expect(blind).toEqual([{ t: 'vote.up', kind: 'note', id: 'x' }])
+  })
+
   it('refuses unknown, unvotable, capped items and closed or locked boards before sending', () => {
     const { sent, commands } = make()
     expect(commands.addVote('note', 'ghost')).toEqual({ ok: false, error: 'not-found' })

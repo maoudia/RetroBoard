@@ -43,7 +43,7 @@ export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], 
     }))
   const groups: SnapshotGroup[] = Object.values(state.groups).map((g) => {
     const voters = clusterVoters(state, g.id)
-    const downs = updown ? clusterDowners(state, g.id).length : 0
+    const downs = updown ? clusterDowners(state, g).length : 0
     return {
       id: g.id, columnId: g.columnId, title: g.title,
       votes: secret ? null : counted(state, g) ? voters.length - downs : 0,

@@ -55,4 +55,10 @@ describe('voteStats', () => {
     expect(s.top.map((t) => [t.id, t.tied])).toEqual([['a', false], ['b', false]])
     expect(voteStats(snap([note('a', 'c1', 1)]))!.totalUps).toBeNull()
   })
+
+  it('up and down style: an idea without ups or downs adds nothing to the totals', () => {
+    const input = { notes: [note('a', 'c1', 1)], groups: [], columns: [col('c1')], settings: { voteLimit: 5, voteStyle: 'updown' } } as never
+    const s = voteStats(input, 2)!
+    expect([s.totalUps, s.totalDowns]).toEqual([0, 0])
+  })
 })
