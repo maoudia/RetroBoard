@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, phoneLayout } from './helpers'
+import { axe, createBoard, phoneLayout, setMode } from './helpers'
 
 test('the chevron slides the menus away and back on any screen, and stays in place (change ux-irritants-wave-2)', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
@@ -21,18 +21,19 @@ test('the chevron slides the menus away and back on any screen, and stays in pla
   await expect(page.getByTestId('votebar')).toBeVisible()
 })
 
-test('options dialog on a phone: destroy keeps its text in the box, scales are one segmented control, the mode switch is centred (change ux-irritants-wave-2)', async ({ page }) => {
+test('options dialog on a phone: destroy keeps its text in the box, scales are one segmented control, the mode button is centred (change ux-irritants-wave-2)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-options').click()
   const dialog = page.getByRole('dialog')
-  const scale = dialog.locator('.pick-seg').first()
+  const scale = dialog.getByTestId('opt-display').locator('.pick-seg').first()
   await expect(scale.locator('svg')).toHaveCount(3)
+  await dialog.getByTestId('opt-danger').locator('summary').click()
   const destroy = dialog.getByTestId('opt-destroy')
   await destroy.scrollIntoViewIfNeeded()
   const fits = await destroy.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)
   expect(fits).toBe(true)
-  const mode = dialog.getByTestId('mode-switch')
+  const mode = dialog.getByTestId('mode-escape')
   await mode.scrollIntoViewIfNeeded()
   const mb = (await mode.boundingBox())!
   const db = (await dialog.boundingBox())!
@@ -105,7 +106,7 @@ test('profile rows with wide controls stack under their label on a phone (change
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-profile').click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByTestId('mode-advanced').click()
+  await setMode(dialog, 'advanced')
   const line = dialog.locator('.line', { has: page.getByTestId('lang-auto') })
   const label = (await line.locator('span').first().boundingBox())!
   const control = (await line.locator('.pick-seg').boundingBox())!

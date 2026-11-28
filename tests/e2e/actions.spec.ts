@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { closeShare, createBoard, join, saveFile } from './helpers'
+import { closeShare, createBoard, join, saveFile, setMode } from './helpers'
 
 const openActions = (page: Page) => page.getByTestId('btn-actions').click()
 async function addAction(page: Page, text: string, owner?: string, due?: string) {
@@ -132,7 +132,7 @@ test.describe('actions v2', () => {
     // Create second board and import from the first board's link
     await page.goto('/new')
     // The live board source input should be visible in advanced mode
-    await page.getByTestId('mode-advanced').click()
+    await setMode(page, 'advanced')
     await expect(page.getByTestId('carry-live-url')).toBeVisible()
 
     // Enter the first board's link

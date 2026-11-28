@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createBoard, join, noteByText, publishNote } from './helpers'
+import { createBoard, join, noteByText, openDanger, publishNote } from './helpers'
 
 test('destroy: confirmed by title, closes the board for everyone, including a participant who was offline', async ({ page, browser }) => {
   await createBoard(page, { title: 'Sprint 42' })
@@ -9,6 +9,7 @@ test('destroy: confirmed by title, closes the board for everyone, including a pa
   await carol.ctx.setOffline(true)
 
   await page.getByTestId('btn-options').click()
+  await openDanger(page)
   await page.getByTestId('opt-destroy').click()
   await expect(page.getByTestId('destroy-confirm')).toBeDisabled()
   await page.getByTestId('destroy-title').fill('Sprint 4')
@@ -54,6 +55,7 @@ test('destroy is offered to the facilitator only, and after an export', async ({
   await bob.ctx.close()
 
   await page.getByTestId('btn-options').click()
+  await openDanger(page)
   await expect(page.getByTestId('opt-destroy')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByTestId('btn-export').click()
@@ -94,6 +96,7 @@ test('reset votes and clocks; step back to the previous phase', async ({ page, b
   await expect(noteByText(page, 'À voter')).toContainText('1')
 
   await page.getByTestId('btn-options').click()
+  await openDanger(page)
   await page.getByTestId('opt-reset-votes').click()
   await page.getByTestId('confirm').click()
   await expect(bob.page.getByText(/Alice a remis les votes à zéro/)).toBeVisible()
@@ -115,6 +118,7 @@ test('reset votes and clocks; step back to the previous phase', async ({ page, b
   await expect(bob.page.getByText(/Alice est revenu à la phase précédente/)).toBeVisible()
 
   await page.getByTestId('btn-options').click()
+  await openDanger(page)
   await page.getByTestId('opt-reset-clock').click()
   await page.getByTestId('confirm').click()
   await expect(bob.page.getByText(/Alice a remis les horloges à zéro/)).toBeVisible()

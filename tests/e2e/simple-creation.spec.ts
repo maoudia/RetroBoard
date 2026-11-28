@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, enterName } from './helpers'
+import { axe, createBoard, enterName, setMode } from './helpers'
 
 // Change simple-mode-ux-pass (groups 1 and 2): the simple creation page and its one-tap carry-over offer.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 test('simple creation shows the title, a password line, the theme, the format and the agenda switch only', async ({ page }) => {
   await page.goto('/new')
-  await expect(page.getByTestId('mode-simple')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('mode-advanced')).toBeVisible()
+  await expect(page.getByTestId('mode-simple')).toHaveCount(0)
   await expect(page.getByTestId('setup-title')).toBeVisible()
   await expect(page.getByTestId('setup-passcode')).toHaveAttribute('readonly', '')
   await expect(page.getByTestId('passcode-copy')).toBeVisible()
@@ -22,7 +23,7 @@ test('simple creation shows the title, a password line, the theme, the format an
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
 
-  await page.getByTestId('mode-advanced').click()
+  await setMode(page, 'advanced')
   for (const id of ['setup-ambient', 'new-solo-switch', 'new-presenter-switch', 'team-card', 'setup-facilitation', 'passcode-generator', 'agenda-editor']) {
     await expect(page.getByTestId(id), id).toBeVisible()
   }
@@ -69,7 +70,7 @@ test('one tap brings the open actions of the previous board of the team', async 
   await page.keyboard.press('Escape')
 
   await page.goto('/new')
-  await page.getByTestId('mode-simple').click()
+  await setMode(page, 'simple')
   const offer = page.getByTestId('carry-offer')
   await expect(offer).toBeVisible()
   await expect(offer).not.toBeChecked()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addDraft, axe, closeCompose, collectProblems, column, composeField, createBoard, enterName, join, noteByText, publishNote, saveFile, settle, voteMenu } from './helpers'
+import { addDraft, axe, closeCompose, collectProblems, column, composeField, createBoard, enterName, join, noteByText, openDanger, publishNote, saveFile, settle, voteMenu } from './helpers'
 
 test.describe('board lifecycle', () => {
   test('creates a themed board from a template', async ({ page }) => {
@@ -226,6 +226,7 @@ test.describe('themes and options', () => {
     await closeCompose(page)
     await page.getByTestId('btn-options').click()
     await page.getByTestId('opt-lock').uncheck()
+    await openDanger(page)
     await page.getByTestId('opt-reset').click()
     await page.getByTestId('confirm').click()
     await expect(noteByText(page, 'Avant')).toHaveCount(0)

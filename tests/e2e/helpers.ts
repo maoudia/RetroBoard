@@ -1,8 +1,36 @@
 import AxeBuilder from '@axe-core/playwright'
-import { type Browser, expect, type Page } from '@playwright/test'
+import { type Browser, expect, type Locator, type Page } from '@playwright/test'
 
 /** Shared pointers are paused by default (change cursors-off-for-now); the flag-on run (pnpm e2e:cursors) builds the site with them on. */
 export const cursorsOn = process.env.E2E_CURSORS === '1'
+
+/**
+ * Puts a surface in simple or advanced mode through its escape hatch (change simple-mode-ux-pass, 5.1): one button
+ * shows "Show all options" (simple) or "Back to simple" (advanced), so a surface already in the wanted mode is left alone.
+ * Retries until the button of the opposite mode is there, which also covers a click lost before the page hydrates.
+ */
+export async function setMode(where: Page | Locator, mode: 'simple' | 'advanced') {
+  const done = where.getByTestId(mode === 'advanced' ? 'mode-simple' : 'mode-advanced').first()
+  const go = where.getByTestId(mode === 'advanced' ? 'mode-advanced' : 'mode-simple').first()
+  const segmented = where.getByTestId('mode-switch').first() // the two-button switch still used by the share, export and set-up dialogs
+  await expect(async () => {
+    if (await segmented.count()) {
+      if ((await go.getAttribute('aria-pressed')) === 'true') return
+      await go.click({ timeout: 1500 })
+      await expect(go).toHaveAttribute('aria-pressed', 'true', { timeout: 1500 })
+      return
+    }
+    if (await done.count()) return
+    await go.click({ timeout: 1500 })
+    await expect(done).toBeVisible({ timeout: 1500 })
+  }).toPass({ timeout: 15_000 })
+}
+
+/** Opens the folded "Reset and delete" group of the board options (a closed disclosure hides its buttons). */
+export async function openDanger(page: Page) {
+  const box = page.getByTestId('opt-danger')
+  if (!(await box.evaluate((d) => (d as HTMLDetailsElement).open))) await box.locator('summary').click()
+}
 
 export async function enterName(page: Page, name: string, show = true) {
   await page.getByTestId('name-input').fill(name)
@@ -14,8 +42,7 @@ export async function enterName(page: Page, name: string, show = true) {
 export async function createBoard(page: Page, opts: { theme?: string; template?: string; name?: string; title?: string; keepShare?: boolean; oneFacilitator?: boolean; passcode?: string; autoAgenda?: boolean; voteStyle?: 'updown' } = {}) {
   await page.goto('/new')
   // Tests that replace the stored settings come back in simple mode (the default): the helper needs every option.
-  const advanced = page.getByTestId('mode-advanced')
-  if ((await advanced.getAttribute('aria-pressed')) !== 'true') await advanced.click()
+  await setMode(page, 'advanced')
   // Boards start with a running, chained agenda (change feedback-wave-6): most tests want a free board, so the clock starts only on request.
   const auto = page.getByTestId('agenda-autostart')
   if (!opts.autoAgenda) {

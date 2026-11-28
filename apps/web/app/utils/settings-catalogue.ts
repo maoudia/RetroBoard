@@ -68,8 +68,9 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'O1', surface: 'options', class: E, group: 'retro', label: 'options.name', simple: true },
   { id: 'O2', surface: 'options', class: O, group: 'look', label: 'options.noteSize', simple: false },
   { id: 'O3', surface: 'options', class: O, group: 'look', label: 'options.noteText', simple: false },
-  { id: 'O4', surface: 'options', class: X, group: 'notes', label: 'options.noteMax', simple: false },
+  { id: 'O4', surface: 'options', class: X, group: 'look', label: 'options.noteMax', simple: false },
   { id: 'O5', surface: 'options', class: E, group: 'votes', label: 'setup.voting.enabled', hint: 'setup.voting.enabled.hint', simple: true },
+  { id: 'O22', surface: 'options', class: E, group: 'votes', label: 'options.voteStyle', hint: 'options.voteStyle.hint', simple: true },
   { id: 'O6', surface: 'options', class: E, group: 'votes', label: 'options.votesPer', hint: 'options.votesPer.hint', simple: true },
   { id: 'O7', surface: 'options', class: X, group: 'votes', label: 'options.allOnOne', hint: 'options.allOnOne.hint', simple: false },
   { id: 'O8', surface: 'options', class: X, group: 'votes', label: 'options.perItem', simple: false },
@@ -84,6 +85,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'O17', surface: 'options', class: X, group: 'talk', label: 'talk.title', simple: false },
   { id: 'O18', surface: 'options', class: O, group: 'retro', label: 'options.theme', simple: true },
   { id: 'O19', surface: 'options', class: O, group: 'columns', label: 'options.format', hint: 'options.columns.hint', simple: true },
+  { id: 'O21', surface: 'options', class: O, group: 'access', label: 'options.hideWriting', hint: 'options.hideWriting.hint', simple: false },
   { id: 'O20', surface: 'options', class: O, group: 'danger', label: 'options.danger', simple: true, collapsed: true },
 
   // Profile (ProfileDialog)

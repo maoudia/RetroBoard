@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { axe } from './helpers'
+import { axe, setMode } from './helpers'
 
 /** Change password-by-default: a readable passcode is the default, opting out is an informed choice. */
 test.describe('passcode by default', () => {
   test('creation proposes a readable passcode right under the title, in simple mode', async ({ page }) => {
     await page.goto('/new')
-    await page.getByTestId('mode-simple').click()
+    await setMode(page, 'simple')
     const field = page.getByTestId('setup-passcode')
     await expect(field).toHaveValue(/^[A-Za-z0-9]{6}-[A-Za-z0-9]{6}-[A-Za-z0-9]{6}$/)
     // Right under the title: the passcode block comes before the format step.
@@ -14,9 +14,9 @@ test.describe('passcode by default', () => {
     const format = await page.getByTestId('tab-all').boundingBox()
     expect(pass!.y).toBeGreaterThan(title!.y)
     expect(pass!.y).toBeLessThan(format!.y)
-    const first = await field.inputValue()
-    await page.getByTestId('passcode-regen').click()
-    expect(await field.inputValue()).not.toBe(first)
+    // Simple mode shows the generated password read-only with a copy button: choosing or regenerating one is advanced (change simple-mode-ux-pass).
+    await expect(field).toHaveAttribute('readonly', '')
+    await expect(page.getByTestId('passcode-regen')).toHaveCount(0)
     await expect(page.getByTestId('passcode-generator')).toHaveCount(0)
     const found = (await axe(page).include('[data-testid="passcode-block"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
     expect(found).toEqual([])
@@ -63,7 +63,7 @@ test.describe('passcode by default', () => {
 
   test('advanced mode has a full generator: length, classes, look-alikes, passphrase', async ({ page }) => {
     await page.goto('/new')
-    await page.getByTestId('mode-advanced').click()
+    await setMode(page, 'advanced')
     await page.getByTestId('passcode-generator').locator('summary').click()
     await page.getByTestId('passcode-style-random').click()
     const field = page.getByTestId('setup-passcode')
