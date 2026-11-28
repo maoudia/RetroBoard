@@ -111,3 +111,17 @@ describe('turn command (change ux-irritants-wave-3)', () => {
     expect(parseCommand({ t: 'turn.set', columnId: 42 })).toBeNull()
   })
 })
+
+describe('up and down vote commands', () => {
+  it('accepts the three commands for a note or a cluster, and a known style only', () => {
+    for (const t of ['vote.up', 'vote.down', 'vote.clear']) {
+      for (const kind of ['note', 'cluster']) expect(parseCommand({ t, kind, id: 'abcd1234' }), `${t} ${kind}`).toMatchObject({ t, kind })
+      expect(parseCommand({ t, kind: 'other', id: 'abcd1234' }), t).toBeNull()
+    }
+    for (const voteStyle of ['dots', 'updown']) expect(parseCommand({ t: 'settings.update', voteStyle })).toMatchObject({ voteStyle })
+    expect(parseCommand({ t: 'settings.update', voteStyle: 'stars' })).toBeNull()
+    const init = { t: 'board.init', templateId: 'start-stop-continue', themeId: 'clean' }
+    for (const voteStyle of ['dots', 'updown']) expect(parseCommand({ ...init, voteStyle })).toMatchObject({ voteStyle })
+    expect(parseCommand({ ...init, voteStyle: 'stars' })).toBeNull()
+  })
+})

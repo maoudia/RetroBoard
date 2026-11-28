@@ -92,6 +92,8 @@ describe('vote use cases check what the participant can know', () => {
     expect(commands.setChoice('note', 'inner', 'down')).toEqual({ ok: false, error: 'not-votable' })
     expect(make({ settings: { votingClosed: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({ ok: false, error: 'voting-closed' })
     expect(make({ settings: { locked: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({ ok: false, error: 'locked' })
+    expect(commands.setChoice('cluster', 'n1', 'up')).toEqual({ ok: false, error: 'not-found' })
+    expect(commands.setChoice('note', 'g1', 'up')).toEqual({ ok: false, error: 'not-found' })
     expect(sent).toEqual([])
     expect(commands.setChoice('note', 'n1', 'up')).toEqual({ ok: true })
     expect(commands.setChoice('cluster', 'g1', 'down')).toEqual({ ok: true })
