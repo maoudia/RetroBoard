@@ -17,22 +17,25 @@ export const chatHandlers: HandlerMap<'chat.post' | 'chat.edit' | 'chat.delete' 
   'chat.edit': (s, c, a) => {
     const text = c.text.trim()
     if (!text || text.length > CHAT_TEXT_MAX) return fail('invalid')
-    const m = (s.chat ?? []).find((x) => x.id === c.id)
+    const list = s.chat ?? []
+    const at = list.findIndex((x) => x.id === c.id)
+    const m = list[at]
     if (!m) return fail('not-found')
     if (m.removed) return done(s, {})
     if (m.cid !== a.cid) return fail('forbidden')
     if (m.text === text) return done(s, {})
-    return done({ ...s, chat: (s.chat ?? []).map((x) => (x === m ? { ...m, text, edited: true as const } : x)) }, { meta: true })
+    return done({ ...s, chat: list.with(at, { ...m, text, edited: true as const }) }, { meta: true })
   },
   /** The author or a facilitator; the tombstone keeps id, time and who removed it, never the text or the author. */
   'chat.delete': (s, c, a) => {
-    const m = (s.chat ?? []).find((x) => x.id === c.id)
+    const list = s.chat ?? []
+    const at = list.findIndex((x) => x.id === c.id)
+    const m = list[at]
     if (!m) return fail('not-found')
     if (m.removed) return done(s, {})
     const mine = m.cid === a.cid
     if (!mine && !a.moderator) return fail('forbidden')
-    const tomb = { id: m.id, at: m.at, removed: mine ? 'author' as const : 'moderator' as const }
-    return done({ ...s, chat: (s.chat ?? []).map((x) => (x === m ? tomb : x)) }, { meta: true })
+    return done({ ...s, chat: list.with(at, { id: m.id, at: m.at, removed: mine ? 'author' : 'moderator' }) }, { meta: true })
   },
   /** Facilitators only (see PRIVILEGED_COMMANDS). */
   'chat.clear': (s) => ((s.chat ?? []).length ? done({ ...s, chat: [] }, { meta: true }) : done(s, {})),
