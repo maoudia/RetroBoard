@@ -1,0 +1,7 @@
+{
+  "name": "retroboard-runtime-node",
+  "private": true,
+  "type": "module",
+  "description": "Runtime packages of the default image, pinned by lockfile (Dockerfile, openspec scorecard-hardening)",
+  "dependencies": { "ws": "8.23.0" }
+}
