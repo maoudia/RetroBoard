@@ -25,3 +25,16 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
   Archived change: `openspec/changes/archive/2026-11-26-export-hub/`.
 - [ ] `publishing-ux-redesign` 2.3: Sign-off of the 5-step publish scenario. The scenario is recorded as a Playwright trace by `tests/e2e/publish-scenario.spec.ts`; review the trace and leave a sign-off comment on the pull request or the epic.
   Archived change: `openspec/changes/archive/2026-11-26-publishing-ux-redesign/`.
+
+## R3
+
+- [ ] `scorecard-hardening` 1.1: After merge, the `Container image on GHCR` job and Trivy are green on the first release that carries the pinned `Dockerfile` (`docker/*` lockfiles, digests; CI is the only place the image is built), and Dependabot opens its first pull requests for the `docker` ecosystem and the three `docker/*` directories.
+  Archived change: `openspec/changes/archive/2026-11-29-scorecard-hardening/`.
+- [ ] `scorecard-hardening` 2.1, 2.2: Apply in the repository settings, in this order: (1) Actions > General > "Allow GitHub Actions to create and approve pull requests" on; (2) merge this change; (3) open a clean pull request and see `Agent review gate` approve it, then a pull request with a deliberate code-scanning finding and see it request changes; (4) only then set the ruleset of `main` as written in `docs/runbooks/repo-settings.md` (one approval, code-owner review, stale approvals dismissed, no bypass actors); (5) check that an agent pull request auto-merges, and that the release pull request waits for your approval (or set the secret `RELEASE_APPROVER_TOKEN`) and then merges. Applying the ruleset first makes every pull request wait for an approval the workflow cannot give yet.
+  Archived change: `openspec/changes/archive/2026-11-29-scorecard-hardening/`.
+- [ ] `scorecard-hardening` 3.1: On the first release after the merge, the GitHub Release lists `retroboard-<version>-static.tar.gz`, `.spdx.json`, a `.sigstore.json` and a `.sig` for each, and `.intoto.jsonl`; the `cosign verify-blob` command of `docs/self-hosting.md` ("Verify a release") passes and names `release.yml`. Record the result here.
+  Archived change: `openspec/changes/archive/2026-11-29-scorecard-hardening/`.
+- [ ] `scorecard-hardening` 4.1: Decide the licence question that blocks the OpenSSF Best Practices badge (`docs/security/best-practices.md`, "Blocker: the licence": PolyForm Noncommercial is not a FLOSS licence, and `floss_license` is a MUST). If the badge is wanted: register the project on https://www.bestpractices.dev, answer from `docs/security/best-practices.md`, and add the badge to the README rows once the site says "passing". If not, say so here and in `docs/quality.md`.
+  Archived change: `openspec/changes/archive/2026-11-29-scorecard-hardening/`.
+- [ ] `scorecard-hardening` 4.2: Re-run the `Scorecard` workflow on the new head after the steps above and write the score, the date and the checks that stay low into `docs/quality.md` ("OpenSSF Scorecard"). Expected: 9.0 or more; `Maintained` and `Contributors` stay low by design.
+  Archived change: `openspec/changes/archive/2026-11-29-scorecard-hardening/`.

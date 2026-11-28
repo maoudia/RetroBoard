@@ -11,12 +11,34 @@ and then `.github/workflows/quality-reports.yml` (the slow tail: the rest of the
 | Mutation testing (reports) | Stryker on the pure packages, one full pass per package in parallel (6 shards), merged and compared with the floors by the ratchet job | Pages `mutation/` (one report per package); artifacts `mutation-shard-<package>`, `quality-mutation` |
 | Allure report (unit + every e2e shard + mutation) | `allure-vitest` and `allure-playwright` write raw results when `ALLURE_RESULTS_DIR` is set; `allure generate` aggregates them with a history file kept on Pages; `scripts/quality/mutation-allure.mjs` turns the Stryker report into results (one per package, one failed result per undetected mutant) | Pages `allure/` (report and `history.jsonl`); artifacts `allure-results-*` |
 | Image scan, signature, SBOM | On release: Trivy scan before the push, cosign signature, build provenance attestation, SBOM on the GitHub Release (`release.yml`) | Code scanning; release assets |
-| Scorecard | OpenSSF Scorecard on main and weekly (`scorecard.yml`) | Code scanning; the OpenSSF API |
+| Scorecard | OpenSSF Scorecard on main and weekly (`scorecard.yml`; it reads check runs, hence `checks: read`) | Code scanning; the OpenSSF API |
+| Review gate | The Actions bot approves a pull request when the spec gate, CodeQL, dependency review and OSV are green and the scanner has no open alert or comment (`agent-review-gate.yml`) | The review on the pull request |
+| Signed static build | On release: archive of the static site, SBOM, cosign bundles and provenance attached to the GitHub Release (`release.yml`, job `assets`; verification in `docs/self-hosting.md`) | Release assets |
 | Deploy | Gated production deploy with smoke test and automatic rollback, PR previews (`deploy.yml`, `preview.yml`, dormant until configured, `docs/runbooks/deploy.md`) | GitHub deployments |
 | Publish (reports) | Deploys the Allure report as the GitHub Pages front page, with `coverage/` and `mutation/` beside it, even when a test job failed | https://maoudia.github.io/RetroBoard/ |
 
 Artifacts are kept 30 days. The site keeps the last report only; the trends come from the Allure history file
 (`history.jsonl`, the last 20 runs, published at the site root).
+
+## OpenSSF Scorecard
+
+Public score of `github.com/maoudia/RetroBoard` (https://scorecard.dev/viewer/?uri=github.com/maoudia/RetroBoard). Change `scorecard-hardening`
+works on it; the checks and who moves them:
+
+| Check | 2026-11-08 (7.3) | What moves it | Owner |
+|---|---|---|---|
+| Code-Review, Branch-Protection | 0, 3 | the ruleset (one approval, code owners, no bypass) and `agent-review-gate.yml`; the ruleset is applied by the maintainer (`docs/runbooks/repo-settings.md`) | maintainer |
+| Pinned-Dependencies | 9 | digests in the `Dockerfile`, lockfiles in `docker/*` (`scripts/ci/test/image-pins.test.ts`) | Dependabot |
+| Signed-Releases | -1 | the `assets` job of `release.yml` (from the first release after the change) | release workflow |
+| SAST, CI-Tests | -1 | `checks: read` in `scorecard.yml` | scorecard workflow |
+| CII-Best-Practices | 0 | the badge, blocked by the licence (`docs/security/best-practices.md`) | maintainer |
+| **Maintained** | 0 | nothing to do: it turns green by itself once the repository is 90 days old and keeps getting commits | time |
+| **Contributors** | 6 | nothing to do: it needs contributors from more than two organisations | community |
+
+Do not chase the two bold rows. The checks that already scored 10 (Dangerous-Workflow, Token-Permissions, Binary-Artifacts, Vulnerabilities,
+Security-Policy, Fuzzing, Packaging, License, Dependency-Update-Tool) must stay there: when one drops, the Scorecard workflow shows it in code
+scanning and the maintainer owns the fix. The score after the change is read on the first run on the new head and written here by the maintainer
+(`docs/owner-checks.md`); the target is 9.0 or more.
 
 ## Relay targets
 
