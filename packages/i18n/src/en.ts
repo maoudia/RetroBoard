@@ -1499,6 +1499,8 @@ export const en: Record<keyof typeof fr, string> = {
   'profile.systemNotify': 'System notification when time is up',
   'profile.systemNotify.hint': 'Only while the tab is in the background. No push service: everything stays in your browser.',
   'profile.systemNotify.denied': 'Notifications blocked by the browser',
+  'profile.attentionBlink': 'Blink the tab title when something waits',
+  'profile.attentionBlink.hint': 'Only while the tab is hidden, and never when your device asks for reduced motion.',
   'notice.phase.auto': 'Time is up: on to {phase}',
   'notice.phase.next': '{name} started {phase}',
   'note.toAction': 'Create an action',
