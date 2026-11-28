@@ -65,6 +65,10 @@ describe('unpublishVotes', () => {
     const notes = [note('a', 'g', 1), note('b', 'g', 0), note('c', 'g', 0)]
     expect(unpublishVotes(notes[0]!, notes, [{ id: 'g', votes: 4 }])).toEqual({ removed: 1, held: 4 })
   })
+  it('counts a member whose votes are hidden as none', () => {
+    const notes = [note('a', 'g', 1), note('b', 'g', null)]
+    expect(unpublishVotes(notes[0]!, notes, [{ id: 'g', votes: 3 }])).toEqual({ removed: 3, held: 3 })
+  })
   it('ignores the clusters of the board when the idea is in none', () => {
     const lone = note('a', null, 2)
     expect(unpublishVotes(lone, [lone, note('b', 'g', 0), note('c', 'g', 0)], [{ id: 'g', votes: 9 }])).toEqual({ removed: 2, held: 2 })
