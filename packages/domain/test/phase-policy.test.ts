@@ -8,7 +8,8 @@ const COMMANDS: CommandType[] = [...new Set([...Object.values(PHASE_PRESETS).fla
 const OLD: Record<PhaseKind, CommandType[]> = {
   checkin: [],
   review: ['action.status', 'action.update', 'action.toggle'],
-  write: ['note.add', 'note.addMany', 'note.edit', 'note.delete', 'note.color'],
+  // note.unpublish joined the write preset with change note-edit-and-unpublish.
+  write: ['note.add', 'note.addMany', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
   group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move', 'note.edit', 'note.color', 'note.addMany'],
   vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
   rank: ['action.add'],
@@ -49,7 +50,7 @@ describe('phase policy', () => {
 
   it('every capability governs exactly these commands (spelled out, so a changed name is caught)', () => {
     expect(CAPABILITY_COMMANDS).toEqual({
-      write: ['note.add', 'note.edit', 'note.delete', 'note.color'],
+      write: ['note.add', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
       publish: ['note.addMany'],
       group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move'],
       vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
@@ -66,7 +67,7 @@ describe('phase policy', () => {
         expect(phaseAllows({ kind: 'checkin', policy: { [c]: true } }, 'roti.set'), c).toBe(false)
       }
     }
-    expect(Object.fromEntries(Object.entries(CAPABILITY_COMMANDS).map(([k, v]) => [k, v.length]))).toEqual({ write: 4, publish: 1, group: 8, vote: 8, actions: 5 })
+    expect(Object.fromEntries(Object.entries(CAPABILITY_COMMANDS).map(([k, v]) => [k, v.length]))).toEqual({ write: 5, publish: 1, group: 8, vote: 8, actions: 5 })
     expect(presetCapability('write', 'freeze')).toBe(false)
     expect(presetCapability('write', 'write')).toBe(true)
   })
@@ -154,5 +155,15 @@ describe('command agenda.policy', () => {
     h.run({ t: 'agenda.clear' })
     h.run({ t: 'agenda.set', phases: [{ kind: 'vote', minutes: 5, policy: { vote: true, freeze: false } }] })
     expect(h.state.agenda!.phases[0]!).not.toHaveProperty('policy')
+  })
+})
+
+describe('note.unpublish follows the write capability (change note-edit-and-unpublish)', () => {
+  it('is allowed in Write, off with write off, and still allowed with write on in another phase', () => {
+    expect(phaseAllows('write', 'note.unpublish')).toBe(true)
+    expect(phaseAllows({ kind: 'write', policy: { write: false } }, 'note.unpublish')).toBe(false)
+    expect(phaseAllows({ kind: 'write', policy: { freeze: true } }, 'note.unpublish')).toBe(false)
+    expect(phaseAllows({ kind: 'group', policy: { write: true } }, 'note.unpublish')).toBe(true)
+    expect(phaseAllows('group', 'note.unpublish')).toBe(false)
   })
 })
