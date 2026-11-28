@@ -161,18 +161,19 @@ export function createBoardCommands(deps: BoardCommandDeps) {
     editChatMessage(id: string, text: string): BoardResult {
       const clean = text.trim()
       if (!clean || clean.length > CHAT_TEXT_MAX) return err('invalid')
-      const m = deps.view()?.chat?.find((x) => x.id === id)
-      if (deps.view() && (!m || m.removed)) return err('not-found')
-      if (m && !m.mine) return err('forbidden')
-      return send({ t: 'chat.edit', id, text: clean })
+      const view = deps.view()
+      if (!view) return send({ t: 'chat.edit', id, text: clean })
+      const m = view.chat?.find((x) => x.id === id)
+      if (!m || m.removed) return err('not-found')
+      return m.mine ? send({ t: 'chat.edit', id, text: clean }) : err('forbidden')
     },
     /** Delete my own line, or any line for a facilitator. */
     deleteChatMessage(id: string): BoardResult {
       const view = deps.view()
-      const m = view?.chat?.find((x) => x.id === id)
-      if (view && (!m || m.removed)) return err('not-found')
-      if (m && !m.mine && !view?.access?.canSteer) return err('forbidden')
-      return send({ t: 'chat.delete', id })
+      if (!view) return send({ t: 'chat.delete', id })
+      const m = view.chat?.find((x) => x.id === id)
+      if (!m || m.removed) return err('not-found')
+      return m.mine || view.access?.canSteer ? send({ t: 'chat.delete', id }) : err('forbidden')
     },
     clearChat: () => send({ t: 'chat.clear' }),
     setPresenting: (on: boolean) => send({ t: 'presenter.set', on }),
