@@ -143,6 +143,21 @@ Preferences > Sync (change `user-drive-storage`) writes the person's boards and 
 
 Preferences > Sync can sign in with Microsoft and keep the encrypted vault in the person's own OneDrive app folder (change `user-drive-storage`, [storage-onedrive](storage-onedrive.md)). It needs a Microsoft Entra app registration, which is yours to make for your own host: the hosted service's registration only accepts its own redirect address. Follow the step list in [storage-onedrive](storage-onedrive.md) (a free tenant is enough, no client secret, the platform "Single-page application" and the redirect URI `https://<your host>/storage/callback`), then set `ONEDRIVE_CLIENT_ID` to the Application (client) ID. The page reads it at run time from `/providers.json`, so the image is not rebuilt. Without it OneDrive is simply not offered. Nothing about it is stored on your server: the browser talks to Microsoft directly from a worker script (`/sync/onedrive.js`) that the server sends with its own Content-Security-Policy naming only Microsoft's origins; the policy of your pages does not change. Only personal Microsoft accounts can use it.
 
+## Verify a release
+
+Each GitHub Release carries the static build and what is needed to check it: `retroboard-<version>-static.tar.gz`, its SBOM `retroboard-<version>-static.spdx.json`, a keyless signature of each (`.sigstore.json` bundle and the bare `.sig`) and the build provenance (`.intoto.jsonl`). They are signed by the Release workflow of this repository, and nothing is attached unless every signature succeeded.
+
+```bash
+v=1.79.0   # the version you downloaded
+cosign verify-blob "retroboard-$v-static.tar.gz" \
+  --bundle "retroboard-$v-static.tar.gz.sigstore.json" \
+  --certificate-identity-regexp '^https://github.com/maoudia/RetroBoard/\.github/workflows/release\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify "retroboard-$v-static.tar.gz" --repo maoudia/RetroBoard   # the provenance
+```
+
+`cosign verify-blob` prints `Verified OK` and the signer is the `release.yml` run of the tag. Check the SBOM the same way with its own bundle. The container image is verified with the commands in the release notes.
+
 ## Notes
 
 * Pin an exact tag (`1.3.0`) for stable deployments; `latest` follows every release.
