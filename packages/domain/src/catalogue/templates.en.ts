@@ -67,4 +67,14 @@ export const TEMPLATES_EN: Readonly<Record<string, TemplateText>> = {
     description: 'Flowers, roots, weeds and seeds: a gentler format.',
     columns: [{ title: 'Flowers', subtitle: 'What blooms' }, { title: 'Roots', subtitle: 'Our solid foundations' }, { title: 'Weeds', subtitle: 'To pull out' }, { title: 'Seeds', subtitle: 'To plant' }],
   },
+  galactic: {
+    name: 'Galactic mission',
+    description: 'Course, damage, star chart and crew: a retro in zero gravity.',
+    columns: [{ title: 'Course held', subtitle: 'What moved us forward' }, { title: 'Damage', subtitle: 'What broke down' }, { title: 'Star chart', subtitle: 'Ideas to explore' }, { title: 'Crew', subtitle: 'Thanks' }],
+  },
+  buccaneer: {
+    name: 'Treasure hunt',
+    description: 'Wind in the sails, reefs, treasure map and crew: set course for the next island.',
+    columns: [{ title: 'Wind in the sails', subtitle: 'What carries us' }, { title: 'Reefs', subtitle: 'What slows us down' }, { title: 'Treasure map', subtitle: 'Ideas to try' }, { title: 'Loot to share', subtitle: 'Thanks' }],
+  },
 }

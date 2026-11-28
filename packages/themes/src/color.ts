@@ -58,8 +58,9 @@ export interface RingColors {
  * secondary accent and success colours, so every theme has rings in its palette. The colour
  * tests keep each of them at 3:1 or more against every background of the theme.
  */
-export function ringColors(k: { accent: string; accent2: string; muted: string; danger: string; border: string }): RingColors {
-  return { ring1: k.accent, ring2: k.accent2, ring3: k.muted, over: k.danger, track: k.border }
+export function ringColors<K extends { accent: string; accent2: string; muted: string; danger: string; border: string }>(k: K, tokens?: readonly [keyof K, keyof K, keyof K]): RingColors {
+  const [a, b, c] = tokens ?? (['accent', 'accent2', 'muted'] as const)
+  return { ring1: k[a as keyof K] as string, ring2: k[b as keyof K] as string, ring3: k[c as keyof K] as string, over: k.danger, track: k.border }
 }
 
 export interface DerivedPair { name: string; fg: string; bg: string }

@@ -209,6 +209,36 @@ export const TEMPLATES: readonly RetroTemplate[] = [
       { title: 'Graines', subtitle: 'À planter', icon: 'cherry' },
     ],
   },
+  {
+    id: 'galactic',
+    name: 'Mission galactique',
+    description: 'Cap, avaries, carte stellaire et équipage: pour une rétro en apesanteur.',
+    goals: ['learn', 'ideas', 'celebrate'],
+    mood: [2, 5],
+    minutes: [30, 60],
+    themeId: 'galactic',
+    columns: [
+      { title: 'Cap tenu', subtitle: 'Ce qui nous a fait avancer', icon: 'rocket', votable: false },
+      { title: 'Avaries', subtitle: 'Ce qui est tombé en panne', icon: 'wrench' },
+      { title: 'Carte stellaire', subtitle: 'Les idées à explorer', icon: 'telescope' },
+      { title: 'Équipage', subtitle: 'Remerciements', icon: 'star', votable: false },
+    ],
+  },
+  {
+    id: 'buccaneer',
+    name: 'Chasse au trésor',
+    description: 'Vent dans les voiles, récifs, carte au trésor et équipage: cap sur la prochaine île.',
+    goals: ['celebrate', 'ideas', 'fix'],
+    mood: [2, 5],
+    minutes: [30, 60],
+    themeId: 'buccaneer',
+    columns: [
+      { title: 'Vent dans les voiles', subtitle: 'Ce qui nous porte', icon: 'sailboat', votable: false },
+      { title: 'Récifs', subtitle: 'Ce qui nous freine', icon: 'anchor' },
+      { title: 'Carte au trésor', subtitle: 'Les idées à tenter', icon: 'compass' },
+      { title: 'Butin à partager', subtitle: 'Remerciements', icon: 'gem', votable: false },
+    ],
+  },
 ]
 
 export function getTemplate(id: string): RetroTemplate | undefined {

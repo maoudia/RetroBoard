@@ -298,10 +298,16 @@ importers:
       '@fontsource/alegreya-sans':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/almendra':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@fontsource/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/mountains-of-christmas':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/orbitron':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/pirata-one':
@@ -1112,11 +1118,17 @@ packages:
   '@fontsource/alegreya-sans@5.3.0':
     resolution: {integrity: sha512-Uf0RbuwzhSS3NQrBFcRzEUm7TxDQW3qdAbQ6JIOhsIW6V+YN2dqlR99lhfEE38R3GHgMCMJBzqSp7aJxhNXSOw==}
 
+  '@fontsource/almendra@5.3.0':
+    resolution: {integrity: sha512-edtEANMc9SKccDhYmtcxmlrvzzjHTQ/enLiOgWc4ODQDjdMf6zfoUdwpBHPPw+0pekeI7PyBsP4JqjyviiIuGg==}
+
   '@fontsource/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==}
 
   '@fontsource/mountains-of-christmas@5.3.0':
     resolution: {integrity: sha512-1MGTUv2jVnkKTFjWqxV1khJZkeN7ozFQJKUynJDbnrciXufx6ffy7sGDAmAvSwlzVn5rVjezkFpage5RQMS82A==}
+
+  '@fontsource/orbitron@5.3.0':
+    resolution: {integrity: sha512-+BhPsbUAo/AF7sRcf+TEexm+EWWkgTiR9Zwb7AhYIPkc5oplfvw0C45Oc2xlKPhwVEmxG8hHuA6/Ansbl+Bc6w==}
 
   '@fontsource/pirata-one@5.3.0':
     resolution: {integrity: sha512-qeaDy+F+TcCVdODaIvD4U0ZoaWPejpkXwHAAHIBtauwP/9mf+Sj8ORX5UYcnBpnyhd7ihYPpW+WWPbz9FryrJQ==}
@@ -7881,9 +7893,13 @@ snapshots:
 
   '@fontsource/alegreya-sans@5.3.0': {}
 
+  '@fontsource/almendra@5.3.0': {}
+
   '@fontsource/jetbrains-mono@5.3.0': {}
 
   '@fontsource/mountains-of-christmas@5.3.0': {}
+
+  '@fontsource/orbitron@5.3.0': {}
 
   '@fontsource/pirata-one@5.3.0': {}
 

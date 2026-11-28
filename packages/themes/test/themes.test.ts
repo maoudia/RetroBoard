@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CELEBRATION_IDS, CONTROL_CONTRAST, STICKY_COLORS, STICKY_INK, THEMES, contrast, controlColor, derivedPairs, getTheme, luminance, mix, ringColors, stickyColor, themeText, tokensFor } from '../src'
 import { NOTE_COLOR_COUNT } from '@retroboard/domain'
@@ -44,7 +46,7 @@ describe.each(THEMES.map((t) => [t.id, t] as const))('theme %s', (_id, t) => {
 
   it.each(['light', 'dark'] as const)('has ring colours at 3:1 on every ground in the %s variant (activity rings)', (variant) => {
     const k = tokensFor(t, variant)
-    const r = ringColors(k)
+    const r = ringColors(k, t.rings)
     for (const [ground, hex] of Object.entries({ bg: k.bg, bg2: k.bg2, surface: k.surface, surface2: k.surface2 })) {
       for (const name of ['ring1', 'ring2', 'ring3', 'over'] as const) expect(contrast(r[name], hex), `${name} on ${ground}`).toBeGreaterThanOrEqual(3)
     }
@@ -169,5 +171,54 @@ describe('hex shorthand', () => {
     expect(luminance('#000')).toBe(0)
     expect(mix('#fff', '#000', 1)).toBe('#ffffff')
     expect(mix('#000000', '#fff', 0)).toBe('#ffffff')
+  })
+})
+
+describe('genre themes (change themes-pop-culture)', () => {
+  const genre = THEMES.filter((t) => ['galactic', 'buccaneer'].includes(t.id))
+
+  it('registers the genre themes with English texts', () => {
+    expect(genre.map((t) => t.id)).toEqual(['galactic', 'buccaneer'])
+    for (const t of genre) {
+      expect(themeText(t, 'en').hero, t.id).not.toBe(t.copy.hero)
+      expect(themeText(t, 'en').tagline, t.id).not.toBe(t.tagline)
+    }
+  })
+
+  it('never names a franchise, a character or a place of an existing work', () => {
+    const banned = /star ?wars|jedi|sith|vader|skywalker|yoda|death star|enterprise|trek|vulcan|klingon|mandalorian|pirates? of the caribbean|jack sparrow|davy jones|black pearl|one piece|luffy|hogwarts|harry potter|gryffindor|slytherin|pok[eé]mon|pikachu|mario|zelda|disney|pixar|marvel|gta|grand theft|fast ?(&|and) ?furious|need for speed/i
+    for (const t of genre) {
+      const text = JSON.stringify([t.name, t.tagline, t.copy, themeText(t, 'en'), t.fonts])
+      expect(text, t.id).not.toMatch(banned)
+    }
+  })
+
+  it('uses only bundled fonts under the SIL Open Font License', () => {
+    const fontsource = join(__dirname, '..', 'node_modules')
+    for (const t of genre) {
+      const src = readFileSync(join(__dirname, '..', 'src', `${t.id}.ts`), 'utf8')
+      const used = [...src.matchAll(/import\('(@fontsource(?:-variable)?\/[^/]+)\//g)].map((m) => m[1]!)
+      expect(used.length, t.id).toBeGreaterThan(0)
+      for (const pkg of used) expect(readFileSync(join(fontsource, pkg, 'package.json'), 'utf8'), pkg).toMatch(/"license":\s*"OFL-1\.1"/)
+    }
+  })
+
+  it('gives each theme a texture, an ambient effect and rings made of its own tokens', () => {
+    for (const t of genre) {
+      expect(t.texture, t.id).not.toBe('flat')
+      expect(t.motion.ambient, t.id).not.toBe('none')
+      expect(new Set(t.rings).size, `${t.id} rings differ`).toBe(3)
+      for (const k of t.rings!) expect(Object.keys(t.tokens), k).toContain(k)
+    }
+  })
+})
+
+describe('ringColors', () => {
+  const k = { accent: '#111111', accent2: '#222222', muted: '#333333', danger: '#444444', border: '#555555', success: '#666666' }
+  it('defaults to accent, secondary accent and muted', () => {
+    expect(ringColors(k)).toEqual({ ring1: '#111111', ring2: '#222222', ring3: '#333333', over: '#444444', track: '#555555' })
+  })
+  it('takes the three ring tokens a theme names', () => {
+    expect(ringColors(k, ['success', 'accent', 'accent2'])).toMatchObject({ ring1: '#666666', ring2: '#111111', ring3: '#222222' })
   })
 })

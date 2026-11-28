@@ -12,7 +12,7 @@ export function applyTheme(theme: ThemeDefinition, variant: ThemeVariant = theme
     '--r-card': `${theme.radius.card}px`, '--r-control': `${theme.radius.control}px`,
     '--enter-ms': `${theme.motion.enterMs}ms`, '--ease': theme.motion.ease,
   }
-  const r = ringColors(t)
+  const r = ringColors(t, theme.rings)
   Object.assign(vars, { '--ring-1': r.ring1, '--ring-2': r.ring2, '--ring-3': r.ring3, '--ring-over': r.over, '--ring-track': r.track })
   for (let i = 0; i < NOTE_COLOR_EXTENDED; i++) vars[`--note-${i}`] = stickyColor(i, variant)
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v)
@@ -21,4 +21,5 @@ export function applyTheme(theme: ThemeDefinition, variant: ThemeVariant = theme
   root.dataset.variant = variant
   root.dataset.enter = theme.motion.enter
   root.dataset.leave = theme.motion.leave
+  root.dataset.texture = theme.texture ?? 'flat'
 }

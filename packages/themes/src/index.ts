@@ -2,6 +2,8 @@
 /// <reference path="./css.d.ts" />
 import { corporate } from './corporate'
 import { cyber } from './cyber'
+import { buccaneer } from './buccaneer'
+import { galactic } from './galactic'
 import { halloween } from './halloween'
 import { minimal } from './minimal'
 import { noel } from './noel'
@@ -16,7 +18,7 @@ import type { ThemeDefinition, ThemeTokens } from './types'
  * To add a theme: create `packages/themes/src/<id>.ts` exporting a ThemeDefinition and add it here.
  * The contrast test (packages/themes/test/themes.test.ts) tells you if the palette is readable.
  */
-export const THEMES: readonly ThemeDefinition[] = [studio, corporate, slate, paper, minimal, halloween, noel, cyber, sakura]
+export const THEMES: readonly ThemeDefinition[] = [studio, corporate, slate, paper, minimal, halloween, noel, cyber, sakura, galactic, buccaneer]
 export const DEFAULT_THEME_ID = 'studio'
 
 export const THEME_GROUPS = [

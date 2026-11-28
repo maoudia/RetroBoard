@@ -138,6 +138,8 @@ const EFFECTS: Record<CelebrationId, (host: HTMLElement, look: Look) => void> = 
   halloween: drawn('halloween', ['M12 40 L12 21 C12 11 36 11 36 21 L36 40 L31 35 L26 40 L22 35 L17 40 Z', 'M19 22 L19 24', 'M29 22 L29 24']),
   noel: burst('snow', 40),
   sakura: burst('petal', 22),
+  galactic: drawn('galactic', ['M24 6 L28 20 L42 24 L28 28 L24 42 L20 28 L6 24 L20 20 Z']),
+  buccaneer: drawn('buccaneer', ['M24 8 L24 38', 'M16 18 L32 18', 'M8 30 C10 40 38 40 40 30', 'M20 12 A4 4 0 1 1 28 12']),
   studio: (h, l) => overlay(h, 'studio', l, CELEBRATION_MS, span('cele-beam'), span('cele-neon', '\u2713')),
 }
 
