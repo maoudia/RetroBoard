@@ -23,3 +23,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm # the lockfiles of the container image (Dockerfile): Wrangler, ws and corepack
+    directories: [/docker/runtime, /docker/relay, /docker/tools]
+    schedule: { interval: weekly }
+    groups:
+      image-packages:
+        patterns: ["*"]
+  - package-ecosystem: docker # the base image digest of the Dockerfile
+    directory: /
+    schedule: { interval: weekly }
