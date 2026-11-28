@@ -7,7 +7,7 @@
 
 ## 2. Tab surfaces
 
-- [ ] 2.1 `useAttention` with visibility handling and the favicon dot or count adapter (canvas to data URL, restore, cache by count); verify unit test of the adapter and e2e that the favicon link changes while hidden and restores on return, and the CSP guard stays green
+- [x] 2.1 `useAttention` with visibility handling and the favicon dot or count adapter (canvas to data URL, restore, cache by count); verify unit test of the adapter and e2e that the favicon link changes while hidden and restores on return, and the CSP guard stays green
 - [ ] 2.2 Title prefix, app badge adapter (feature detected) and the optional blink (off by default, never under reduced motion); verify e2e with `visibilitychange` and a stubbed `navigator.setAppBadge`
 
 ## 3. System notifications

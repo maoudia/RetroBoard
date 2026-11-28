@@ -1,6 +1,7 @@
-import { sampleAgenda, sampleCountdown, type TimerSample, timerEvents } from '@retroboard/application'
+import { attentionFromTimer, sampleAgenda, sampleCountdown, type TimerSample, timerEvents } from '@retroboard/application'
 import type { AgendaState, PhaseKind } from '@retroboard/domain'
 import { chime } from '~/utils/sound'
+import { raiseAttention } from '~/utils/attention-bus'
 import { systemNotify } from '~/utils/system-notify'
 
 export interface PhaseEnded {
@@ -26,6 +27,7 @@ export function usePhaseEnd() {
   const phaseName = (kind: PhaseKind | null) => (kind ? t(`agenda.phase.${kind}` as never) : '')
 
   function warn(kind: PhaseKind | null) {
+    raiseAttention(attentionFromTimer(['warning'], Date.now()))
     if (!settings.s.phaseWarning) return
     push(kind ? t('phaseEnd.warningFor', { phase: phaseName(kind) }) : t('phaseEnd.warning'), 'warn', 5000)
   }
@@ -34,6 +36,7 @@ export function usePhaseEnd() {
     const title = e.source === 'agenda' ? t('phaseEnd.title', { phase: phaseName(e.phase) }) : t('phaseEnd.timer')
     const next = e.next ? t('phaseEnd.next', { phase: phaseName(e.next) }) : ''
     announcer.assertive(next ? `${title}. ${next}` : title)
+    raiseAttention(attentionFromTimer(['ended'], Date.now()))
     if (settings.s.sound) chime()
     if (settings.s.systemNotify) systemNotify(title, next)
   }
