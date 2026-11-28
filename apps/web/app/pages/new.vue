@@ -115,7 +115,6 @@ async function create({ passcode, ...form }: SetupResult) {
       <h1 data-testid="new-title">{{ t('new.title') }}</h1>
       <p class="lede">{{ themeText(theme.theme).hero }}</p>
       <div class="modebar">
-        <ModeSwitch />
         <p class="muted small" :data-testid="advanced ? 'new-advanced-note' : 'new-simple-note'">{{ t(advanced ? 'new.advanced.note' : 'new.simple.note') }}</p>
       </div>
       <!-- Back from a board lands here: the way back to it must be visible, not a new empty form (#222). -->
@@ -164,6 +163,7 @@ async function create({ passcode, ...form }: SetupResult) {
       <section v-if="advanced" class="card panel">
         <CarryOverPicker v-model="carry" :team-id="teamChoice" :project="projectName" />
       </section>
+      <ModeEscape surface="creation" />
       <p class="foot muted">
         {{ t('new.foot') }}
         <button class="link" type="button" data-testid="solo-new" @click="soloMode = true">{{ t('new.solo') }}</button>

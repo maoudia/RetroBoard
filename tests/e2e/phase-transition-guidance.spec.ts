@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, closeShare, columnId, createBoard, enterName, join, publishNote } from './helpers'
+import { axe, closeShare, columnId, createBoard, enterName, join, publishNote, setMode } from './helpers'
 
 // Change phase-transition-guidance: the empty Previous actions phase and the writing areas hidden when going back.
 const shareLink = async (page: Page) => {
@@ -63,7 +63,7 @@ test.describe('empty Previous actions phase', () => {
   test('the phase timer ending on a board that is not chained leaves the phase as it is', async ({ page }) => {
     await page.clock.install()
     await page.goto('/new')
-    await page.getByTestId('mode-advanced').click()
+    await setMode(page, 'advanced')
     const auto = page.getByTestId('agenda-autostart')
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
     await page.getByTestId('agenda-chain').uncheck()
@@ -81,7 +81,7 @@ test.describe('empty Previous actions phase', () => {
 
   test('carried-over actions: all closed is a one-line moment, an open one keeps the list', async ({ page }) => {
     await page.goto('/new')
-    await page.getByTestId('mode-advanced').click()
+    await setMode(page, 'advanced')
     const auto = page.getByTestId('agenda-autostart')
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
     await page.getByTestId('carry-file').setInputFiles({
@@ -101,7 +101,7 @@ test.describe('empty Previous actions phase', () => {
 
   test('with an open carried-over action the review list shows and no empty card does', async ({ page }) => {
     await page.goto('/new')
-    await page.getByTestId('mode-advanced').click()
+    await setMode(page, 'advanced')
     const auto = page.getByTestId('agenda-autostart')
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
     await page.getByTestId('carry-file').setInputFiles({

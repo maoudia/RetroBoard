@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, closeShare, createBoard, enterName } from './helpers'
+import { axe, closeShare, createBoard, enterName, setMode } from './helpers'
 
 test('carry-over lists the open actions of the chosen team and project only', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', title: 'Sprint 7', name: 'Alice' })
@@ -81,7 +81,7 @@ test('the team switcher narrows the recent boards on the home page and in the pr
   expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
   // The chosen team is also the team of the next board.
   await page.goto('/new')
-  await page.getByTestId('mode-advanced').click()
+  await setMode(page, 'advanced')
   await expect(page.getByTestId('team-select')).not.toHaveValue('__new')
   await page.goto('/')
   await page.getByTestId('btn-profile').click()
@@ -96,7 +96,7 @@ test('the team switcher narrows the recent boards on the home page and in the pr
 test('a team travels by encrypted link and by .retroteam file, without any board content', async ({ browser, page }) => {
   // Alice: a Search team with a board and a saved action whose text must never leave her device.
   await page.goto('/new')
-  await page.getByTestId('mode-advanced').click()
+  await setMode(page, 'advanced')
   await page.getByTestId('team-select').selectOption('__new')
   await page.getByTestId('team-name').fill('Search')
   await page.getByTestId('setup-title').fill('Private retro')
@@ -143,7 +143,7 @@ test('a team travels by encrypted link and by .retroteam file, without any board
   expect(mine).toBeTruthy()
   expect(id(await bp.evaluate(() => localStorage.getItem('retroboard:workspace')))).toBe(mine)
   await bp.goto('/new')
-  await bp.getByTestId('mode-advanced').click()
+  await setMode(bp, 'advanced')
   await expect(bp.getByTestId('team-select').locator('option:checked')).toContainText('Search')
   await bob.close()
 
@@ -161,7 +161,7 @@ test('a team travels by encrypted link and by .retroteam file, without any board
 
 test('the team and project row comes first on /new in advanced mode and is left out of simple mode (change simple-mode-ux-pass)', async ({ page }) => {
   await page.goto('/new')
-  await page.getByTestId('mode-simple').click()
+  await setMode(page, 'simple')
   const above = (a: string, b: string) => page.evaluate(([x, y]) => {
     const ea = document.querySelector(`[data-testid="${x}"]`), eb = document.querySelector(`[data-testid="${y}"]`)
     return !!ea && !!eb && !!(ea.compareDocumentPosition(eb) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -169,7 +169,7 @@ test('the team and project row comes first on /new in advanced mode and is left 
   // Simple mode: the last team is reused silently, the row is not shown.
   await expect(page.getByTestId('team-card')).toHaveCount(0)
   await axe(page)
-  await page.getByTestId('mode-advanced').click()
+  await setMode(page, 'advanced')
   await expect(page.getByTestId('team-card')).toBeVisible()
   await expect(page.getByTestId('team-intro')).toBeVisible()
   expect(await above('team-card', 'setup-title')).toBe(true)

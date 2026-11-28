@@ -51,4 +51,17 @@ describe('settings catalogue (change simple-mode-ux-pass)', () => {
     const hits = SETTINGS_CATALOGUE.filter((e) => e.simple).flatMap((e) => keysOf(e).flatMap((k) => (['fr', 'en'] as const).filter((l) => jargon.test(((l === 'fr' ? fr : en) as Record<string, string>)[k] ?? '')).map((l) => `${e.surface} ${e.id}: ${k} (${l})`)))
     expect(hits).toEqual([])
   })
+
+  it('options: simple shows Retro, Votes, Access and Columns and format, with Reset and delete collapsed', () => {
+    const u = simpleUsage('options')
+    expect(u.groups).toEqual(['retro', 'votes', 'access', 'columns'])
+    expect(u.collapsed).toEqual(['danger'])
+  })
+
+  it('options: the advanced-only groups are Look, Actions and Talk time, and everything else of a simple group stays reachable', () => {
+    const adv = SETTINGS_CATALOGUE.filter((e) => e.surface === 'options' && !e.simple)
+    for (const g of ['look', 'actions', 'talk']) expect(adv.some((e) => e.group === g), g).toBe(true)
+    // Facilitation, arrivals and the hide-writing switch moved to advanced Access.
+    expect(adv.filter((e) => e.group === 'access').map((e) => e.id).sort()).toEqual(['O12', 'O14', 'O15', 'O21'])
+  })
 })

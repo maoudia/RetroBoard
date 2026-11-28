@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { axe, closeCompose, column, composeField, createBoard, join, noteByText, publishNote, replicaEnvelopes } from './helpers'
+import { axe, closeCompose, column, composeField, createBoard, join, noteByText, publishNote, replicaEnvelopes, setMode } from './helpers'
 
 /** change solo-parity-and-dedup: a solo board is the same engine as a shared one, so it has the same toolbar and panels. */
 const FEATURES = ['btn-actions', 'btn-export', 'btn-filter', 'btn-presenter', 'btn-options', 'btn-participants', 'btn-profile', 'agenda-ring']
@@ -98,7 +98,7 @@ test('carry-over reads a previous solo board from this browser without the relay
   const sockets: string[] = []
   page.on('websocket', (ws) => sockets.push(ws.url()))
   await page.goto('/new')
-  await page.getByTestId('mode-advanced').click()
+  await setMode(page, 'advanced')
   await page.getByTestId('carry-live-url').fill(link)
   await page.getByTestId('carry-live-fetch').click()
   await expect(page.getByTestId('carry-list')).toContainText('Solo follow-up', { timeout: 10000 })

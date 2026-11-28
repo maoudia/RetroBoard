@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, collectProblems, createBoard, join, noteByText, publishNote } from './helpers'
+import { axe, collectProblems, createBoard, join, noteByText, publishNote, setMode } from './helpers'
 
 /**
  * Celebration of a finished idea (change done-celebration): one signature per theme, driven by the board state so every device that sees
@@ -72,9 +72,9 @@ test.describe('done celebration', () => {
     await page.getByTestId('btn-profile').click()
     await expect(page.getByTestId('set-celebrations')).toBeChecked()
     await page.getByTestId('set-celebrations').uncheck()
-    await page.getByTestId('mode-simple').click()
+    await setMode(page, 'simple')
     await expect(page.getByTestId('set-celebrations')).toHaveCount(0)
-    await page.getByTestId('mode-advanced').click()
+    await setMode(page, 'advanced')
     await expect(page.getByTestId('set-celebrations')).not.toBeChecked()
     await page.keyboard.press('Escape')
     await page.getByTestId('btn-actions').click()

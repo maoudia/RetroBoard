@@ -86,6 +86,7 @@ async function wipe() {
 <template>
   <BaseDialog v-model:open="open" :title="t('profile.title')" width="620px">
     <p class="muted intro"><Icon name="lucide:lock" /> {{ t('profile.intro') }}</p>
+    <SettingsSearch v-if="advanced" />
 
     <section class="grp">
       <h3>{{ t('profile.identity') }}</h3>
@@ -97,12 +98,6 @@ async function wipe() {
         <button v-for="h in AVATAR_HUES" :key="h" type="button" role="radio" :aria-checked="settings.s.avatarHue === h" class="hue" :class="{ on: settings.s.avatarHue === h }" :style="{ background: `hsl(${h} 75% 78%)` }" :aria-label="t('profile.hue', { n: h })" @click="set({ avatarHue: h })" />
       </div>
       <ToggleSwitch v-model="show" plain :label="t('profile.showName')" :hint="t('profile.showName.hint')" data-testid="profile-show" @update:model-value="touched = true; saveIdentity()" />
-    </section>
-
-    <section class="grp">
-      <h3>{{ t('mode.label') }}</h3>
-      <p class="muted">{{ t('mode.hint') }}</p>
-      <ModeSwitch />
     </section>
 
     <section class="grp">
@@ -130,7 +125,7 @@ async function wipe() {
       <ToggleSwitch plain :label="t('profile.presentGroups')" :hint="t('profile.presentGroups.hint')" :model-value="settings.s.presentGroups" data-testid="set-present-groups" @update:model-value="(on: boolean) => set({ presentGroups: on })" />
       <ToggleSwitch plain :label="t('profile.linkColumns')" :hint="t('profile.linkColumns.hint')" :model-value="settings.s.linkColumns" data-testid="set-link-columns" @update:model-value="(on: boolean) => set({ linkColumns: on })" />
       <ToggleSwitch plain :label="t('profile.collapseButtons')" :hint="t('profile.collapseButtons.hint')" :model-value="settings.s.collapseButtons" data-testid="set-collapse-buttons" @update:model-value="(on: boolean) => set({ collapseButtons: on })" />
-      <ToggleSwitch v-if="advanced" plain :label="t('profile.ambient')" :hint="t('profile.ambient.hint')" :model-value="settings.s.ambient" data-testid="set-ambient" @update:model-value="(on: boolean) => set({ ambient: on })" />
+      <ToggleSwitch v-if="advanced" data-advanced plain :label="t('profile.ambient')" :hint="t('profile.ambient.hint')" :model-value="settings.s.ambient" data-testid="set-ambient" @update:model-value="(on: boolean) => set({ ambient: on })" />
       <div v-if="advanced" class="line">
         <span><strong>{{ t('profile.motion') }}</strong><small class="muted">{{ t('profile.motion.hint') }}</small></span>
         <span class="pick-seg">
@@ -272,6 +267,11 @@ async function wipe() {
         <span><strong>{{ t('profile.wipe') }}</strong><small class="muted">{{ t('profile.wipe.hint') }}</small></span>
         <button class="btn btn-danger btn-sm" type="button" data-testid="wipe-local" @click="wipeAsk = true"><Icon name="lucide:eraser" /> {{ t('profile.wipeBtn') }}</button>
       </div>
+    </section>
+    <section class="grp" data-testid="profile-mode">
+      <h3>{{ t('mode.label') }}</h3>
+      <p class="muted">{{ t('mode.hint') }}</p>
+      <ModeEscape surface="profile" />
     </section>
     <ConfirmDialog v-model:open="wipeAsk" danger :title="t('profile.wipe.title')" :confirm-label="t('profile.wipeBtn')" :message="t('profile.wipe.msg')" @confirm="wipe" />
     <LazyProfileHelp />

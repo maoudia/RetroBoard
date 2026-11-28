@@ -42,37 +42,19 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
       <p class="guide-line"><GuideLink chapter="options" step="options" label="learn" /></p>
       <p v-if="!board.access.canSteer" class="readonly" role="note" data-testid="opt-readonly"><Icon name="lucide:lock" /> {{ t('roles.readonly') }}</p>
       <!-- Facilitation settings: read-only for participants (native disabled fieldset). -->
+      <SettingsSearch v-if="advanced" />
       <fieldset class="steer" :disabled="!board.access.canSteer">
-      <label class="lbl">{{ t('options.name') }}
-        <input v-model="title" class="field" :maxlength="LIMITS.boardTitle" data-testid="opt-title" @blur="saveTitle" @keydown.enter.prevent="saveTitle" />
-      </label>
-
-      <!-- Display for the whole room: the facilitator sets it, everyone sees the same board (change board-layout-v2). -->
-      <section class="grp" data-testid="opt-display">
-        <h3>{{ t('options.display') }}</h3>
-        <div v-for="k in (['noteSize', 'noteText'] as const)" :key="k" class="line">
-          <span><strong>{{ t(`options.${k}` as never) }}</strong></span>
-          <span class="pick-seg" role="group" :aria-label="t(`options.${k}` as never)">
-            <button
-              v-for="z in DISPLAY_SCALES" :key="z" type="button" :class="{ on: (s[k] ?? 'normal') === z }" :aria-pressed="(s[k] ?? 'normal') === z" :disabled="!board.access.canSteer"
-              :data-testid="`opt-${k}-${z}`" @click="set({ [k]: z })"
-            ><Icon :name="`lucide:${SCALE_ICON[z]}`" /> {{ t(`options.scale.${z}` as never) }}</button>
-          </span>
-        </div>
-      </section>
-      <section v-if="advanced" class="grp">
-        <h3>{{ t('options.notes') }}</h3>
-        <div class="line">
-          <span><strong>{{ t('options.noteMax') }}</strong><small class="muted">{{ t('options.noteMax.hint') }}</small></span>
-          <span class="stepper">
-            <button class="mini-btn" type="button" :aria-label="t('options.noteMax.less')" :disabled="s.noteMaxLength <= NOTE_TEXT_MIN" data-testid="opt-note-max-less" @click="set({ noteMaxLength: Math.max(NOTE_TEXT_MIN, s.noteMaxLength - 20) })"><Icon name="lucide:minus" /></button>
-            <output class="mono" data-testid="opt-note-max">{{ s.noteMaxLength }}</output>
-            <button class="mini-btn" type="button" :aria-label="t('options.noteMax.more')" :disabled="s.noteMaxLength >= LIMITS.noteText" data-testid="opt-note-max-more" @click="set({ noteMaxLength: Math.min(LIMITS.noteText, s.noteMaxLength + 20) })"><Icon name="lucide:plus" /></button>
-          </span>
+      <section class="grp" data-testid="opt-group-retro">
+        <h3>{{ t('options.group.retro') }}</h3>
+        <label class="lbl">{{ t('options.name') }}
+          <input v-model="title" class="field" :maxlength="LIMITS.boardTitle" data-testid="opt-title" @blur="saveTitle" @keydown.enter.prevent="saveTitle" />
+        </label>
+        <div class="lbl">{{ t('options.theme') }}
+          <ThemePicker :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
         </div>
       </section>
 
-      <section class="grp">
+      <section class="grp" data-testid="opt-group-votes">
         <h3>{{ t('options.votes') }}</h3>
         <ToggleSwitch plain :label="t('setup.voting.enabled')" :hint="t('setup.voting.enabled.hint')" :model-value="s.votingEnabled !== false" data-testid="opt-voting-enabled" @update:model-value="(on: boolean) => set({ votingEnabled: on })" />
         <div class="line">
@@ -89,8 +71,9 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
             <button class="mini-btn" type="button" :aria-label="t('options.more')" :disabled="s.voteLimit >= LIMITS.maxVotes" @click="setLimit(s.voteLimit + 1)"><Icon name="lucide:plus" /></button>
           </span>
         </div>
+        <ToggleSwitch plain :label="t('options.secret')" :hint="t('options.secret.hint')" :model-value="s.secretVoting" data-testid="opt-secret" @update:model-value="(on: boolean) => set({ secretVoting: on })" />
         <!-- All votes on one idea: off by default; it is the per-idea cap set to the whole vote budget (change vote-all-on-one-idea). -->
-        <ToggleSwitch v-if="advanced && voteStyle === 'dots'" plain :label="t('options.allOnOne')" :hint="t('options.allOnOne.hint')" :model-value="allOnOne" :disabled="s.voteLimit <= 1" data-testid="opt-all-on-one" @update:model-value="(on: boolean) => set({ maxVotesPerItem: on ? s.voteLimit : 1 })" />
+        <ToggleSwitch v-if="advanced && voteStyle === 'dots'" data-advanced plain :label="t('options.allOnOne')" :hint="t('options.allOnOne.hint')" :model-value="allOnOne" :disabled="s.voteLimit <= 1" data-testid="opt-all-on-one" @update:model-value="(on: boolean) => set({ maxVotesPerItem: on ? s.voteLimit : 1 })" />
         <div v-if="advanced && voteStyle === 'dots'" class="line">
           <span><strong>{{ t('options.perItem') }}</strong><small class="muted">{{ t('options.perItem.hint') }}</small></span>
           <span class="stepper">
@@ -113,15 +96,51 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
             </li>
           </ul>
         </div>
-        <ToggleSwitch plain :label="t('options.secret')" :hint="t('options.secret.hint')" :model-value="s.secretVoting" data-testid="opt-secret" @update:model-value="(on: boolean) => set({ secretVoting: on })" />
-        <ToggleSwitch v-if="advanced" plain :label="t('options.arrivals')" :hint="t('options.arrivals.hint')" :model-value="s.announceArrivals !== false" data-testid="opt-arrivals" @update:model-value="(on: boolean) => set({ announceArrivals: on })" />
-        <ToggleSwitch v-if="advanced" plain :label="t('options.hideWriting')" :hint="t('options.hideWriting.hint')" :model-value="s.hideWritingOnReturn !== false" data-testid="opt-hide-writing" @update:model-value="(on: boolean) => set({ hideWritingOnReturn: on })" />
-        <ToggleSwitch plain :label="t('options.lock')" :hint="t('options.lock.hint')" :model-value="s.locked" data-testid="opt-lock" @update:model-value="(on: boolean) => set({ locked: on })" />
-        <ToggleSwitch v-if="advanced" plain :label="t('options.browserAgents')" :hint="t('options.browserAgents.hint')" :model-value="s.browserAgentsAllowed !== false" data-testid="opt-browser-agents" @update:model-value="(on: boolean) => set({ browserAgentsAllowed: on })" />
-        <ToggleSwitch v-if="board.access.role !== 'participant'" plain :label="t('roles.open')" :hint="t('roles.open.hint')" :model-value="s.openFacilitation" data-testid="opt-open-facilitation" @update:model-value="(on: boolean) => set({ openFacilitation: on })" />
       </section>
 
-      <section v-if="advanced" class="grp">
+      <section class="grp" data-testid="opt-group-access">
+        <h3>{{ t('options.group.access') }}</h3>
+        <ToggleSwitch plain :label="t('options.lock')" :hint="t('options.lock.hint')" :model-value="s.locked" data-testid="opt-lock" @update:model-value="(on: boolean) => set({ locked: on })" />
+        <ToggleSwitch v-if="advanced && board.access.role !== 'participant'" data-advanced plain :label="t('roles.open')" :hint="t('roles.open.hint')" :model-value="s.openFacilitation" data-testid="opt-open-facilitation" @update:model-value="(on: boolean) => set({ openFacilitation: on })" />
+        <ToggleSwitch v-if="advanced" data-advanced plain :label="t('options.arrivals')" :hint="t('options.arrivals.hint')" :model-value="s.announceArrivals !== false" data-testid="opt-arrivals" @update:model-value="(on: boolean) => set({ announceArrivals: on })" />
+        <ToggleSwitch v-if="advanced" plain :label="t('options.hideWriting')" :hint="t('options.hideWriting.hint')" :model-value="s.hideWritingOnReturn !== false" data-testid="opt-hide-writing" @update:model-value="(on: boolean) => set({ hideWritingOnReturn: on })" />
+        <ToggleSwitch v-if="advanced" plain :label="t('options.browserAgents')" :hint="t('options.browserAgents.hint')" :model-value="s.browserAgentsAllowed !== false" data-testid="opt-browser-agents" @update:model-value="(on: boolean) => set({ browserAgentsAllowed: on })" />
+      </section>
+
+      <!-- Display for the whole room: the facilitator sets it, everyone sees the same board (change board-layout-v2). -->
+      <section v-if="advanced" class="grp" data-advanced data-testid="opt-display">
+        <h3>{{ t('options.group.look') }}</h3>
+        <div v-for="k in (['noteSize', 'noteText'] as const)" :key="k" class="line">
+          <span><strong>{{ t(`options.${k}` as never) }}</strong></span>
+          <span class="pick-seg" role="group" :aria-label="t(`options.${k}` as never)">
+            <button
+              v-for="z in DISPLAY_SCALES" :key="z" type="button" :class="{ on: (s[k] ?? 'normal') === z }" :aria-pressed="(s[k] ?? 'normal') === z" :disabled="!board.access.canSteer"
+              :data-testid="`opt-${k}-${z}`" @click="set({ [k]: z })"
+            ><Icon :name="`lucide:${SCALE_ICON[z]}`" /> {{ t(`options.scale.${z}` as never) }}</button>
+          </span>
+        </div>
+        <div class="line">
+          <span><strong>{{ t('options.noteMax') }}</strong><small class="muted">{{ t('options.noteMax.hint') }}</small></span>
+          <span class="stepper">
+            <button class="mini-btn" type="button" :aria-label="t('options.noteMax.less')" :disabled="s.noteMaxLength <= NOTE_TEXT_MIN" data-testid="opt-note-max-less" @click="set({ noteMaxLength: Math.max(NOTE_TEXT_MIN, s.noteMaxLength - 20) })"><Icon name="lucide:minus" /></button>
+            <output class="mono" data-testid="opt-note-max">{{ s.noteMaxLength }}</output>
+            <button class="mini-btn" type="button" :aria-label="t('options.noteMax.more')" :disabled="s.noteMaxLength >= LIMITS.noteText" data-testid="opt-note-max-more" @click="set({ noteMaxLength: Math.min(LIMITS.noteText, s.noteMaxLength + 20) })"><Icon name="lucide:plus" /></button>
+          </span>
+        </div>
+      </section>
+
+      <section class="grp" data-testid="opt-group-format">
+        <h3>{{ t('options.format') }}</h3>
+        <div class="line">
+          <span><strong>{{ t('options.columns') }}</strong><small class="muted">{{ t('options.columns.hint') }}</small></span>
+          <span class="btns">
+            <button class="btn btn-sm" type="button" data-testid="opt-add-column" @click="ui.editColumn(null)"><Icon name="lucide:plus" /> {{ t('options.column') }}</button>
+            <button class="btn btn-sm" type="button" data-testid="opt-template" :disabled="!board.access.canSteer" @click="ui.open('template')"><Icon name="lucide:wand-sparkles" /> {{ t('options.changeFormat') }}</button>
+          </span>
+        </div>
+      </section>
+
+      <section v-if="advanced" class="grp" data-advanced>
         <h3>{{ t('actions.title') }}</h3>
         <div class="line">
           <span><strong>{{ t('actions.mode') }}</strong><small class="muted">{{ t('actions.mode.hint') }}</small></span>
@@ -131,7 +150,7 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
         </div>
       </section>
 
-      <section v-if="advanced" class="grp">
+      <section v-if="advanced" class="grp" data-advanced>
         <h3>{{ t('talk.title') }}</h3>
         <div class="line">
           <span><strong>{{ t('talk.mode') }}</strong><small class="muted">{{ t('talk.mode.hint') }}</small></span>
@@ -150,24 +169,11 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
         </template>
       </section>
 
-      <section class="grp">
-        <h3>{{ t('options.theme') }}</h3>
-        <ThemePicker :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
-      </section>
-
-      <section class="grp">
-        <h3>{{ t('options.format') }}</h3>
-        <div class="line">
-          <span><strong>{{ t('options.columns') }}</strong><small class="muted">{{ t('options.columns.hint') }}</small></span>
-          <span class="btns">
-            <button class="btn btn-sm" type="button" data-testid="opt-add-column" @click="ui.editColumn(null)"><Icon name="lucide:plus" /> {{ t('options.column') }}</button>
-            <button class="btn btn-sm" type="button" data-testid="opt-template" :disabled="!board.access.canSteer" @click="ui.open('template')"><Icon name="lucide:wand-sparkles" /> {{ t('options.changeFormat') }}</button>
-          </span>
-        </div>
-      </section>
-
+      <!-- Destructive actions come last and start folded; each still asks for confirmation. -->
       <section class="grp danger-zone">
-        <h3>{{ t('options.danger') }}</h3>
+        <details data-testid="opt-danger">
+          <summary><h3>{{ t('options.danger') }}</h3></summary>
+          <div class="dz-body">
         <div class="line">
           <span><strong>{{ t('options.resetVotes') }}</strong><small class="muted">{{ t('options.resetVotes.hint') }}</small></span>
           <button class="btn btn-danger btn-sm" type="button" data-testid="opt-reset-votes" @click="resetVotesAsk = true"><Icon name="lucide:rotate-ccw" /> {{ t('options.resetBtn') }}</button>
@@ -184,12 +190,11 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
           <span><strong>{{ t('options.destroy') }}</strong><small class="muted">{{ t('options.destroy.hint') }}</small></span>
           <button class="btn btn-danger btn-sm" type="button" data-testid="opt-destroy" @click="ui.open('destroy')"><Icon name="lucide:flame" /> {{ t('options.destroyBtn') }}</button>
         </div>
+          </div>
+        </details>
       </section>
       </fieldset>
-      <section class="grp modes">
-        <ModeSwitch />
-        <small v-if="!advanced" class="muted">{{ t('mode.moreOptions') }}</small>
-      </section>
+      <ModeEscape surface="options" />
     </template>
     <ConfirmDialog v-model:open="resetVotesAsk" danger confirm-icon="lucide:eraser" :title="t('options.resetVotes.title')" :confirm-label="t('options.resetBtn')" :message="t('options.resetVotes.msg')" @confirm="board.commands.resetVotes(); ui.close()" />
     <ConfirmDialog v-model:open="resetClockAsk" danger confirm-icon="lucide:rotate-ccw" :title="t('options.resetClock.title')" :confirm-label="t('options.resetBtn')" :message="t('options.resetClock.msg')" @confirm="board.commands.resetTimer(undefined, true); ui.close()" />
@@ -217,7 +222,9 @@ h3 { font-size: var(--fs-md); color: var(--muted); text-transform: uppercase; le
 .stepper { display: inline-flex; align-items: center; gap: .3rem; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface2); }
 .stepper output { min-width: 2ch; text-align: center; font-weight: 800; }
 .btns { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
-.danger-zone h3 { color: var(--danger); }
+.danger-zone h3 { color: var(--danger); display: inline; }
+.danger-zone summary { cursor: pointer; }
+.dz-body { display: grid; gap: .7rem; margin-top: .7rem; }
 .cols { align-items: flex-start; flex-wrap: wrap; }
 .collist { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; min-width: min(100%, 16rem); }
 </style>

@@ -104,18 +104,6 @@ test('a stack previews up to eight notes then says how many more', async ({ page
   await expect(peek.locator('li.more')).toBeVisible()
 })
 
-test('the Simple / Advanced switch keeps its place when the mode changes', async ({ page }) => {
-  await page.goto('/new')
-  const sw = page.getByTestId('mode-switch')
-  await expect(sw).toBeVisible()
-  await page.getByTestId('mode-simple').click()
-  const a = (await sw.boundingBox())!
-  await page.getByTestId('mode-advanced').click()
-  const b = (await sw.boundingBox())!
-  expect(Math.abs(a.x - b.x)).toBeLessThan(1)
-  expect(Math.abs(a.y - b.y)).toBeLessThan(1)
-})
-
 test('the clone entries of the board menu look like menu items', async ({ page, isMobile }) => {
   test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'the boards menu is hidden on phones')
   await createBoard(page, { template: 'start-stop-continue' })
