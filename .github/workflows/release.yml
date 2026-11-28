@@ -136,6 +136,21 @@ jobs:
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --auto \
             || gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
 
+      # main needs one approval from an account other than the author (openspec scorecard-hardening). The release PR is
+      # opened by the Actions bot, so the review gate (which acts as the same bot) cannot approve it: the maintainer does,
+      # by hand, or this step does with a token of the maintainer when RELEASE_APPROVER_TOKEN is set (docs/runbooks/repo-settings.md).
+      - name: Approve the release PR as the maintainer
+        if: steps.gate.outputs.ready == 'true' && steps.prepare.outputs.pr != ''
+        env:
+          APPROVER_TOKEN: ${{ secrets.RELEASE_APPROVER_TOKEN }}
+          PR: ${{ fromJSON(steps.prepare.outputs.pr || '{}').number }}
+        run: |
+          if [ -z "$APPROVER_TOKEN" ]; then
+            echo "::notice::RELEASE_APPROVER_TOKEN is not set: the maintainer approves the release PR $PR by hand"
+            exit 0
+          fi
+          GH_TOKEN="$APPROVER_TOKEN" gh pr review "$PR" --repo "$GITHUB_REPOSITORY" --approve
+
       # The pull request does not count the check runs of a dispatched run, whatever their result: on release PR 1.52.1
       # all 12 required contexts were green on the head commit, `gh pr checks --required` listed CodeQL only and the
       # merge stayed BLOCKED. A commit status belongs to the commit, so it is counted. Once the dispatched runs finish,
@@ -398,3 +413,73 @@ jobs:
           Self-hosting: https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/self-hosting.md
           NOTES
           gh release edit "$TAG" --notes-file notes.md
+
+  # The static build of the tag as a signed archive (openspec scorecard-hardening): the archive, its SBOM, keyless
+  # signature bundles of both and the build provenance. Everything is built and signed first and uploaded last, in one
+  # call, so a failure at any step leaves the release without an unsigned asset.
+  assets:
+    name: Signed static build on the release
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm generate
+      - name: Archive the static build
+        run: |
+          set -euo pipefail
+          dir="retroboard-$VERSION-static"
+          cp -r apps/web/.output/public "$dir"
+          # Same input, same bytes: sorted names, no owner, the commit date, no gzip timestamp.
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" -cf - "$dir" | gzip -n > "$dir.tar.gz"
+          sha256sum "$dir.tar.gz"
+      - name: Software bill of materials of the archive
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: retroboard-${{ env.VERSION }}-static.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Sign the archive and the SBOM (cosign, keyless)
+        run: |
+          set -euo pipefail
+          for f in "retroboard-$VERSION-static.tar.gz" "retroboard-$VERSION-static.spdx.json"; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+            # Detached signature for readers that do not know the bundle (the same signature, read from the bundle).
+            jq -er '.messageSignature.messageSignature // .base64Signature' "$f.sigstore.json" > "$f.sig"
+            test -s "$f.sig"
+          done
+      - name: Attest the build provenance
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: retroboard-${{ env.VERSION }}-static.tar.gz
+      - name: Attach the assets to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          # The provenance as a release asset too (a .intoto.jsonl file is where release scanners look for it).
+          test -s "$BUNDLE"
+          cp "$BUNDLE" "retroboard-$VERSION-static.intoto.jsonl"
+          gh release upload "$TAG" "retroboard-$VERSION-static".* --clobber
