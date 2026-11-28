@@ -629,6 +629,7 @@ export const en: Record<keyof typeof fr, string> = {
   'chat.edit.field': 'Edit the message',
   'chat.edit.hint': 'Enter saves, Escape cancels',
   'chat.edited': 'edited',
+  'chat.undo': 'Undo',
   'chat.removed': 'Message removed',
   'chat.removed.mod': 'Message removed by a facilitator',
   'chat.clear.ok': 'Clear',

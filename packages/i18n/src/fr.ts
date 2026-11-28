@@ -628,6 +628,7 @@ export const fr = {
   'chat.edit.field': 'Modifier le message',
   'chat.edit.hint': 'Entrée enregistre, Échap annule',
   'chat.edited': 'modifié',
+  'chat.undo': 'Annuler',
   'chat.removed': 'Message supprimé',
   'chat.removed.mod': 'Message supprimé par un animateur',
   'chat.clear.ok': 'Vider',
