@@ -122,9 +122,23 @@ describe('board chat (change board-chat)', () => {
       const before = h.state.chat
       const edit = h.run({ t: 'chat.edit', id: a, text: 'back' }, alice)
       const again = h.run({ t: 'chat.delete', id: a }, mod)
-      expect(edit.ok && edit.dirty.meta).toBe(false)
-      expect(again.ok && again.dirty.meta).toBe(false)
+      expect(edit).toMatchObject({ ok: true, dirty: { meta: false } })
+      expect(again).toMatchObject({ ok: true, dirty: { meta: false } })
       expect(h.state.chat).toStrictEqual(before)
+    })
+
+    it('the handlers check the text themselves when they skip the protocol', () => {
+      const { h, a } = posted()
+      const direct = (text: string) => reduce(h.state, { t: 'chat.edit', id: a, text }, alice, { now: h.now, newId: () => 'idx' })
+      expect(direct('   ')).toEqual({ ok: false, error: 'invalid' })
+      expect(direct('x'.repeat(CHAT_TEXT_MAX + 1))).toEqual({ ok: false, error: 'invalid' })
+      const trimmed = direct('  minutes  ')
+      expect(trimmed.ok && trimmed.state.chat![0]!.text).toBe('minutes')
+      const unknown = (state: typeof h.state, id: string) => reduce(state, { t: 'chat.edit', id, text: 'x' }, alice, { now: h.now, newId: () => 'idx' })
+      expect(unknown(h.state, undefined as never)).toEqual({ ok: false, error: 'not-found' })
+      const empty = { ...h.state, chat: undefined }
+      expect(unknown(empty, undefined as never)).toEqual({ ok: false, error: 'not-found' })
+      expect(reduce(empty, { t: 'chat.delete', id: undefined as never }, alice, { now: h.now, newId: () => 'idx' })).toEqual({ ok: false, error: 'not-found' })
     })
 
     it('tombstones count toward the cap and leave with the clear', () => {

@@ -55,16 +55,62 @@ const avatarOf = (g: { name: string | null; mine: boolean }) => hueBg(g.mine ? s
 const hueOfGroup = (g: { name: string | null; mine: boolean }) => (g.mine ? settings.s.avatarHue : peerByName(g.name) ? peerHue(peerByName(g.name)!) : nameHue(g.name))
 
 /** Consecutive lines of one author within four minutes read as one block. */
-interface Group { key: string; name: string | null; mine: boolean; at: number; items: { id: string; text: string; at: number }[] }
+interface Line { id: string; text: string; at: number; edited?: true; removed?: 'author' | 'moderator' }
+interface Group { key: string; name: string | null; mine: boolean; at: number; gone: boolean; items: Line[] }
 const groups = computed<Group[]>(() => {
   const out: Group[] = []
   for (const m of chat.messages) {
+    const line: Line = { id: m.id, text: m.text, at: m.at, ...(m.edited ? { edited: true as const } : {}), ...(m.removed ? { removed: m.removed } : {}) }
     const last = out.at(-1)
-    if (last && last.mine === m.mine && last.name === m.name && m.at - last.items.at(-1)!.at < 240_000) last.items.push({ id: m.id, text: m.text, at: m.at })
-    else out.push({ key: m.id, name: m.name, mine: m.mine, at: m.at, items: [{ id: m.id, text: m.text, at: m.at }] })
+    // A tombstone names nobody: it never joins the block of an author and stands alone.
+    if (!m.removed && last && !last.gone && last.mine === m.mine && last.name === m.name && m.at - last.items.at(-1)!.at < 240_000) last.items.push(line)
+    else out.push({ key: m.id, name: m.name, mine: m.mine, at: m.at, gone: !!m.removed, items: [line] })
   }
   return out
 })
+/** Per-message controls (change chat-message-controls): one menu open at a time, one line edited at a time. */
+const menuFor = ref<string | null>(null)
+const editing = ref<string | null>(null)
+const draft = ref('')
+const canModerate = computed(() => board.access.canSteer)
+const clearMsg = computed(() => t('chat.clear.msg', { n: chat.messages.length }))
+const toggleMenu = (id: string) => { menuFor.value = menuFor.value === id ? null : id }
+const focusRow = (id: string) => nextTick(() => (document.querySelector(`[data-testid="chat-msg-${id}"] .bub-text`) as HTMLElement | null)?.focus({ preventScroll: true }))
+function startEdit(m: Line) {
+  menuFor.value = null
+  draft.value = m.text
+  editing.value = m.id
+  void nextTick(() => { const el = document.querySelector<HTMLTextAreaElement>('[data-testid="chat-edit-input"]'); el?.focus({ preventScroll: true }); el?.setSelectionRange(el.value.length, el.value.length) })
+}
+function cancelEdit() { const id = editing.value; editing.value = null; if (id) void focusRow(id) }
+function saveEdit() {
+  const id = editing.value
+  if (!id) return
+  const v = draft.value.trim()
+  if (v && board.commands.editChatMessage(id, v).ok) { editing.value = null; void focusRow(id) } else if (!v) cancelEdit()
+}
+function onEditKey(e: KeyboardEvent) {
+  if (e.isComposing) return
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit() }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelEdit() }
+}
+function remove(id: string) { menuFor.value = null; board.commands.deleteChatMessage(id) }
+function onMenuKey(e: KeyboardEvent, id: string) {
+  const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitem"]')]
+  const at = items.indexOf(document.activeElement as HTMLElement)
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length]?.focus() }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus() }
+  else if (e.key === 'Tab') menuFor.value = null
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menuFor.value = null; void nextTick(() => document.querySelector<HTMLElement>(`[data-testid="chat-more-${id}"]`)?.focus()) }
+}
+watch(menuFor, (id) => { if (id) void nextTick(() => document.querySelector<HTMLElement>(`[data-testid="chat-menu-${id}"] [role="menuitem"]`)?.focus()) })
+/** A long press on a touch screen opens the menu (the button is for the pointer and the keyboard). */
+let pressTimer: ReturnType<typeof setTimeout> | undefined
+const LONG_PRESS_MS = 500
+const pressStart = (e: PointerEvent, id: string) => { if (e.pointerType === 'touch') { clearTimeout(pressTimer); pressTimer = setTimeout(() => { menuFor.value = id }, LONG_PRESS_MS) } }
+const pressEnd = () => clearTimeout(pressTimer)
+onBeforeUnmount(() => clearTimeout(pressTimer))
+const canAct = (g: Group) => g.mine || canModerate.value
 const who = (g: Group) => (g.mine ? t('chat.me') : g.name ?? t('common.anonymous'))
 
 function send() {
@@ -80,7 +126,7 @@ function onKey(e: KeyboardEvent) {
 function scrollDown() { void nextTick(() => { if (log.value) log.value.scrollTop = log.value.scrollHeight }) }
 watch(() => chat.messages.length, scrollDown)
 watch(() => chat.open, (v) => { if (v) { scrollDown(); void nextTick(() => input.value?.focus({ preventScroll: true })) } })
-function onEscape(e: KeyboardEvent) { if (e.key === 'Escape' && chat.open && !clearAsk.value) { e.stopPropagation(); chat.close() } }
+function onEscape(e: KeyboardEvent) { if (e.key === 'Escape' && chat.open && !clearAsk.value && !editing.value && !menuFor.value) { e.stopPropagation(); chat.close() } }
 onMounted(() => document.addEventListener('keydown', onEscape, true))
 onBeforeUnmount(() => document.removeEventListener('keydown', onEscape, true))
 const focused = ref(true)
@@ -134,11 +180,28 @@ const flip = () => {
         <ol class="items">
           <li v-if="!chat.messages.length" class="empty muted"><Icon name="lucide:messages-square" /><span>{{ t('chat.empty') }}</span></li>
           <TransitionGroup name="msg">
-            <li v-for="g in groups" :key="g.key" class="grp" :class="{ mine: g.mine }">
-              <span v-if="!g.mine" class="av sm" :style="avatarOf(g)" :data-hue="hueOfGroup(g)">{{ initial(g.name) }}<ConnDot v-if="peerByName(g.name)" class="cd" :state="stateOf(peerByName(g.name)!)" /></span>
+            <li v-for="g in groups" :key="g.key" class="grp" :class="{ mine: g.mine, gone: g.gone }">
+              <span v-if="!g.mine && !g.gone" class="av sm" :style="avatarOf(g)" :data-hue="hueOfGroup(g)">{{ initial(g.name) }}<ConnDot v-if="peerByName(g.name)" class="cd" :state="stateOf(peerByName(g.name)!)" /></span>
               <div class="col">
-                <span class="meta"><strong>{{ who(g) }}</strong> <time class="muted mono">{{ time(g.at) }}</time></span>
-                <p v-for="m in g.items" :key="m.id" class="bub" :style="{ '--author': `hsl(${hueOfGroup(g)} 75% 78%)` }" :data-testid="`chat-msg-${m.id}`" :title="time(m.at)">{{ m.text }}</p>
+                <span v-if="!g.gone" class="meta"><strong>{{ who(g) }}</strong> <time class="muted mono">{{ time(g.at) }}</time></span>
+                <template v-for="m in g.items" :key="m.id">
+                  <p v-if="m.removed" class="bub tomb muted" :data-testid="`chat-msg-${m.id}`" :data-removed="m.removed" :title="time(m.at)"><Icon name="lucide:ban" /> {{ t(m.removed === 'moderator' ? 'chat.removed.mod' : 'chat.removed') }}</p>
+                  <div v-else class="line" :class="{ open: menuFor === m.id }" :data-testid="`chat-msg-${m.id}`" @pointerdown="pressStart($event, m.id)" @pointerup="pressEnd" @pointercancel="pressEnd" @pointermove="pressEnd">
+                    <div v-if="editing === m.id" class="edit" :style="{ '--author': `hsl(${hueOfGroup(g)} 75% 78%)` }">
+                      <label class="sr-only" :for="`chat-edit-${m.id}`">{{ t('chat.edit.field') }}</label>
+                      <textarea :id="`chat-edit-${m.id}`" v-model="draft" rows="2" :maxlength="CHAT_TEXT_MAX" :aria-describedby="`chat-edit-hint-${m.id}`" data-testid="chat-edit-input" @keydown="onEditKey" />
+                      <span :id="`chat-edit-hint-${m.id}`" class="hint muted">{{ t('chat.edit.hint') }}<template v-if="draft.length > CHAT_TEXT_MAX - 40"> - {{ draft.length }}/{{ CHAT_TEXT_MAX }}</template></span>
+                    </div>
+                    <p v-else class="bub" :style="{ '--author': `hsl(${hueOfGroup(g)} 75% 78%)` }" :title="time(m.at)"><span class="bub-text" tabindex="-1">{{ m.text }}</span><small v-if="m.edited" class="edited" data-testid="chat-edited"> ({{ t('chat.edited') }})</small></p>
+                    <template v-if="canAct(g) && editing !== m.id">
+                      <button class="mini-btn more" type="button" aria-haspopup="menu" :aria-expanded="menuFor === m.id" :aria-label="t('chat.more')" :title="t('chat.more')" :data-testid="`chat-more-${m.id}`" @click="toggleMenu(m.id)"><Icon name="lucide:ellipsis" /></button>
+                      <ul v-if="menuFor === m.id" class="menu" role="menu" :aria-label="t('chat.more')" :data-testid="`chat-menu-${m.id}`" @keydown="onMenuKey($event, m.id)">
+                        <li v-if="g.mine" role="none"><button class="item" type="button" role="menuitem" :data-testid="`chat-edit-${m.id}`" @click="startEdit(m)"><Icon name="lucide:pencil" /> {{ t('chat.edit') }}</button></li>
+                        <li role="none"><button class="item" type="button" role="menuitem" :data-testid="`chat-delete-${m.id}`" @click="remove(m.id)"><Icon name="lucide:trash" /> {{ t('chat.delete') }}</button></li>
+                      </ul>
+                    </template>
+                  </div>
+                </template>
               </div>
             </li>
           </TransitionGroup>
@@ -151,7 +214,7 @@ const flip = () => {
         <textarea id="chat-input" ref="input" v-model="text" rows="1" :maxlength="CHAT_TEXT_MAX" :placeholder="t('chat.placeholder')" data-testid="chat-input" @keydown="onKey" @input="grow" />
         <button class="send" type="submit" :disabled="!text.trim()" :aria-label="t('chat.send')" :title="t('chat.send')" data-testid="chat-send"><Icon name="lucide:send" /><span class="sr-only">{{ t('chat.send') }}</span></button>
       </form>
-      <ConfirmDialog v-model:open="clearAsk" danger :title="t('chat.clear.title')" :message="t('chat.clear.msg')" :confirm-label="t('chat.clear.ok')" @confirm="board.commands.clearChat()" />
+      <ConfirmDialog v-model:open="clearAsk" danger :title="t('chat.clear.title')" :message="clearMsg" :confirm-label="t('chat.clear.ok')" @confirm="board.commands.clearChat()" />
     </aside>
   </Transition>
 
@@ -204,6 +267,23 @@ h2 { display: flex; align-items: center; gap: .4rem; font-size: var(--fs-lg); ma
 .meta { display: flex; gap: .5rem; align-items: baseline; font-size: var(--fs-xs); padding-inline: .35rem; }
 .bub { border-inline-start: 4px solid var(--author, var(--border)); margin: 0; padding: .45rem .8rem; border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-xs); background: var(--surface2); border: 1px solid var(--border); font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; width: fit-content; max-width: 100%; }
 .grp.mine .bub { border-radius: var(--r-card) var(--r-card) var(--r-xs) var(--r-card); background: var(--accent); border-color: var(--accent); border-inline-start-color: var(--author, var(--accent)); color: var(--accent-ink); }
+.line { position: relative; display: flex; align-items: center; gap: 2px; max-width: 100%; }
+.grp.mine .line { flex-direction: row-reverse; }
+.bub-text { outline: none; }
+.edited { font-size: var(--fs-xs); opacity: .75; }
+.tomb { display: inline-flex; align-items: center; gap: .35rem; background: transparent; border-style: dashed; font-size: var(--fs-sm); font-style: italic; }
+.grp.mine.gone { align-self: flex-start; }
+.more { opacity: 0; flex: none; min-width: 28px; min-height: 28px; transition: opacity .15s; }
+.line:hover .more, .line:focus-within .more, .line.open .more { opacity: 1; }
+.menu { position: absolute; z-index: 2; top: 100%; inset-inline-end: 0; margin: 2px 0 0; padding: .25rem; list-style: none; min-width: 9rem; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-2); }
+.grp.mine .menu { inset-inline-end: auto; inset-inline-start: 0; }
+.item { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 32px; padding: 0 .65rem; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; font-size: var(--fs-md); text-align: start; cursor: pointer; }
+.item:hover, .item:focus-visible { background: var(--accent-soft); outline: none; }
+.item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.edit { display: grid; gap: 2px; min-width: min(16rem, 100%); }
+.edit textarea { width: 100%; resize: none; padding: .45rem .8rem; border: 1px solid var(--accent); border-inline-start: 4px solid var(--author, var(--accent)); border-radius: var(--r-card); background: var(--surface); color: inherit; font: inherit; font-size: var(--fs-md); line-height: 1.35; }
+.edit .hint { font-size: var(--fs-xs); padding-inline: .35rem; }
+@media (hover: none) and (pointer: coarse) { .more { display: none; } .item { min-height: 44px; } }
 .typing-line { margin: 0; padding: 0 1rem .25rem; font-size: var(--fs-xs); }
 .compose { display: flex; gap: .35rem; align-items: flex-end; margin: .5rem .75rem .75rem; padding: .25rem .3rem .25rem .5rem; border: 1px solid var(--control, var(--border)); border-radius: var(--r-pill); background: var(--surface2); }
 .compose:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

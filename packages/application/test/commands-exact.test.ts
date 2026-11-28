@@ -54,11 +54,20 @@ describe('chat edit and delete use cases (change chat-message-controls)', () => 
     expect(facilitator.sent).toStrictEqual([{ t: 'chat.delete', id: 'm2' }])
   })
 
+  it('a snapshot without chat or access knows no line and no facilitator', () => {
+    const bare = rig(baseView())
+    expect(bare.commands.editChatMessage('m1', 'x')).toEqual({ ok: false, error: 'not-found' })
+    expect(bare.commands.deleteChatMessage('m1')).toEqual({ ok: false, error: 'not-found' })
+    const noAccess = rig(baseView({ chat: [line('m2', false)] }))
+    expect(noAccess.commands.deleteChatMessage('m2')).toEqual({ ok: false, error: 'forbidden' })
+    expect(noAccess.sent).toEqual([])
+  })
+
   it('sends without a local check before the first snapshot, and reports offline', () => {
     const early = rig(null)
     expect(early.commands.editChatMessage('m1', 'x')).toEqual({ ok: true })
     expect(early.commands.deleteChatMessage('m1')).toEqual({ ok: true })
-    expect(early.sent).toHaveLength(2)
+    expect(early.sent).toStrictEqual([{ t: 'chat.edit', id: 'm1', text: 'x' }, { t: 'chat.delete', id: 'm1' }])
     expect(rig(chatView(true), false).commands.deleteChatMessage('m1')).toEqual({ ok: false, error: 'offline' })
   })
 })
