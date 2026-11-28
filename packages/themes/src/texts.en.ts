@@ -11,4 +11,6 @@ export const THEMES_EN: Readonly<Record<string, ThemeText>> = {
   noel: { tagline: 'Tree, snow and garlands', hero: 'A retro board by the fireside. The link is enough, nobody needs an account.', emptyColumn: 'Not a gift under the tree.', privateHint: 'Your secret list, visible only to you.' },
   cyber: { tagline: 'Neon, grid and terminal', hero: 'A real-time retro. No account: the link is the key.', emptyColumn: 'No data. For now.', privateHint: 'Drafts encrypted by... your browser.' },
   sakura: { tagline: 'Cherry blossoms, soft and bright', hero: 'Breathe. Share. The link is enough, no account.', emptyColumn: 'The garden is calm.', privateHint: 'Your notebook, visible only to you.' },
+  galactic: { tagline: 'Deep space, stars and gold', hero: 'A retro across the galaxy. The link is your hyperdrive, no account needed.', emptyColumn: 'Empty space, for now.', privateHint: 'Your log, readable by you alone until you transmit.' },
+  buccaneer: { tagline: 'Parchment, sea and treasure', hero: 'All hands on deck. The link is the map, no account needed.', emptyColumn: 'Not a coin in the chest.', privateHint: 'Your own log, hidden below deck until you publish.' },
 }

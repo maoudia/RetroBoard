@@ -1,0 +1,9 @@
+/*
+ * Sticky note textures (change themes-pop-culture): `data-texture` is set on <html> by applyTheme from the theme.
+ * Pure CSS gradients over the note colour, no image file (strict CSP, no network). The ink contrast is checked in
+ * the e2e axe run: every layer is a faint overlay of the note's own ink.
+ */
+:root { --note-texture: none; }
+[data-texture="grain"] { --note-texture: radial-gradient(rgb(0 0 0 / .05) 1px, transparent 1.2px); --note-texture-size: 5px 5px; }
+[data-texture="linen"] { --note-texture: repeating-linear-gradient(0deg, rgb(0 0 0 / .035) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgb(0 0 0 / .035) 0 1px, transparent 1px 4px); --note-texture-size: auto; }
+[data-texture="grid"] { --note-texture: linear-gradient(rgb(0 0 0 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .05) 1px, transparent 1px); --note-texture-size: 14px 14px; }
