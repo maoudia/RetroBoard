@@ -94,7 +94,19 @@ function onEditKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit() }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelEdit() }
 }
-function remove(id: string) { menuFor.value = null; board.commands.deleteChatMessage(id) }
+/** Undo of my own delete (task 4.1): the line shows as removed to me for 5 s and the delete is only sent when the time is up or the page is left. */
+const UNDO_MS = 5000
+const pending = reactive(new Map<string, ReturnType<typeof setTimeout>>())
+function commit(id: string) { const timer = pending.get(id); if (timer === undefined) return; clearTimeout(timer); pending.delete(id); board.commands.deleteChatMessage(id) }
+function undo(id: string) { clearTimeout(pending.get(id)); pending.delete(id); void focusRow(id) }
+const flush = () => { for (const id of [...pending.keys()]) commit(id) }
+onMounted(() => window.addEventListener('pagehide', flush))
+onBeforeUnmount(() => { window.removeEventListener('pagehide', flush); flush() })
+function remove(id: string, mine: boolean) {
+  menuFor.value = null
+  if (mine) pending.set(id, setTimeout(() => commit(id), UNDO_MS))
+  else board.commands.deleteChatMessage(id)
+}
 function onMenuKey(e: KeyboardEvent, id: string) {
   const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitem"]')]
   const at = items.indexOf(document.activeElement as HTMLElement)
@@ -186,6 +198,7 @@ const flip = () => {
                 <span v-if="!g.gone" class="meta"><strong>{{ who(g) }}</strong> <time class="muted mono">{{ time(g.at) }}</time></span>
                 <template v-for="m in g.items" :key="m.id">
                   <p v-if="m.removed" class="bub tomb muted" :data-testid="`chat-msg-${m.id}`" :data-removed="m.removed" :title="time(m.at)"><Icon name="lucide:ban" /> {{ t(m.removed === 'moderator' ? 'chat.removed.mod' : 'chat.removed') }}</p>
+                  <p v-else-if="pending.has(m.id)" class="bub tomb muted" :data-testid="`chat-msg-${m.id}`" data-pending="true" role="status"><Icon name="lucide:ban" /> {{ t('chat.removed') }} <button class="undo" type="button" :data-testid="`chat-undo-${m.id}`" @click="undo(m.id)">{{ t('chat.undo') }}</button></p>
                   <div v-else class="line" :class="{ open: menuFor === m.id }" :data-testid="`chat-msg-${m.id}`" @pointerdown="pressStart($event, m.id)" @pointerup="pressEnd" @pointercancel="pressEnd" @pointermove="pressEnd">
                     <div v-if="editing === m.id" class="edit" :style="{ '--author': `hsl(${hueOfGroup(g)} 75% 78%)` }">
                       <label class="sr-only" :for="`chat-edit-${m.id}`">{{ t('chat.edit.field') }}</label>
@@ -197,7 +210,7 @@ const flip = () => {
                       <button class="mini-btn more" type="button" aria-haspopup="menu" :aria-expanded="menuFor === m.id" :aria-label="t('chat.more')" :title="t('chat.more')" :data-testid="`chat-more-${m.id}`" @click="toggleMenu(m.id)"><Icon name="lucide:ellipsis" /></button>
                       <ul v-if="menuFor === m.id" class="menu" role="menu" :aria-label="t('chat.more')" :data-testid="`chat-menu-${m.id}`" @keydown="onMenuKey($event, m.id)">
                         <li v-if="g.mine" role="none"><button class="item" type="button" role="menuitem" :data-testid="`chat-edit-${m.id}`" @click="startEdit(m)"><Icon name="lucide:pencil" /> {{ t('chat.edit') }}</button></li>
-                        <li role="none"><button class="item" type="button" role="menuitem" :data-testid="`chat-delete-${m.id}`" @click="remove(m.id)"><Icon name="lucide:trash" /> {{ t('chat.delete') }}</button></li>
+                        <li role="none"><button class="item" type="button" role="menuitem" :data-testid="`chat-delete-${m.id}`" @click="remove(m.id, g.mine)"><Icon name="lucide:trash" /> {{ t('chat.delete') }}</button></li>
                       </ul>
                     </template>
                   </div>
@@ -270,6 +283,8 @@ h2 { display: flex; align-items: center; gap: .4rem; font-size: var(--fs-lg); ma
 .line { position: relative; display: flex; align-items: center; gap: 2px; max-width: 100%; }
 .grp.mine .line { flex-direction: row-reverse; }
 .bub-text { outline: none; }
+.undo { min-height: 28px; padding: 0 .5rem; border: 0; border-radius: var(--r-sm); background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.undo:focus-visible { outline: 2px solid var(--accent); }
 .edited { font-size: var(--fs-xs); opacity: .75; }
 .tomb { display: inline-flex; align-items: center; gap: .35rem; background: transparent; border-style: dashed; font-size: var(--fs-sm); font-style: italic; }
 .grp.mine.gone { align-self: flex-start; }
