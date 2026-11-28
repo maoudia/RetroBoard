@@ -89,6 +89,9 @@ Do the maximum on the local machine before pushing, then let CI confirm: `pnpm p
 
 Before a pull request merges (and before you report it done), read what the scanners said about it, not only the check colours: open code-scanning alerts on the PR (`gh api "repos/maoudia/RetroBoard/code-scanning/alerts?ref=refs/pull/<n>/merge&state=open"`), the `github-advanced-security` and Dependabot comments (`gh pr view <n> --comments`, `gh api repos/maoudia/RetroBoard/pulls/<n>/comments`), and the Trivy, OSV and dependency-review results. Fix every finding in the PR itself (a real fix, not a dismissal); dismiss only a documented false positive, with the reason. A PR with an open alert does not merge, whatever the auto-merge says.
 
+**The review gate.** `main` needs one approval from an account other than the author, and nobody bypasses it. The approval comes from `.github/workflows/agent-review-gate.yml` (`scripts/ci/review-gate.mjs`): the Actions bot approves once the spec gate, CodeQL, dependency review and OSV are green and the code scanner has no open alert or comment on the PR, and requests changes otherwise (read its review, fix the finding in the PR, push: it runs again). It is a machine check, not a read of your code: it does not replace the tests, the mutation run, section 5a2 above, or the maintainer, who reviews the pull requests that touch `.github/`, `apps/relay/` and the other code-owner paths and approves the release PR. Never approve a PR from an agent session, never ask for a bypass.
+
+
 ## 5b. Commits and releases (ADR-0025)
 
 - Every commit message is a Conventional Commit: `type(scope): subject`, types `feat fix perf refactor docs test build ci chore revert style`, header up to 120 characters, no final period. The `commit-msg` hook (`.githooks`, installed by `pnpm install`) and CI refuse anything else. Check with `pnpm commits:check`.
