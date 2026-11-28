@@ -168,7 +168,7 @@ export type PhasePolicy = Partial<Record<Capability, boolean>>
 
 /** The commands each capability governs; `freeze` governs all of them for participants. */
 export const CAPABILITY_COMMANDS: Record<Exclude<Capability, 'freeze'>, readonly CommandType[]> = {
-  write: ['note.add', 'note.edit', 'note.delete', 'note.color'],
+  write: ['note.add', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
   publish: ['note.addMany'],
   group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move'],
   vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
