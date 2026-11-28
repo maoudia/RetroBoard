@@ -1,0 +1,45 @@
+name: Agent review gate
+
+# The independent review that the ruleset of main counts (openspec scorecard-hardening, ADR-0030): the Actions bot approves
+# a pull request once the spec gate, CodeQL, the dependency and OSV scans are green and the code scanner reports nothing,
+# and requests changes otherwise. It is a machine check; the maintainer reviews what a machine cannot (docs/runbooks/repo-settings.md).
+# The workflow and the script come from the base branch, so a pull request cannot change the rules it is judged by.
+on:
+  # zizmor: pull_request_target is needed for a write token; only the base branch is checked out, nothing of the pull request is run.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: agent-review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Review gate
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base branch: pull_request_target checks it out by default, the script is never taken from the pull request.
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Approve or request changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: node scripts/ci/review-gate.mjs
