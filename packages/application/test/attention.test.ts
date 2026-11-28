@@ -170,3 +170,167 @@ describe('attentionBetween', () => {
     expect(attentionFromTimer(['warning', 'ended'], 3).map((e) => e.category)).toEqual(['timer', 'timer'])
   })
 })
+
+describe('mutation guards: categories and policy', () => {
+  it('spells out every category: importance, default, label key and target', () => {
+    expect(ATTENTION_CATEGORIES.map((c) => [c.id, c.importance, c.default, c.labelKey, c.target])).toEqual([
+      ['phase', 'important', true, 'attention.cat.phase', 'board'],
+      ['timer', 'important', true, 'attention.cat.timer', 'board'],
+      ['turn', 'important', true, 'attention.cat.turn', 'talk'],
+      ['voting', 'important', true, 'attention.cat.voting', 'board'],
+      ['action', 'important', true, 'attention.cat.action', 'actions'],
+      ['mention', 'important', true, 'attention.cat.mention', 'chat'],
+      ['callback', 'important', true, 'attention.cat.callback', 'board'],
+      ['idea', 'quiet', false, 'attention.cat.idea', 'board'],
+      ['chat', 'quiet', false, 'attention.cat.chat', 'chat'],
+      ['presence', 'quiet', false, 'attention.cat.presence', 'board'],
+      ['presenter', 'quiet', false, 'attention.cat.presenter', 'board'],
+    ])
+  })
+
+  it('builds the notification of an event without name, text or column', () => {
+    expect(attentionFor([ev('phase')], policy(), ctx()).notifications).toStrictEqual([
+      { tag: 'retroboard-phase', category: 'phase', titleKey: 'attention.cat.phase.title', count: 1 },
+    ])
+  })
+
+  it('counts a notification as recent for 60 s, boundary excluded', () => {
+    const now = 100_000
+    const five = [now - 60_000, now - 50_000, now - 40_000, now - 30_000, now - 20_000, now - 10_000]
+    expect(attentionFor([ev('phase')], policy(), ctx({ notifiedAt: five })).notifications).toHaveLength(1)
+    expect(attentionFor([ev('phase')], policy(), ctx({ notifiedAt: [now - 61_000, now - 61_000, now - 61_000, now - 61_000, now - 61_000, now - 61_000] })).notifications).toHaveLength(1)
+  })
+
+  it('waits 5 s after the latest notification, not the earliest', () => {
+    expect(attentionFor([ev('phase')], policy(), ctx({ notifiedAt: [70_000, 99_000] })).notifications).toEqual([])
+    expect(attentionFor([ev('phase')], policy(), ctx({ notifiedAt: [99_000, 70_000] })).notifications).toEqual([])
+    expect(attentionFor([ev('phase')], policy(), ctx({ notifiedAt: [95_000] })).notifications).toHaveLength(1)
+  })
+
+  it('keeps to what is left of the per-minute budget, never a negative one', () => {
+    const two = [ev('phase'), ev('voting')]
+    const spaced = (n: number) => Array.from({ length: n }, (_, i) => 95_000 - i * 8_000)
+    expect(attentionFor(two, policy(), ctx({ notifiedAt: spaced(5) })).notifications).toHaveLength(1)
+    expect(attentionFor(two, policy(), ctx({ notifiedAt: spaced(6) })).notifications).toEqual([])
+    expect(attentionFor(two, policy(), ctx({ notifiedAt: spaced(7) })).notifications).toEqual([])
+    expect(attentionFor(two, policy(), ctx()).notifications).toHaveLength(2)
+  })
+})
+
+describe('mutation guards: attentionBetween', () => {
+  const snap = (over: Record<string, unknown> = {}) => ({
+    settings: { votingClosed: false }, agenda: null, reveal: null, talk: { active: null, totals: {} }, actions: [], chat: [], notes: [], columns: [{ id: 'c1', title: 'Start' }, { id: 'c2', title: 'Stop' }], presenting: null,
+    ...over,
+  }) as unknown as Snapshot
+  const ag = (current: number, pausedAt: number | null = null) => ({ phases: [{ id: 'p0', kind: 'write', plannedMs: 1 }], current, startedAt: 0, pausedAt, rules: true, autoPublish: false })
+  const me = { cid: 'me', name: 'Alice', columnIds: ['c1'] }
+  const run = (a: Snapshot, b: Snapshot, who: Record<string, unknown> = me) => attentionBetween(a, b, 5, who as never)
+
+  it('maps the end of the agenda to a phase event and ignores pauses, resumes and closing the vote', () => {
+    expect(run(snap({ agenda: ag(0) }), snap({ agenda: ag(1) })).map((e) => e.category)).toEqual(['phase'])
+    expect(run(snap({ agenda: ag(0) }), snap({ agenda: ag(0, 3) }))).toEqual([])
+    expect(run(snap({ agenda: ag(0, 3) }), snap({ agenda: ag(0) }))).toEqual([])
+    expect(run(snap(), snap({ settings: { votingClosed: true } }))).toEqual([])
+  })
+
+  it('announces a phase start with the event time', () => {
+    expect(run(snap({ agenda: ag(1) }), snap({ agenda: ag(0) }))).toEqual([{ category: 'phase', at: 5 }])
+  })
+
+  it('needs a session id for a turn and an identity for an action', () => {
+    const turn = snap({ talk: { active: { speaker: 'me', label: null, startedAt: 1, budgetMs: 1 }, totals: {} } })
+    expect(run(snap(), turn, { cid: null, name: 'Alice' })).toEqual([])
+    expect(run(snap(), turn, { name: 'Alice' })).toEqual([])
+    const act = snap({ actions: [{ id: 'a1', text: 'Fix', owner: 'Bob' }] })
+    expect(run(snap(), act, { cid: 'me', name: null })).toEqual([])
+    const mine = snap({ actions: [{ id: 'a1', text: 'Fix', owner: null }] })
+    expect(run(snap(), mine, { cid: 'me', name: null })).toEqual([])
+  })
+
+  it('does not announce again an action, a message or an idea already known', () => {
+    const actions = [{ id: 'a1', text: 'Fix', owner: 'Alice' }]
+    expect(run(snap({ actions }), snap({ actions }))).toEqual([])
+    const chat = [{ id: 'm1', name: 'Bob', mine: false, at: 1, text: 'hi' }]
+    expect(run(snap({ chat }), snap({ chat }))).toEqual([])
+    const notes = [{ id: 'n1', columnId: 'c1', text: 'x', author: 'Bob', mine: false }]
+    expect(run(snap({ notes }), snap({ notes }))).toEqual([])
+  })
+
+  it('does not announce a presenter that was already presenting', () => {
+    const presenting = { name: 'Bob', mine: false, at: 3 }
+    expect(run(snap({ presenting }), snap({ presenting }))).toEqual([])
+    expect(run(snap({ presenting }), snap({ presenting: { ...presenting, at: 4 } })).map((e) => e.category)).toEqual(['presenter'])
+  })
+
+  it('reads a snapshot without chat as an empty one', () => {
+    const chat = [{ id: 'm1', name: 'Bob', mine: false, at: 1, text: 'hi' }]
+    const bare = (over = {}) => ({ ...snap(over), chat: undefined }) as unknown as Snapshot
+    expect(run(bare(), snap({ chat })).map((e) => e.category)).toEqual(['chat'])
+    expect(run(snap(), bare())).toEqual([])
+    expect(run(bare(), bare())).toEqual([])
+  })
+
+  it('mentions need a name and match without regard to case', () => {
+    const chat = (text: string) => snap({ chat: [{ id: 'm1', name: 'Bob', mine: false, at: 1, text }] })
+    expect(run(snap(), chat('ping @ALICE'))[0]).toMatchObject({ category: 'mention', who: 'Bob', text: 'ping @ALICE', at: 5 })
+    expect(run(snap(), chat('alice without at'))[0]?.category).toBe('chat')
+    expect(run(snap(), chat('hey @'), { cid: 'me', name: null })[0]?.category).toBe('chat')
+    expect(run(snap(), chat('hey @'), { cid: 'me', name: '' })[0]?.category).toBe('chat')
+  })
+
+  it('titles the column of a new idea, with any column when none is given and null when it is unknown', () => {
+    const note = (columnId: string) => snap({ notes: [{ id: 'n1', columnId, text: 'x', author: 'Bob', mine: false }] })
+    expect(run(snap(), note('c2'), { cid: 'me', name: 'Alice' })[0]).toEqual({ category: 'idea', at: 5, who: 'Bob', text: 'x', column: 'Stop' })
+    expect(run(snap(), note('c2'), { ...me, columnIds: [] })[0]).toMatchObject({ column: 'Stop' })
+    expect(run(snap(), note('zz'), { ...me, columnIds: [] })[0]).toMatchObject({ column: null })
+    expect(run(snap(), note('c2'))).toEqual([])
+  })
+})
+
+describe('mutation guards: attention state', () => {
+  const raised = [ev('phase')]
+  const kept = [ev('idea')]
+  const st = (phase: ReturnType<typeof initialAttention>['phase'], over = {}) => ({ phase, items: [], kept: [], dnd: false, ...over })
+
+  it('starts visible or hidden with nothing recorded and do not disturb off', () => {
+    expect(initialAttention()).toEqual({ phase: 'visible', items: [], kept: [], dnd: false })
+    expect(initialAttention(false)).toEqual({ phase: 'hiddenIdle', items: [], kept: [], dnd: false })
+  })
+
+  it('hides from visible and from the digest, and ignores a second hide', () => {
+    expect(attentionReduce(st('visible'), { type: 'hidden' })).toEqual(st('hiddenIdle'))
+    expect(attentionReduce(st('visibleWithDigest', { items: raised }), { type: 'hidden' })).toEqual(st('hiddenIdle', { items: raised }))
+    expect(attentionReduce(st('hiddenIdle'), { type: 'hidden' })).toEqual(st('hiddenIdle'))
+    expect(attentionReduce(st('hiddenWithItems', { items: raised }), { type: 'hidden' })).toEqual(st('hiddenWithItems', { items: raised }))
+  })
+
+  it('shows again only from a hidden phase', () => {
+    expect(attentionReduce(st('visible'), { type: 'visible' })).toEqual(st('visible'))
+    expect(attentionReduce(st('visibleWithDigest'), { type: 'visible' })).toEqual(st('visibleWithDigest'))
+    expect(attentionReduce(st('visibleWithDigest', { items: raised }), { type: 'visible' })).toEqual(st('visibleWithDigest', { items: raised }))
+    expect(attentionReduce(st('hiddenWithItems', { items: raised }), { type: 'visible' })).toEqual(st('visibleWithDigest', { items: raised }))
+    expect(attentionReduce(st('hiddenIdle', { kept }), { type: 'visible' })).toEqual(st('visibleWithDigest', { kept }))
+    expect(attentionReduce(st('hiddenIdle'), { type: 'visible' })).toEqual(st('visible'))
+  })
+
+  it('records events only while hidden and goes to items only for raised ones', () => {
+    const ev1 = { type: 'event', raised, kept } as const
+    expect(attentionReduce(st('visible'), ev1)).toEqual(st('visible'))
+    expect(attentionReduce(st('visibleWithDigest'), ev1)).toEqual(st('visibleWithDigest'))
+    expect(attentionReduce(st('hiddenIdle'), ev1)).toEqual(st('hiddenWithItems', { items: raised, kept }))
+    expect(attentionReduce(st('hiddenIdle'), { type: 'event', raised: [], kept })).toEqual(st('hiddenIdle', { kept }))
+    expect(attentionReduce(st('hiddenWithItems', { items: raised }), { type: 'event', raised: [], kept: [] })).toEqual(st('hiddenWithItems', { items: raised }))
+  })
+
+  it('dismisses in every phase', () => {
+    expect(attentionReduce(st('visibleWithDigest', { items: raised, kept }), { type: 'dismiss' })).toEqual(st('visible'))
+    expect(attentionReduce(st('hiddenWithItems', { items: raised, kept }), { type: 'dismiss' })).toEqual(st('hiddenIdle'))
+    expect(attentionReduce(st('hiddenIdle', { kept }), { type: 'dismiss' })).toEqual(st('hiddenIdle'))
+    expect(attentionReduce(st('visible'), { type: 'dismiss' })).toEqual(st('visible'))
+  })
+
+  it('turns do not disturb on and off, and counts kept items in the digest too', () => {
+    expect(attentionReduce(st('visible', { dnd: true }), { type: 'dnd', on: false }).dnd).toBe(false)
+    expect(digestCounts(st('hiddenIdle', { items: raised, kept: [...kept, ev('phase')] }))).toEqual([{ category: 'phase', count: 2 }, { category: 'idea', count: 1 }])
+  })
+})

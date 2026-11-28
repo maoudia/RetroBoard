@@ -69,9 +69,9 @@ export function attentionFor(events: readonly AttentionEvent[], policy: Attentio
   const notifications = group(raised, policy.privacy)
   const recent = ctx.notifiedAt.filter((t) => ctx.now - t < 60_000)
   const last = recent.length ? Math.max(...recent) : -Infinity
-  if (!notifications.length || ctx.now - last < NOTIFY_MIN_GAP_MS || recent.length >= NOTIFY_PER_MINUTE) return { raised, kept, notifications: [] }
-  // Rate limit: one notification per call keeps a burst to one line; the rest only feeds the favicon and the digest.
-  return { raised, kept, notifications: notifications.slice(0, Math.min(notifications.length, NOTIFY_PER_MINUTE - recent.length)) }
+  if (ctx.now - last < NOTIFY_MIN_GAP_MS) return { raised, kept, notifications: [] }
+  // Rate limit: what is left of the per-minute budget; the rest only feeds the favicon and the digest.
+  return { raised, kept, notifications: notifications.slice(0, Math.max(0, NOTIFY_PER_MINUTE - recent.length)) }
 }
 
 function group(raised: readonly AttentionEvent[], privacy: AttentionPrivacy): AttentionNotification[] {

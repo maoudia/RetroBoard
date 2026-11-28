@@ -29,6 +29,7 @@ export function attentionBetween(prev: Snapshot | null, next: Snapshot, at: numb
   if (next.presenting && !next.presenting.mine && next.presenting.at !== prev.presenting?.at) out.push({ category: 'presenter', at, who: next.presenting.name })
   const known = new Set(prev.actions.map((a) => a.id))
   for (const a of next.actions) if (!known.has(a.id) && me.name && a.owner === me.name) out.push({ category: 'action', at, text: a.text })
+  // Stryker disable next-line ArrayDeclaration: a placeholder id in the empty fallback matches no message, so it is equivalent
   const seenMsg = new Set((prev.chat ?? []).map((m) => m.id))
   for (const m of next.chat ?? []) {
     if (seenMsg.has(m.id) || m.mine) continue
@@ -45,7 +46,7 @@ export function attentionBetween(prev: Snapshot | null, next: Snapshot, at: numb
 
 /** Joined and left participants as attention events. */
 export const attentionFromPresence = (...args: Parameters<typeof presenceBetween>): AttentionEvent[] =>
-  presenceBetween(...args).map((e) => ({ category: 'presence' as const, at: e.at, who: e.name ?? null }))
+  presenceBetween(...args).map((e) => ({ category: 'presence' as const, at: e.at, who: e.name }))
 
 /** The timer end and its warning as attention events. */
 export const attentionFromTimer = (events: readonly TimerEvent[], at: number): AttentionEvent[] => events.map(() => ({ category: 'timer' as const, at }))
