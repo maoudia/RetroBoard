@@ -23,7 +23,7 @@
 ## 5. Away digest and polish
 
 - [x] 5.1 Away digest popup on return (polite live region, mark all read, auto-dismiss), quiet categories kept for the digest; verify e2e and axe
-- [ ] 5.2 Pseudo-locale overflow at 360 px, reduced-motion checks, a test that nothing leaves the page when attention is raised (no extra relay message); verify e2e
+- [x] 5.2 Pseudo-locale overflow at 360 px, reduced-motion checks, a test that nothing leaves the page when attention is raised (no extra relay message); verify e2e
 
 ## 6. Decisions and docs
 
