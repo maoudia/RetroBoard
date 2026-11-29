@@ -121,7 +121,7 @@ export function parseDelimited(text: string, delimiter: string, maxRows: number)
 
 // ---------------------------------------------------------------- columns
 
-interface Fields { key: string; title: string; type: string; status: string; estimate: string; link: string | undefined }
+interface Fields { key: string; title: string; type: string; status: string; estimate: string | null; link: string | undefined }
 type Field = Exclude<keyof Fields, 'estimate' | 'link'> | 'link'
 const HEADERS: Record<Field, RegExp> = {
   key: /^(issue ?key|key|clé( de (l.)?ticket)?)$/i,
@@ -149,7 +149,7 @@ function safeHttps(raw: string | undefined): string | null {
 
 const keyOf = (raw: string): string | null => { const k = cleanCell(raw).toUpperCase(); return KEY_RE.test(k) ? k : null }
 
-const emptyFields = (): Fields => ({ key: '', title: '', type: '', status: '', estimate: '', link: undefined })
+const emptyFields = (): Fields => ({ key: '', title: '', type: '', status: '', estimate: null, link: undefined })
 
 /** The row's fields as a story, or the reason it fails. Titles are bounded; a cell beyond the cell cap fails the whole row. */
 function toStory(f: Fields, rawLength: number): ImportedStory | RowErrorReason {
@@ -157,7 +157,7 @@ function toStory(f: Fields, rawLength: number): ImportedStory | RowErrorReason {
   const key = keyOf(f.key)
   const title = clip(cleanCell(f.title), TITLE_MAX)
   if (!key && !title) return 'no-key-or-title'
-  return { key, title, type: clip(cleanCell(f.type), 30), status: clip(cleanCell(f.status), 30), estimate: normalizeEstimate(f.estimate), link: safeHttps(f.link) }
+  return { key, title, type: clip(cleanCell(f.type), 30), status: clip(cleanCell(f.status), 30), estimate: f.estimate === null ? null : normalizeEstimate(f.estimate), link: safeHttps(f.link) }
 }
 
 const plain = (source: ImportResult['source'], stories: readonly ImportedStory[], notices: readonly ImportNotice[]): ImportResult => ({ source, stories, errors: [], notices, columns: [], estimateCandidates: [], estimateColumn: null })
@@ -170,7 +170,7 @@ function fromTable(source: 'csv' | 'table' | 'text', rows: readonly (readonly st
   const wanted = options.estimateColumn
   const estimateColumn = wanted && header?.includes(wanted) ? wanted : (candidates[0] ?? null)
   const map = new Map<number, keyof Fields>()
-  const keyAt = header ? header.findIndex((name) => headerField(name) === 'key') : -1
+  const keyAt = header?.findIndex((name) => headerField(name) === 'key')
   header?.forEach((name, i) => {
     const f = headerField(name)
     if (f && ![...map.values()].includes(f)) map.set(i, f)
@@ -180,18 +180,11 @@ function fromTable(source: 'csv' | 'table' | 'text', rows: readonly (readonly st
   const errors: RowError[] = []
   rows.slice(skip, skip + IMPORT_MAX_ROWS).forEach((cells, n) => {
     const fields = emptyFields()
-    let largest = 0
+    const largest = Math.max(...cells.map((c) => c.length))
     if (header) {
-      cells.forEach((cell, i) => {
-        largest = Math.max(largest, cell.length)
-        const f = map.get(i)
-        if (f) fields[f] = cell
-      })
-      fields.link ||= links?.[n + skip]?.[keyAt]
-    } else {
-      largest = Math.max(...cells.map((c) => c.length))
-      guess(cells, fields, links?.[n])
-    }
+      for (const [i, f] of map) fields[f] = cells[i] ?? ''
+      fields.link ||= links?.[n + skip]![keyAt!]
+    } else guess(cells, fields, links?.[n])
     const story = toStory(fields, largest)
     if (typeof story === 'string') errors.push({ row: n + skip + 1, reason: story })
     else stories.push(story)
@@ -243,8 +236,8 @@ export function parseHtmlTable(html: string): { rows: string[][]; links: (string
   let i = 0
   while (rows.length <= IMPORT_MAX_ROWS) {
     const lt = html.indexOf('<', i)
-    if (inCell && !skip) text += html.slice(i, lt < 0 ? html.length : lt)
-    if (lt < 0) break
+    if (inCell && !skip) text += html.slice(i, lt === -1 ? html.length : lt)
+    if (lt === -1) break
     const gt = html.indexOf('>', lt)
     if (gt === -1) break
     const tag = html.slice(lt + 1, gt)
@@ -258,7 +251,7 @@ export function parseHtmlTable(html: string): { rows: string[][]; links: (string
       case 'td': case 'th': closeCell(); inCell = true; break
       case '/td': case '/th': closeCell(); break
       case 'br': case '/p': case '/div': if (inCell) text += ' '; break
-      case 'a': if (inCell && href === undefined) href = safeHttps(decodeEntities(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find((v) => v !== undefined) ?? '')) ?? ''; break
+      case 'a': if (inCell && href === undefined) { const attr = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find((v) => v !== undefined); href = (attr === undefined ? null : safeHttps(decodeEntities(attr))) ?? '' } break
     }
   }
   closeRow()
