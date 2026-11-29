@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.82.0](https://github.com/maoudia/RetroBoard/compare/v1.81.0...v1.82.0) (2026-11-29)
+
+
+### Features
+
+* **web:** a poker room is joined by a short code, with the safety number (scrum-poker 2.1) ([8f786f9](https://github.com/maoudia/RetroBoard/commit/8f786f9c2dd2c29873701f2984d39e83e6c5326d))
+* **web:** system notifications by category with grouping and rate limit (attention-and-notifications 3.1) ([1b9ba7b](https://github.com/maoudia/RetroBoard/commit/1b9ba7b78a3a4aac591e7deae782e1764f44e1ff))
+
 ## [1.81.0](https://github.com/maoudia/RetroBoard/compare/v1.80.0...v1.81.0) (2026-11-29)
 
 
