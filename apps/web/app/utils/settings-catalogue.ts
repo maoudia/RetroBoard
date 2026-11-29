@@ -127,6 +127,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'T13', surface: 'toolbar', class: E, group: 'options', label: 'toolbar.options', simple: true },
   { id: 'T14', surface: 'toolbar', class: O, group: 'boards', label: 'toolbar.boards', simple: false },
   { id: 'T15', surface: 'toolbar', class: O, group: 'variant', label: 'toolbar.variant.toDark', simple: false },
+  { id: 'T17', surface: 'toolbar', class: E, group: 'profile', label: 'attention.dnd', simple: true },
   { id: 'T16', surface: 'toolbar', class: E, group: 'profile', label: 'profile.title', simple: true },
 ]
 
