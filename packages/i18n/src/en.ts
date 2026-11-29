@@ -1136,7 +1136,7 @@ export const en: Record<keyof typeof fr, string> = {
   'vote.score': 'score {n}',
   'votebar.updown': 'One up or one down per idea',
   'options.voteStyle': 'Vote style',
-  'options.voteStyle.hint': 'Dots with a budget, or one up or one down per idea. Fixed once a vote exists: reset the votes to change it.',
+  'options.voteStyle.hint': "Dots with a budget, or one up or down per idea. Locked once a vote exists.",
   'options.voteStyle.locked': 'Votes already exist: reset them to change the style.',
   'options.voteStyle.dots': 'Dots',
   'options.voteStyle.updown': 'Up and down',

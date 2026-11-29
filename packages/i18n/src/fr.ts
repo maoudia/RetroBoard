@@ -1135,7 +1135,7 @@ export const fr = {
   'vote.score': 'score {n}',
   'votebar.updown': 'Un pour ou un contre par idée',
   'options.voteStyle': 'Style de vote',
-  'options.voteStyle.hint': 'Points avec un budget, ou un pour ou un contre par idée. Fixé dès qu\'un vote existe : remettez les votes à zéro pour changer.',
+  'options.voteStyle.hint': "Des points avec un budget, ou un pour ou contre par idée. Verrouillé dès un vote.",
   'options.voteStyle.locked': 'Des votes existent déjà : remettez-les à zéro pour changer de style.',
   'options.voteStyle.dots': 'Points',
   'options.voteStyle.updown': 'Pour et contre',
