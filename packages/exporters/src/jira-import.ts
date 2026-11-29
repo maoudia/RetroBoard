@@ -94,19 +94,17 @@ export function detectDelimiter(firstLine: string): ',' | ';' | '\t' {
   return counts[';'] > counts[','] ? ';' : ','
 }
 
-/** RFC 4180 records: quoted cells hold delimiters, quotes (`""`) and line breaks. Stops after `maxRows` records. */
+/** RFC 4180 records: quoted cells hold delimiters, quotes (`""`) and line breaks. A blank line is no record; at most `maxRows` records are kept. */
 export function parseDelimited(text: string, delimiter: string, maxRows: number): { rows: string[][]; truncated: boolean; unterminated: boolean } {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
   let quoted = false
-  let truncated = false
-  const endRow = (): boolean => {
+  const endRow = (): void => {
     row.push(cell)
     cell = ''
     if (row.length > 1 || row[0] !== '') rows.push(row)
     row = []
-    return rows.length > maxRows
   }
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!
@@ -114,21 +112,19 @@ export function parseDelimited(text: string, delimiter: string, maxRows: number)
       if (ch !== '"') cell += ch
       else if (text[i + 1] === '"') { cell += '"'; i++ } else quoted = false
     } else if (ch === '"' && cell === '') quoted = true
-    else if (ch === delimiter) { row.push(cell); cell = '' } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++
-      if (endRow()) { truncated = true; break }
-    } else cell += ch
+    else if (ch === delimiter) { row.push(cell); cell = '' } else if (ch === '\n' || ch === '\r') endRow()
+    else cell += ch
   }
-  if (!truncated && (cell !== '' || row.length > 0)) endRow()
-  if (rows.length > maxRows) { rows.length = maxRows; truncated = true }
-  return { rows, truncated, unterminated: quoted }
+  endRow()
+  return { rows: rows.slice(0, maxRows), truncated: rows.length > maxRows, unterminated: quoted }
 }
 
 // ---------------------------------------------------------------- columns
 
-type Field = 'key' | 'title' | 'type' | 'status' | 'link'
+interface Fields { key: string; title: string; type: string; status: string; estimate: string; link: string | undefined }
+type Field = Exclude<keyof Fields, 'estimate' | 'link'> | 'link'
 const HEADERS: Record<Field, RegExp> = {
-  key: /^(issue ?key|key|clé( de (l.)?ticket)?|clé)$/i,
+  key: /^(issue ?key|key|clé( de (l.)?ticket)?)$/i,
   title: /^(summary|title|résumé|titre|name)$/i,
   type: /^(issue ?type|type( de ticket)?|type d.(issue|élément))$/i,
   status: /^(status|statut|état)$/i,
@@ -137,82 +133,84 @@ const HEADERS: Record<Field, RegExp> = {
 const ESTIMATE_HEADER = /story ?points?|story point estimate|points? d.(effort|histoire)|estimation|estimate|\bsp\b/i
 const NOT_AN_ESTIMATE = /original|remaining|restant|time|temps|logged|aggregate|Σ|sprint|rank|due/i
 
-const headerField = (name: string): Field | null => (Object.keys(HEADERS) as Field[]).find((f) => HEADERS[f].test(cleanCell(name))) ?? null
+const headerField = (name: string): Field | undefined => (Object.keys(HEADERS) as Field[]).find((f) => HEADERS[f].test(cleanCell(name)))
 const isEstimateHeader = (name: string): boolean => ESTIMATE_HEADER.test(name) && !NOT_AN_ESTIMATE.test(name)
 
 /** True for a first row that names columns: it holds a key column and a title column. */
 const isHeader = (row: readonly string[]): boolean => { const f = new Set(row.map(headerField)); return f.has('key') && f.has('title') }
 
-function safeHttps(raw: string): string | null {
+/** The link as an `https` URL without a login in it, or null: any other scheme, a malformed text and no text at all give null. */
+function safeHttps(raw: string | undefined): string | null {
   try {
-    const url = new URL(raw.trim())
+    const url = new URL(raw!)
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : null
   } catch { return null }
 }
 
 const keyOf = (raw: string): string | null => { const k = cleanCell(raw).toUpperCase(); return KEY_RE.test(k) ? k : null }
 
-/** The row's cells as a story, or the reason it fails. Titles are bounded; a cell beyond the cell cap fails the whole row. */
-function toStory(cells: Record<Field | 'estimate', string>, rawLength: number): ImportedStory | RowErrorReason {
+const emptyFields = (): Fields => ({ key: '', title: '', type: '', status: '', estimate: '', link: undefined })
+
+/** The row's fields as a story, or the reason it fails. Titles are bounded; a cell beyond the cell cap fails the whole row. */
+function toStory(f: Fields, rawLength: number): ImportedStory | RowErrorReason {
   if (rawLength > IMPORT_MAX_CELL) return 'too-large'
-  const key = keyOf(cells.key)
-  const title = clip(cleanCell(cells.title), TITLE_MAX)
+  const key = keyOf(f.key)
+  const title = clip(cleanCell(f.title), TITLE_MAX)
   if (!key && !title) return 'no-key-or-title'
-  return { key, title, type: clip(cleanCell(cells.type), 30), status: clip(cleanCell(cells.status), 30), estimate: normalizeEstimate(cells.estimate), link: safeHttps(cells.link) }
+  return { key, title, type: clip(cleanCell(f.type), 30), status: clip(cleanCell(f.status), 30), estimate: normalizeEstimate(f.estimate), link: safeHttps(f.link) }
 }
 
-const blank = (): Record<Field | 'estimate', string> => ({ key: '', title: '', type: '', status: '', link: '', estimate: '' })
+const plain = (source: ImportResult['source'], stories: readonly ImportedStory[], notices: readonly ImportNotice[]): ImportResult => ({ source, stories, errors: [], notices, columns: [], estimateCandidates: [], estimateColumn: null })
 
-function fromTable(source: 'csv' | 'table' | 'text', rows: readonly (readonly string[])[], options: ImportOptions, extra: ImportNotice[], links?: readonly (string | undefined)[][]): ImportResult {
-  const header = rows[0] && isHeader(rows[0]) ? rows[0].map(cleanCell) : null
+function fromTable(source: 'csv' | 'table' | 'text', rows: readonly (readonly string[])[], options: ImportOptions, notices: ImportNotice[], links?: readonly (readonly (string | undefined)[])[]): ImportResult {
+  const header = isHeader(rows[0]!) ? rows[0]!.map(cleanCell) : null
   const skip = header ? 1 : 0
-  const body = rows.slice(skip, skip + IMPORT_MAX_ROWS)
-  if (rows.length - skip > IMPORT_MAX_ROWS) extra.push('too-many-rows')
-  const offset = skip + 1
-  const columns = header ?? []
+  if (rows.length - skip > IMPORT_MAX_ROWS) notices.push('too-many-rows')
   const candidates = header ? header.filter(isEstimateHeader) : []
-  const wanted = options.estimateColumn ?? null
+  const wanted = options.estimateColumn
   const estimateColumn = wanted && header?.includes(wanted) ? wanted : (candidates[0] ?? null)
-  const map = new Map<number, Field | 'estimate'>()
+  const map = new Map<number, keyof Fields>()
+  const keyAt = header ? header.findIndex((name) => headerField(name) === 'key') : -1
   header?.forEach((name, i) => {
     const f = headerField(name)
     if (f && ![...map.values()].includes(f)) map.set(i, f)
-    else if (estimateColumn !== null && name === estimateColumn && ![...map.values()].includes('estimate')) map.set(i, 'estimate')
+    else if (name === estimateColumn && ![...map.values()].includes('estimate')) map.set(i, 'estimate')
   })
   const stories: ImportedStory[] = []
   const errors: RowError[] = []
-  body.forEach((cells, n) => {
-    const row = n + offset
-    const fields = blank()
+  rows.slice(skip, skip + IMPORT_MAX_ROWS).forEach((cells, n) => {
+    const fields = emptyFields()
     let largest = 0
-    let keyLink = ''
     if (header) {
       cells.forEach((cell, i) => {
         largest = Math.max(largest, cell.length)
         const f = map.get(i)
-        if (f && !fields[f]) fields[f] = cell
-        if (f === 'key') keyLink = links?.[n + skip]?.[i] ?? ''
+        if (f) fields[f] = cell
       })
-      fields.link ||= keyLink
-    } else guess(cells, fields, links?.[n])
-    const story = toStory(fields, header ? largest : Math.max(0, ...cells.map((c) => c.length)))
-    if (typeof story === 'string') errors.push({ row, reason: story })
+      fields.link ||= links?.[n + skip]?.[keyAt]
+    } else {
+      largest = Math.max(...cells.map((c) => c.length))
+      guess(cells, fields, links?.[n])
+    }
+    const story = toStory(fields, largest)
+    if (typeof story === 'string') errors.push({ row: n + skip + 1, reason: story })
     else stories.push(story)
   })
-  return { source, stories, errors, notices: extra, columns, estimateCandidates: candidates, estimateColumn }
+  return { source, stories, errors, notices, columns: header ?? [], estimateCandidates: candidates, estimateColumn }
 }
 
 /** A copied list has no header: the key is the cell shaped like one, a type is a known type, an estimate a number or a size, the title the longest of the rest. */
-function guess(cells: readonly string[], fields: Record<Field | 'estimate', string>, links?: readonly (string | undefined)[]): void {
-  const rest: { text: string; i: number }[] = []
+function guess(cells: readonly string[], fields: Fields, links: readonly (string | undefined)[] | undefined): void {
+  const rest: string[] = []
   cells.forEach((cell, i) => {
     const text = cleanCell(cell)
-    if (!fields.key && keyOf(text)) { fields.key = text; fields.link ||= links?.[i] ?? '' } else if (!fields.type && TYPES.has(text.toLowerCase())) fields.type = text
+    if (!fields.key && keyOf(text)) { fields.key = text; fields.link ||= links?.[i] } else if (!fields.type && TYPES.has(text.toLowerCase())) fields.type = text
     else if (!fields.estimate && normalizeEstimate(text) !== null) fields.estimate = text
-    else if (text) rest.push({ text, i })
+    else if (text) rest.push(text)
   })
-  const title = rest.reduce<{ text: string; i: number } | null>((best, r) => (!best || r.text.length > best.text.length ? r : best), null)
-  if (title) { fields.title = title.text; fields.status = rest.find((r) => r !== title)?.text ?? '' }
+  const title = rest.reduce<string | undefined>((best, r) => (best === undefined || r.length > best.length ? r : best), undefined)
+  fields.title = title ?? ''
+  fields.status = rest.find((r) => r !== title) ?? ''
 }
 
 // ---------------------------------------------------------------- HTML (a clipboard table)
@@ -223,7 +221,7 @@ const decodeEntities = (s: string): string => s.replace(/&(#x[0-9a-f]{1,6}|#\d{1
   return ENTITIES[e.toLowerCase()] ?? m
 })
 
-/** The rows of the first `<table>` of a fragment, with the first `https` link of each cell: a linear scan, no DOM, no regex over the whole text. */
+/** The rows of the first `<table>` of a fragment, with the first `https` link of each cell: a linear scan, no DOM, nothing rendered or fetched. */
 export function parseHtmlTable(html: string): { rows: string[][]; links: (string | undefined)[][] } {
   const rows: string[][] = []
   const links: (string | undefined)[][] = []
@@ -233,40 +231,51 @@ export function parseHtmlTable(html: string): { rows: string[][]; links: (string
   let href: string | undefined
   let inCell = false
   let skip = ''
-  const closeCell = (): void => { if (inCell) { cells.push(decodeEntities(text)); cellLinks.push(href); inCell = false } text = ''; href = undefined }
+  const closeCell = (): void => {
+    if (!inCell) return
+    cells.push(decodeEntities(text))
+    cellLinks.push(href || undefined)
+    inCell = false
+    text = ''
+    href = undefined
+  }
   const closeRow = (): void => { closeCell(); if (cells.length) { rows.push(cells); links.push(cellLinks) } cells = []; cellLinks = [] }
   let i = 0
-  while (i < html.length && rows.length <= IMPORT_MAX_ROWS) {
+  while (rows.length <= IMPORT_MAX_ROWS) {
     const lt = html.indexOf('<', i)
-    if (lt < 0) { if (inCell && !skip) text += html.slice(i); break }
-    if (inCell && !skip) text += html.slice(i, lt)
+    if (inCell && !skip) text += html.slice(i, lt < 0 ? html.length : lt)
+    if (lt < 0) break
     const gt = html.indexOf('>', lt)
-    if (gt < 0) break
+    if (gt === -1) break
     const tag = html.slice(lt + 1, gt)
     i = gt + 1
-    const name = /^\/?[a-z0-9]+/i.exec(tag)?.[0].toLowerCase() ?? ''
+    const name = /^\/?[a-z0-9]+/i.exec(tag)?.[0].toLowerCase()
     if (skip) { if (name === `/${skip}`) skip = ''; continue }
-    if (name === 'script' || name === 'style') skip = name
-    else if (name === 'tr') closeRow()
-    else if (name === '/tr' || name === '/table') { closeRow(); if (name === '/table' && rows.length) break } else if (name === 'td' || name === 'th') { closeCell(); inCell = true } else if (name === '/td' || name === '/th') closeCell()
-    else if (name === 'br' || name === '/p' || name === '/div') { if (inCell) text += ' ' } else if (name === 'a' && inCell && href === undefined) href = safeHttps(decodeEntities(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find((v) => v !== undefined) ?? '')) ?? ''
+    switch (name) {
+      case 'script': case 'style': skip = name; break
+      case 'tr': case '/tr': closeRow(); break
+      case '/table': closeRow(); if (rows.length) return { rows, links }; break
+      case 'td': case 'th': closeCell(); inCell = true; break
+      case '/td': case '/th': closeCell(); break
+      case 'br': case '/p': case '/div': if (inCell) text += ' '; break
+      case 'a': if (inCell && href === undefined) href = safeHttps(decodeEntities(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find((v) => v !== undefined) ?? '')) ?? ''; break
+    }
   }
   closeRow()
-  return { rows, links: links.map((r) => r.map((l) => l || undefined)) }
+  return { rows, links }
 }
 
 // ---------------------------------------------------------------- keys and links
 
-/** Keys of a free text (a list, a board link, a filter link): each key once, in order, with the link when the text is one. */
+/** Keys of a free text (a list, a board link, a filter link): each key once, in order, with the link when the line holds one that names the key. */
 export function parseKeys(text: string): ImportedStory[] {
   const seen = new Set<string>()
   const stories: ImportedStory[] = []
-  for (const line of text.split(/\r?\n/)) {
-    const link = safeHttps(line.match(/https:\/\/\S+/)?.[0] ?? '')
-    // A link that names an issue (`/browse/KEY-1`, `selectedIssue=KEY-1`) gives that key; a bare board or filter link gives none.
+  for (const line of text.split('\n')) {
+    const link = safeHttps(line.match(/https:\/\/\S+/)?.[0])
     for (const m of line.matchAll(KEY_IN_TEXT)) {
       const key = m[1]!.toUpperCase()
-      if (!seen.has(key) && KEY_RE.test(key)) { seen.add(key); stories.push({ key, title: '', type: '', status: '', estimate: null, link: link && link.toUpperCase().includes(key) ? link : null }) }
+      if (!seen.has(key) && KEY_RE.test(key)) { seen.add(key); stories.push({ key, title: '', type: '', status: '', estimate: null, link: link?.toUpperCase().includes(key) ? link : null }) }
     }
   }
   return stories.slice(0, IMPORT_MAX_ROWS)
@@ -274,30 +283,22 @@ export function parseKeys(text: string): ImportedStory[] {
 
 // ---------------------------------------------------------------- entry point
 
-const NO_STORIES = (source: ImportResult['source'], notices: ImportNotice[]): ImportResult => ({ source, stories: [], errors: [], notices, columns: [], estimateCandidates: [], estimateColumn: null })
+/** A table with nothing in it is an empty input, not an empty import. */
+const orEmpty = (result: ImportResult): ImportResult => (result.stories.length || result.errors.length ? result : { ...result, notices: [...result.notices, 'empty'] })
 
 /** One entry for a paste, a dropped file or a typed list: what the input looks like decides the parser. */
 export function parseJiraInput(input: string, options: ImportOptions = {}): ImportResult {
   const notices: ImportNotice[] = []
-  if (input.length > IMPORT_MAX_INPUT || (options.html?.length ?? 0) > IMPORT_MAX_INPUT) return NO_STORIES('text', ['input-too-large'])
-  if (options.html && /<t[dh][\s>]/i.test(options.html)) {
+  if (input.length > IMPORT_MAX_INPUT || (options.html?.length ?? 0) > IMPORT_MAX_INPUT) return plain('text', [], ['input-too-large'])
+  if (options.html) {
     const { rows, links } = parseHtmlTable(options.html)
-    if (rows.length) return withCap(fromTable('table', rows, options, notices, links), notices)
+    if (rows.length) return orEmpty(fromTable('table', rows, options, notices, links))
   }
-  const text = input.replace(/^\uFEFF/, '')
-  const first = text.split(/\r?\n/, 1)[0] ?? ''
-  const delimiter = detectDelimiter(first)
-  const looksTabular = delimiter === '\t' || /^"?[^"\n]*"?[,;]/.test(first)
-  if (looksTabular) {
-    const parsed = parseDelimited(text, delimiter, IMPORT_MAX_ROWS + 2)
-    if (parsed.unterminated) notices.push('unreadable')
-    const rows = parsed.rows
-    const csvOrText = delimiter === '\t' ? 'text' : 'csv'
-    if (rows.length && (isHeader(rows[0]!) || delimiter === '\t')) return withCap(fromTable(csvOrText, rows, options, notices), notices)
-  }
+  const text = input.startsWith('﻿') ? input.slice(1) : input
+  const delimiter = detectDelimiter(text.split('\n', 1)[0]!)
+  const parsed = parseDelimited(text, delimiter, IMPORT_MAX_ROWS + 2)
+  if (parsed.unterminated) notices.push('unreadable')
+  if (parsed.rows.length && (isHeader(parsed.rows[0]!) || delimiter === '\t')) return orEmpty(fromTable(delimiter === '\t' ? 'text' : 'csv', parsed.rows, options, notices))
   const stories = parseKeys(text)
-  if (!stories.length) return NO_STORIES('keys', [...notices, 'empty'])
-  return { source: 'keys', stories, errors: [], notices, columns: [], estimateCandidates: [], estimateColumn: null }
+  return plain('keys', stories, stories.length ? notices : [...notices, 'empty'])
 }
-
-const withCap = (result: ImportResult, notices: ImportNotice[]): ImportResult => (result.stories.length || result.errors.length ? result : { ...result, notices: [...notices, 'empty'] })

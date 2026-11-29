@@ -16,17 +16,16 @@ export function parseJiraSite(input: string): string | null {
   return url.origin
 }
 
-/** The link of an issue on the room's Jira site, or null: only a valid key and a valid site give one. */
-export function issueLink(site: string | null, key: string): string | null {
-  const origin = parseJiraSite(site ?? '')
+/** The link of an issue on the room's Jira site (the empty string for a room with none), or null: only a valid key and a valid site give one. */
+export function issueLink(site: string, key: string): string | null {
+  const origin = parseJiraSite(site)
   return origin !== null && KEY_RE.test(key) ? `${origin}/browse/${key}` : null
 }
 
 /** A link read from an import is kept only when it is `https` and on the host of the room's site; otherwise the key's own link stands. */
-export function keepLink(site: string | null, link: string | null): string | null {
-  const origin = parseJiraSite(site ?? '')
-  if (origin === null) return null
-  try { const url = new URL(link ?? ''); return url.origin === origin && !url.username && !url.password ? url.href : null } catch { return null }
+export function keepLink(site: string, link: string): string | null {
+  const origin = parseJiraSite(site)
+  try { const url = new URL(link); return url.origin === origin && !url.username && !url.password ? url.href : null } catch { return null }
 }
 
 const keyed = (stories: readonly EstimatedStory[]): EstimatedStory[] => stories.filter((s) => KEY_RE.test(s.key))
