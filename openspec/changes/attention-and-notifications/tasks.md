@@ -12,7 +12,7 @@
 
 ## 3. System notifications
 
-- [ ] 3.1 Notification adapter over the existing `system-notify` (tag per category, grouping with a count, 5 s and 6 per minute limits, silent unless sound is on, click focuses the tab and opens the target panel); verify unit tests and e2e with a mocked `Notification`
+- [x] 3.1 Notification adapter over the existing `system-notify` (tag per category, grouping with a count, 5 s and 6 per minute limits, silent unless sound is on, click focuses the tab and opens the target panel); verify unit tests and e2e with a mocked `Notification`
 - [ ] 3.2 Permission in context: the in-page offer on the first hidden-tab event, request only from a user gesture, refusal remembered; verify e2e that no prompt appears on load and that a refusal keeps the favicon working
 
 ## 4. Notification centre

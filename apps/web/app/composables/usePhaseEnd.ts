@@ -2,7 +2,6 @@ import { attentionFromTimer, sampleAgenda, sampleCountdown, type TimerSample, ti
 import type { AgendaState, PhaseKind } from '@retroboard/domain'
 import { chime } from '~/utils/sound'
 import { raiseAttention } from '~/utils/attention-bus'
-import { systemNotify } from '~/utils/system-notify'
 
 export interface PhaseEnded {
   /** Unique per occurrence, so the popup re-opens for a later run. */
@@ -38,7 +37,6 @@ export function usePhaseEnd() {
     announcer.assertive(next ? `${title}. ${next}` : title)
     raiseAttention(attentionFromTimer(['ended'], Date.now()))
     if (settings.s.sound) chime()
-    if (settings.s.systemNotify) systemNotify(title, next)
   }
   let seq = 0
   let agendaPrev: TimerSample | null = null

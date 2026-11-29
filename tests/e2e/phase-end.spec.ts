@@ -171,8 +171,9 @@ test.describe('phase end popup', () => {
     await page.keyboard.press('Escape')
     await page.waitForTimeout(1200)
     await page.clock.fastForward(6 * 60_000)
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes.length)).toBe(1)
-    expect(await page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes[0]![0])).toContain('Regroupement')
+    // The attention model groups by category (timer, phase) and keeps the text generic (change attention-and-notifications).
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes.length)).toBe(2)
+    expect(await page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes.map((n) => n[0]))).toEqual(['La phase a changé', 'Point sur le minuteur'])
   })
 })
 
