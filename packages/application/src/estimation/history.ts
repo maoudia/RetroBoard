@@ -6,7 +6,6 @@ import { type ConsensusLevel, consensusLevel, type Statistics } from './statisti
 
 /** Positions (0-based, oldest first) of the rounds before `at` that belong to the same item as the round at `at`. */
 export function itemHistory(revotes: readonly boolean[], at: number): number[] {
-  if (at < 0 || at >= revotes.length) return []
   const found: number[] = []
   for (let i = at; i > 0 && revotes[i]; i--) found.unshift(i - 1)
   return found
