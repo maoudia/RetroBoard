@@ -1,6 +1,6 @@
 {
-  "manifest": "1db483fe",
-  "sources": "60ab31b45a1c",
+  "manifest": "d61d663c",
+  "sources": "123ae6db37ce",
   "chapters": [
     "create",
     "formats",
@@ -10,6 +10,7 @@
     "agenda",
     "people",
     "actions",
+    "notifications",
     "present",
     "export",
     "options",
