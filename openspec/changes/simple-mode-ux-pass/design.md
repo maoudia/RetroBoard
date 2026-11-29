@@ -140,6 +140,38 @@ French is the source and is the longest: every new label and hint is checked at 
 - **Nothing lost**: every setting of the catalogue is reachable in advanced and is found by the search by its label.
 - **Usability check** (task 6.1): five facilitators who have never used the product create a board and run one vote with the proposed toolbar and with today's; the proposal ships only if it is faster or no slower and nobody fails to find Undo, Share and Options.
 
+## Usability check protocol (task 6.1)
+
+The check compares the proposed simple toolbar (nine buttons in view, the rest behind **More**) with today's sixteen buttons. It needs five people, so the owner runs it; this section is the script, `docs/owner-checks.md` holds the box to tick and the result goes in the table below.
+
+**Prototype.** A throwaway build of the board with the proposed toolbar (never merged, never shipped before the result: task 6.2 builds the real one). Today's toolbar is the product as it stands. Both run on a local `pnpm dev:worker` with an empty profile (`localStorage` cleared, simple mode).
+
+**Participants.** Five facilitators who have never used RetroBoard (not colleagues who saw the toolbar; they know retros, not the product). Two start with the proposal and three with today's toolbar in the first session, then swap, so each person sees both variants with a different board title and a different format each time (order and learning effects cancel out over the five). Record who started with which.
+
+**Tasks** (read aloud, same words every time, no hint about where anything is; the facilitator thinks aloud, the observer times):
+
+1. T1 Create a board for a team retro and write one note.
+2. T2 Start a vote with three votes each and vote on two notes.
+3. T3 Undo the last thing you did.
+4. T4 Invite a colleague (get a link to send).
+5. T5 Open the board options and rename the board.
+
+**Measures** per person and variant: time from reading the task to its completion (T1 and T2 together, then T3 to T5 each), clicks, wrong buttons opened, a failure when the task is not done in 90 s or needs a hint. After each variant: "How easy was it to find what you wanted?" from 1 (hard) to 5 (easy).
+
+**Decision rule** (from the acceptance above): the proposal ships only if (a) its median time for T1 + T2 is no more than 10 % above today's, (b) nobody fails T3 (Undo), T4 (Share) or T5 (Options) with the proposed toolbar, and (c) its median ease score is no lower than today's. Otherwise task 6.2 is dropped, the nine-button budget moves to the `toolbar` surface as an advanced-only note, and the spec requirement "Secondary board tools in a More menu" is removed from the delta.
+
+**Result table** (the owner fills it in the pull request that records the check, then ships or drops 6.2):
+
+| Person | Started with | T1 + T2 proposed (s) | T1 + T2 today (s) | T3 / T4 / T5 found, proposed | Ease proposed / today |
+|---|---|---|---|---|---|
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+| 4 | | | | | |
+| 5 | | | | | |
+
+Decision: ship / drop (date, by whom).
+
 ## Where things live
 
 | Type | Layer | Notes |
