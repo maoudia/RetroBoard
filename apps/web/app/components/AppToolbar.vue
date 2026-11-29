@@ -151,6 +151,7 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
       <ActivityFeed />
       <button class="icon-btn" type="button" data-testid="btn-options" @click="ui.open('options')"><Icon name="lucide:settings" class="ico" /><span>{{ t('toolbar.options') }}</span></button>
       <VariantToggle />
+      <DndIndicator />
       <ProfileButton class="me" />
     </nav>
     <!-- The menus slide away and a chevron stays to bring them back: by hand, on scroll on phones, and by default in
