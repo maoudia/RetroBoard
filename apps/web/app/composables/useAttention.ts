@@ -1,4 +1,4 @@
-import { type AttentionEvent, type AttentionNotification, type AttentionState, attentionBetween, attentionCount, attentionFor, attentionReduce, resolveAttentionEnabled, categoryInfo, dndActive, initialAttention } from '@retroboard/application'
+import { type AttentionEvent, type AttentionNotification, type AttentionState, attentionBetween, attentionCount, attentionFor, applyBoardOverride, attentionReduce, resolveAttentionEnabled, categoryInfo, dndActive, initialAttention } from '@retroboard/application'
 import type { Snapshot } from '@retroboard/domain'
 import { setAttentionSink } from '~/utils/attention-bus'
 import { createBadgeAdapter } from '~/utils/app-badge'
@@ -17,6 +17,7 @@ export function useAttention() {
   const identity = useIdentityStore()
   const settings = useSettingsStore()
   const chat = useChatStore()
+  const perBoard = useBoardAttentionStore()
   const ui = useUiStore()
   const { t } = useT()
   const { push } = useToasts()
@@ -83,7 +84,7 @@ export function useAttention() {
   function raise(events: AttentionEvent[]) {
     if (!events.length) return
     const now = Date.now()
-    const d = attentionFor(events, { enabled: resolveAttentionEnabled(settings.s.attnCats), dnd: dndActive(settings.s.attnDndUntil, now), privacy: settings.s.attnPrivacy }, { focused: !document.hidden, now, notifiedAt })
+    const d = attentionFor(events, { enabled: applyBoardOverride(resolveAttentionEnabled(settings.s.attnCats), perBoard.of(board.roomId)), dnd: dndActive(settings.s.attnDndUntil, now), privacy: settings.s.attnPrivacy }, { focused: !document.hidden, now, notifiedAt })
     signal({ type: 'event', raised: d.raised, kept: d.kept })
     if (document.hidden && d.raised.length && offerDue()) offerPending = true
     notify(d.notifications, now)
