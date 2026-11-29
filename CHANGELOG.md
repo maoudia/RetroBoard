@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.0](https://github.com/maoudia/RetroBoard/compare/v1.79.0...v1.80.0) (2026-11-29)
+
+
+### Features
+
+* **web:** Galactic and Buccaneer genre themes with the ambient, texture and ring kit (themes-pop-culture 1.2, 2.1) ([c89b9d9](https://github.com/maoudia/RetroBoard/commit/c89b9d97d638fc3f8c555d04cb2a1440db02b269))
+
 ## [1.79.0](https://github.com/maoudia/RetroBoard/compare/v1.78.0...v1.79.0) (2026-11-29)
 
 
