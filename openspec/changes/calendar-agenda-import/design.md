@@ -11,3 +11,10 @@
 Where things live: parser and scaling in `packages/application` (pure); UI in `apps/web`.
 
 Security and privacy note: nothing reaches the relay; the parser treats the file as untrusted text (size cap 256 kB, no HTML rendering of descriptions).
+
+## Implementation notes
+
+- **Where the import lives**: one "From a calendar invitation" disclosure under the title on the creation page, in both modes (it joins the title group of the simple budget, `C21` of the settings catalogue, so simple mode still shows four groups). It applies the title, sizes the agenda editor's phases and arms the reminder, so a second copy inside the advanced agenda editor would only duplicate it.
+- **Meeting length**: only 15 to 180 minutes size the agenda (`meetingMinutes`); a stand-up slot or an all-day block leaves it unchanged and says so.
+- **Sprint number**: a weekly recurrence moves the team's last title on by the periods that went by between that retro and the start of the invitation, at least one (`meetingTitle`); an invitation whose own title carries a number keeps it.
+- **Reminder**: armed on the creation page for a start within 24 hours, shown while the page stays open. The start time is not kept on the board (no relay traffic, nothing to store).

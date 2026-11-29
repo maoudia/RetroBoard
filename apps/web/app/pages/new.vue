@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { NUDGE_KEY } from '~/utils/sync-nudge'
-import { type ImportedAction, presetPhases } from '@retroboard/domain'
+import { type ImportedAction, MIN, presetPhases } from '@retroboard/domain'
 import type { AgendaDraft } from '~/components/AgendaEditor.vue'
 import type { SetupResult } from '~/components/BoardSetupForm.vue'
 import { getTemplate, suggestThemeForDate } from '@retroboard/domain'
 import { markSolo } from '~/utils/solo'
 import { boardHash, newKeyRing } from '~/utils/invite'
-import type { CloneSpec } from '@retroboard/application'
+import { meetingMinutes, reminderDelayMs, scalePhases, type CloneSpec, type MeetingInfo } from '@retroboard/application'
 import { CLONE_KEY } from '~/utils/clone'
 const { t } = useT()
 
@@ -73,6 +73,20 @@ function onMinutes(minutes: number) {
   const preset = ([30, 45, 60, 90] as const).find((n) => n >= minutes) ?? 90
   agenda.value = { ...agenda.value, phases: presetPhases(preset) }
 }
+/** An imported calendar invitation (change calendar-agenda-import): the agenda is sized to its length and a reminder is armed for its start. */
+const sized = ref<number | null | undefined>(undefined)
+const reminding = ref(false)
+let reminder: ReturnType<typeof setTimeout> | undefined
+function onMeeting(m: MeetingInfo) {
+  const minutes = meetingMinutes(m.durationMs)
+  if (minutes !== null) { agenda.value = { ...agenda.value, phases: scalePhases(agenda.value.phases, minutes * MIN) }; agendaEdited.value = true }
+  sized.value = minutes
+  clearTimeout(reminder)
+  reminding.value = false
+  const delay = m.start === null ? null : reminderDelayMs(m.start, Date.now())
+  if (delay !== null) reminder = setTimeout(() => { reminding.value = true }, delay)
+}
+onBeforeUnmount(() => clearTimeout(reminder))
 const { $ports } = useNuxtApp()
 // "Try solo" lands here with solo preselected: same form, same engine, the relay just lives in this tab.
 const soloMode = ref(useRoute().query.solo === '1')
@@ -148,7 +162,9 @@ async function create({ passcode, ...form }: SetupResult) {
         <ToggleSwitch v-if="advanced || soloMode" v-model="soloMode" plain row-class="solo-line" row-testid="new-solo-line" :label="t('new.soloMode')" :hint="t('new.soloMode.hint')" data-testid="new-solo-switch" />
         <ToggleSwitch v-if="advanced" plain row-class="solo-line" row-testid="new-presenter-line" :label="t('new.presenterMenus')" :hint="t('new.presenterMenus.hint')" :model-value="settings.s.presenterHideMenus" data-testid="new-presenter-switch" @update:model-value="(on: boolean) => settings.patch({ presenterHideMenus: on })" />
         <p v-if="cloned" class="clone-banner" role="status" data-testid="clone-banner"><Icon name="lucide:copy" /> {{ t(cloned.kind === 'actions' ? 'clone.banner.actions' : 'clone.banner') }}</p>
-        <BoardSetupForm :clone-title="cloned?.title" :with-passcode="!soloMode" :theme-id="theme.themeId" :prefill="prefill" :submit-label="t('new.submit')" @update:theme-id="theme.use($event, false)" @update:minutes="onMinutes" @submit="create">
+        <p v-if="reminding" class="clone-banner" role="status" data-testid="calendar-reminder"><Icon name="lucide:alarm-clock" /> {{ t('calendar.reminder') }}</p>
+        <p v-if="sized !== undefined" class="clone-banner" role="status" data-testid="calendar-sized"><Icon name="lucide:calendar-check" /> {{ sized === null ? t('calendar.notSized') : t('calendar.sized', { n: sized }) }}</p>
+        <BoardSetupForm :clone-title="cloned?.title" :with-passcode="!soloMode" :theme-id="theme.themeId" :prefill="prefill" :series="team.seriesOf(teamChoice)" :submit-label="t('new.submit')" @update:theme-id="theme.use($event, false)" @update:minutes="onMinutes" @meeting="onMeeting" @submit="create">
           <template v-if="!advanced" #after-format>
             <div class="simple-extras" data-testid="setup-simple-extras">
               <ToggleSwitch plain row-class="tile line" :label="t('agenda.use')" :hint="t('agenda.use.simple.hint')" :model-value="agenda.enabled" data-testid="agenda-enabled" @update:model-value="(on: boolean) => agenda = { ...agenda, enabled: on }" />

@@ -26,38 +26,37 @@ export type CalendarError = 'too-large' | 'no-event'
 export type IcsResult = { ok: true; meeting: MeetingInfo } | { ok: false; error: CalendarError }
 
 export const MAX_ICS_CHARS = 256 * 1024
-const FREQUENCIES: readonly string[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']
+const FREQUENCIES: readonly Frequency[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']
 
 interface Prop { name: string; params: Map<string, string>; value: string }
 
-/** Index of the first `ch` outside double quotes, or -1. */
-function outsideQuotes(s: string, ch: string, from = 0): number {
+/** Splits at every `ch` outside double quotes (a quoted parameter may hold colons and semicolons). */
+function splitOutside(s: string, ch: string): string[] {
+  const parts: string[] = []
   let quoted = false
-  for (let i = from; i < s.length; i++) {
+  let from = 0
+  // Stryker disable next-line EqualityOperator: charAt(s.length) is empty, neither a quote nor `ch`
+  for (let i = 0; i < s.length; i++) {
     const c = s.charAt(i)
     if (c === '"') quoted = !quoted
-    else if (c === ch && !quoted) return i
+    else if (c === ch && !quoted) { parts.push(s.slice(from, i)); from = i + 1 }
   }
-  return -1
+  parts.push(s.slice(from))
+  return parts
 }
 
-const unquote = (s: string) => (s.startsWith('"') && s.endsWith('"') && s.length > 1 ? s.slice(1, -1) : s)
+const unquote = (s: string) => (s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1) : s)
 
 function parseLine(line: string): Prop | null {
-  const colon = outsideQuotes(line, ':')
-  if (colon < 1) return null
-  const head = line.slice(0, colon)
+  const [head, ...rest] = splitOutside(line, ':') as [string, ...string[]]
+  if (!rest.length) return null
+  const [name, ...pairs] = splitOutside(head, ';') as [string, ...string[]]
   const params = new Map<string, string>()
-  let semi = outsideQuotes(head, ';')
-  const name = (semi < 0 ? head : head.slice(0, semi)).toUpperCase()
-  while (semi >= 0) {
-    const next = outsideQuotes(head, ';', semi + 1)
-    const part = head.slice(semi + 1, next < 0 ? undefined : next)
-    const eq = part.indexOf('=')
-    if (eq > 0) params.set(part.slice(0, eq).toUpperCase(), unquote(part.slice(eq + 1)))
-    semi = next
+  for (const pair of pairs) {
+    const [key, ...value] = pair.split('=') as [string, ...string[]]
+    params.set(key.toUpperCase(), unquote(value.join('=')))
   }
-  return { name, params, value: line.slice(colon + 1) }
+  return { name: name.toUpperCase(), params, value: rest.join(':') }
 }
 
 /** Text value: `\n` `\,` `\;` `\\` undone, whitespace collapsed (a title is one line). */
@@ -65,24 +64,22 @@ const unescapeText = (v: string) => v.replace(/\\([nN,;\\])/g, (_m, c: string) =
 
 /** The properties of the first VEVENT that is not an override of a recurrence (nested components such as alarms skipped). */
 function eventProps(text: string): Prop[] | null {
-  const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
-  let found: Prop[] | null = null
-  let current: Prop[] | null = null
+  const events: Prop[][] = []
+  let current = new Array<Prop>()
+  /** Components open: 1 inside the event, more inside a nested one. */
   let depth = 0
-  for (const raw of lines) {
+  for (const raw of text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
     const p = parseLine(raw)
     if (!p) continue
-    const v = p.value.trim().toUpperCase()
-    if (p.name === 'BEGIN' && current) depth++
-    else if (p.name === 'BEGIN' && v === 'VEVENT') current = []
-    else if (p.name === 'END' && current && depth > 0) depth--
-    else if (p.name === 'END' && current && v === 'VEVENT') {
-      if (!current.some((x) => x.name === 'RECURRENCE-ID')) return current
-      found ??= current
-      current = null
-    } else if (current && depth === 0) current.push(p)
+    if (p.name === 'BEGIN') {
+      if (depth > 0) depth++
+      else if (p.value.trim().toUpperCase() === 'VEVENT') { current = new Array<Prop>(); depth = 1 }
+    } else if (p.name === 'END') {
+      if (depth > 1) depth--
+      else if (depth === 1) { depth = 0; events.push(current) }
+    } else if (depth === 1) current.push(p)
   }
-  return found
+  return events.find((e) => !e.some((x) => x.name === 'RECURRENCE-ID')) ?? events[0] ?? null
 }
 
 const DATE_TIME = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/
@@ -97,6 +94,7 @@ function parseStamp(p: Prop): Stamp | null {
   const wall: Wall = { y, mo, d, h, mi, s }
   const dateOnly = m[4] === undefined
   if (m[7]) return { epoch: offsetEpoch(wall, 0), zone: null, dateOnly }
+  // Stryker disable next-line StringLiteral: a missing and an empty zone name are both unknown
   const zone = knownZone(p.params.get('TZID') ?? '')
   return { epoch: zone ? zonedEpoch(wall, zone) : localEpoch(wall), zone, dateOnly }
 }
@@ -113,10 +111,9 @@ function parseDuration(value: string): number | null {
 
 export function parseRrule(value: string): Recurrence | null {
   const rule = new Map(value.toUpperCase().split(';').map((kv) => kv.split('=') as [string, string | undefined]))
-  const freq = rule.get('FREQ') ?? ''
-  if (!FREQUENCIES.includes(freq)) return null
-  const interval = Math.floor(Number(rule.get('INTERVAL') ?? 1))
-  return { freq: freq as Frequency, interval: interval >= 1 ? interval : 1 }
+  const freq = FREQUENCIES.find((f) => f === rule.get('FREQ'))
+  if (!freq) return null
+  return { freq, interval: Math.max(1, Math.floor(Number(rule.get('INTERVAL') ?? 1)) || 1) }
 }
 
 export function parseIcs(text: string): IcsResult {
@@ -142,7 +139,7 @@ export function parseIcs(text: string): IcsResult {
       durationMs: span > 0 ? span : null,
       timeZone: stamp ? stamp.zone : null,
       organizer: organizer ? unescapeText(organizer) || null : null,
-      attendees: props.filter((p) => p.name === 'ATTENDEE' && !['RESOURCE', 'ROOM'].includes(p.params.get('CUTYPE')?.toUpperCase() ?? '')).length,
+      attendees: props.filter((p) => p.name === 'ATTENDEE' && !['RESOURCE', 'ROOM'].includes(String(p.params.get('CUTYPE')).toUpperCase())).length,
       recurrence: rule ? parseRrule(rule.value) : null,
     },
   }

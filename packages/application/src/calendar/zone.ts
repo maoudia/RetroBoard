@@ -5,7 +5,7 @@ export interface Wall { y: number; mo: number; d: number; h: number; mi: number;
 /** Offset of a named zone at an instant, in ms (positive east of UTC). Throws RangeError for an unknown zone. */
 function zoneOffsetMs(epoch: number, zone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(epoch))
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  const get = (type: string) => Number(parts.find((p) => p.type === type)!.value)
   return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - Math.floor(epoch / 1000) * 1000
 }
 

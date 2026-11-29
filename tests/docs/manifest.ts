@@ -48,6 +48,7 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { id: 'team', caption: t('Choisis d’abord l’équipe (et un projet si tu veux): ses réglages préparent le formulaire en dessous.', 'Choose your team first (and a project if you like): its defaults prepare the form below.'), ops: [{ goto: '/new' }], anchors: ['team-select', 'team-project'], shoot: 'team-card' },
       { id: 'form', caption: t('Donne un titre au board et choisis un format de rétro.', 'Give the board a title and pick a retro format.'), ops: [{ goto: '/new' }, { fill: ['setup-title', t('Sprint 24', 'Sprint 24')] }], anchors: ['setup-title', 'setup-submit'] },
+      { id: 'calendar', caption: t('Dépose l’invitation de ta rétro (fichier .ics) ou colle son texte: le titre, la durée et le nombre de participants sont proposés, le déroulé est ajusté à la durée de la réunion. Rien ne quitte ton appareil.', 'Drop the invitation of your retro (an .ics file) or paste its text: the title, the length and the number of participants are proposed and the agenda is sized to the meeting. Nothing leaves your device.'), ops: [{ goto: '/new' }, { click: 'calendar-import' }], anchors: ['calendar-import', 'calendar-drop', 'calendar-paste'], shoot: 'calendar-import' },
       { id: 'theme', caption: t('Le thème est choisi par le facilitateur et vaut pour toute l’équipe.', 'The facilitator picks the theme and the whole team sees it.'), ops: [], anchors: ['theme-studio'], shoot: 'setup-form' },
     ],
   },

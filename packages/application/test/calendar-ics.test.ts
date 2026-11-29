@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_ICS_CHARS, parseIcs, parseRrule, type MeetingInfo } from '../src'
+import { knownZone } from '../src/calendar/zone'
 
 const ics = (...lines: string[]) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', ...lines, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
 const meeting = (text: string): MeetingInfo => {
@@ -23,7 +24,7 @@ const GOOGLE = [
   'ATTENDEE;CUTYPE=INDIVIDUAL;PARTSTAT=NEEDS-ACTION;CN=g@example.org:mailto:g@example.org',
   'ATTENDEE;CUTYPE=INDIVIDUAL;PARTSTAT=NEEDS-ACTION;CN=h@example.org:mailto:h@example.org',
   'ATTENDEE;CUTYPE=RESOURCE;PARTSTAT=ACCEPTED;CN=Room Paris 4:mailto:room4@resource.example.org',
-  'SUMMARY:Sprint 42 retro', 'DESCRIPTION:Join: https://meet.example.org/abc\\nNotes\\, agenda\; links', 'END:VEVENT', 'END:VCALENDAR',
+  'SUMMARY:Sprint 42 retro', 'DESCRIPTION:Join: https://meet.example.org/abc\\nNotes\\, agenda\\; links', 'END:VEVENT', 'END:VCALENDAR',
 ].join('\r\n')
 
 const OUTLOOK = [
@@ -75,7 +76,7 @@ describe('parseIcs: structure', () => {
   })
 
   it('unescapes text and collapses whitespace', () => {
-    expect(meeting(ics('SUMMARY:  a\\, b\; c \\\\ d\\nline\\Nnext  ')).title).toBe('a, b; c \\ d line next')
+    expect(meeting(ics('SUMMARY:  a\\, b\\; c \\\\ d\\nline\\Nnext  ')).title).toBe('a, b; c \\ d line next')
   })
 
   it('keeps colons and semicolons inside quoted parameters', () => {
@@ -183,6 +184,84 @@ describe('parseIcs: times', () => {
   })
 })
 
+describe('parseIcs: details', () => {
+  it('unfolds lines on bare LF too, and collapses runs of whitespace in a title', () => {
+    expect(parseIcs(['BEGIN:VEVENT', 'SUMMARY:Sprint', ' 42', 'END:VEVENT'].join('\n'))).toMatchObject({ ok: true, meeting: { title: 'Sprint42' } })
+    expect(meeting(ics('SUMMARY:a   b \\n  \\n c')).title).toBe('a b c')
+  })
+
+  it('a line without a colon is not a property, however close its name', () => {
+    expect(meeting(ics('SUMMARYX', 'SUMMARY:Real')).title).toBe('Real')
+    expect(meeting(ics('SUMMARY')).title).toBeNull()
+    expect(meeting(['BEGIN:VEVENT', 'SUMMARY:x', 'END:VEVENT', 'BEGIN:VEVENT', 'ENDX', 'END:VEVENT'].join('\r\n')).title).toBe('x')
+  })
+
+  it('quotes are removed only when they wrap the whole parameter value', () => {
+    expect(meeting(ics('ORGANIZER;CN="Ana"x:mailto:a@b.c')).organizer).toBe('"Ana"x')
+    expect(meeting(ics('ORGANIZER;CN=a"b":mailto:a@b.c')).organizer).toBe('a"b"')
+    expect(meeting(ics('ORGANIZER;CN="Ana":mailto:a@b.c')).organizer).toBe('Ana')
+    expect(meeting(ics('ORGANIZER;CN=Ana=Bo:mailto:a@b.c')).organizer).toBe('Ana=Bo')
+  })
+
+  it('parameter names are case-insensitive, a parameter without a value is empty', () => {
+    expect(meeting(ics('organizer;cn=Ana:mailto:a@b.c')).organizer).toBe('Ana')
+    expect(meeting(ics('ATTENDEE;cutype=room:mailto:a@b.c', 'ATTENDEE;ROLE:mailto:x')).attendees).toBe(1)
+  })
+
+  it('property and component names are case-insensitive and tolerate spaces around the value', () => {
+    const t = ['begin:vevent ', 'summary:x', ' end:vevent'].join('\r\n')
+    expect(parseIcs(t)).toMatchObject({ ok: false })
+    expect(parseIcs(['begin: vevent ', 'summary:x', 'end:vevent'].join('\r\n'))).toMatchObject({ ok: true, meeting: { title: 'x' } })
+    expect(meeting(ics('DTSTART: 20261103T140000Z ', 'DURATION: PT1H ')).start).toBe(utc('2026-11-03T14:00:00Z'))
+    expect(meeting(ics('DTSTART:20261103T140000Z', 'DURATION: PT1H ')).durationMs).toBe(3_600_000)
+  })
+
+  it('a stamp must be exactly a date or a date-time', () => {
+    for (const v of ['x20261103T140000Z', '20261103T140000Zjunk', '20261103T140000Z ok', '20260003T140000Z', '2026110T140000Z']) {
+      expect(meeting(ics(`DTSTART:${v}`)).start, v).toBeNull()
+    }
+  })
+
+  it('durations of several digits', () => {
+    const d = (v: string) => meeting(ics('DTSTART:20261103T140000Z', `DURATION:${v}`)).durationMs
+    expect(d('P10W')).toBe(70 * 86_400_000)
+    expect(d('P10D')).toBe(10 * 86_400_000)
+    expect(d('PT10H')).toBe(10 * 3_600_000)
+    expect(d('PT10M')).toBe(10 * 60_000)
+    expect(d('PT10S')).toBe(10_000)
+  })
+
+  it('the wall clock of a zone across the daylight-saving changes', () => {
+    const at = (tz: string, v: string) => meeting(ics(`DTSTART;TZID=${tz}:${v}`)).start
+    expect(at('Europe/Paris', '20260329T003000')).toBe(utc('2026-03-28T23:30:00Z'))
+    expect(at('Europe/Paris', '20260329T033000')).toBe(utc('2026-03-29T01:30:00Z'))
+    expect(at('Europe/Paris', '20261025T013000')).toBe(utc('2026-10-24T23:30:00Z'))
+    expect(at('Europe/Paris', '20261025T033000')).toBe(utc('2026-10-25T02:30:00Z'))
+    expect(at('America/New_York', '20261101T013000')).toBe(utc('2026-11-01T05:30:00Z'))
+    expect(at('Asia/Kolkata', '20261103T140000')).toBe(utc('2026-11-03T08:30:00Z'))
+  })
+
+  it('Windows zone names map to the zone with the same rules', () => {
+    const zones: Record<string, string> = {
+      'W. Europe Standard Time': 'Europe/Berlin', 'Romance Standard Time': 'Europe/Paris', 'Central Europe Standard Time': 'Europe/Budapest',
+      'GMT Standard Time': 'Europe/London', 'Eastern Standard Time': 'America/New_York', 'Central Standard Time': 'America/Chicago',
+      'Pacific Standard Time': 'America/Los_Angeles', UTC: 'UTC',
+    }
+    for (const [windows, iana] of Object.entries(zones)) {
+      expect(knownZone(windows), windows).toBe(iana)
+      expect(knownZone(iana), iana).toBe(iana)
+    }
+    expect(knownZone('')).toBeNull()
+    expect(knownZone('Not/AZone')).toBeNull()
+    expect(meeting(ics('DTSTART;TZID=GMT Standard Time:20261103T140000')).start).toBe(utc('2026-11-03T14:00:00Z'))
+    expect(meeting(ics('DTSTART;TZID=Pacific Standard Time:20261103T140000')).start).toBe(utc('2026-11-03T22:00:00Z'))
+  })
+
+  it('the attendee count ignores the case of the calendar user type', () => {
+    expect(meeting(ics('ATTENDEE;CUTYPE=Room:mailto:a', 'ATTENDEE;CUTYPE=individual:mailto:b')).attendees).toBe(1)
+  })
+})
+
 describe('parseRrule', () => {
   it('keeps the frequency and the interval only', () => {
     expect(parseRrule('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU')).toEqual({ freq: 'WEEKLY', interval: 2 })
@@ -195,10 +274,13 @@ describe('parseRrule', () => {
     expect(parseRrule('FREQ=HOURLY')).toBeNull()
     expect(parseRrule('INTERVAL=2')).toBeNull()
     expect(parseRrule('')).toBeNull()
-    expect(parseRrule('FREQ=WEEKLY;INTERVAL=0').interval).toBe(1)
-    expect(parseRrule('FREQ=WEEKLY;INTERVAL=-3').interval).toBe(1)
-    expect(parseRrule('FREQ=WEEKLY;INTERVAL=x').interval).toBe(1)
-    expect(parseRrule('FREQ=WEEKLY;INTERVAL=2.9').interval).toBe(2)
-    expect(parseRrule('FREQ=WEEKLY;INTERVAL=1').interval).toBe(1)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=0')?.interval).toBe(1)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=-3')?.interval).toBe(1)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=x')?.interval).toBe(1)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=2.9')?.interval).toBe(2)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=1')?.interval).toBe(1)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=12')?.interval).toBe(12)
+    expect(parseRrule('FREQ=WEEKLY;INTERVAL=')?.interval).toBe(1)
+    expect(parseRrule('FREQ=weekly ')).toBeNull()
   })
 })

@@ -236,6 +236,106 @@ describe('parsePastedInvitation: title', () => {
   })
 })
 
+describe('parsePastedInvitation: notation details', () => {
+  const at = (text: string) => ok(text).meeting.start
+  const dur = (text: string) => ok(text).meeting.durationMs
+
+  it('French month names written in full', () => {
+    expect(at('Retro\n15 juillet 2026 10:00 - 11:00 UTC')).toBe(Date.UTC(2026, 6, 15, 10))
+    expect(at('Retro\n15 juin 2026 10:00 - 11:00 UTC')).toBe(Date.UTC(2026, 5, 15, 10))
+    expect(at('Retro\n15 juil. 2026 10:00 - 11:00 UTC')).toBe(Date.UTC(2026, 6, 15, 10))
+    expect(at('Retro\n15 juinx 2026 10:00 - 11:00 UTC')).toBeNull()
+  })
+
+  it('runs of spaces between the parts of a date', () => {
+    expect(at('Retro\n3  Nov  2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 3, 10))
+    expect(at('Retro\n3 Nov  2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 3, 10))
+    expect(at('Retro\n3 Nov,  2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 3, 10))
+    expect(at('Retro\nNov  3, 2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 3, 10))
+    expect(at('Retro\nNov 3  2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 3, 10))
+    expect(at('Retro\nNov 3 2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 3, 10))
+    expect(at('Retro\nNov 15, 2027 10:00 - 11:00 UTC')).toBe(Date.UTC(2027, 10, 15, 10))
+  })
+
+  it('a range needs only one explicit marker, from any side', () => {
+    expect(dur('Retro 14:00 - 15')).toBe(3_600_000)
+    expect(dur('Retro 9am - 11')).toBe(2 * 3_600_000)
+    expect(dur('Retro 9 - 10:30')).toBe(90 * 60_000)
+    expect(dur('Retro 9 - 10pm')).toBe(3_600_000)
+    expect(dur('Retro 9 - 10')).toBeNull()
+  })
+
+  it('a start equal to the end under a meridiem is the morning', () => {
+    expect(dur('Retro 12 - 12pm')).toBe(12 * 3_600_000)
+    expect(dur('Retro 11 - 11:30pm')).toBe(30 * 60_000)
+  })
+
+  it('each side of a range must be a valid clock', () => {
+    expect(dur('Retro 24:00 - 10:00')).toBeNull()
+    expect(dur('Retro 10:00 - 24:00')).toBeNull()
+    expect(dur('Retro 10:60 - 11:00')).toBeNull()
+    expect(dur('Retro 10:00 - 11:60')).toBeNull()
+    expect(dur('Retro 22:59 - 23:59')).toBe(3_600_000)
+    expect(dur('Retro 23:00 - 23:30')).toBe(30 * 60_000)
+    expect(dur('Retro 23:30 - 23:40 24:00 - 25:00')).toBe(10 * 60_000)
+  })
+
+  it('three-part zone names and a space before the offset', () => {
+    const r = ok('Retro\n3 Nov 2026 10:00 - 11:00 America/Argentina/Buenos_Aires')
+    expect(r.meeting.timeZone).toBe('America/Argentina/Buenos_Aires')
+    expect(r.meeting.start).toBe(Date.UTC(2026, 10, 3, 13))
+    expect(at('Retro\n3 Nov 2026 10:00 - 11:00 UTC +01:00')).toBe(Date.UTC(2026, 10, 3, 9))
+    expect(at('Retro\n3 Nov 2026 10:00 - 11:00 GMT  -2')).toBe(Date.UTC(2026, 10, 3, 12))
+    expect(at('Retro\n3 Nov 2026 10:00 - 11:00 Europe/Paris/x')).toBe(Date.UTC(2026, 10, 3, 9))
+  })
+
+  it('recurrence phrases with several digits, spaces and singular nouns', () => {
+    const r = (t: string) => ok(`Retro\n${t}`).meeting.recurrence
+    expect(r('every 10 weeks')).toEqual({ freq: 'WEEKLY', interval: 10 })
+    expect(r('every  2  weeks')).toEqual({ freq: 'WEEKLY', interval: 2 })
+    expect(r('every 1 week')).toEqual({ freq: 'WEEKLY', interval: 1 })
+    expect(r('toutes les semaine')).toEqual({ freq: 'WEEKLY', interval: 1 })
+    expect(r('toutes les 2 semaine')).toEqual({ freq: 'WEEKLY', interval: 2 })
+    expect(r('every 2weeks')).toEqual({ freq: 'WEEKLY', interval: 2 })
+  })
+
+  it('labels, with or without spaces, and only at the start of a line', () => {
+    const title = (t: string) => ok(t).meeting
+    expect(title('Subject:Retro').title).toBe('Retro')
+    expect(title('Subject :   Retro').title).toBe('Retro')
+    expect(title('Titre:Rétro').title).toBe('Rétro')
+    expect(ok('See Subject: Retro').confidence.title).toBe('medium')
+    expect(title('Hello. Subject: Retro').title).toBe('Hello. Subject: Retro')
+    expect(ok('Subject: Retro').confidence.title).toBe('high')
+    expect(title('Subject: Retro @ home').title).toBe('Retro @ home')
+  })
+
+  it('the invitation subject: prefix, optional words, and the date after the @', () => {
+    const m = (t: string) => ok(t)
+    expect(m('Invitation: Retro @ Tue Nov 3, 2026').meeting.title).toBe('Retro')
+    expect(m('Invitation:Retro @ Tue Nov 3').meeting.title).toBe('Retro')
+    expect(m('Invitation : Retro').meeting.title).toBe('Retro')
+    expect(m('Invitation: Retro  @  Tue Nov 3, 2026 2pm').meeting.title).toBe('Retro')
+    expect(m('Invitation: Retro @Tue Nov 3').meeting.title).toBe('Retro @Tue Nov 3')
+    expect(m('Invitation: Retro@Tue').meeting.title).toBe('Retro@Tue')
+    expect(m('Invitation: Retro @ x').confidence.title).toBe('high')
+    expect(m('Invitation mise à jour: Retro @ x').meeting.title).toBe('Retro')
+    expect(m('Updated invitation: Retro').meeting.title).toBe('Retro')
+    expect(m('Invitation mise à jour : A @ B @ C').meeting.title).toBe('A')
+    expect(m('See invitation: foo').meeting.title).toBe('See invitation: foo')
+    expect(m('See invitation: foo').confidence.title).toBe('medium')
+    expect(m('Updatedinvitation: foo').meeting.title).toBe('Updatedinvitation: foo')
+  })
+
+  it('boilerplate lines are skipped only at their start and as whole words', () => {
+    expect(ok('Whenever we meet').meeting.title).toBe('Whenever we meet')
+    expect(ok('Retro when needed').meeting.title).toBe('Retro when needed')
+    expect(ok('Dates of the retro').meeting.title).toBe('Dates of the retro')
+    expect(ok('When\nQuand\nDate\nInvitation from X\nReal title').meeting.title).toBe('Real title')
+    expect(ok('Invitation from Google\nWhen 14:00 - 15:00').meeting.title).toBeNull()
+  })
+})
+
 describe('parsePastedInvitation: refusals', () => {
   it('nothing recognisable is an error, oversized text too', () => {
     expect(parsePastedInvitation('', NOW)).toEqual({ ok: false, error: 'no-event' })

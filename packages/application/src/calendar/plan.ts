@@ -7,9 +7,9 @@ export const REMINDER_LEAD_MS = 5 * MIN
 /** A reminder further away than this is not armed: the page will not stay open that long. */
 export const REMINDER_HORIZON_MS = 24 * 60 * MIN
 
-/** Milliseconds until the "starts in 5 minutes" reminder is due (0 when already inside the window), or null when there is nothing to arm. */
-export function reminderDelayMs(start: number | null, now: number, leadMs: number = REMINDER_LEAD_MS): number | null {
-  if (start === null || start <= now || start - now > REMINDER_HORIZON_MS) return null
+/** Milliseconds until the "starts in 5 minutes" reminder is due (0 when already inside the window), or null when the start is past or too far to arm. */
+export function reminderDelayMs(start: number, now: number, leadMs: number = REMINDER_LEAD_MS): number | null {
+  if (start <= now || start - now > REMINDER_HORIZON_MS) return null
   return Math.max(0, start - leadMs - now)
 }
 
@@ -23,6 +23,6 @@ export function meetingTitle(meeting: MeetingInfo, last: { title: string; at: nu
   const own = meeting.title
   const rule = meeting.recurrence
   if (!last || !rule || rule.freq !== 'WEEKLY' || (own && /\d/.test(own))) return own
-  const elapsed = meeting.start === null ? 0 : Math.round((meeting.start - last.at) / (rule.interval * WEEK_MS))
+  const elapsed = Math.round(((meeting.start ?? last.at) - last.at) / (rule.interval * WEEK_MS))
   return bumpNumber(last.title.trim(), Math.max(1, elapsed)) ?? own
 }

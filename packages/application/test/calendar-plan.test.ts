@@ -43,6 +43,21 @@ describe('scalePhases', () => {
     expect(scalePhases(presetPhases(60), 0).map((p) => p.minutes)).toEqual(Array(8).fill(1))
   })
 
+  it('the floor is a parameter: phases never go under it', () => {
+    expect(scalePhases(presetPhases(60), 10 * MIN, 2 * MIN).map((p) => p.minutes)).toEqual(Array(8).fill(2))
+    expect(sum(scalePhases(presetPhases(60), 30 * MIN, 2 * MIN))).toBe(30)
+    expect(Math.min(...scalePhases(presetPhases(60), 30 * MIN, 2 * MIN).map((p) => p.minutes))).toBeGreaterThanOrEqual(2)
+    expect(sum(scalePhases(presetPhases(60), 3 * MIN, 2 * MIN))).toBe(16)
+  })
+
+  it('gives the extra minutes to the largest fractions, not the largest phases', () => {
+    const two = (a: number, b: number): PhaseInput[] => [{ kind: 'write', minutes: a }, { kind: 'close', minutes: b }]
+    expect(scalePhases(two(19, 31), 5 * MIN).map((p) => p.minutes)).toEqual([2, 3])
+    const four = Array.from({ length: 4 }, (): PhaseInput => ({ kind: 'write', minutes: 1 }))
+    expect(scalePhases(four, 6 * MIN).map((p) => p.minutes)).toEqual([2, 2, 1, 1])
+    expect(scalePhases(four, 5 * MIN).map((p) => p.minutes)).toEqual([2, 1, 1, 1])
+  })
+
   it('rounds the total to whole minutes', () => {
     expect(sum(scalePhases(presetPhases(60), 44.6 * MIN))).toBe(45)
     expect(sum(scalePhases(presetPhases(60), 44.4 * MIN))).toBe(44)
@@ -91,7 +106,6 @@ describe('reminderDelayMs', () => {
     expect(reminderDelayMs(now + 1, now)).toBe(0)
     expect(reminderDelayMs(now, now)).toBeNull()
     expect(reminderDelayMs(now - MIN, now)).toBeNull()
-    expect(reminderDelayMs(null, now)).toBeNull()
   })
 
   it('is not armed beyond a day', () => {

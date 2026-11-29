@@ -12,14 +12,12 @@ export type PastedResult =
   | { ok: true; meeting: MeetingInfo; confidence: Partial<Record<PastedField, Confidence>> }
   | { ok: false; error: CalendarError }
 
-const MONTHS: Record<string, number> = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, avr: 4, may: 5, mai: 5, aug: 8, aou: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
+const MONTHS: Record<string, number> = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, avr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, aou: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
 
 /** Month number of an English or French month name or abbreviation ("Nov", "novembre", "janv.", "juin"), or null. */
 function monthOf(word: string): number | null {
   const w = word.normalize('NFD').replace(/[̀-ͯ.]/g, '').toLowerCase()
-  if (w.startsWith('juin') || w === 'jun' || w.startsWith('june')) return 6
-  if (w.startsWith('juil') || w === 'jul' || w.startsWith('july')) return 7
-  return MONTHS[w.slice(0, 3)] ?? null
+  return MONTHS[w === 'juin' ? 'jun' : w.startsWith('juil') ? 'jul' : w.slice(0, 3)] ?? null
 }
 
 interface Day { y: number | null; mo: number; d: number }
@@ -85,13 +83,14 @@ function findRecurrence(text: string): Recurrence | null {
   return /\b(?:weekly|hebdomadaire|chaque semaine)\b/i.test(text) ? { freq: 'WEEKLY', interval: 1 } : null
 }
 
-const SUBJECT = /^(?:subject|objet|title|titre|event|événement|evenement)\s*:\s*(.+)$/i
-const INVITATION = /^(?:(?:updated|new|mise à jour|invitation mise à jour)\s+)?(?:invitation|updated invitation)\s*(?:mise à jour\s*)?:\s*(.+?)(?:\s+@\s+.*)?$/i
+const SUBJECT = /^(?:subject|objet|title|titre|event|événement|evenement)\s*:\s*(.+)/i
+/** The subject line of a calendar mail: "Invitation: Retro @ Tue Nov 3, 2026 2pm - 3pm (CET)" keeps the part before the @. */
+const INVITATION = /^(?:updated )?invitation(?: mise à jour)?\s*:\s*(.+?)(?:\s+@\s.*)?$/i
 
 function findTitle(lines: string[]): { value: string; confidence: Confidence } | null {
   for (const line of lines) {
     const hit = SUBJECT.exec(line) ?? INVITATION.exec(line)
-    if (hit) return { value: hit[1]!.replace(/\s+@\s+.*$/, '').trim(), confidence: 'high' }
+    if (hit) return { value: hit[1]!.trim(), confidence: 'high' }
   }
   const first = lines.find((l) => l.length <= 120 && !findRange(l) && !/^(?:invitation from|when|quand|date)\b/i.test(l))
   return first ? { value: first, confidence: 'medium' } : null
