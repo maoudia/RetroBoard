@@ -131,6 +131,10 @@ const isRoleChange = (body: Exclude<EventBody, { t: 'genesis' }>): body is RoleB
  */
 export const steers = (ledger: Ledger, key: string): boolean => (ledger.kind === 'poker' ? key === ledger.lead || (key !== ledger.facilitatorKey && ledger.facilitators.includes(key)) : ledger.facilitators.includes(key))
 
+/** "Everyone moderates" is on and the command is one of those it opens. */
+// Stryker disable next-line ConditionalExpression,OptionalChaining: a board command never gets here with a poker body, so the mutants of the guards change nothing
+const openToAll = (ledger: Ledger, body: EventBody): boolean => body.t === 'poker' && ledger.poker?.everyone === true && POKER_OPEN_TO_ALL.has(body.cmd.t)
+
 export type Role = 'facilitator' | 'co-facilitator' | 'participant'
 
 /** Role of a signing key in this ledger. Legacy (no genesis) boards have no roles: everyone steers. */
@@ -197,7 +201,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
   } else if (body.t === 'cmd' && (body.cmd.t === 'board.destroy' || holdsSealedBallot(body.cmd)) && !ledger.facilitators.includes(author)) {
     // Closing the board and the sealed ballot are never delegated to "everyone": they need the facilitator capability even on an open board.
     return ignore(ledger, 'not-facilitator')
-  } else if (isPrivileged(body) && !steers(ledger, author) && !ledger.board.settings.openFacilitation && !(body.t === 'poker' && ledger.poker?.everyone && POKER_OPEN_TO_ALL.has(body.cmd.t))) {
+  } else if (isPrivileged(body) && !steers(ledger, author) && !ledger.board.settings.openFacilitation && !openToAll(ledger, body)) {
     return ignore(ledger, 'not-facilitator')
   } else if (body.t === 'cmd' && setsOpenFacilitation(body.cmd) && !ledger.facilitators.includes(author)) {
     // Switching between "Everyone facilitates" and "One facilitator" needs the facilitator capability, even on an open board,
@@ -222,6 +226,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     case 'role.handover':
       if (ledger.hidden.includes(body.key)) return ignore(ledger, 'forbidden')
       // In a poker room the role moves: the moderator who handed it over, or who lost it to a takeover, is a voter again (the creator's key never steers while it is not the lead).
+      // Stryker disable next-line ConditionalExpression: `lead !== null` always holds after the genesis, so forcing it true is the same room
       return applied(ledger, { lead: body.key, facilitators: (() => { const kept = ledger.kind === 'poker' && ledger.lead !== null && ledger.lead !== ledger.facilitatorKey ? without(ledger.facilitators, ledger.lead) : ledger.facilitators; return kept.includes(body.key) ? kept : [...kept, body.key] })() })
     case 'participant.hide':
       if (ledger.facilitators.includes(body.key)) return ignore(ledger, 'forbidden')
