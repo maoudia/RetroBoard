@@ -29,7 +29,7 @@ export const DEFAULT_DECK: readonly string[] = ['0', '1', '2', '3', '5', '8', '1
 export type PokerCommand =
   | { readonly t: 'seat.join'; readonly name: string }
   /** `hue` was written for a few hours by the first version of the card colours and is ignored: a room's cards follow the theme. It stays in the type so that an older client's event still folds. */
-  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly hue?: number }
+  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly everyone?: boolean; readonly hue?: number }
   /** `revote`: the round votes again on the same item as the one before it. */
   | { readonly t: 'round.start'; readonly round: string; readonly pub: string; readonly revote?: boolean }
   | { readonly t: 'vote.seal'; readonly round: string; readonly sealed: string }
@@ -41,6 +41,9 @@ export type PokerCommandType = PokerCommand['t']
 
 /** Moderator commands; seating and voting are open to everyone. */
 export const POKER_PRIVILEGED: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['settings.update', 'round.start', 'round.reveal', 'estimate.decide'])
+
+/** What "everyone moderates" opens to every seat: the rounds. The settings stay with the moderator, whoever opens a round holds its key and alone reveals it. */
+export const POKER_OPEN_TO_ALL: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['round.start', 'round.reveal', 'estimate.decide'])
 
 export interface Seat {
   readonly key: string
@@ -71,10 +74,12 @@ export interface PokerState {
   readonly seats: readonly Seat[]
   readonly deck: readonly string[]
   readonly autoReveal: boolean
+  /** "Everyone moderates": any seat may open a round and decide (the moderator keeps the settings and the roles). */
+  readonly everyone: boolean
   readonly rounds: readonly Round[]
 }
 
-export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, autoReveal: false, rounds: [] })
+export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, autoReveal: false, everyone: false, rounds: [] })
 
 /** Who signed the event and whether the ledger lets them steer the room. */
 export interface PokerActor { readonly key: string; readonly moderator: boolean }
@@ -106,7 +111,7 @@ const replaceCurrent = (s: PokerState, round: Round): PokerState => ({ ...s, rou
 const everyoneVoted = (s: PokerState, round: Round): boolean => s.seats.every((seat) => !seat.voter || seat.key in round.ballots)
 
 export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor): PokerReduce {
-  if (POKER_PRIVILEGED.has(cmd.t) && !actor.moderator) return no
+  if (POKER_PRIVILEGED.has(cmd.t) && !actor.moderator && !(s.everyone && POKER_OPEN_TO_ALL.has(cmd.t))) return no
   switch (cmd.t) {
     case 'seat.join': {
       const name = typeof cmd.name === 'string' ? cmd.name.trim().slice(0, LIMITS.displayName) : ''
@@ -120,7 +125,8 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
     case 'settings.update': {
       if (cmd.deck !== undefined && !isValidDeck(cmd.deck)) return no
       if (cmd.autoReveal !== undefined && typeof cmd.autoReveal !== 'boolean') return no
-      return yes({ ...s, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal })
+      if (cmd.everyone !== undefined && typeof cmd.everyone !== 'boolean') return no
+      return yes({ ...s, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal, everyone: cmd.everyone ?? s.everyone })
     }
     case 'round.start': {
       if (cmd.revote !== undefined && typeof cmd.revote !== 'boolean') return no

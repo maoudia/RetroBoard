@@ -7,8 +7,10 @@ import { isValidDeck } from '@retroboard/domain'
 import InviteSheet from '~/components/poker/InviteSheet.vue'
 import PokerBar from '~/components/poker/PokerBar.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
+import PokerLock from '~/components/poker/PokerLock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
+import PokerRoles from '~/components/poker/PokerRoles.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
 import PokerTable from '~/components/poker/PokerTable.vue'
 import { PokerClient, type PokerView } from '~/poker/client'
@@ -34,6 +36,12 @@ const inviteOpen = ref(false)
 /** The control that opened the sheet gets the focus back when it closes (a button is not always focused by a press, Safari). */
 let opener: HTMLElement | null = null
 let client: PokerClient | null = null
+const { $ports } = useNuxtApp()
+/** A protected room: the passcode is in memory only, fetched from the sealed device vault, or typed once and kept there. */
+const passcode = ref<string | null>(null)
+const wrongCode = ref(false)
+const needsCode = computed(() => !!ring.value?.passcode && joined.value && passcode.value === null)
+const rolesOpen = ref(false)
 
 onMounted(() => {
   const invite = parseInvite(location.hash)
@@ -67,11 +75,36 @@ async function join() {
   if (!who || !ring.value || joined.value) return
   try { sessionStorage.setItem(NAME_SLOT, who) } catch { /* kept for this page only */ }
   joined.value = true
+  if (ring.value.passcode) {
+    try { passcode.value = await $ports.vault.get(ring.value.roomId) } catch { passcode.value = null }
+    if (passcode.value === null) return
+  }
+  await startClient()
+}
+
+async function startClient() {
+  const who = name.value.trim()
+  if (!ring.value) return
+  client?.close()
   const base = useRuntimeConfig().public.wsUrl || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
   const store = (() => { try { return sessionStorage } catch { return undefined } })()
   const kept = (() => { try { return JSON.parse(store?.getItem(`retroboard:poker:deck:${ring.value.roomId}`) ?? 'null') as unknown } catch { return null } })()
-  client = new PokerClient({ ring: ring.value, name: who, deck: isValidDeck(kept) ? kept : undefined, socketBase: base, store, onChange: (v) => { view.value = v } })
+  client = new PokerClient({
+    ring: ring.value, name: who, deck: isValidDeck(kept) ? kept : undefined, passcode: passcode.value ?? undefined, socketBase: base, store,
+    onChange: (v) => {
+      view.value = v
+      // A wrong remembered or typed passcode is forgotten, so the prompt is not skipped for ever.
+      if (v.status === 'locked' && ring.value) { wrongCode.value = true; passcode.value = null; void $ports.vault.delete(ring.value.roomId); client?.close() }
+    },
+  })
   await client.start()
+}
+
+async function unlock(code: string) {
+  passcode.value = code
+  wrongCode.value = false
+  if (ring.value) void $ports.vault.set(ring.value.roomId, code)
+  await startClient()
 }
 
 function openInvite(e: Event) {
@@ -96,7 +129,7 @@ watch(view, (now, before) => {
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
 const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
-const live = computed(() => !!view.value && view.value.status !== 'board')
+const live = computed(() => !!view.value && view.value.status !== 'board' && view.value.status !== 'locked')
 const status = computed(() => { const line = view.value ? statusOf(view.value) : null; return line ? say(line) : '' })
 const hint = computed(() => { const line = view.value ? hintOf(view.value, say) : null; return line ? say(line) : '' })
 const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
@@ -117,7 +150,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 <template>
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
     <template v-if="live && view">
-      <PokerBar :title="title" :status="status" :state="view.status" invite @invite="openInvite" />
+      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" @invite="openInvite" @roles="rolesOpen = true" />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">{{ announcement }}</div>
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
@@ -167,7 +200,8 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         </div>
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
-      <InviteSheet v-model:open="inviteOpen" :url="shareUrl" />
+      <InviteSheet v-model:open="inviteOpen" :url="shareUrl" :passcode="view.steerer ? passcode : null" />
+      <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :everyone="view.everyone" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" />
     </template>
 
     <PokerStep v-else-if="ring && !joined && !badLink" @submit="submit">
@@ -180,6 +214,8 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         </button>
       </template>
     </PokerStep>
+
+    <PokerLock v-else-if="needsCode" :open="true" :wrong="wrongCode" @submit="unlock" />
 
     <template v-else>
       <PokerBar :title="pt('poker.pageTitle')" />

@@ -5,8 +5,8 @@
 import { pt } from '~/poker/strings'
 
 /** `status` and `state` make it the bar of a room (the round is the page's heading); without them it is the name of the page. `invite` adds the Invite tool. */
-defineProps<{ title: string; status?: string; state?: string; invite?: boolean }>()
-const emit = defineEmits<{ invite: [event: Event] }>()
+defineProps<{ title: string; status?: string; state?: string; invite?: boolean; roles?: boolean }>()
+const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event] }>()
 </script>
 
 <template>
@@ -20,6 +20,9 @@ const emit = defineEmits<{ invite: [event: Event] }>()
     </template>
     <button v-if="invite" type="button" class="icon-btn" :aria-label="pt('poker.invite')" :title="pt('poker.invite')" data-testid="poker-invite" @click="emit('invite', $event)">
       <Icon name="lucide:user-plus" class="ico" /><span class="label">{{ pt('poker.invite') }}</span>
+    </button>
+    <button v-if="roles" type="button" class="icon-btn" :aria-label="pt('poker.roles.open')" :title="pt('poker.roles.open')" data-testid="poker-roles" @click="emit('roles', $event)">
+      <Icon name="lucide:crown" class="ico" /><span class="label">{{ pt('poker.roles.open') }}</span>
     </button>
   </AppBar>
 </template>
