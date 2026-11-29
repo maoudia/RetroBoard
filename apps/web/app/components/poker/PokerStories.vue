@@ -2,10 +2,11 @@
 // The story list of a poker room (change scrum-poker, task 4.1): everyone reads it, the moderator adds a story or pastes a list (one per line, tracker
 // keys recognised), picks the story to estimate, edits, removes and reorders. A story shows its estimate once the moderator kept one.
 import { MAX_STORIES, STORY_KEY_RE } from '@retroboard/domain'
+import { issueLink } from '@retroboard/exporters'
 import type { StoryView } from '~/poker/client'
 import { pt } from '~/poker/strings'
 
-const props = defineProps<{ open: boolean; stories: readonly StoryView[]; moderator: boolean }>()
+const props = defineProps<{ open: boolean; stories: readonly StoryView[]; moderator: boolean; site?: string | null }>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
   add: [title: string]
@@ -14,6 +15,7 @@ const emit = defineEmits<{
   edit: [id: string, title: string, key: string | null]
   remove: [id: string]
   move: [id: string, to: number]
+  importJira: []
 }>()
 
 const title = ref('')
@@ -43,6 +45,8 @@ function save() {
   emit('edit', editing.value, draft.title, draft.key.trim() || null)
   editing.value = null
 }
+/** The issue's page on the room's Jira site, only for a valid key and a site the room holds. */
+const link = (s: StoryView) => (s.key && props.site ? issueLink(props.site, s.key) : null)
 const label = (s: StoryView) => (s.key ? `${s.key} ${s.title}` : s.title)
 </script>
 
@@ -52,16 +56,19 @@ const label = (s: StoryView) => (s.key ? `${s.key} ${s.title}` : s.title)
       <li v-for="(story, i) in stories" :key="story.id" :class="{ now: story.current }" data-testid="poker-story" :data-current="story.current" :data-id="story.id">
         <form v-if="editing === story.id" class="edit" @submit.prevent="save">
           <label>{{ pt('poker.stories.titleLabel') }}<input v-model="draft.title" class="field" type="text" maxlength="120" data-testid="poker-story-edit-title"></label>
-          <label>{{ pt('poker.stories.keyLabel') }}<input v-model="draft.key" class="field" type="text" maxlength="14" :aria-invalid="!keyOk" data-testid="poker-story-edit-key"></label>
+          <label>{{ pt('poker.stories.keyLabel') }}<input v-model="draft.key" class="field" type="text" maxlength="30" :aria-invalid="!keyOk" data-testid="poker-story-edit-key"></label>
           <div class="row">
             <button type="submit" class="btn btn-primary" :disabled="!draft.title.trim() || !keyOk" data-testid="poker-story-save"><Icon name="lucide:check" /> {{ pt('poker.stories.save') }}</button>
             <button type="button" class="btn" @click="editing = null"><Icon name="lucide:x" /> {{ pt('poker.stories.cancel') }}</button>
           </div>
         </form>
         <template v-else>
+          <a v-if="link(story)" class="key" :href="link(story)!" target="_blank" rel="noopener noreferrer" :aria-label="pt('poker.stories.link', { key: story.key! })" data-testid="poker-story-link">{{ story.key }}</a>
           <component :is="moderator ? 'button' : 'div'" class="what" :type="moderator ? 'button' : undefined" :aria-label="moderator ? pt('poker.stories.select', { title: label(story) }) : undefined" :aria-current="story.current ? 'true' : undefined" data-testid="poker-story-select" @click="moderator && emit('select', story.id)">
-            <span v-if="story.key" class="key">{{ story.key }}</span>
+            <span v-if="story.key && !link(story)" class="key">{{ story.key }}</span>
             <span class="name">{{ story.title }}</span>
+            <span v-if="story.type" class="muted" data-testid="poker-story-type">{{ story.type }}</span>
+            <span v-if="story.prior !== null" class="muted" data-testid="poker-story-prior">{{ pt('poker.stories.prior', { card: story.prior }) }}</span>
             <span v-if="story.current" class="tag" data-testid="poker-story-now"><Icon name="lucide:play" /> {{ pt('poker.stories.current') }}</span>
             <span v-if="story.estimate !== null" class="tag" data-testid="poker-story-estimate"><Icon name="lucide:check" /> {{ pt('poker.stories.estimate', { card: story.estimate }) }}</span>
             <span v-if="story.rounds > 1" class="muted">{{ pt('poker.stories.rounds', { n: story.rounds }) }}</span>
@@ -87,6 +94,7 @@ const label = (s: StoryView) => (s.key ? `${s.key} ${s.title}` : s.title)
             <button type="submit" class="btn btn-primary" :disabled="!title.trim()" data-testid="poker-story-add"><Icon name="lucide:plus" /> {{ pt('poker.stories.add') }}</button>
           </div>
         </form>
+        <button type="button" class="btn" data-testid="poker-import-open" @click="emit('importJira')"><Icon name="lucide:download" /> {{ pt('poker.stories.import') }}</button>
         <form class="add" @submit.prevent="paste">
           <label for="poker-story-paste">{{ pt('poker.stories.paste.label') }}</label>
           <textarea id="poker-story-paste" v-model="pasted" class="field" rows="4" data-testid="poker-story-paste" />
@@ -106,6 +114,7 @@ const label = (s: StoryView) => (s.key ? `${s.key} ${s.title}` : s.title)
 .what { flex: 1 1 auto; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-block-size: 44px; text-align: start; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: default; }
 button.what { cursor: pointer; }
 .key { font-weight: 700; font-size: var(--fs-sm); }
+a.key { min-block-size: 44px; display: inline-flex; align-items: center; color: var(--text); text-decoration: underline; }
 .name { overflow-wrap: anywhere; }
 .tag { display: inline-flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
 .muted { font-size: var(--fs-sm); color: var(--muted); }

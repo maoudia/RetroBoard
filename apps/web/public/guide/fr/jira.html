@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimer ses stories Jira - RetroBoard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+<a class="brand" href="index.html">RetroBoard <span>Guide d’utilisation</span></a>
+<nav class="tools" aria-label="Guide d’utilisation">
+<a class="btn" href="/new">Ouvrir RetroBoard</a>
+<a class="btn" href="../en/jira.html" hreflang="en" lang="en">English</a>
+<button class="btn" type="button" id="variant" aria-pressed="false">Thème clair ou sombre</button>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<nav class="toc" aria-label="Chapitres"><ol><li><a href="create.html">Créer un board</a></li><li><a href="formats.html">Les pages des formats</a></li><li><a href="whats-new.html">Les nouveautés</a></li><li><a href="invite.html">Inviter l’équipe</a></li><li><a href="write.html">Écrire et publier des idées</a></li><li><a href="agenda.html">Le déroulé et le minuteur</a></li><li><a href="people.html">Les participants et le chat</a></li><li><a href="actions.html">Le plan d’actions</a></li><li><a href="notifications.html">Être prévenu sans rester sur le board</a></li><li><a href="present.html">Présenter</a></li><li><a href="export.html">Exporter et garder une trace</a></li><li><a href="options.html">Les options du board</a></li><li><a href="modes.html">Simple et avancé</a></li><li><a href="sync.html">Garder ses boards partout</a></li><li><a href="keep.html">Garder ses boards</a></li><li><a href="poker.html">Estimer avec le Scrum Poker (bêta)</a></li><li><a href="jira.html" aria-current="page">Estimer ses stories Jira</a></li></ol></nav>
+<article>
+<h1>Estimer ses stories Jira</h1>
+<p class="lead">Amène un backlog Jira dans une salle de poker en deux minutes, sans compte ni jeton: copie dans Jira, colle ici, vote, puis saisis les estimations dans Jira.</p>
+<p>Les équipes gardent leurs stories dans Jira, et une salle de poker ne vaut que par les stories qu&#39;elle contient. RetroBoard les fait entrer sans compte, sans jeton et sans une seule requête vers Jira: tu copies dans Jira, tu colles ici, tu votes, puis tu saisis les estimations dans Jira (un bouton « Copier pour Jira » est prévu). Rien de ce que tu colles ne quitte ton navigateur, sauf, chiffré, dans la salle.</p>
+<p>Le chemin de deux minutes: dans Jira, copie les lignes de ton backlog (ou exporte les tickets en CSV); dans la salle, appuie sur <strong>Stories</strong>, puis sur <strong>Importer depuis Jira</strong>, et colle; vérifie l&#39;aperçu; appuie sur <strong>Importer</strong>; estime les stories l&#39;une après l&#39;autre; chaque story affiche son estimation, que tu saisis dans Jira.</p>
+<section id="open" aria-labelledby="open-h"><h2 id="open-h"><span class="n">1</span> Dans la liste des stories, Importer depuis Jira ouvre la feuille: colle ce que tu as copié dans Jira, ou ouvre le fichier CSV exporté.</h2>
+<p>Le bouton <strong>Importer depuis Jira</strong> est dans la liste des stories, pour l&#39;animateur. Colle ce que tu as copié depuis un backlog, une liste de board ou le résultat d&#39;un filtre Jira: le tableau copié est lu tel quel, avec la clé, le titre, le type et l&#39;estimation que le ticket porte déjà. Tu peux aussi <strong>ouvrir un fichier CSV</strong> exporté de Jira (Exporter les tickets, CSV avec les champs actuels) ou le déposer sur la feuille, ou coller une liste de clés ou un lien de board ou de filtre: les clés seules suffisent, et le titre se tape plus tard. Le champ facultatif <strong>Site Jira</strong> reçoit l&#39;adresse de ton Jira (<code>https://ton-equipe.atlassian.net</code>): les clés deviennent alors des liens, et la feuille propose l&#39;adresse quand les liens collés en nomment une. Tout ce qui n&#39;est pas une adresse <code>https</code> sans identifiant est refusé.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/jira-open.webp" width="560" height="592" alt="Dans la liste des stories, Importer depuis Jira ouvre la feuille: colle ce que tu as copié dans Jira, ou ouvre le fichier CSV exporté." loading="lazy"><img class="dark" src="../img/fr/dark/jira-open.webp" width="560" height="592" alt="Dans la liste des stories, Importer depuis Jira ouvre la feuille: colle ce que tu as copié dans Jira, ou ouvre le fichier CSV exporté." loading="lazy"><figcaption>Dans la liste des stories, Importer depuis Jira ouvre la feuille: colle ce que tu as copié dans Jira, ou ouvre le fichier CSV exporté.</figcaption></figure>
+</section>
+<section id="preview" aria-labelledby="preview-h"><h2 id="preview-h"><span class="n">2</span> L’aperçu montre ce qui sera ajouté ou mis à jour et nomme les lignes refusées; le jeu de cartes qui correspond aux estimations existantes est proposé.</h2>
+<p>Avant tout ajout, l&#39;aperçu liste chaque ticket avec sa clé, son titre, son type et son estimation existante, marqué <strong>nouvelle</strong> ou <strong>mise à jour</strong>, et nomme chaque ligne illisible avec la raison; le reste peut quand même être importé. Un CSV peut porter l&#39;estimation sous le nom que ton équipe lui a donné (Story points, Story point estimate, un champ personnalisé): choisis la colonne une fois dans <strong>Colonne de l&#39;estimation</strong>, le choix est gardé pour la salle. Quand les estimations existantes tiennent dans un jeu (Fibonacci, Fibonacci modifié, T-shirt, ou un jeu personnalisé pour d&#39;autres valeurs), la feuille propose d&#39;y passer la salle; c&#39;est déjà coché tant que personne n&#39;a voté. Une liste contient 200 stories: celles qui ne tiennent pas sont marquées <strong>hors liste</strong> et ne sont pas importées. Les cellules sont lues comme du texte brut: une formule, du balisage ou un texte très long sont bornés et jamais exécutés, et rien n&#39;est récupéré.</p>
+<p>Importer de nouveau le même ticket met à jour sa story (titre, type et estimation) et n&#39;en ajoute jamais une seconde: tu peux recoller le backlog après un affinage.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/jira-preview.webp" width="560" height="720" alt="L’aperçu montre ce qui sera ajouté ou mis à jour et nomme les lignes refusées; le jeu de cartes qui correspond aux estimations existantes est proposé." loading="lazy"><img class="dark" src="../img/fr/dark/jira-preview.webp" width="560" height="720" alt="L’aperçu montre ce qui sera ajouté ou mis à jour et nomme les lignes refusées; le jeu de cartes qui correspond aux estimations existantes est proposé." loading="lazy"><figcaption>L’aperçu montre ce qui sera ajouté ou mis à jour et nomme les lignes refusées; le jeu de cartes qui correspond aux estimations existantes est proposé.</figcaption></figure>
+</section>
+<section id="link" aria-labelledby="link-h"><h2 id="link-h"><span class="n">3</span> Importer ajoute les stories; leur clé est un lien qui ouvre le ticket dans Jira, dans un nouvel onglet.</h2>
+<p>Chaque story qui a une clé Jira l&#39;affiche comme un lien vers le ticket sur le site Jira que tu as donné, dans un nouvel onglet. Seuls des liens <code>https</code> vers ce site sont faits: un lien vers un autre hôte ou un autre schéma dans ce que tu as collé est ignoré. Le site, la colonne d&#39;estimation et les stories vivent dans la salle chiffrée, comme tout le reste. Aucun jeton n&#39;est demandé, gardé ni stocké, et écrire dans Jira reste ta décision: après les estimations, tu les saisis toi-même dans Jira.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/jira-link.webp" width="480" height="616" alt="Importer ajoute les stories; leur clé est un lien qui ouvre le ticket dans Jira, dans un nouvel onglet." loading="lazy"><img class="dark" src="../img/fr/dark/jira-link.webp" width="480" height="616" alt="Importer ajoute les stories; leur clé est un lien qui ouvre le ticket dans Jira, dans un nouvel onglet." loading="lazy"><figcaption>Importer ajoute les stories; leur clé est un lien qui ouvre le ticket dans Jira, dans un nouvel onglet.</figcaption></figure>
+</section>
+<nav class="pager" aria-label="Guide d’utilisation"><a href="poker.html" rel="prev">Précédent: Estimer avec le Scrum Poker (bêta)</a><span></span></nav>
+</article>
+</main>
+</body>
+</html>

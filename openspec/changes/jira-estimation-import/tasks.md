@@ -7,9 +7,9 @@
 
 ## 2. Into the room
 
-- [ ] 2.1 Import dialog in the room: paste, drop a file or choose one, preview with row errors and a mapping step for the estimate field remembered per room, idempotent by key, a cap with a clear message; verify e2e with each fixture, a repeat import that updates instead of duplicating, and axe
-- [ ] 2.2 (the pure `proposeDeck` is built and unit-tested in `packages/application/src/estimation/decks.ts`; still to do: showing the proposal in the import dialog) Deck proposal from the existing estimates (Fibonacci, modified Fibonacci, T-shirt or a custom deck for values that fit no preset); verify unit tests of the proposal on the fixtures
-- [ ] 2.3 (the pure `parseJiraSite`, `issueLink` and `keepLink` are built and unit-tested in `packages/exporters/src/jira-export.ts`; still to do: keeping the site in the encrypted room and the link in the story row, which wait for the story list of `scrum-poker` 4.1) Jira link kept in the encrypted room, each story's key as a link that opens in a new tab with `rel="noopener noreferrer"`, only `https` links to the site the person gave; verify unit tests that other schemes and other hosts are refused and an e2e
+- [x] 2.1 (built in `apps/web/app/components/poker/PokerImport.vue` and `apps/web/app/poker/import.ts`; the "drop a file" path is the sheet itself and the file chooser, tested in `tests/e2e/poker-jira.spec.ts`; the room keeps the mapped column as `estimateField`, an import of a key the list holds updates its story in the fold) Import dialog in the room: paste, drop a file or choose one, preview with row errors and a mapping step for the estimate field remembered per room, idempotent by key, a cap with a clear message; verify e2e with each fixture, a repeat import that updates instead of duplicating, and axe
+- [x] 2.2 (`proposeDeck` in `packages/application/src/estimation/decks.ts`, shown in the import dialog, ticked while nobody has voted, and a round nobody voted in takes the new deck) Deck proposal from the existing estimates (Fibonacci, modified Fibonacci, T-shirt or a custom deck for values that fit no preset); verify unit tests of the proposal on the fixtures
+- [x] 2.3 (`jiraSite` is a room setting of the encrypted ledger, validated by the fold as an https origin; the key is a link in the story list and above the table, built by `issueLink` so no other host or scheme gives one) Jira link kept in the encrypted room, each story's key as a link that opens in a new tab with `rel="noopener noreferrer"`, only `https` links to the site the person gave; verify unit tests that other schemes and other hosts are refused and an e2e
 
 ## 3. Back to Jira
 
@@ -17,7 +17,7 @@
 
 ## 4. Guide
 
-- [ ] 4.1 Guide chapter "Estimate your Jira stories" (fr and en) with the two-minute path (copy from Jira, paste, vote, copy back), manifest updated, `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
+- [x] 4.1 (chapter `jira`, `docs/user-guide/<fr|en>/jira.md`; the copy-back step reads "enter the estimates in Jira" until 3.1 lands) Guide chapter "Estimate your Jira stories" (fr and en) with the two-minute path (copy from Jira, paste, vote, copy back), manifest updated, `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
 
 ## 5. Direct read and write-back (only if 1.1 says it is possible)
 

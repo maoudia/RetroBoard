@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimate your Jira stories - RetroBoard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="index.html">RetroBoard <span>User guide</span></a>
+<nav class="tools" aria-label="User guide">
+<a class="btn" href="/new">Open RetroBoard</a>
+<a class="btn" href="../fr/jira.html" hreflang="fr" lang="fr">Français</a>
+<button class="btn" type="button" id="variant" aria-pressed="false">Light or dark theme</button>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<nav class="toc" aria-label="Chapters"><ol><li><a href="create.html">Create a board</a></li><li><a href="formats.html">The format pages</a></li><li><a href="whats-new.html">What’s new</a></li><li><a href="invite.html">Invite the team</a></li><li><a href="write.html">Write and publish ideas</a></li><li><a href="agenda.html">The agenda and the timer</a></li><li><a href="people.html">Participants and chat</a></li><li><a href="actions.html">The action plan</a></li><li><a href="notifications.html">Be told without staying on the board</a></li><li><a href="present.html">Present</a></li><li><a href="export.html">Export and keep a record</a></li><li><a href="options.html">Board options</a></li><li><a href="modes.html">Simple and advanced</a></li><li><a href="sync.html">Keep your boards everywhere</a></li><li><a href="keep.html">Keep your boards</a></li><li><a href="poker.html">Estimate with Scrum Poker (beta)</a></li><li><a href="jira.html" aria-current="page">Estimate your Jira stories</a></li></ol></nav>
+<article>
+<h1>Estimate your Jira stories</h1>
+<p class="lead">Bring a Jira backlog into a poker room in two minutes, with no account and no token: copy in Jira, paste here, vote, then enter the estimates in Jira.</p>
+<p>Teams keep their stories in Jira, and a poker room is only as useful as the stories in it. RetroBoard brings them in without an account, a token or a single request to Jira: you copy in Jira, paste here, vote, and enter the estimates in Jira (a &quot;Copy for Jira&quot; button is planned). Nothing you paste leaves your browser except, as ciphertext, inside the room.</p>
+<p>The two-minute path: in Jira, copy the rows of your backlog (or export the issues as CSV); in the room, press <strong>Stories</strong>, then <strong>Import from Jira</strong>, and paste; check the preview; press <strong>Import</strong>; estimate the stories one after the other; each story shows its estimate, which you enter in Jira.</p>
+<section id="open" aria-labelledby="open-h"><h2 id="open-h"><span class="n">1</span> In the story list, Import from Jira opens the sheet: paste what you copied in Jira, or open the exported CSV file.</h2>
+<p>The <strong>Import from Jira</strong> button is in the story list, for the moderator. Paste what you copied from a Jira backlog, board list or filter result: the table you copied is read as it is, with the key, the title, the type and the estimate the issue already holds. You can also <strong>open a CSV file</strong> exported from Jira (Export issues, CSV with the current fields) or drop it on the sheet, or paste a list of keys or a board or filter link: the keys alone are enough, and the title can be typed later. The optional <strong>Jira site</strong> field takes the address of your Jira (<code>https://your-team.atlassian.net</code>): the keys then become links, and the sheet offers the address when the pasted links name one. Anything that is not an <code>https</code> address with no login in it is refused.</p>
+<figure class="shot"><img class="light" src="../img/en/light/jira-open.webp" width="560" height="572" alt="In the story list, Import from Jira opens the sheet: paste what you copied in Jira, or open the exported CSV file." loading="lazy"><img class="dark" src="../img/en/dark/jira-open.webp" width="560" height="572" alt="In the story list, Import from Jira opens the sheet: paste what you copied in Jira, or open the exported CSV file." loading="lazy"><figcaption>In the story list, Import from Jira opens the sheet: paste what you copied in Jira, or open the exported CSV file.</figcaption></figure>
+</section>
+<section id="preview" aria-labelledby="preview-h"><h2 id="preview-h"><span class="n">2</span> The preview shows what will be added or updated and names the rows that fail; the deck that fits the existing estimates is offered.</h2>
+<p>Before anything is added, the preview lists each issue with its key, title, type and existing estimate, tagged <strong>new</strong> or <strong>update</strong>, and names every row that could not be read, with the reason; the rest can still be imported. A CSV may hold the estimate under the name your team gave it (Story points, Story point estimate, a custom field): pick the column once in <strong>Estimate column</strong>, the choice is kept for the room. When the existing estimates fit a deck (Fibonacci, modified Fibonacci, T-shirt, or a custom deck for other values), the sheet offers to switch the room to it; it is already ticked while nobody has voted. A list holds 200 stories: the ones that do not fit are shown as <strong>left out</strong> and not imported. Cells are read as plain text: a formula, markup or a very long text is bounded and never run, and nothing is fetched.</p>
+<p>Importing the same issue again updates its story (its title, type and estimate) and never adds a second one, so you can paste the backlog again after a refinement.</p>
+<figure class="shot"><img class="light" src="../img/en/light/jira-preview.webp" width="560" height="720" alt="The preview shows what will be added or updated and names the rows that fail; the deck that fits the existing estimates is offered." loading="lazy"><img class="dark" src="../img/en/dark/jira-preview.webp" width="560" height="720" alt="The preview shows what will be added or updated and names the rows that fail; the deck that fits the existing estimates is offered." loading="lazy"><figcaption>The preview shows what will be added or updated and names the rows that fail; the deck that fits the existing estimates is offered.</figcaption></figure>
+</section>
+<section id="link" aria-labelledby="link-h"><h2 id="link-h"><span class="n">3</span> Importing adds the stories; each key is a link that opens the issue in Jira in a new tab.</h2>
+<p>Each story that has a Jira key shows it as a link to the issue on the Jira site you gave, in a new tab. Only <code>https</code> links to that site are made: a link to another host or another scheme in what you pasted is ignored. The site, the estimate column and the stories live in the encrypted room, like everything else in it. A token is never asked for, held or stored, and writing into Jira stays your decision: after the estimates, you enter them in Jira yourself.</p>
+<figure class="shot"><img class="light" src="../img/en/light/jira-link.webp" width="480" height="614" alt="Importing adds the stories; each key is a link that opens the issue in Jira in a new tab." loading="lazy"><img class="dark" src="../img/en/dark/jira-link.webp" width="480" height="614" alt="Importing adds the stories; each key is a link that opens the issue in Jira in a new tab." loading="lazy"><figcaption>Importing adds the stories; each key is a link that opens the issue in Jira in a new tab.</figcaption></figure>
+</section>
+<nav class="pager" aria-label="User guide"><a href="poker.html" rel="prev">Previous: Estimate with Scrum Poker (beta)</a><span></span></nav>
+</article>
+</main>
+</body>
+</html>

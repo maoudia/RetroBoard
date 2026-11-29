@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_DECK, emptyLedger, emptyPoker, type EventBody, foldAll, foldEvent, isPrivileged, isValidDeck, type Ledger, MAX_ROUNDS, MAX_SEATS,
+  DEFAULT_DECK, emptyLedger, ESTIMATE_FIELD_MAX, isJiraSite, STORY_TYPE_MAX, emptyPoker, type EventBody, foldAll, foldEvent, isPrivileged, isValidDeck, type Ledger, MAX_ROUNDS, MAX_SEATS,
   MAX_STORIES, type PokerCommand, type PokerState, reducePoker, STORY_BATCH_BYTES, STORY_BATCH_MAX, STORY_TITLE_MAX, VOTER_CAP, type VerifiedEvent,
 } from '../src'
 
@@ -129,7 +129,14 @@ describe('settings and decks', () => {
 
   it('the moderator sets the deck and the next round freezes it; a bad deck or flag is ignored', () => {
     const l = play([poker(FAC, { t: 'settings.update', deck: ['S', 'M', 'L'] }), start('r1'), poker(FAC, { t: 'settings.update', deck: ['1', '2'], autoReveal: true }), start('r2')])
-    expect(state(l).rounds.map((r) => r.deck)).toEqual([['S', 'M', 'L'], ['1', '2']])
+    // Nobody voted in r1, so it follows the deck chosen after it opened; a round with a card in it keeps its own.
+    expect(state(l).rounds.map((r) => r.deck)).toEqual([['1', '2'], ['1', '2']])
+    const voted = play([join(FAC), poker(FAC, { t: 'settings.update', deck: ['S', 'M', 'L'] }), start('r1'), vote(FAC), poker(FAC, { t: 'settings.update', deck: ['1', '2'] }), start('r2')])
+    expect(state(voted).rounds.map((r) => r.deck)).toEqual([['S', 'M', 'L'], ['1', '2']])
+    expect(state(voted).deck).toEqual(['1', '2'])
+    // A settings update without a deck leaves the round's deck alone; so does one with no round yet.
+    expect(state(play([start('r1'), poker(FAC, { t: 'settings.update', autoReveal: true })])).rounds[0]!.deck).toEqual(DEFAULT_DECK)
+    expect(state(play([poker(FAC, { t: 'settings.update', deck: ['1', '2'] })])).rounds).toEqual([])
     expect(state(l).autoReveal).toBe(true)
     expect(foldEvent(room(), poker(FAC, { t: 'settings.update', deck: ['1', '1'] })).ok).toBe(false)
     expect(foldEvent(room(), poker(FAC, { t: 'settings.update', autoReveal: 'yes' as unknown as boolean })).ok).toBe(false)
@@ -367,7 +374,7 @@ describe('the story list of a poker room', () => {
     ['an id that is too long', add('a'.repeat(17), 'T')],
     ['a bad key', add('a', 'T', FAC, { key: 'pay-12' })],
     ['a key without a number', add('a', 'T', FAC, { key: 'PAY' })],
-    ['a key that is too long', add('a', 'T', FAC, { key: 'ABCDEFGHIJK-1' })],
+    ['a key that is too long', add('a', 'T', FAC, { key: 'ABCDEFGHIJKLMNOPQRSTU-1' })],
     ['a title that is not text', poker(FAC, { t: 'story.add', id: 'a', title: 5 as unknown as string })],
     ['a key that is not text', poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: 5 as unknown as string })],
   ])('ignores %s', (_, event) => {
@@ -378,8 +385,8 @@ describe('the story list of a poker room', () => {
     expect(ids(play([poker(FAC, { t: 'story.add', id: 5 as unknown as string, title: 'T' })]))).toEqual([])
     expect(ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: null as unknown as string })]))).toEqual([])
     expect(ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: ['PAY-1'] as unknown as string })]))).toEqual([])
-    for (const good of ['AB-1', 'P1-1', 'ABCDEFGHIJ-1', 'PAY-1234567', 'A0-0']) expect(ids(play([add('a', 'T', FAC, { key: good })])), good).toEqual(['a'])
-    for (const bad of ['P-1', 'PAY-12345678', 'PAY-1x', 'xPAY-1', 'aPAY-1', '1PAY-1', 'PAY--1', 'PAY_1-1', 'PAY-', '-1', 'pAY-1']) expect(ids(play([add('a', 'T', FAC, { key: bad })])), bad).toEqual([])
+    for (const good of ['AB-1', 'P1-1', 'ABCDEFGHIJKLMNOPQRST-1', 'PAY-123456789', 'A0-0', 'MY_APP-12', 'A_-1']) expect(ids(play([add('a', 'T', FAC, { key: good })])), good).toEqual(['a'])
+    for (const bad of ['P-1', 'PAY-1234567890', 'PAY-1x', 'xPAY-1', 'aPAY-1', '1PAY-1', 'PAY--1', '_PAY-1', 'PAY-', '-1', 'pAY-1', 'PAY.X-1']) expect(ids(play([add('a', 'T', FAC, { key: bad })])), bad).toEqual([])
   })
 
   it('ignores a second story with the same id', () => {
@@ -432,7 +439,7 @@ describe('the story list of a poker room', () => {
     })
 
     it('ignores a batch above 16 KiB of JSON and takes one just under it', () => {
-      const big = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `b${i}`, title: 'x'.repeat(STORY_TITLE_MAX), key: 'PAY-1' }))
+      const big = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `b${i}`, title: 'x'.repeat(STORY_TITLE_MAX), key: `PAY-${i + 1}` }))
       const fits = big(50).filter((_, i) => i < 50)
       const size = JSON.stringify(fits).length
       expect(size).toBeLessThanOrEqual(STORY_BATCH_BYTES)
@@ -499,9 +506,9 @@ describe('the story list of a poker room', () => {
 
     it('edits the title and the key of a story, and ignores an unknown one or an empty title', () => {
       const l = play([poker(FAC, { t: 'story.edit', id: 'b', title: ' New ', key: 'PAY-9' })], three())
-      expect(state(l).stories).toEqual([{ id: 'a', title: 'Story a', key: null }, { id: 'b', title: 'New', key: 'PAY-9' }, { id: 'c', title: 'Story c', key: null }])
+      expect(state(l).stories).toEqual([{ id: 'a', title: 'Story a', key: null, type: null, prior: null }, { id: 'b', title: 'New', key: 'PAY-9', type: null, prior: null }, { id: 'c', title: 'Story c', key: null, type: null, prior: null }])
       const cleared = play([poker(FAC, { t: 'story.edit', id: 'b', title: 'Plain' })], l)
-      expect(state(cleared).stories[1]).toEqual({ id: 'b', title: 'Plain', key: null })
+      expect(state(cleared).stories[1]).toEqual({ id: 'b', title: 'Plain', key: null, type: null, prior: null })
       expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'zz', title: 'T' }))).toMatchObject({ ok: false })
       expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'b', title: ' ' }))).toMatchObject({ ok: false })
     })
@@ -534,5 +541,106 @@ describe('the story list of a poker room', () => {
       const events = [add('a'), add('b'), poker(FAC, { t: 'story.move', id: 'b', to: 0 }), poker(FAC, { t: 'story.remove', id: 'a' })]
       expect(state(play(events))).toEqual(state(play([...events].reverse().reverse())))
     })
+  })
+})
+
+describe('importing the same issue twice and the Jira settings (change jira-estimation-import)', () => {
+  const imp = (stories: unknown[], author = FAC) => poker(author, { t: 'story.import', stories: stories as never })
+  const ids = (l: Ledger) => state(l).stories.map((x) => x.id)
+  const one = (id: string, key: string, title = `T ${key}`, extra: object = {}) => ({ id, key, title, ...extra })
+
+  it('keeps the type and the estimate the issue already holds, cleaned', () => {
+    const l = play([imp([one('a', 'PAY-1', 'Pay', { type: '  Bug\n ', prior: '5' }), one('b', 'PAY-2', 'No extras')])])
+    expect(state(l).stories).toEqual([
+      { id: 'a', title: 'Pay', key: 'PAY-1', type: 'Bug', prior: '5' },
+      { id: 'b', title: 'No extras', key: 'PAY-2', type: null, prior: null },
+    ])
+  })
+
+  it('cuts a type at 30 characters, drops one with a control character, and refuses a story with a bad estimate', () => {
+    expect(state(play([imp([one('a', 'PAY-1', 'T', { type: 'x'.repeat(40) })])])).stories[0]!.type).toBe('x'.repeat(STORY_TYPE_MAX))
+    expect(state(play([imp([one('a', 'PAY-1', 'T', { type: 'Bu\u0000g' })])])).stories[0]!.type).toBeNull()
+    expect(state(play([imp([one('a', 'PAY-1', 'T', { type: '   ' })])])).stories[0]!.type).toBeNull()
+    for (const prior of ['1234567', '', ' 5', 'a,b', 5, null]) expect(foldEvent(room(), imp([one('a', 'PAY-1', 'T', { prior })])).ok).toBe(false)
+    expect(foldEvent(room(), imp([one('a', 'PAY-1', 'T', { type: 5 })])).ok).toBe(false)
+  })
+
+  it('updates the story that holds the key instead of adding a second one, keeping its id and place', () => {
+    const l = play([imp([one('a', 'PAY-1', 'Old'), one('b', 'PAY-2')]), imp([one('x', 'PAY-1', 'New title', { type: 'Story', prior: '8' }), one('y', 'PAY-3')])])
+    expect(ids(l)).toEqual(['a', 'b', 'y'])
+    expect(state(l).stories[0]).toEqual({ id: 'a', title: 'New title', key: 'PAY-1', type: 'Story', prior: '8' })
+  })
+
+  it('merges a key repeated inside one batch, the later row winning', () => {
+    const l = play([imp([one('a', 'PAY-1', 'First'), one('b', 'PAY-1', 'Second')])])
+    expect(state(l).stories).toEqual([{ id: 'a', title: 'Second', key: 'PAY-1', type: null, prior: null }])
+  })
+
+  it('does not match stories that have no key, and counts only new stories against the cap', () => {
+    expect(ids(play([imp([{ id: 'a', title: 'Same' }, { id: 'b', title: 'Same' }])]))).toEqual(['a', 'b'])
+    const full = Array.from({ length: 4 }, (_, i) => Array.from({ length: 50 }, (_, j) => one(`s${i}-${j}`, `PAY-${i * 50 + j + 1}`)))
+    const l = play(full.map((batch) => imp(batch)))
+    expect(state(l).stories).toHaveLength(200)
+    expect(state(play([imp([one('n1', 'PAY-1', 'Again'), one('n2', 'PAY-200', 'Again')])], l)).stories).toHaveLength(200)
+    expect(foldEvent(l, imp([one('n3', 'PAY-999')])).ok).toBe(false)
+  })
+
+  it('still refuses a story id that is already taken, even for a known key, and selects the first new story only', () => {
+    const l = play([imp([one('a', 'PAY-1')])])
+    expect(foldEvent(l, imp([one('a', 'PAY-9')])).ok).toBe(false)
+    const again = play([imp([one('b', 'PAY-1', 'Renamed')])], l)
+    expect(state(again).story).toBe('a')
+    const none = play([poker(FAC, { t: 'story.remove', id: 'a' }), imp([one('c', 'PAY-5'), one('d', 'PAY-6')])], l)
+    expect(state(none).story).toBe('c')
+    const keyless = play([imp([{ id: 'a', title: 'x' }]), imp([{ id: 'b', title: 'y' }])])
+    expect(state(keyless).story).toBe('a')
+  })
+
+  it('an edit keeps the type and the estimate, and cannot take a key another story holds', () => {
+    const l = play([imp([one('a', 'PAY-1', 'A', { type: 'Bug', prior: '3' }), one('b', 'PAY-2')])])
+    const edited = play([poker(FAC, { t: 'story.edit', id: 'a', title: 'A2', key: 'PAY-1' })], l)
+    expect(state(edited).stories[0]).toEqual({ id: 'a', title: 'A2', key: 'PAY-1', type: 'Bug', prior: '3' })
+    expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'a', title: 'A', key: 'PAY-2' })).ok).toBe(false)
+    const keyless = play([poker(FAC, { t: 'story.edit', id: 'a', title: 'A3' })], l)
+    expect(state(keyless).stories[0]!.key).toBeNull()
+    const two = play([imp([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }])])
+    expect(state(play([poker(FAC, { t: 'story.edit', id: 'a', title: 'A2' })], two)).stories[0]!.title).toBe('A2')
+  })
+
+  it.each(['https://acme.atlassian.net', 'https://jira.example.co.uk', 'https://jira.acme.com:8443', 'https://a-b.example.com'])('accepts the Jira site %s', (site) => {
+    expect(isJiraSite(site)).toBe(true)
+    expect(state(play([poker(FAC, { t: 'settings.update', jiraSite: site })])).jiraSite).toBe(site)
+  })
+
+  it.each(['http://acme.atlassian.net', 'https://acme.atlassian.net/', 'https://acme.atlassian.net/browse', 'https://user:pw@acme.atlassian.net', 'https://localhost', 'https://ACME.atlassian.net', 'https://acme.atlassian.net:99999x', 'javascript:alert(1)', '', 'acme.atlassian.net', 'https://-a.example.com', `https://${'a'.repeat(64)}.com`, 5, null])('refuses the Jira site %s', (site) => {
+    expect(isJiraSite(site)).toBe(false)
+    if (site !== null) expect(foldEvent(room(), poker(FAC, { t: 'settings.update', jiraSite: site as string })).ok).toBe(false)
+  })
+
+  it('refuses a Jira site longer than 200 characters', () => {
+    expect(isJiraSite(`https://${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(30)}.com`)).toBe(false)
+  })
+
+  it('keeps and clears the site and the estimate field, and leaves them alone when the update does not mention them', () => {
+    const set = play([poker(FAC, { t: 'settings.update', jiraSite: 'https://acme.atlassian.net', estimateField: '  Story point\n estimate ' })])
+    expect(state(set).jiraSite).toBe('https://acme.atlassian.net')
+    expect(state(set).estimateField).toBe('Story point estimate')
+    const other = play([poker(FAC, { t: 'settings.update', autoReveal: true })], set)
+    expect(state(other).jiraSite).toBe('https://acme.atlassian.net')
+    expect(state(other).estimateField).toBe('Story point estimate')
+    const cleared = play([poker(FAC, { t: 'settings.update', jiraSite: null, estimateField: null })], set)
+    expect(state(cleared).jiraSite).toBeNull()
+    expect(state(cleared).estimateField).toBeNull()
+    expect(state(room()).jiraSite).toBeNull()
+    expect(state(room()).estimateField).toBeNull()
+  })
+
+  it('refuses an empty or hostile estimate field and cuts a long one at 60 characters', () => {
+    for (const estimateField of ['', '   ', 'Story\u0000points', 5 as unknown as string]) expect(foldEvent(room(), poker(FAC, { t: 'settings.update', estimateField })).ok).toBe(false)
+    expect(state(play([poker(FAC, { t: 'settings.update', estimateField: 'x'.repeat(80) })])).estimateField).toBe('x'.repeat(ESTIMATE_FIELD_MAX))
+  })
+
+  it('only the moderator changes the Jira settings', () => {
+    expect(foldEvent(play([join(BOB)]), poker(BOB, { t: 'settings.update', jiraSite: 'https://acme.atlassian.net' })).ok).toBe(false)
   })
 })

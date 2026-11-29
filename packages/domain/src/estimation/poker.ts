@@ -28,17 +28,25 @@ export const STORY_TITLE_MAX = 120
 export const STORY_BATCH_MAX = 50
 export const STORY_BATCH_BYTES = 16_384
 /** A tracker key such as `PAY-123`: it names a story and is what an export or a Jira import matches on. */
-export const STORY_KEY_RE = /^[A-Z][A-Z0-9]{1,9}-[0-9]{1,7}$/
+export const STORY_KEY_RE = /^[A-Z][A-Z0-9_]{1,19}-[0-9]{1,9}$/
+/** What an imported story keeps besides its key and title (change jira-estimation-import): the issue type and the estimate the issue already holds (a card). */
+export const STORY_TYPE_MAX = 30
+/** The name of the room's estimate field in Jira (the column header "Story point estimate"), in code points. */
+export const ESTIMATE_FIELD_MAX = 60
+
+/** The Jira site of a room: an `https` origin in lower case (`https://acme.atlassian.net`): a dotted host, an optional port, no login, no path. The room only links the keys of its stories to it. */
+export const JIRA_SITE_RE = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::[0-9]{1,5})?$/
+export const isJiraSite = (site: unknown): site is string => typeof site === 'string' && site.length <= 200 && JIRA_SITE_RE.test(site)
 
 /** The deck of a room before anyone chooses one. */
 export const DEFAULT_DECK: readonly string[] = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕']
 
 /** What a story is on the wire: the id is chosen by the author, the key is optional. */
-export interface StoryInput { readonly id: string; readonly title: string; readonly key?: string }
+export interface StoryInput { readonly id: string; readonly title: string; readonly key?: string; readonly type?: string; readonly prior?: string }
 
 export type PokerCommand =
   | { readonly t: 'seat.join'; readonly name: string }
-  | { readonly t: 'story.add'; readonly id: string; readonly title: string; readonly key?: string }
+  | { readonly t: 'story.add'; readonly id: string; readonly title: string; readonly key?: string; readonly type?: string; readonly prior?: string }
   /** A pasted list, at most STORY_BATCH_MAX stories and STORY_BATCH_BYTES of JSON per event: all of it or none of it. */
   | { readonly t: 'story.import'; readonly stories: readonly StoryInput[] }
   | { readonly t: 'story.select'; readonly id: string }
@@ -46,8 +54,11 @@ export type PokerCommand =
   | { readonly t: 'story.remove'; readonly id: string }
   /** Moves a story to a position (0 is the first) of the list. */
   | { readonly t: 'story.move'; readonly id: string; readonly to: number }
-  /** `hue` was written for a few hours by the first version of the card colours and is ignored: a room's cards follow the theme. It stays in the type so that an older client's event still folds. */
-  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly everyone?: boolean; readonly hue?: number }
+  /**
+   * `hue` was written for a few hours by the first version of the card colours and is ignored: a room's cards follow the theme. It stays in the type so that an older client's event still folds.
+   * `jiraSite` (an https origin) and `estimateField` (the column the estimates are read from and written to) belong to change jira-estimation-import; null clears them.
+   */
+  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly everyone?: boolean; readonly hue?: number; readonly jiraSite?: string | null; readonly estimateField?: string | null }
   /** `revote`: the round votes again on the same item as the one before it. */
   | { readonly t: 'round.start'; readonly round: string; readonly pub: string; readonly revote?: boolean }
   | { readonly t: 'vote.seal'; readonly round: string; readonly sealed: string }
@@ -73,8 +84,12 @@ export interface Seat {
 export interface Story {
   readonly id: string
   readonly title: string
-  /** A tracker key (`PAY-123`) or null. */
+  /** A tracker key (`PAY-123`) or null. A key names one story of the list: importing it again updates the story. */
   readonly key: string | null
+  /** The issue type read from the import (`Bug`), or null. */
+  readonly type: string | null
+  /** The estimate the issue already held when it was imported (a card), or null. */
+  readonly prior: string | null
 }
 
 export interface Round {
@@ -108,9 +123,13 @@ export interface PokerState {
   readonly stories: readonly Story[]
   /** The selected story: the next round estimates it. Null while the list is empty or the selected one was removed. */
   readonly story: string | null
+  /** The Jira site the stories' keys link to (an https origin), or null. */
+  readonly jiraSite: string | null
+  /** The column of the Jira export the estimates are read from and written back under, or null. */
+  readonly estimateField: string | null
 }
 
-export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, autoReveal: false, everyone: false, rounds: [], stories: [], story: null })
+export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, autoReveal: false, everyone: false, rounds: [], stories: [], story: null, jiraSite: null, estimateField: null })
 
 /** Who signed the event and whether the ledger lets them steer the room. */
 export interface PokerActor { readonly key: string; readonly moderator: boolean }
@@ -122,14 +141,16 @@ const yes = (state: PokerState): PokerReduce => ({ ok: true, state })
 
 const cardLength = (card: string): number => [...card].length
 
-/** A deck of 2 to 24 different cards of 1 to 6 characters, with no comma, no control character and no padding space. */
+/** A card: 1 to 6 characters, no comma, no control character, no padding space. */
+// eslint-disable-next-line no-control-regex -- control characters are exactly what a card must not hold
+export const isCard = (card: unknown): card is string => typeof card === 'string' && card === card.trim() && card !== '' && cardLength(card) <= CARD_MAX && !/[,\u0000-\u001f\u007f]/.test(card)
+
+/** A deck of 2 to 24 different cards. */
 export function isValidDeck(deck: unknown): deck is readonly string[] {
   if (!Array.isArray(deck) || deck.length < DECK_MIN || deck.length > DECK_MAX) return false
   const seen = new Set<string>()
   for (const card of deck as unknown[]) {
-    if (typeof card !== 'string' || card !== card.trim() || !card || cardLength(card) > CARD_MAX) return false
-    // eslint-disable-next-line no-control-regex -- control characters are exactly what a card must not hold
-    if (/[,\u0000-\u001f\u007f]/.test(card) || seen.has(card)) return false
+    if (!isCard(card) || seen.has(card)) return false
     seen.add(card)
   }
   return true
@@ -143,13 +164,24 @@ const everyoneVoted = (s: PokerState, round: Round): boolean => s.seats.every((s
 
 const cleanTitle = (title: unknown): string => (typeof title === 'string' ? [...title.replace(/\s+/g, ' ').trim()].slice(0, STORY_TITLE_MAX).join('') : '')
 
-/** A story from the wire, or null when its id, title or key breaks a rule. */
+// eslint-disable-next-line no-control-regex -- control characters are exactly what an imported label must not hold
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
+
+/** A short label (an issue type, an estimate field name): one line, at most `max` code points, no control character; empty when it has none. */
+const cleanLabel = (value: unknown, max: number): string => {
+  const line = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+  return CONTROL.test(line) ? '' : [...line].slice(0, max).join('')
+}
+
+/** A story from the wire, or null when its id, title, key or estimate breaks a rule. A type that is no clean label is dropped, not the story. */
 function toStory(input: unknown): Story | null {
-  const { id, title, key } = (input ?? {}) as { id?: unknown; title?: unknown; key?: unknown }
+  const { id, title, key, type, prior } = (input ?? {}) as { id?: unknown; title?: unknown; key?: unknown; type?: unknown; prior?: unknown }
   const clean = cleanTitle(title)
   if (typeof id !== 'string' || !ROUND_ID_RE.test(id) || !clean) return null
   if (key !== undefined && (typeof key !== 'string' || !STORY_KEY_RE.test(key))) return null
-  return { id, title: clean, key: key ?? null }
+  if (prior !== undefined && !isCard(prior)) return null
+  if (type !== undefined && typeof type !== 'string') return null
+  return { id, title: clean, key: key ?? null, type: cleanLabel(type, STORY_TYPE_MAX) || null, prior: prior ?? null }
 }
 
 /** Selects a story. A round nobody has voted in yet follows the selection, so choosing the first story of a room needs no new round. */
@@ -160,17 +192,25 @@ function select(s: PokerState, id: string | null): PokerState {
   return { ...s, story: id, rounds: follows ? [...s.rounds.slice(0, -1), { ...round, story: id }] : s.rounds }
 }
 
+/**
+ * Adds stories, all or none. A story whose key the list already holds (or that an earlier story of the same batch holds) updates that story's title, type
+ * and estimate instead of being added again: importing the same issue twice never duplicates it (change jira-estimation-import). Only new stories count against the cap.
+ */
 function addStories(s: PokerState, input: readonly unknown[]): PokerReduce {
-  const stories: Story[] = []
+  const list: Story[] = [...s.stories]
+  let first: string | null = null
   for (const raw of input) {
     const story = toStory(raw)
-    if (!story || s.stories.some((x) => x.id === story.id) || stories.some((x) => x.id === story.id)) return no
-    stories.push(story)
+    if (!story || list.some((x) => x.id === story.id)) return no
+    const same = story.key === null ? -1 : list.findIndex((x) => x.key === story.key)
+    if (same !== -1) { list[same] = { ...story, id: list[same]!.id }; continue }
+    list.push(story)
+    first ??= story.id
   }
-  if (s.stories.length + stories.length > MAX_STORIES) return no
-  const next = { ...s, stories: [...s.stories, ...stories] }
+  if (list.length > MAX_STORIES) return no
+  const next = { ...s, stories: list }
   // The first story of an empty list is the selected one.
-  return yes(s.story === null ? select(next, stories[0]!.id) : next)
+  return yes(s.story === null && first !== null ? select(next, first) : next)
 }
 
 function reduceStory(s: PokerState, cmd: Extract<PokerCommand, { t: `story.${string}` }>): PokerReduce {
@@ -182,8 +222,10 @@ function reduceStory(s: PokerState, cmd: Extract<PokerCommand, { t: `story.${str
     }
     case 'story.select': return s.stories.some((x) => x.id === cmd.id) ? yes(select(s, cmd.id)) : no
     case 'story.edit': {
-      const next = toStory({ id: cmd.id, title: cmd.title, key: cmd.key })
-      return next && s.stories.some((x) => x.id === next.id) ? yes({ ...s, stories: s.stories.map((x) => (x.id === next.id ? next : x)) }) : no
+      const old = s.stories.find((x) => x.id === cmd.id)
+      const next = old && toStory({ id: cmd.id, title: cmd.title, key: cmd.key, ...(old.type ? { type: old.type } : {}), ...(old.prior ? { prior: old.prior } : {}) })
+      // A key names one story: giving a story the key another one holds is refused.
+      return next && !s.stories.some((x) => x.id !== next.id && next.key !== null && x.key === next.key) ? yes({ ...s, stories: s.stories.map((x) => (x.id === next.id ? next : x)) }) : no
     }
     case 'story.remove': {
       if (!s.stories.some((x) => x.id === cmd.id)) return no
@@ -217,7 +259,13 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
       if (cmd.deck !== undefined && !isValidDeck(cmd.deck)) return no
       if (cmd.autoReveal !== undefined && typeof cmd.autoReveal !== 'boolean') return no
       if (cmd.everyone !== undefined && typeof cmd.everyone !== 'boolean') return no
-      return yes({ ...s, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal, everyone: cmd.everyone ?? s.everyone })
+      if (cmd.jiraSite !== undefined && cmd.jiraSite !== null && !isJiraSite(cmd.jiraSite)) return no
+      const field = cmd.estimateField === undefined || cmd.estimateField === null ? cmd.estimateField : cleanLabel(cmd.estimateField, ESTIMATE_FIELD_MAX)
+      if (field === '') return no
+      // A round nobody has voted in yet takes the new deck, as it takes the selected story: a deck chosen by an import applies to the round on the table.
+      const round = current(s)
+      const follows = cmd.deck !== undefined && round !== undefined && Object.keys(round.ballots).length === 0
+      return yes({ ...s, rounds: follows ? [...s.rounds.slice(0, -1), { ...round, deck: cmd.deck! }] : s.rounds, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal, everyone: cmd.everyone ?? s.everyone, jiraSite: cmd.jiraSite === undefined ? s.jiraSite : cmd.jiraSite, estimateField: field === undefined ? s.estimateField : field })
     }
     case 'round.start': {
       if (cmd.revote !== undefined && typeof cmd.revote !== 'boolean') return no
