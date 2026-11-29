@@ -1,8 +1,10 @@
-import { type AttentionEvent, type AttentionState, attentionBetween, attentionCount, attentionFor, attentionReduce, defaultAttentionEnabled, initialAttention } from '@retroboard/application'
+import { type AttentionEvent, type AttentionNotification, type AttentionState, attentionBetween, attentionCount, attentionFor, attentionReduce, categoryInfo, defaultAttentionEnabled, initialAttention } from '@retroboard/application'
 import type { Snapshot } from '@retroboard/domain'
 import { setAttentionSink } from '~/utils/attention-bus'
 import { createBadgeAdapter } from '~/utils/app-badge'
 import { browserFaviconHost, createFaviconAdapter } from '~/utils/favicon'
+import { notifyText } from '~/utils/notify-text'
+import { showAttentionNotice } from '~/utils/system-notify'
 import { blinkAllowed, createBlink, titlePrefix } from '~/utils/tab-title'
 
 /**
@@ -13,6 +15,9 @@ export function useAttention() {
   const board = useBoardStore()
   const identity = useIdentityStore()
   const settings = useSettingsStore()
+  const chat = useChatStore()
+  const ui = useUiStore()
+  const { t } = useT()
   const favicon = createFaviconAdapter(browserFaviconHost())
   const badge = createBadgeAdapter(navigator)
   const count = ref(0)
@@ -24,6 +29,8 @@ export function useAttention() {
   const reduced = () => settings.s.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let state: AttentionState = initialAttention(!document.hidden)
   let prev: Snapshot | null = null
+  /** Times of the system notifications shown on this board: the policy's rate limit reads them. */
+  let notifiedAt: number[] = []
 
   function signal(sig: Parameters<typeof attentionReduce>[1]) {
     state = attentionReduce(state, sig)
@@ -36,10 +43,34 @@ export function useAttention() {
     if (blinkAllowed({ enabled: settings.s.attentionBlink, reduced: reduced(), hidden: document.hidden, count: count.value })) blink.start()
     else blink.stop()
   }
+  /** A click on a system notification: focus the tab, open the panel of the category and mark that category read. */
+  function open(n: AttentionNotification) {
+    window.focus()
+    const target = categoryInfo(n.category).target
+    if (target === 'chat') chat.show()
+    else if (target === 'actions') ui.open('actions')
+    state = { ...state, items: state.items.filter((e) => e.category !== n.category) }
+    count.value = attentionCount(state)
+    void favicon.show(count.value)
+    void badge.show(count.value)
+  }
+  function notify(list: AttentionNotification[], now: number) {
+    // Until the notification centre, the former "system notification" switch gates the whole surface.
+    if (!settings.s.systemNotify) return
+    for (const n of list) {
+      // The count is what waits in this category, so a burst reads "10 new ideas" in one replaced notification.
+      const grouped = { ...n, count: state.items.filter((e) => e.category === n.category).length || n.count }
+      const { title, body } = notifyText(grouped, t as never)
+      if (showAttentionNotice({ tag: n.tag, title, body, sound: settings.s.sound, onClick: () => open(n) })) notifiedAt.push(now)
+    }
+    notifiedAt = notifiedAt.filter((at) => now - at < 60_000)
+  }
   function raise(events: AttentionEvent[]) {
     if (!events.length) return
-    const d = attentionFor(events, { enabled: defaultAttentionEnabled(), dnd: state.dnd, privacy: 'private' }, { focused: !document.hidden, now: Date.now(), notifiedAt: [] })
+    const now = Date.now()
+    const d = attentionFor(events, { enabled: defaultAttentionEnabled(), dnd: state.dnd, privacy: 'private' }, { focused: !document.hidden, now, notifiedAt })
     signal({ type: 'event', raised: d.raised, kept: d.kept })
+    notify(d.notifications, now)
   }
   function onVisibility() {
     if (document.hidden) { signal({ type: 'hidden' }); return }
