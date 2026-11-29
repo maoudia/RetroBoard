@@ -6,7 +6,7 @@ import { axe, collectProblems, createBoard, join, noteByText, publishNote } from
  * the change live plays it, never for a device that joins late, off with a personal switch, a static check mark under reduced motion.
  * Every effect leaves a `[data-celebration]` element (an overlay on the idea and its action row, or a particle canvas) that clears itself.
  */
-const THEMES = ['studio', 'corporate', 'slate', 'paper', 'minimal', 'halloween', 'noel', 'cyber', 'sakura', 'galactic', 'buccaneer'] as const
+const THEMES = ['studio', 'corporate', 'slate', 'paper', 'minimal', 'halloween', 'noel', 'cyber', 'sakura', 'galactic', 'buccaneer', 'spellbook', 'nightrace', 'critters', 'studiolamp', 'kingdoms', 'neoncity'] as const
 const celebration = (page: Page) => page.locator('[data-celebration]')
 const reduced = (page: Page) => page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
 

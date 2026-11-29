@@ -175,10 +175,11 @@ describe('hex shorthand', () => {
 })
 
 describe('genre themes (change themes-pop-culture)', () => {
-  const genre = THEMES.filter((t) => ['galactic', 'buccaneer'].includes(t.id))
+  const GENRE_IDS = ['galactic', 'buccaneer', 'spellbook', 'nightrace', 'critters', 'studiolamp', 'kingdoms', 'neoncity']
+  const genre = THEMES.filter((t) => GENRE_IDS.includes(t.id))
 
   it('registers the genre themes with English texts', () => {
-    expect(genre.map((t) => t.id)).toEqual(['galactic', 'buccaneer'])
+    expect(genre.map((t) => t.id)).toEqual(GENRE_IDS)
     for (const t of genre) {
       expect(themeText(t, 'en').hero, t.id).not.toBe(t.copy.hero)
       expect(themeText(t, 'en').tagline, t.id).not.toBe(t.tagline)
@@ -186,7 +187,7 @@ describe('genre themes (change themes-pop-culture)', () => {
   })
 
   it('never names a franchise, a character or a place of an existing work', () => {
-    const banned = /star ?wars|jedi|sith|vader|skywalker|yoda|death star|enterprise|trek|vulcan|klingon|mandalorian|pirates? of the caribbean|jack sparrow|davy jones|black pearl|one piece|luffy|hogwarts|harry potter|gryffindor|slytherin|pok[eé]mon|pikachu|mario|zelda|disney|pixar|marvel|gta|grand theft|fast ?(&|and) ?furious|need for speed/i
+    const banned = /star ?wars|jedi|sith|vader|skywalker|yoda|death star|enterprise|trek|vulcan|klingon|mandalorian|pirates? of the caribbean|jack sparrow|davy jones|black pearl|one piece|luffy|hogwarts|harry potter|gryffindor|slytherin|pok[eé]mon|pikachu|mario|zelda|disney|pixar|marvel|gta|grand theft|fast ?(&|and) ?furious|need for speed|gandalf|dumbledore|voldemort|quidditch|muggle|westeros|mordor|hobbit|ghibli|totoro|dreamworks|toy story|lannister|targaryen|cyberpunk|vice city|los santos|liberty city|rockstar|nintendo/i
     for (const t of genre) {
       const text = JSON.stringify([t.name, t.tagline, t.copy, themeText(t, 'en'), t.fonts])
       expect(text, t.id).not.toMatch(banned)
@@ -209,6 +210,23 @@ describe('genre themes (change themes-pop-culture)', () => {
       expect(t.motion.ambient, t.id).not.toBe('none')
       expect(new Set(t.rings).size, `${t.id} rings differ`).toBe(3)
       for (const k of t.rings!) expect(Object.keys(t.tokens), k).toContain(k)
+    }
+  })
+
+  it('gives every genre theme its own ambient effect, texture and celebration', () => {
+    expect(new Set(genre.map((t) => t.motion.ambient)).size).toBe(genre.length)
+    expect(new Set(genre.map((t) => t.celebration.id)).size).toBe(genre.length)
+    for (const t of genre) expect(CELEBRATION_IDS, t.id).toContain(t.celebration.id)
+  })
+
+  it('keeps the whole theme group fun, with french and english copy of its own', () => {
+    for (const t of genre) {
+      expect(t.group, t.id).toBe('fun')
+      const fr = themeText(t, 'fr'), en = themeText(t, 'en')
+      for (const k of ['tagline', 'hero', 'emptyColumn', 'privateHint'] as const) {
+        expect(fr[k], `${t.id}.${k} fr`).toBeTruthy()
+        expect(en[k], `${t.id}.${k} en`).not.toBe(fr[k])
+      }
     }
   })
 })

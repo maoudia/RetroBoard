@@ -90,3 +90,28 @@ describe('localizing a template', () => {
     expect(en.columns.at(-1)).toMatchObject({ title: 'Extra', subtitle: 'Sous-titre' })
   })
 })
+
+describe('genre formats (change themes-pop-culture)', () => {
+  const GENRE = ['galactic', 'buccaneer', 'spellbook', 'nightrace', 'critters', 'studiolamp', 'kingdoms', 'neoncity']
+  it('has one format per genre theme, in French and in English, with four columns each', () => {
+    for (const id of GENRE) {
+      const t = TEMPLATES.find((x) => x.id === id)!
+      expect(t.themeId, id).toBe(id)
+      expect(t.columns, id).toHaveLength(4)
+      const en = localizeTemplate(t, 'en')
+      expect(en.name, id).not.toBe(t.name)
+      expect(en.description, id).not.toBe(t.description)
+      en.columns.forEach((c, i) => {
+        expect(c.title, `${id}[${i}] title`).toBeTruthy()
+        expect(c.subtitle, `${id}[${i}]`).not.toBe(t.columns[i]!.subtitle)
+        expect(c.icon).toBe(t.columns[i]!.icon)
+      })
+    }
+  })
+  it('lets the celebration and thanks columns stay out of the vote', () => {
+    for (const id of GENRE) {
+      const t = TEMPLATES.find((x) => x.id === id)!
+      expect(t.columns.map((c) => c.votable !== false), id).toEqual([false, true, true, false])
+    }
+  })
+})

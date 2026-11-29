@@ -1,12 +1,12 @@
-export type AmbientKind = 'none' | 'bats' | 'snow' | 'matrix' | 'petals' | 'stars' | 'drift'
+export type AmbientKind = 'none' | 'bats' | 'snow' | 'matrix' | 'petals' | 'stars' | 'drift' | 'sparks' | 'streaks' | 'leaves' | 'dust' | 'embers' | 'rain'
 
 /** Texture painted over a sticky note by the shared stylesheet (apps/web assets/css/textures.css): a CSS gradient, no image file. */
-export type NoteTexture = 'flat' | 'grain' | 'linen' | 'grid'
+export type NoteTexture = 'flat' | 'grain' | 'linen' | 'grid' | 'ruled' | 'carbon' | 'dots' | 'bricks' | 'scan'
 export type EnterMotion = 'pop' | 'drop' | 'float' | 'glitch' | 'bloom'
 export type LeaveMotion = 'poof' | 'melt' | 'fade'
 
 /** One signature per theme for a finished idea (change done-celebration); the web app owns the rendering. */
-export const CELEBRATION_IDS = ['color', 'sticky', 'paper', 'corporate', 'minimal', 'slate', 'cyber', 'halloween', 'noel', 'sakura', 'studio', 'galactic', 'buccaneer'] as const
+export const CELEBRATION_IDS = ['color', 'sticky', 'paper', 'corporate', 'minimal', 'slate', 'cyber', 'halloween', 'noel', 'sakura', 'studio', 'galactic', 'buccaneer', 'spellbook', 'nightrace', 'critters', 'studiolamp', 'kingdoms', 'neoncity'] as const
 export type CelebrationId = (typeof CELEBRATION_IDS)[number]
 
 export interface ThemeCelebration {

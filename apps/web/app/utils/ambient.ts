@@ -23,11 +23,13 @@ export interface AmbientSpec {
   mono: boolean
   /** Re-enters from the left edge (bats, ships) instead of the top. */
   entersLeft: boolean
+  /** Starts below the screen and rises (sparks, embers) instead of falling from the top. */
+  rises: boolean
 }
 
 export interface Particle { x: number; y: number; vx: number; vy: number; s: number; r: number; vr: number; ch: string }
 
-const base = { swayX: 0, swayY: 0, rotates: true, twinkle: false, tinted: false, mono: false, entersLeft: false, alpha: 0.5 } as const
+const base = { swayX: 0, swayY: 0, rotates: true, twinkle: false, tinted: false, mono: false, entersLeft: false, rises: false, alpha: 0.5 } as const
 
 export const AMBIENT: Record<Exclude<AmbientKind, 'none'>, AmbientSpec> = {
   bats: { ...base, sprites: ['\u{1F987}', '\u{1F47B}', '\u{1F577}\u{FE0F}'], count: 14, size: [20, 14], vx: [0.5, 1.2], vy: [-0.2, 0.4], swayY: 0.8, entersLeft: true },
@@ -38,12 +40,24 @@ export const AMBIENT: Record<Exclude<AmbientKind, 'none'>, AmbientSpec> = {
   stars: { ...base, sprites: ['\u{2726}', '\u{2727}', '\u{22C6}', '\u{00B7}'], count: 48, size: [8, 14], vx: [-0.05, 0.1], vy: [0.05, 0.25], rotates: false, twinkle: true, tinted: true, alpha: 0.7 },
   // Buccaneer: anchors, compasses and coins drifting down like flotsam.
   drift: { ...base, sprites: ['\u{2693}', '\u{1F9ED}', '\u{1FA99}'], count: 16, size: [16, 12], vx: [-0.2, 0.4], vy: [0.2, 0.5], swayX: 0.5, swayY: 0.2, alpha: 0.4 },
+  // Spellbook: sparks rising and twinkling like magic dust.
+  sparks: { ...base, sprites: ['\u{2726}', '\u{2727}', '\u{2728}', '\u{22C6}'], count: 30, size: [10, 12], vx: [-0.15, 0.3], vy: [-0.7, -0.3], swayX: 0.35, rotates: false, twinkle: true, tinted: true, alpha: 0.65, rises: true },
+  // Night Race: speed lines racing in from the left.
+  streaks: { ...base, sprites: ['\u{2501}', '\u{2500}', '\u{2015}'], count: 22, size: [18, 18], vx: [4, 5], vy: [-0.05, 0.1], rotates: false, tinted: true, alpha: 0.3, entersLeft: true },
+  // Pocket Critters: leaves tumbling down.
+  leaves: { ...base, sprites: ['\u{1F343}', '\u{1F33F}', '\u{1F340}'], count: 22, size: [14, 10], vx: [-0.2, 0.5], vy: [0.3, 0.7], swayX: 0.5, swayY: 0.1, alpha: 0.45 },
+  // Studio Lamp: slow motes of dust floating in the lamp light.
+  dust: { ...base, sprites: ['\u{00B7}', '\u{2022}', '\u{2219}'], count: 40, size: [10, 14], vx: [-0.08, 0.16], vy: [-0.08, 0.2], swayX: 0.2, swayY: 0.15, rotates: false, twinkle: true, tinted: true, alpha: 0.5 },
+  // Kingdoms: torch embers drifting up.
+  embers: { ...base, sprites: ['\u{2022}', '\u{00B7}', '\u{2726}'], count: 28, size: [8, 10], vx: [-0.2, 0.4], vy: [-0.6, -0.25], swayX: 0.4, rotates: false, twinkle: true, tinted: true, alpha: 0.6, rises: true },
+  // Neon City: fast thin rain.
+  rain: { ...base, sprites: ['\u{2502}', '\u{00A6}', '\u{2575}'], count: 44, size: [12, 10], vx: [-0.1, 0.2], vy: [3, 3], rotates: false, tinted: true, mono: true, alpha: 0.3 },
 }
 
 /** A new particle; `initial` scatters it over the screen, otherwise it enters from the top. `rand` is injected so tests are deterministic. */
 export function makeParticle(spec: AmbientSpec, w: number, h: number, initial: boolean, rand: () => number): Particle {
   return {
-    x: rand() * w, y: initial ? rand() * h : -30,
+    x: rand() * w, y: initial ? rand() * h : spec.rises ? h + 30 : -30,
     vx: spec.vx[0] + rand() * spec.vx[1], vy: spec.vy[0] + rand() * spec.vy[1],
     s: spec.size[0] + rand() * spec.size[1], r: rand() * 6, vr: (rand() - 0.5) * 0.02,
     ch: spec.sprites[Math.floor(rand() * spec.sprites.length)]!,
