@@ -30,19 +30,20 @@ defineExpose({ start, stop })
 </script>
 
 <template>
-  <div class="explain" data-testid="poker-explain">
-    <button v-if="left === null" type="button" class="btn" data-testid="poker-explain-start" @click="start"><Icon name="lucide:timer" /> {{ pt('poker.explain.start') }}</button>
+  <span class="explain" data-testid="poker-explain">
+    <button v-if="left === null" type="button" class="mini" :aria-label="pt('poker.explain.start')" :title="pt('poker.explain.start')" data-testid="poker-explain-start" @click="start">
+      <Icon name="lucide:timer" /><span class="sr-only">{{ pt('poker.explain.short') }}</span>
+    </button>
     <template v-else>
-      <p class="clock" role="timer" data-testid="poker-explain-clock">
-        <Icon name="lucide:timer" /> {{ left === 0 ? pt('poker.explain.over') : pt('poker.explain.left', { clock: clockOf(left) }) }}
-      </p>
-      <button type="button" class="btn" data-testid="poker-explain-stop" @click="stop"><Icon name="lucide:square" /> {{ pt('poker.explain.stop') }}</button>
+      <span class="clock" role="timer" data-testid="poker-explain-clock">{{ left === 0 ? pt('poker.explain.over') : pt('poker.explain.left', { clock: clockOf(left) }) }}</span>
+      <button type="button" class="mini" :aria-label="pt('poker.explain.stop')" data-testid="poker-explain-stop" @click="stop"><Icon name="lucide:square" /><span class="sr-only">{{ pt('poker.explain.stop') }}</span></button>
     </template>
-  </div>
+  </span>
 </template>
 
 <style scoped>
-.explain { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--sp-2); }
-.btn { min-block-size: 44px; }
-.clock { margin: 0; display: flex; align-items: center; gap: var(--sp-1); font-size: calc(var(--fs-md) * var(--scale)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.explain { display: inline-flex; align-items: center; gap: var(--sp-1); }
+/* A target of 24 px at least (WCAG 2.2): the results of a phone have no room for a 44 px line of their own. */
+.mini { flex: none; margin-block: -4px; justify-content: center; min-inline-size: 24px; display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; padding-block: 0; padding-inline: var(--sp-1); font-size: calc(var(--fs-sm) * var(--scale)); border: 1px solid var(--border); border-radius: var(--r-sm); background: transparent; color: inherit; cursor: pointer; }
+.clock { font-weight: 700; font-variant-numeric: tabular-nums; }
 </style>
