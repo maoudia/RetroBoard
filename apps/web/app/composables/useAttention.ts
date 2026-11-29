@@ -3,8 +3,9 @@ import type { Snapshot } from '@retroboard/domain'
 import { setAttentionSink } from '~/utils/attention-bus'
 import { createBadgeAdapter } from '~/utils/app-badge'
 import { browserFaviconHost, createFaviconAdapter } from '~/utils/favicon'
+import { offerAnswer, shouldOfferNotify } from '~/utils/notify-offer'
 import { notifyText } from '~/utils/notify-text'
-import { showAttentionNotice } from '~/utils/system-notify'
+import { askNotifyPermission, canNotify, showAttentionNotice } from '~/utils/system-notify'
 import { blinkAllowed, createBlink, titlePrefix } from '~/utils/tab-title'
 
 /**
@@ -18,6 +19,7 @@ export function useAttention() {
   const chat = useChatStore()
   const ui = useUiStore()
   const { t } = useT()
+  const { push } = useToasts()
   const favicon = createFaviconAdapter(browserFaviconHost())
   const badge = createBadgeAdapter(navigator)
   const count = ref(0)
@@ -65,16 +67,31 @@ export function useAttention() {
     }
     notifiedAt = notifiedAt.filter((at) => now - at < 60_000)
   }
+  /** The offer waits for the return to the tab: nothing can be shown to a hidden page, and the permission is asked from the click on the button. */
+  let offerPending = false
+  const offerDue = () => shouldOfferNotify({ supported: canNotify(), permission: canNotify() ? Notification.permission : 'denied', offer: settings.s.notifyOffer, enabled: settings.s.systemNotify })
+  function showOffer() {
+    offerPending = false
+    if (!offerDue()) return
+    settings.patch({ notifyOffer: 'shown' })
+    push(t('attention.offer'), 'info', 15000, {
+      label: t('attention.offer.turnOn'),
+      testid: 'notify-offer-on',
+      run: () => { void askNotifyPermission().then((ok) => { settings.patch(offerAnswer(ok)); if (!ok) push(t('attention.offer.refused'), 'warn', 8000) }) },
+    })
+  }
   function raise(events: AttentionEvent[]) {
     if (!events.length) return
     const now = Date.now()
     const d = attentionFor(events, { enabled: defaultAttentionEnabled(), dnd: state.dnd, privacy: 'private' }, { focused: !document.hidden, now, notifiedAt })
     signal({ type: 'event', raised: d.raised, kept: d.kept })
+    if (document.hidden && d.raised.length && offerDue()) offerPending = true
     notify(d.notifications, now)
   }
   function onVisibility() {
     if (document.hidden) { signal({ type: 'hidden' }); return }
     signal({ type: 'visible' })
+    if (offerPending) showOffer()
     // The digest popup comes with a later group: for now returning to the tab clears what was raised.
     signal({ type: 'dismiss' })
   }
