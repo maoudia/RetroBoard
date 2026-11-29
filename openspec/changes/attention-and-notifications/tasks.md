@@ -18,7 +18,7 @@
 ## 4. Notification centre
 
 - [x] 4.1 Centre in the profile dialog (switches with importance in words, do-not-disturb with duration, sound, privacy level, supported-surfaces explanation) and the settings migration from `systemNotify`; verify unit test of the migration, e2e and axe light and dark, fr and en keys
-- [ ] 4.2 Per-board overrides stored with the local recents and the toolbar do-not-disturb indicator; verify e2e with two boards
+- [x] 4.2 Per-board overrides stored with the local recents and the toolbar do-not-disturb indicator; verify e2e with two boards
 
 ## 5. Away digest and polish
 

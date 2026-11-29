@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ATTENTION_CATEGORIES, type AttentionCategory, type AttentionEvent, type AttentionPolicy, attentionBetween, attentionCount, attentionFor,
   attentionFromPresence, attentionFromTimer, attentionReduce, defaultAttentionEnabled, digestCounts, DND_FOREVER, dndActive, dndUntil, faviconLabel, initialAttention,
-  migrateSystemNotify, resolveAttentionEnabled,
+  applyBoardOverride, cleanBoardAttention, migrateSystemNotify, resolveAttentionEnabled, trimBoardAttention, withBoardOverride,
 } from '../src'
 
 const policy = (over: Partial<AttentionPolicy> = {}): AttentionPolicy => ({ enabled: defaultAttentionEnabled(), dnd: false, privacy: 'private', ...over })
@@ -362,5 +362,57 @@ describe('the notification centre model', () => {
     expect(migrateSystemNotify({})).toEqual({})
     const chosen = { systemNotify: true, attnCats: { timer: false } }
     expect(migrateSystemNotify(chosen)).toEqual(chosen)
+  })
+})
+
+describe('per-board overrides', () => {
+  const global = defaultAttentionEnabled()
+  it('changes one category for one board only', () => {
+    const r = applyBoardOverride(global, { cats: { idea: true, voting: false } })
+    expect(r.idea).toBe(true)
+    expect(r.voting).toBe(false)
+    expect(r.phase).toBe(true)
+    expect(global.idea).toBe(false)
+  })
+  it('a muted board raises nothing, whatever its categories say', () => {
+    const r = applyBoardOverride(global, { muted: true, cats: { idea: true } })
+    expect(Object.values(r).every((v) => v === false)).toBe(true)
+    expect(applyBoardOverride(global, undefined)).toEqual(global)
+    expect(applyBoardOverride(global, { muted: false })).toEqual(global)
+  })
+  it('sets, clears and prunes entries so the map never keeps a no-op', () => {
+    let m = withBoardOverride({}, 'a', { muted: true })
+    expect(m).toEqual({ a: { muted: true } })
+    m = withBoardOverride(m, 'a', { cat: { id: 'chat', on: true } })
+    expect(m).toEqual({ a: { muted: true, cats: { chat: true } } })
+    m = withBoardOverride(m, 'b', { cat: { id: 'idea', on: false } })
+    m = withBoardOverride(m, 'a', { muted: false })
+    expect(m).toEqual({ a: { cats: { chat: true } }, b: { cats: { idea: false } } })
+    m = withBoardOverride(m, 'a', { cat: { id: 'chat', on: null } })
+    expect(m).toEqual({ b: { cats: { idea: false } } })
+    expect(withBoardOverride(m, 'zzz', { muted: false })).toEqual(m)
+    // A muted board whose last category was put back keeps no empty category map.
+    const muted = withBoardOverride(withBoardOverride({}, 'a', { muted: true }), 'a', { cat: { id: 'chat', on: true } })
+    expect(withBoardOverride(muted, 'a', { cat: { id: 'chat', on: null } })).toEqual({ a: { muted: true } })
+  })
+  it('does not touch the input map', () => {
+    const m = { a: { cats: { chat: true } } }
+    withBoardOverride(m, 'a', { cat: { id: 'chat', on: null } })
+    expect(m).toEqual({ a: { cats: { chat: true } } })
+  })
+  it('keeps only well-formed entries of a stored map', () => {
+    expect(cleanBoardAttention({ a: { muted: true, cats: { chat: true, bogus: true, idea: 'x' } }, b: { muted: false }, c: 4, d: null, e: { cats: [] } })).toEqual({ a: { muted: true, cats: { chat: true } } })
+    expect(cleanBoardAttention(null)).toEqual({})
+    expect(cleanBoardAttention([1])).toEqual({})
+    expect(cleanBoardAttention('x')).toEqual({})
+    expect(cleanBoardAttention([{ muted: true }])).toEqual({})
+    expect(cleanBoardAttention({ a: { muted: true, cats: { bogus: true } }, b: { muted: true, cats: null }, c: { cats: { chat: false } } })).toEqual({ a: { muted: true }, b: { muted: true }, c: { cats: { chat: false } } })
+  })
+  it('keeps the boards changed last', () => {
+    const m = { a: { muted: true }, b: { muted: true }, c: { muted: true } }
+    expect(Object.keys(trimBoardAttention(m, 2))).toEqual(['b', 'c'])
+    expect(trimBoardAttention(m, 3)).toEqual(m)
+    expect(trimBoardAttention(m, 5)).toEqual(m)
+    expect(trimBoardAttention(m, 0)).toEqual({})
   })
 })
