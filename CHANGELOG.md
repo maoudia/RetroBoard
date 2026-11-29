@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.79.0](https://github.com/maoudia/RetroBoard/compare/v1.78.0...v1.79.0) (2026-11-29)
+
+
+### Features
+
+* **voting:** up and down vote style with score ranking and exports (up-down-votes 1.1, 1.2, 2.1, 2.2) ([5b269fa](https://github.com/maoudia/RetroBoard/commit/5b269fa6537ec7d2ed4c955043b7fbd58edac22d))
+* **web:** show the attention count on the favicon while the tab is hidden (attention-and-notifications 2.1) ([#831](https://github.com/maoudia/RetroBoard/issues/831)) ([6b16a14](https://github.com/maoudia/RetroBoard/commit/6b16a1421e8f5289f1dbb6bfb537973695bc591b))
+* **web:** title prefix, app badge and optional blink for hidden-tab attention (attention-and-notifications 2.2) ([b071ba8](https://github.com/maoudia/RetroBoard/commit/b071ba8e640948d0bcf408b52e7937ae77eae34c))
+
+
+### Bug Fixes
+
+* **voting:** let the per-phase vote policy govern the up and down commands (up-down-votes) ([5965f63](https://github.com/maoudia/RetroBoard/commit/5965f63c3dad8fc55ed1d3dac50a74daa33c10e5))
+
 ## [1.78.0](https://github.com/maoudia/RetroBoard/compare/v1.77.0...v1.78.0) (2026-11-28)
 
 
