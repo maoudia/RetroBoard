@@ -39,5 +39,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const state = changeState(d.change)
   if (state === 'unknown') { console.log(`::error::Unknown OpenSpec change "${d.change}"`); process.exit(1) }
   if (state === 'archived') { console.log(`Change ${d.change} is archived.`); process.exit(0) }
-  process.exit(spawnSync('pnpm', ['exec', 'openspec', 'validate', d.change, '--strict'], { stdio: 'inherit' }).status ?? 1)
+  process.exit(spawnSync('pnpm', ['exec', 'openspec', 'validate', d.change, '--type', 'change', '--strict'], { stdio: 'inherit' }).status ?? 1)
 }
