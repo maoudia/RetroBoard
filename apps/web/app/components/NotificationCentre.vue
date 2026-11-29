@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { ATTENTION_CATEGORIES, type AttentionPrivacy, dndActive, DND_FOREVER, dndUntil, resolveAttentionEnabled } from '@retroboard/application'
+import { attentionSurfaces } from '~/utils/attention-surfaces'
+import { askNotifyPermission, canNotify } from '~/utils/system-notify'
+
+/** The notification centre (change attention-and-notifications): what may need you, how loudly, and what the text says. Personal and local. */
+const { t } = useT()
+const settings = useSettingsStore()
+const set = (patch: Parameters<typeof settings.patch>[0]) => settings.patch(patch)
+
+const enabled = computed(() => resolveAttentionEnabled(settings.s.attnCats))
+const toggleCat = (id: (typeof ATTENTION_CATEGORIES)[number]['id'], on: boolean) => set({ attnCats: { ...settings.s.attnCats, [id]: on } })
+
+/** The permission is asked here, from the switch, and nowhere else but the one-time offer. */
+const denied = ref(typeof Notification !== 'undefined' && Notification.permission === 'denied')
+async function toggleSystem(on: boolean) {
+  if (!on) { set({ systemNotify: false }); return }
+  const ok = await askNotifyPermission()
+  denied.value = !ok
+  set({ systemNotify: ok })
+}
+
+const DND_CHOICES = ['off', '30', '60', '120', 'forever'] as const
+type DndChoice = (typeof DND_CHOICES)[number]
+const dndOn = computed(() => dndActive(settings.s.attnDndUntil, Date.now()))
+function setDnd(c: DndChoice) {
+  set({ attnDndUntil: c === 'off' ? 0 : c === 'forever' ? DND_FOREVER : dndUntil(Number(c), Date.now()) })
+}
+
+const PRIVACY: AttentionPrivacy[] = ['private', 'names', 'full']
+const surfaces = computed(() => attentionSurfaces({ notification: canNotify(), badge: typeof navigator !== 'undefined' && 'setAppBadge' in navigator }))
+</script>
+
+<template>
+  <section class="grp" data-testid="notification-centre">
+    <h3>{{ t('attention.centre') }}</h3>
+    <p class="muted note">{{ t('attention.centre.hint') }}</p>
+
+    <ToggleSwitch v-if="canNotify()" plain :label="t('attention.system')" :hint="denied ? t('profile.systemNotify.denied') : t('profile.systemNotify.hint')" :model-value="settings.s.systemNotify" data-testid="set-system-notify" @update:model-value="toggleSystem" />
+
+    <ToggleSwitch v-for="c in ATTENTION_CATEGORIES" :key="c.id" plain :label="t(c.labelKey as never)" :hint="t(`attention.importance.${c.importance}` as never)" :model-value="enabled[c.id]" :data-testid="`attn-cat-${c.id}`" @update:model-value="(on: boolean) => toggleCat(c.id, on)" />
+
+    <div class="line">
+      <span><strong>{{ t('attention.dnd') }}</strong><small class="muted">{{ dndOn ? t('attention.dnd.on') : t('attention.dnd.hint') }}</small></span>
+      <span class="pick-seg" role="group" :aria-label="t('attention.dnd')">
+        <button v-for="c in DND_CHOICES" :key="c" type="button" :class="{ on: c === 'off' ? !dndOn : c === 'forever' ? settings.s.attnDndUntil === DND_FOREVER : false }" :aria-pressed="c === 'off' ? !dndOn : c === 'forever' && settings.s.attnDndUntil === DND_FOREVER" :data-testid="`attn-dnd-${c}`" @click="setDnd(c)">{{ t(`attention.dnd.${c}` as never) }}</button>
+      </span>
+    </div>
+
+    <ToggleSwitch plain :label="t('attention.sound')" :hint="t('attention.sound.hint')" :model-value="settings.s.sound" data-testid="attn-sound" @update:model-value="(on: boolean) => set({ sound: on })" />
+
+    <div class="line">
+      <span><strong>{{ t('attention.privacy') }}</strong><small class="muted" data-testid="attn-privacy-hint">{{ t(`attention.privacy.${settings.s.attnPrivacy}.hint` as never) }}</small></span>
+      <span class="pick-seg" role="group" :aria-label="t('attention.privacy')">
+        <button v-for="p in PRIVACY" :key="p" type="button" :class="{ on: settings.s.attnPrivacy === p }" :aria-pressed="settings.s.attnPrivacy === p" :data-testid="`attn-privacy-${p}`" @click="set({ attnPrivacy: p })">{{ t(`attention.privacy.${p}` as never) }}</button>
+      </span>
+    </div>
+
+    <div data-testid="attn-surfaces">
+      <strong>{{ t('attention.surfaces') }}</strong>
+      <ul class="surfaces">
+        <li v-for="k in surfaces" :key="k" class="muted">{{ t(k as never) }}</li>
+      </ul>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.grp { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+.note { font-size: var(--fs-sm); margin: 0; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.line > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.line small { font-size: var(--fs-sm); }
+.surfaces { margin: .3rem 0 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: var(--fs-sm); }
+@media (max-width: 600px) { .line { flex-direction: column; align-items: stretch; gap: .4rem; } .line > :not(:first-child) { align-self: flex-start; max-width: 100%; flex-wrap: wrap; } }
+</style>
