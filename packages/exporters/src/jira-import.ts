@@ -121,7 +121,8 @@ export function parseDelimited(text: string, delimiter: string, maxRows: number)
 
 // ---------------------------------------------------------------- columns
 
-interface Fields { key: string; title: string; type: string; status: string; estimate: string | null; link: string | undefined }
+/** `title` is always set before a row is read: the header holds a title column and a copied list gets the longest cell. */
+interface Fields { key: string | null; title: string | undefined; type: string; status: string; estimate: string | null; link: string | undefined }
 type Field = Exclude<keyof Fields, 'estimate' | 'link'> | 'link'
 const HEADERS: Record<Field, RegExp> = {
   key: /^(issue ?key|key|clé( de (l.)?ticket)?)$/i,
@@ -149,13 +150,13 @@ function safeHttps(raw: string | undefined): string | null {
 
 const keyOf = (raw: string): string | null => { const k = cleanCell(raw).toUpperCase(); return KEY_RE.test(k) ? k : null }
 
-const emptyFields = (): Fields => ({ key: '', title: '', type: '', status: '', estimate: null, link: undefined })
+const emptyFields = (): Fields => ({ key: null, title: undefined, type: '', status: '', estimate: null, link: undefined })
 
 /** The row's fields as a story, or the reason it fails. Titles are bounded; a cell beyond the cell cap fails the whole row. */
 function toStory(f: Fields, rawLength: number): ImportedStory | RowErrorReason {
   if (rawLength > IMPORT_MAX_CELL) return 'too-large'
-  const key = keyOf(f.key)
-  const title = clip(cleanCell(f.title), TITLE_MAX)
+  const key = f.key === null ? null : keyOf(f.key)
+  const title = clip(cleanCell(f.title!), TITLE_MAX)
   if (!key && !title) return 'no-key-or-title'
   return { key, title, type: clip(cleanCell(f.type), 30), status: clip(cleanCell(f.status), 30), estimate: f.estimate === null ? null : normalizeEstimate(f.estimate), link: safeHttps(f.link) }
 }
