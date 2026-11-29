@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.81.0](https://github.com/maoudia/RetroBoard/compare/v1.80.0...v1.81.0) (2026-11-29)
+
+
+### Features
+
+* **application:** session summary and tick the delivered tasks of group 1 (scrum-poker 1.1, 1.2, 1.3) ([009d915](https://github.com/maoudia/RetroBoard/commit/009d9150879a9b6439104d21cde6ab3a67364076))
+* **web:** edit published ideas in the writing zone and send them back to drafts (note-edit-and-unpublish) ([7f07afb](https://github.com/maoudia/RetroBoard/commit/7f07afb5f988ef9b0119f8627de1a3ac8bd7fcd4))
+* **web:** options groups, settings search and the mode escape hatch (simple-mode-ux-pass 3.1, 3.2, 5.1) ([e489b21](https://github.com/maoudia/RetroBoard/commit/e489b21ebaf239e913e71e99123dfe8867497d11))
+* **web:** six more genre themes with ambient effects, textures and formats (themes-pop-culture 1.1, 2.2-2.4) ([9c948a1](https://github.com/maoudia/RetroBoard/commit/9c948a1741926c93945c8d1ff1aab3e4f664f47a))
+
+
+### Bug Fixes
+
+* **ci:** validate the spec-gate change with --type change ([9e96f0d](https://github.com/maoudia/RetroBoard/commit/9e96f0d72154ef9a8cca1519ce446df836da7d0e))
+* **domain:** merge the type imports of the ideation handlers after the rebase (note-edit-and-unpublish) ([6453b37](https://github.com/maoudia/RetroBoard/commit/6453b37e30fbf5b97f18d83ce99d9cc14a53d586))
+* **domain:** put note.unpublish under the write capability of the phase policy (note-edit-and-unpublish) ([de652e0](https://github.com/maoudia/RetroBoard/commit/de652e06e34ff39d7c9427d33aecbd721f62befe))
+
 ## [1.80.0](https://github.com/maoudia/RetroBoard/compare/v1.79.0...v1.80.0) (2026-11-29)
 
 
