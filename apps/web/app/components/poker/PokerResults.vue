@@ -23,7 +23,8 @@ const emit = defineEmits<{ use: [card: string] }>()
 const share = computed(() => Math.round(props.stats.consensus * 100))
 /** An ordinal deck has no average: its median is a card, the one the room suggests. */
 const median = computed(() => (props.stats.median !== null ? figure(props.stats.median) : props.stats.ordinal ? props.stats.suggestion : null))
-const explainers = computed(() => [...new Set([props.outliers?.highest, props.outliers?.lowest].flatMap((o) => o?.voters ?? []))])
+/** The one timer sits on the first extreme card of the list: the people of both are asked in turn. */
+const firstFar = computed(() => (props.outliers?.highest ? 'highest' : 'lowest'))
 const far = computed(() => [
   { kind: 'highest', icon: 'lucide:arrow-up-to-line', key: 'poker.results.highest', found: props.outliers?.highest },
   { kind: 'lowest', icon: 'lucide:arrow-down-to-line', key: 'poker.results.lowest', found: props.outliers?.lowest },
@@ -41,19 +42,15 @@ const far = computed(() => [
     <CardDistribution class="distribution" :counts="stats.counts" />
     <ul v-if="outliers && (outliers.highest || outliers.lowest)" class="far">
       <template v-for="o in far" :key="o.kind">
-        <li v-if="o.found" :data-testid="`poker-outlier-${o.kind}`"><Icon :name="o.icon" /> {{ pt(o.key, { card: o.found.card, names: o.found.voters.join(', ') }) }}</li>
+        <li v-if="o.found"><Icon :name="o.icon" /> <span :data-testid="`poker-outlier-${o.kind}`">{{ pt(o.key, { card: o.found.card, names: o.found.voters.join(', ') }) }}</span><ExplainTimer v-if="o.kind === firstFar" /></li>
       </template>
     </ul>
-    <template v-if="explainers.length">
-      <p class="muted" data-testid="poker-explain-ask">{{ pt('poker.explain.ask', { names: explainers.join(', ') }) }}</p>
-      <ExplainTimer />
-    </template>
-    <section v-if="history?.length" class="history" :aria-label="pt('poker.history.title')" data-testid="poker-history">
-      <h3>{{ pt('poker.history.title') }}</h3>
+    <details v-if="history?.length" class="history" data-testid="poker-history">
+      <summary>{{ pt('poker.history.title') }} ({{ history.length }})</summary>
       <ol>
         <li v-for="d in history" :key="d.n">{{ pt('poker.history.line', { n: d.n, figures: digestFigures(d, (l) => pt(l.key, l.params)), verdict: d.verdict ? pt(`poker.verdict.${d.verdict}`) : '' }) }}</li>
       </ol>
-    </section>
+    </details>
     <p v-if="decided !== null" class="estimate" data-testid="poker-estimate"><Icon name="lucide:check" /> {{ pt('poker.results.estimate', { card: decided }) }}</p>
     <template v-else-if="stats.suggestion">
       <button v-if="moderator" type="button" class="btn use" data-testid="poker-use" @click="emit('use', stats.suggestion)">
@@ -76,8 +73,8 @@ dd { margin: 0; font-family: var(--f-display); font-size: var(--fluid-3xl); font
 .far li { display: flex; align-items: center; gap: var(--sp-1); min-inline-size: 0; overflow-wrap: anywhere; }
 .estimate { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--sp-1); min-block-size: 44px; font-size: calc(var(--fs-md) * var(--scale)); font-weight: 700; }
 .use { justify-self: center; min-block-size: 44px; }
-.history { display: grid; gap: var(--sp-1); font-size: calc(var(--fs-sm) * var(--scale)); }
-.history h3 { margin: 0; font-size: calc(var(--fs-sm) * var(--scale)); font-weight: 700; }
+.history { font-size: calc(var(--fs-sm) * var(--scale)); }
+.history summary { cursor: pointer; min-block-size: 24px; }
 .history ol { margin: 0; padding-inline-start: var(--sp-4); display: grid; gap: 2px; }
 .muted { margin: 0; font-size: calc(var(--fs-sm) * var(--scale)); color: var(--muted); text-align: center; }
 /* A tablet in portrait: the results sit under the table in two columns, the numbers, the meter and the outliers at the left, the distribution at the right. */

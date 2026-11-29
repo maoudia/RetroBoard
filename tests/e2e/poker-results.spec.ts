@@ -18,7 +18,6 @@ test('the extreme card is asked to explain with a timer, and a re-vote lists the
   await a!.getByTestId('poker-reveal').click()
   for (const page of [a!, b!, c!]) {
     await expect(page.getByTestId('poker-outlier-highest')).toContainText('Cy')
-    await expect(page.getByTestId('poker-explain-ask')).toContainText('Cy')
     await expect(page.getByTestId('poker-history')).toHaveCount(0)
   }
 
@@ -50,8 +49,10 @@ test('the extreme card is asked to explain with a timer, and a re-vote lists the
     await expect(history.locator('li')).toContainText(/(median|médiane) 3/)
     await expect(history.locator('li')).toContainText(/(Some agreement|Accord partiel)/)
     // Unanimous: nobody to explain.
-    await expect(page.getByTestId('poker-explain-ask')).toHaveCount(0)
+    await expect(page.getByTestId('poker-explain-start')).toHaveCount(0)
   }
+  await a!.getByTestId('poker-history').locator('summary').click()
+  await expect(a!.getByTestId('poker-history').locator('li')).toBeVisible()
   await settle(a!)
   for (const colorScheme of ['light', 'dark'] as const) {
     await a!.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
