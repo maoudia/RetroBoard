@@ -1,3 +1,4 @@
+import type { AttentionCategory, AttentionPrivacy } from '@retroboard/application'
 import { type LocalePref, currentLocale, detectLocale } from '~/i18n'
 import { migrate } from '~/utils/settings-migration'
 import { safeStorage } from '~/utils/storage'
@@ -61,6 +62,12 @@ export interface LocalSettings {
   systemNotify: boolean
   /** The in-page offer to turn system notifications on: shown once on the first hidden-tab event, then remembered (change attention-and-notifications). */
   notifyOffer: 'new' | 'shown' | 'refused'
+  /** The person's own switches over the category defaults of the notification centre (change attention-and-notifications). */
+  attnCats: Partial<Record<AttentionCategory, boolean>>
+  /** Do not disturb: 0 off, -1 until turned off, else the time it ends. */
+  attnDndUntil: number
+  /** How much of the board a system notification may say: private (default), names, full. */
+  attnPrivacy: AttentionPrivacy
   /** Alternate the tab title with and without the attention count while hidden (off by default, never under reduced motion; change attention-and-notifications). */
   attentionBlink: boolean
   /** Side of the floating chat drawer (personal). */
@@ -87,7 +94,7 @@ export const DEFAULTS: LocalSettings = {
   ambient: true, presentGroups: true, linkColumns: true, collapseButtons: false, motion: 'auto', density: 'comfortable', sound: false, celebrations: true,
   variant: 'theme', defaultTheme: null, avatarHue: 210, locale: 'auto', browserAgents: false,
   retentionDays: -1, shareCursor: true, showCursors: true, p2p: true, shortcuts: true, keyHints: true,
-  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, slackWebhook: '',
+  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attnCats: {}, attnDndUntil: 0, attnPrivacy: 'private', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, slackWebhook: '',
 }
 
 /** Personal, local-only preferences. Nothing here is sent to the server. */
