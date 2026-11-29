@@ -11,11 +11,11 @@ import { join } from 'node:path'
 const SHOTS = process.env.GUIDE_SHOTS ?? '.guide-tmp/shots'
 const OUT = process.env.GUIDE_OUT ?? 'apps/web/public/guide/img'
 
-/** The command that turns one PNG into a lossy WebP (quality 58, no metadata): cwebp when present, else ffmpeg with libwebp. */
+/** The command that turns one PNG into a lossy WebP (quality 46, no metadata): cwebp when present, else ffmpeg with libwebp. */
 export function webpCommand(tool, input, output) {
   return tool === 'cwebp'
-    ? ['cwebp', ['-quiet', '-q', '58', '-m', '6', '-metadata', 'none', input, '-o', output]]
-    : ['ffmpeg', ['-y', '-loglevel', 'error', '-i', input, '-c:v', 'libwebp', '-quality', '58', '-compression_level', '6', '-map_metadata', '-1', output]]
+    ? ['cwebp', ['-quiet', '-q', '46', '-m', '6', '-metadata', 'none', input, '-o', output]]
+    : ['ffmpeg', ['-y', '-loglevel', 'error', '-i', input, '-c:v', 'libwebp', '-quality', '46', '-compression_level', '6', '-map_metadata', '-1', output]]
 }
 
 /** Which converter is installed ('cwebp', 'ffmpeg' with libwebp, or null). */

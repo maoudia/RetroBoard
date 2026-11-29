@@ -203,7 +203,7 @@ async function wipe() {
       <h3>{{ t('profile.privacy') }}</h3>
       <div v-if="!advanced && !retentionOpen" class="line" data-testid="retention-summary">
         <span><strong>{{ t('profile.retention') }}</strong><small class="muted">{{ t('profile.retention.hint') }}</small></span>
-        <span class="ret"><span data-testid="retention-current">{{ retentionLabel }}</span> <button type="button" class="btn btn-sm" aria-expanded="false" data-testid="retention-change" @click="retentionOpen = true">{{ t('profile.retention.change') }}</button></span>
+        <span class="ret"><span data-testid="retention-current">{{ retentionLabel }}</span> <button type="button" class="btn btn-sm" aria-expanded="false" data-testid="retention-change" @click="retentionOpen = true"><Icon name="lucide:pencil" /> {{ t('profile.retention.change') }}</button></span>
       </div>
       <div v-else class="line">
         <span><strong>{{ t('profile.retention') }}</strong><small class="muted">{{ t('profile.retention.hint') }}</small></span>
