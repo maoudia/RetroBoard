@@ -19,7 +19,7 @@
 
 ## 4. Stories and decisions
 
-- [ ] 4.1 Backlog: add, paste a list (one story per line, keys recognised), reorder, select the current story, decide the final estimate, next story, edit and remove, a pasted list sent in batch events of at most 50 stories and 16 KiB (the fold ignores an author's events beyond 60 per 10 seconds); verify unit tests of the list parser and e2e; the importer of `jira-estimation-import` plugs in here
+- [x] 4.1 (built and verified in the pull request of group 4.1: the `story.*` commands and the `stories` of the fold, a round bound to the story selected when it opened, `parseStoryList` and `storyBatches` in `packages/application/src/estimation/stories.ts`, the Stories sheet of the bar and Next story; the final estimate is the card the moderator keeps on a round with "Use 5", shown on the story, a free value outside the deck stays for a later group) Backlog: add, paste a list (one story per line, keys recognised), reorder, select the current story, decide the final estimate, next story, edit and remove, a pasted list sent in batch events of at most 50 stories and 16 KiB (the fold ignores an author's events beyond 60 per 10 seconds); verify unit tests of the list parser and e2e; the importer of `jira-estimation-import` plugs in here
 - [ ] 4.2 Session summary (stories, estimates, total, rounds to consensus) and "paused or finished" in the local library; verify e2e of closing and reopening a room from the library
 
 ## 5. Decks and settings

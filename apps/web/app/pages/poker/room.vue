@@ -9,6 +9,7 @@ import PokerBar from '~/components/poker/PokerBar.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerLock from '~/components/poker/PokerLock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
+import PokerStories from '~/components/poker/PokerStories.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
@@ -42,6 +43,7 @@ const passcode = ref<string | null>(null)
 const wrongCode = ref(false)
 const needsCode = computed(() => !!ring.value?.passcode && joined.value && passcode.value === null)
 const rolesOpen = ref(false)
+const storiesOpen = ref(false)
 
 onMounted(() => {
   const invite = parseInvite(location.hash)
@@ -136,6 +138,8 @@ const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
 watch(dock, (d) => { if (d === 'revealed') rise.value = true })
 /** After the reveal the filled button is the likely next step: Next round when the room agrees, Vote again when it does not (K9). */
 const primary = computed(() => primaryOf(view.value?.verdict ?? null))
+/** The list has a story after the selected one: the moderator's next step is that story. */
+const hasNextStory = computed(() => { const list = view.value?.stories ?? []; const at = list.findIndex((x) => x.current); return at !== -1 && at < list.length - 1 })
 const title = computed(() => pt(round.value?.revote ? 'poker.round.revote' : 'poker.round', { n: round.value?.n ?? 1 }))
 const boardHref = computed(() => `/boards${location.hash}`)
 /** The moderator's filled button while a round is open: Invite when alone and nobody has voted, Reveal as soon as a card is in. */
@@ -150,10 +154,13 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 <template>
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
     <template v-if="live && view">
-      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" @invite="openInvite" @roles="rolesOpen = true" />
+      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories @invite="openInvite" @roles="rolesOpen = true" @stories="storiesOpen = true" />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">{{ announcement }}</div>
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
+          <p v-if="view.story" class="story" data-testid="poker-story-line">
+            <span v-if="view.story.key" class="key">{{ view.story.key }}</span> {{ view.story.title }}
+          </p>
           <PokerTable :seats="view.seats" :revealed="!!round?.revealed" @invite="openInvite">
             <template v-if="oval" #center>
               <p class="round">{{ title }}</p>
@@ -194,13 +201,18 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           <button type="button" class="btn act" :class="{ 'btn-primary': primary === 'revote' }" data-testid="poker-revote" @click="client?.nextRound(true)">
             <Icon name="lucide:rotate-ccw" /> {{ pt('poker.revote') }}
           </button>
-          <button type="button" class="btn act" :class="{ 'btn-primary': primary === 'next' }" data-testid="poker-next" @click="client?.nextRound()">
-            <Icon name="lucide:skip-forward" /> {{ pt('poker.next') }}
+          <button type="button" class="btn act" :class="{ 'btn-primary': primary === 'next' }" data-testid="poker-next" @click="hasNextStory ? client?.nextStory() : client?.nextRound()">
+            <Icon name="lucide:skip-forward" /> {{ pt(hasNextStory ? 'poker.nextStory' : 'poker.next') }}
           </button>
         </div>
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
       <InviteSheet v-model:open="inviteOpen" :url="shareUrl" :passcode="view.steerer ? passcode : null" />
+      <PokerStories
+        v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer"
+        @add="client?.addStory($event)" @paste="client?.importStories($event)" @select="client?.selectStory($event); storiesOpen = false" @edit="(id, t, k) => client?.editStory(id, t, k)"
+        @remove="client?.removeStory($event)" @move="(id, to) => client?.moveStory(id, to)"
+      />
       <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :everyone="view.everyone" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" />
     </template>
 
@@ -243,6 +255,8 @@ h1 { margin: 0; font-size: var(--fs-3xl); line-height: 1.1; }
 .table { display: grid; gap: var(--sp-2); }
 /* The middle region scrolls when a crowd needs more room than there is: it takes the focus so that the keyboard can scroll it. */
 .region:focus-visible { outline-offset: -2px; }
+.story { margin: 0; text-align: center; font-weight: 600; overflow-wrap: anywhere; }
+.story .key { font-size: var(--fs-sm); color: var(--muted); }
 .acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
 /* The primary action of a phone is 48 px high; the buttons of the dock are never smaller than a thumb. The filled one has the quiet shadow of a card, no glow. */
 .act { min-block-size: 48px; }

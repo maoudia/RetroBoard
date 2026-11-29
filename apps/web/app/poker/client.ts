@@ -4,9 +4,9 @@
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
-import { type ConsensusLevel, consensusLevel, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, verifyEvent } from '@retroboard/application'
+import { type ConsensusLevel, consensusLevel, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
 import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, randomBytes, roundKeyPair, seal, sealCard, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
-import { currentRound, type EventBody, type KeyRing, type Ledger, type PokerCommand, type Round, signingRoom, steers } from '@retroboard/domain'
+import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { HybridClock } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
@@ -22,6 +22,16 @@ export interface SeatView {
   readonly card: string | null
   /** Far from the others in a revealed round: the highest or the lowest card that is not the most chosen (K7). */
   readonly outlier: 'highest' | 'lowest' | null
+}
+/** A story of the list, with what the rounds played on it say. */
+export interface StoryView {
+  readonly id: string; readonly title: string; readonly key: string | null
+  /** The story the next round (or the open one) estimates. */
+  readonly current: boolean
+  /** The estimate the moderator kept on its last decided round, or null. */
+  readonly estimate: string | null
+  /** Rounds played on it (a re-vote is a round). */
+  readonly rounds: number
 }
 export interface RoundView {
   readonly n: number; readonly revealed: boolean; readonly revote: boolean; readonly voted: number; readonly voters: number; readonly deck: readonly string[]
@@ -40,6 +50,10 @@ export interface PokerView {
   readonly canReveal: boolean
   readonly seats: readonly SeatView[]
   readonly round: RoundView | null
+  /** The list of stories, in the moderator's order; empty for a room that has none. */
+  readonly stories: readonly StoryView[]
+  /** The moderator of the room (the crown) manages the list; everyone reads it. */
+  readonly story: StoryView | null
   /** Deck index of my own card in this round. */
   readonly mine: number | null
   /** Whether my seat votes (a late seat of a full room watches). */
@@ -169,6 +183,60 @@ export class PokerClient {
     if (!this.roundSecret || !this.canOpen) return
     this.enqueue(async () => this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, revote)))
   }
+
+  /** Moderator: adds one story (a title the moderator typed). */
+  addStory(title: string): void {
+    if (!this.steerer || !title.trim() || (this.ledger.poker?.stories.length ?? 0) >= MAX_STORIES) return
+    this.enqueue(async () => this.send_({ t: 'story.add', id: this.storyId(), title: title.trim() }))
+  }
+
+  /** Moderator: adds a pasted list, one story per line, in batches the room accepts. The stories past the cap of the list are left out. */
+  importStories(text: string): number {
+    if (!this.steerer) return 0
+    const room = MAX_STORIES - (this.ledger.poker?.stories.length ?? 0)
+    const parsed = parseStoryList(text).slice(0, Math.max(0, room)).map((p) => ({ id: this.storyId(), title: p.title, ...(p.key ? { key: p.key } : {}) }))
+    for (const stories of storyBatches(parsed)) this.enqueue(async () => this.send_({ t: 'story.import', stories }))
+    return parsed.length
+  }
+
+  /** Moderator: the story the room estimates. A round that already has cards (or was shown) stays with its story: a new round opens for the one chosen. */
+  selectStory(id: string): void {
+    if (!this.steerer || !this.ledger.poker?.stories.some((x) => x.id === id)) return
+    this.enqueue(async () => {
+      await this.send_({ t: 'story.select', id })
+      if (this.round?.story !== id && this.roundSecret) await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, false))
+    })
+  }
+
+  /** Moderator: the next story of the list after the selected one; false when there is none. */
+  hasNextStory(): boolean {
+    const poker = this.ledger.poker
+    const at = poker?.stories.findIndex((x) => x.id === poker.story) ?? -1
+    return !!poker && at !== -1 && at < poker.stories.length - 1
+  }
+
+  nextStory(): void {
+    const poker = this.ledger.poker
+    if (!poker || !this.hasNextStory()) return
+    this.selectStory(poker.stories[poker.stories.findIndex((x) => x.id === poker.story) + 1]!.id)
+  }
+
+  editStory(id: string, title: string, key: string | null): void {
+    if (!this.steerer || !title.trim()) return
+    this.enqueue(async () => this.send_({ t: 'story.edit', id, title: title.trim(), ...(key ? { key } : {}) }))
+  }
+
+  removeStory(id: string): void {
+    if (!this.steerer) return
+    this.enqueue(async () => this.send_({ t: 'story.remove', id }))
+  }
+
+  moveStory(id: string, to: number): void {
+    if (!this.steerer) return
+    this.enqueue(async () => this.send_({ t: 'story.move', id, to }))
+  }
+
+  private storyId(): string { return toBase64Url(randomBytes(9)) }
 
   private async roundStart(id: string, revote: boolean): Promise<PokerCommand> {
     const pub = toBase64Url((await roundKeyPair(this.roundSecret!, this.o.ring.roomId, id)).publicKey)
@@ -337,12 +405,17 @@ export class PokerClient {
       key: s.key, name: s.name, me: s.key === this.me, moderator: s.key === lead, voter: s.voter, voted: !!round && s.key in round.ballots, card,
       outlier: card !== null && far?.highest?.card === card ? 'highest' : card !== null && far?.lowest?.card === card ? 'lowest' : null,
     }))
+    const stories: StoryView[] = (poker?.stories ?? []).map((x) => {
+      const played = (poker?.rounds ?? []).filter((r) => r.story === x.id)
+      return { id: x.id, title: x.title, key: x.key, current: x.id === poker?.story, estimate: played.reduce<string | null>((card, r) => r.decided ?? card, null), rounds: played.length }
+    })
     const voters = seats.filter((s) => s.voter).length
     const revealed = !!round && round.revealKey !== null
     const status: PokerStatus = this.ledger.facilitatorKey !== null && kind !== 'poker' ? 'board'
       : kind === 'poker' && this.sent.has('seat') && !this.seat ? 'full' : this.status
     this.o.onChange({
       status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
+      stories, story: stories.find((x) => x.current) ?? null,
       seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0,
       round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided } : null,
       stats, verdict: stats ? consensusLevel(stats) : null, outliers: far,
