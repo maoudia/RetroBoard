@@ -140,6 +140,12 @@ const EFFECTS: Record<CelebrationId, (host: HTMLElement, look: Look) => void> = 
   sakura: burst('petal', 22),
   galactic: drawn('galactic', ['M24 6 L28 20 L42 24 L28 28 L24 42 L20 28 L6 24 L20 20 Z']),
   buccaneer: drawn('buccaneer', ['M24 8 L24 38', 'M16 18 L32 18', 'M8 30 C10 40 38 40 40 30', 'M20 12 A4 4 0 1 1 28 12']),
+  spellbook: drawn('spellbook', ['M24 6 L24 42', 'M10 20 L38 28', 'M38 20 L10 28']),
+  nightrace: (h, l) => overlay(h, 'nightrace', l, CELEBRATION_MS, span('cele-beam'), span('cele-neon', '\u2713')),
+  critters: burst('petal', 18),
+  studiolamp: drawn('studiolamp', ['M14 40 L34 40', 'M24 40 L24 24', 'M12 24 L24 10 L36 24 Z']),
+  kingdoms: drawn('kingdoms', ['M10 36 L10 18 L18 26 L24 12 L30 26 L38 18 L38 36 Z', 'M10 42 L38 42']),
+  neoncity: (h, l) => overlay(h, 'neoncity', l, CELEBRATION_MS, span('cele-scan'), span('cele-neon', '\u2713')),
   studio: (h, l) => overlay(h, 'studio', l, CELEBRATION_MS, span('cele-beam'), span('cele-neon', '\u2713')),
 }
 

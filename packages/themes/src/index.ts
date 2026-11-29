@@ -3,13 +3,19 @@
 import { corporate } from './corporate'
 import { cyber } from './cyber'
 import { buccaneer } from './buccaneer'
+import { critters } from './critters'
 import { galactic } from './galactic'
 import { halloween } from './halloween'
+import { kingdoms } from './kingdoms'
 import { minimal } from './minimal'
+import { neoncity } from './neoncity'
+import { nightrace } from './nightrace'
 import { noel } from './noel'
 import { paper } from './paper'
 import { sakura } from './sakura'
+import { spellbook } from './spellbook'
 import { studio } from './studio'
+import { studiolamp } from './studiolamp'
 import { slate } from './slate'
 import { THEMES_EN as THEMES_EN_LOOKUP } from './texts.en'
 import type { ThemeDefinition, ThemeTokens } from './types'
@@ -18,7 +24,7 @@ import type { ThemeDefinition, ThemeTokens } from './types'
  * To add a theme: create `packages/themes/src/<id>.ts` exporting a ThemeDefinition and add it here.
  * The contrast test (packages/themes/test/themes.test.ts) tells you if the palette is readable.
  */
-export const THEMES: readonly ThemeDefinition[] = [studio, corporate, slate, paper, minimal, halloween, noel, cyber, sakura, galactic, buccaneer]
+export const THEMES: readonly ThemeDefinition[] = [studio, corporate, slate, paper, minimal, halloween, noel, cyber, sakura, galactic, buccaneer, spellbook, nightrace, critters, studiolamp, kingdoms, neoncity]
 export const DEFAULT_THEME_ID = 'studio'
 
 export const THEME_GROUPS = [

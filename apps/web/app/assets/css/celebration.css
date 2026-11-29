@@ -28,6 +28,9 @@
 /* studio: a spotlight sweeps across the idea */
 .cele-beam { align-self: stretch; justify-self: stretch; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--cele-1) 45%, transparent) 50%, transparent 70%); animation: cele-sweep var(--dur-cele) ease-in-out both; }
 .cele-studio .cele-neon { animation: cele-fade var(--dur-cele) ease-out both; }
+/* nightrace and neoncity: the same beam or scan line, with a check that fades (race) or glitches (city) */
+.cele-nightrace .cele-neon { animation: cele-fade var(--dur-cele) ease-out both; }
+.cele-neoncity .cele-neon { text-shadow: 0 0 .5rem var(--cele-1); animation: cele-glitch var(--dur-cele) steps(1, end) both; }
 /* static check mark: reduced motion */
 .cele-static { animation: cele-fade var(--dur-cele-static) linear both; }
 .cele-static .cele-neon { color: var(--cele-1); }

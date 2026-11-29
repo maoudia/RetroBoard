@@ -77,4 +77,34 @@ export const TEMPLATES_EN: Readonly<Record<string, TemplateText>> = {
     description: 'Wind in the sails, reefs, treasure map and crew: set course for the next island.',
     columns: [{ title: 'Wind in the sails', subtitle: 'What carries us' }, { title: 'Reefs', subtitle: 'What slows us down' }, { title: 'Treasure map', subtitle: 'Ideas to try' }, { title: 'Loot to share', subtitle: 'Thanks' }],
   },
+  spellbook: {
+    name: 'Spellbook',
+    description: 'Spells that worked, curses, formulas to invent and allies: a studious retro.',
+    columns: [{ title: 'Spells that worked', subtitle: 'What went well' }, { title: 'Curses', subtitle: 'What went wrong' }, { title: 'Formulas to invent', subtitle: 'Ideas to try' }, { title: 'Allies', subtitle: 'Thanks' }],
+  },
+  nightrace: {
+    name: 'Night race',
+    description: 'Acceleration, braking, ideal line and pit stop: a retro that moves fast.',
+    columns: [{ title: 'Acceleration', subtitle: 'What saved us time' }, { title: 'Braking', subtitle: 'What slowed us down' }, { title: 'Ideal line', subtitle: 'Ideas to try' }, { title: 'Pit stop', subtitle: 'Thanks' }],
+  },
+  critters: {
+    name: 'Field notebook',
+    description: 'Encounters, traps, discoveries and the gang: a cheerful retro.',
+    columns: [{ title: 'Good encounters', subtitle: 'What made us happy' }, { title: 'Tall grass', subtitle: 'What caught us out' }, { title: 'Discoveries', subtitle: 'Ideas to try' }, { title: 'The gang', subtitle: 'Thanks' }],
+  },
+  studiolamp: {
+    name: 'Storyboard review',
+    description: 'Scenes that worked, cuts, next sequences and credits: a creative retro.',
+    columns: [{ title: 'Scenes that worked', subtitle: 'What we keep' }, { title: 'Cuts', subtitle: 'What we drop' }, { title: 'Next sequences', subtitle: 'Ideas to shoot' }, { title: 'Credits', subtitle: 'Thanks' }],
+  },
+  kingdoms: {
+    name: 'Royal council',
+    description: 'Victories, sieges, decrees and knights: a team retro.',
+    columns: [{ title: 'Victories', subtitle: 'What we are proud of' }, { title: 'Sieges', subtitle: 'What blocks us' }, { title: 'Decrees', subtitle: 'Decisions to make' }, { title: 'Knights', subtitle: 'Thanks' }],
+  },
+  neoncity: {
+    name: 'Night city',
+    description: 'Bright signs, dark alleys, missions and allies: a retro with style.',
+    columns: [{ title: 'Lit signs', subtitle: 'What shines' }, { title: 'Dark alleys', subtitle: 'What worries us' }, { title: 'Missions', subtitle: 'Actions to launch' }, { title: 'Allies', subtitle: 'Thanks' }],
+  },
 }
