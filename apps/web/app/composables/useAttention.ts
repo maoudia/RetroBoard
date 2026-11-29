@@ -1,4 +1,4 @@
-import { type AttentionEvent, type AttentionNotification, type AttentionState, attentionBetween, attentionCount, attentionFor, applyBoardOverride, attentionReduce, resolveAttentionEnabled, categoryInfo, dndActive, initialAttention } from '@retroboard/application'
+import { type AttentionEvent, type AttentionNotification, type AttentionState, attentionBetween, attentionCount, attentionFor, applyBoardOverride, attentionReduce, resolveAttentionEnabled, categoryInfo, digestCounts, dndActive, initialAttention } from '@retroboard/application'
 import type { Snapshot } from '@retroboard/domain'
 import { setAttentionSink } from '~/utils/attention-bus'
 import { createBadgeAdapter } from '~/utils/app-badge'
@@ -17,6 +17,8 @@ export function useAttention() {
   const identity = useIdentityStore()
   const settings = useSettingsStore()
   const chat = useChatStore()
+  const digest = useAttentionDigest()
+  const announcer = useLiveAnnouncer()
   const perBoard = useBoardAttentionStore()
   const ui = useUiStore()
   const { t } = useT()
@@ -93,8 +95,13 @@ export function useAttention() {
     if (document.hidden) { signal({ type: 'hidden' }); return }
     signal({ type: 'visible' })
     if (offerPending) showOffer()
-    // The digest popup comes with a later group: for now returning to the tab clears what was raised.
+    // What waited is listed once, and the tab surfaces are cleared at once: the digest is the record from here on.
+    const lines = digestCounts(state)
     signal({ type: 'dismiss' })
+    if (lines.length) {
+      digest.show(lines)
+      announcer.polite([t('attention.digest.title'), ...lines.map((l) => t('attention.digest.line', { label: t(categoryInfo(l.category).labelKey as never), count: l.count }))].join('. '))
+    }
   }
 
   watch(() => board.snapshot, (next) => {

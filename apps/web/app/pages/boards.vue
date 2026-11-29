@@ -340,6 +340,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) { if (drafts.count > 0) e.preventD
 const phaseEnd = usePhaseEnd()
 useBoardAnnouncements()
 useAttention()
+const digest = useAttentionDigest()
 useRecoveredDrafts()
 useDoneCelebration()
 useShortcuts()
@@ -507,6 +508,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <NameDialog />
       <LiveRegions />
       <NameNudge />
+      <LazyAttentionDigest v-if="digest.lines.value.length" />
       <NameConflict />
       <LazyPhaseEndPopup v-if="phaseEnd.ended.value" :key="phaseEnd.ended.value.id" :ended="phaseEnd.ended.value" @close="phaseEnd.dismiss" />
       <ConfirmDialog v-model:open="takeoverOpen" confirm-icon="lucide:key-round" :title="t('roles.takeover.title')" :message="t('roles.takeover.msg', { name: leadName })" :confirm-label="t('roles.takeover.ok')" @confirm="takeOver" />
