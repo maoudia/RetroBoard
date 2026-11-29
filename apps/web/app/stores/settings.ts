@@ -59,6 +59,8 @@ export interface LocalSettings {
   phaseWarning: boolean
   /** System notification when time is up and the tab is hidden (asked on opt-in only). */
   systemNotify: boolean
+  /** The in-page offer to turn system notifications on: shown once on the first hidden-tab event, then remembered (change attention-and-notifications). */
+  notifyOffer: 'new' | 'shown' | 'refused'
   /** Alternate the tab title with and without the attention count while hidden (off by default, never under reduced motion; change attention-and-notifications). */
   attentionBlink: boolean
   /** Side of the floating chat drawer (personal). */
@@ -85,7 +87,7 @@ export const DEFAULTS: LocalSettings = {
   ambient: true, presentGroups: true, linkColumns: true, collapseButtons: false, motion: 'auto', density: 'comfortable', sound: false, celebrations: true,
   variant: 'theme', defaultTheme: null, avatarHue: 210, locale: 'auto', browserAgents: false,
   retentionDays: -1, shareCursor: true, showCursors: true, p2p: true, shortcuts: true, keyHints: true,
-  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, slackWebhook: '',
+  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, slackWebhook: '',
 }
 
 /** Personal, local-only preferences. Nothing here is sent to the server. */
