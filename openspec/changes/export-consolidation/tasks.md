@@ -2,7 +2,7 @@
 
 ## 1. Inventory and map
 
-- [ ] 1.1 Inventory every place that saves a file, copies to the clipboard or opens a data door (search the web app for the file port, the clipboard port and the dialogs), write `docs/export-map.md` (entry point, content, format, icon, wording, rights, destination door) and the target map of three doors; verify the document lists every hit of the search, `pnpm docs:check`, and that the owner approves the map in the pull request before group 2 starts
+- [x] 1.1 Inventory every place that saves a file, copies to the clipboard or opens a data door (search the web app for the file port, the clipboard port and the dialogs), write `docs/export-map.md` (entry point, content, format, icon, wording, rights, destination door) and the target map of three doors; verify the document lists every hit of the search, `pnpm docs:check`, and that the owner approves the map in the pull request before group 2 starts
 
 ## 2. One save path
 
