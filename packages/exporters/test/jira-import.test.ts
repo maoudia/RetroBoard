@@ -43,7 +43,8 @@ describe('Jira CSV export (current fields)', () => {
 
   it('keeps multi-line cells as one line of text', () => {
     const rows = parseDelimited(fixture('current-fields.csv').slice(1), ',', 100).rows
-    expect(rows[1]![8]).toBe('Line one\r\nLine two with "quotes" and, a comma')
+    // git may turn the fixture's CR LF into LF: the cell keeps whichever break the file has
+    expect(rows[1]![8]!.replace('\r\n', '\n')).toBe('Line one\nLine two with "quotes" and, a comma')
     expect(rows).toHaveLength(5)
   })
 })
