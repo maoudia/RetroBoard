@@ -39,3 +39,22 @@ export const categoryInfo = (id: AttentionCategory): CategoryInfo => ATTENTION_C
 /** The defaults of a person who never opened the centre. */
 export const defaultAttentionEnabled = (): Record<AttentionCategory, boolean> =>
   Object.fromEntries(ATTENTION_CATEGORIES.map((c) => [c.id, c.default])) as Record<AttentionCategory, boolean>
+
+/** The person's own switches over the defaults of the table; an unknown category in a stored file is ignored. */
+export const resolveAttentionEnabled = (overrides: Readonly<Record<string, unknown>> | null | undefined): Record<AttentionCategory, boolean> => {
+  const out = defaultAttentionEnabled()
+  for (const c of ATTENTION_CATEGORIES) if (typeof overrides?.[c.id] === 'boolean') out[c.id] = overrides[c.id] as boolean
+  return out
+}
+
+/** Do not disturb: 0 is off, -1 until the person turns it off, otherwise the time it ends. */
+export const DND_FOREVER = -1
+export const dndActive = (until: number, now: number): boolean => until === DND_FOREVER || until > now
+/** The end time of "for N minutes" from now. */
+export const dndUntil = (minutes: number, now: number): number => now + minutes * 60_000
+
+/** The old single "system notification" switch becomes the centre: whoever had it on keeps the timer and the phase categories on, with the permission already given. */
+export const migrateSystemNotify = (stored: Readonly<Record<string, unknown>>): Record<string, unknown> => {
+  if (stored.systemNotify !== true || stored.attnCats !== undefined) return { ...stored }
+  return { ...stored, attnCats: { timer: true, phase: true } }
+}

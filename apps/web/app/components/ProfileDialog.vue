@@ -5,7 +5,6 @@ import { THEMES } from '@retroboard/themes'
 import { AVATAR_HUES, DEFAULTS  } from '~/stores/settings'
 import { LOCALES } from '~/i18n'
 import { DEFAULT_ZOOM, type Density, type ScreenClass, stepZoom, ZOOM_STEPS } from '~/utils/layout'
-import { askNotifyPermission, canNotify } from '~/utils/system-notify'
 import { buildSettingsFile, parseSettingsFile } from '~/utils/settings-file'
 import { NO_INSETS, type PlaceKey, convert, placeKey, placeOf } from '~/utils/chat-dock'
 const { t } = useT()
@@ -50,14 +49,6 @@ const setDensity = (d: Density) => { layout.setDensity(d); settings.apply() }
 const setZoom = (z: number) => { layout.setZoom(z); settings.apply() }
 const resetLayout = () => { layout.reset(); settings.apply() }
 const copyLayout = (from: ScreenClass) => { layout.copyFrom(from); settings.apply() }
-/** System notifications: the browser permission is asked here, on opt-in, and nowhere else. */
-const notifyDenied = ref(typeof Notification !== 'undefined' && Notification.permission === 'denied')
-async function toggleNotify(on: boolean) {
-  if (!on) { set({ systemNotify: false }); return }
-  const ok = await askNotifyPermission()
-  notifyDenied.value = !ok
-  set({ systemNotify: ok })
-}
 const { $ports } = useNuxtApp()
 /** Personal settings as a file: take them to another browser (change export-destinations-v2). */
 const settingsInput = ref<HTMLInputElement | null>(null)
@@ -171,7 +162,6 @@ async function wipe() {
         </span>
       </div>
       <ToggleSwitch v-if="advanced" plain :label="t('profile.phaseWarning')" :model-value="settings.s.phaseWarning" data-testid="set-phase-warning" @update:model-value="(on: boolean) => set({ phaseWarning: on })" />
-      <ToggleSwitch v-if="advanced && canNotify()" plain :label="t('profile.systemNotify')" :hint="notifyDenied ? t('profile.systemNotify.denied') : t('profile.systemNotify.hint')" :model-value="settings.s.systemNotify" data-testid="set-system-notify" @update:model-value="toggleNotify" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.attentionBlink')" :hint="t('profile.attentionBlink.hint')" :model-value="settings.s.attentionBlink" data-testid="set-attention-blink" @update:model-value="(on: boolean) => set({ attentionBlink: on })" />
       <ToggleSwitch :model-value="settings.s.chatStatus" class="line-toggle" :label="t('profile.chatStatus')" :hint="t('profile.chatStatus.hint')" icon="lucide:message-circle" data-testid="set-chat-status" @update:model-value="(on: boolean) => set({ chatStatus: on })" />
       <div class="line" data-testid="chat-button-setting">
@@ -192,6 +182,7 @@ async function wipe() {
       <ToggleSwitch plain :label="t('profile.sound')" :model-value="settings.s.sound" data-testid="set-sound" @update:model-value="(on: boolean) => set({ sound: on })" />
     </section>
 
+    <LazyNotificationCentre v-if="advanced" />
     <section class="grp">
       <h3>{{ t('profile.privacy') }}</h3>
       <div class="line">

@@ -17,4 +17,13 @@ describe('stored settings migration', () => {
     expect(migrate({ retentionDays: 0 }).retentionDays).toBe(-1)
     expect(migrate({ retentionDays: 7 }).retentionDays).toBe(7)
   })
+  it('moves the old system-notification switch to the centre: timer and phase stay on, the permission is kept (change attention-and-notifications)', () => {
+    expect(migrate({ systemNotify: true })).toEqual({ systemNotify: true, attnCats: { timer: true, phase: true } })
+    expect(migrate({ systemNotify: false })).toEqual({ systemNotify: false })
+  })
+  it('drops a malformed centre setting', () => {
+    expect(migrate({ attnPrivacy: 'full', attnDndUntil: -1, attnCats: { idea: true } })).toEqual({ attnPrivacy: 'full', attnDndUntil: -1, attnCats: { idea: true } })
+    expect(migrate({ attnPrivacy: 'loud', attnDndUntil: 'soon', attnCats: [1] })).toEqual({})
+    expect(migrate({ attnCats: null })).toEqual({})
+  })
 })

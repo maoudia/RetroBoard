@@ -2,7 +2,8 @@ import type { Snapshot } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
 import {
   ATTENTION_CATEGORIES, type AttentionCategory, type AttentionEvent, type AttentionPolicy, attentionBetween, attentionCount, attentionFor,
-  attentionFromPresence, attentionFromTimer, attentionReduce, defaultAttentionEnabled, digestCounts, faviconLabel, initialAttention,
+  attentionFromPresence, attentionFromTimer, attentionReduce, defaultAttentionEnabled, digestCounts, DND_FOREVER, dndActive, dndUntil, faviconLabel, initialAttention,
+  migrateSystemNotify, resolveAttentionEnabled,
 } from '../src'
 
 const policy = (over: Partial<AttentionPolicy> = {}): AttentionPolicy => ({ enabled: defaultAttentionEnabled(), dnd: false, privacy: 'private', ...over })
@@ -332,5 +333,34 @@ describe('mutation guards: attention state', () => {
   it('turns do not disturb on and off, and counts kept items in the digest too', () => {
     expect(attentionReduce(st('visible', { dnd: true }), { type: 'dnd', on: false }).dnd).toBe(false)
     expect(digestCounts(st('hiddenIdle', { items: raised, kept: [...kept, ev('phase')] }))).toEqual([{ category: 'phase', count: 2 }, { category: 'idea', count: 1 }])
+  })
+})
+
+describe('the notification centre model', () => {
+  it('lays the person\'s switches over the defaults and ignores unknown or non-boolean entries', () => {
+    const r = resolveAttentionEnabled({ idea: true, voting: false, bogus: true, chat: 'yes' })
+    expect(r.idea).toBe(true)
+    expect(r.voting).toBe(false)
+    expect(r.chat).toBe(false)
+    expect(r.phase).toBe(true)
+    expect(Object.keys(r)).toHaveLength(ATTENTION_CATEGORIES.length)
+    expect(resolveAttentionEnabled(null)).toEqual(defaultAttentionEnabled())
+  })
+  it('do not disturb is off at 0, on until its end time, and on for ever at -1', () => {
+    expect(dndActive(0, 1000)).toBe(false)
+    expect(dndActive(2000, 1000)).toBe(true)
+    expect(dndActive(1000, 1000)).toBe(false)
+    expect(dndActive(DND_FOREVER, 1000)).toBe(true)
+    // The stored value is -1; a past time stamp such as 1 is not for ever.
+    expect(dndActive(-1, Number.MAX_SAFE_INTEGER)).toBe(true)
+    expect(dndActive(1, 1000)).toBe(false)
+    expect(dndUntil(30, 1000)).toBe(1000 + 30 * 60_000)
+  })
+  it('keeps the timer and phase categories on for whoever had the old switch on, and touches nobody else', () => {
+    expect(migrateSystemNotify({ systemNotify: true, sound: true })).toEqual({ systemNotify: true, sound: true, attnCats: { timer: true, phase: true } })
+    expect(migrateSystemNotify({ systemNotify: false })).toEqual({ systemNotify: false })
+    expect(migrateSystemNotify({})).toEqual({})
+    const chosen = { systemNotify: true, attnCats: { timer: false } }
+    expect(migrateSystemNotify(chosen)).toEqual(chosen)
   })
 })

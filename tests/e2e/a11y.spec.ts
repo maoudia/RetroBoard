@@ -121,6 +121,13 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`accessibility (a
     expect(await audit(page)).toEqual([])
   })
 
+  test('the notification centre of the profile (advanced mode)', async ({ page }) => {
+    await createBoard(page, { theme: 'studio', template: 'start-stop-continue' })
+    await page.getByTestId('btn-profile').click()
+    await expect(page.getByTestId('notification-centre')).toBeVisible()
+    expect(await audit(page)).toEqual([])
+  })
+
   test('one-facilitator share panel with the facilitator link card, and the participants list', async ({ page }) => {
     await createBoard(page, { theme: 'studio', template: 'start-stop-continue', oneFacilitator: true })
     await page.getByTestId('btn-share').click()
