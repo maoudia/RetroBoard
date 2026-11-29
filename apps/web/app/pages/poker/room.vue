@@ -49,7 +49,10 @@ onMounted(() => {
   if (!known) name.value = identity.name
   if (known) void join()
 })
-onBeforeUnmount(() => client?.close())
+const host = useJoinHostStore()
+// A knock on the code opens the sheet, where the person is let in or refused.
+watch(() => host.knocks.length, (n) => { if (n) inviteOpen.value = true })
+onBeforeUnmount(() => { client?.close(); host.stop() })
 
 /** The name typed here is the name of this browser from now on (the profile, the boards): it is what the step offered. */
 function submit() {

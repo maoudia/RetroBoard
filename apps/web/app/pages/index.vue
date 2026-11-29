@@ -37,7 +37,7 @@ async function join() {
     joinError.value = false
     identity.load()
     const link = await byCode.join(raw, identity.name)
-    if (link) { const at = link.indexOf('#'); void router.push({ path: '/boards', hash: link.slice(at) }) }
+    if (link) { const at = link.indexOf('#'); void router.push({ path: link.startsWith('/poker/room') ? '/poker/room' : '/boards', hash: link.slice(at) }) }
     return
   }
   const at = raw.indexOf('#')
