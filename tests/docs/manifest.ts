@@ -184,6 +184,7 @@ export const CHAPTERS: readonly Chapter[] = [
     steps: [
       { id: 'start', caption: t('Choisis un jeu de cartes (Fibonacci est déjà choisi), puis crée la salle en un clic.', 'Pick a deck (Fibonacci is chosen already), then create the room in one click.'), ops: [{ goto: '/poker' }], anchors: ['poker-start', 'poker-deck-fibonacci', 'poker-deck-cards', 'poker-start-action'] },
       { id: 'room', caption: t('La salle tient en un écran: la barre (Inviter ouvre le lien et son QR code), la table et ta main de cartes en bas: les cartes restent cachées jusqu’à la révélation.', 'The room fits one screen: the bar (Invite opens the link and its QR code), the table and your hand of cards at the foot: the cards stay hidden until the reveal.'), ops: [{ goto: '/poker' }, { click: 'poker-start-action' }, { fill: ['poker-name', 'Alice'] }, { click: 'poker-name-join' }], anchors: ['poker-invite', 'poker-seats', 'poker-hand'] },
+      { id: 'stories', caption: t('Le bouton Stories ouvre la liste: ajoute une story, colle une liste (une par ligne, les clés comme PAY-123 sont reconnues) et choisis celle qu’on estime.', 'The Stories button opens the list: add a story, paste a list (one per line, keys such as PAY-123 are recognised) and pick the one being estimated.'), ops: [{ click: 'poker-stories-open' }], anchors: ['poker-story-title', 'poker-story-paste'], shoot: 'poker-stories-sheet' },
     ],
   },
 ]

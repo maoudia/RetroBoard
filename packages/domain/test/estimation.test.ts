@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_DECK, emptyLedger, emptyPoker, type EventBody, foldAll, foldEvent, isPrivileged, isValidDeck, type Ledger, MAX_ROUNDS, MAX_SEATS,
-  type PokerCommand, type PokerState, reducePoker, VOTER_CAP, type VerifiedEvent,
+  MAX_STORIES, type PokerCommand, type PokerState, reducePoker, STORY_BATCH_BYTES, STORY_BATCH_MAX, STORY_TITLE_MAX, VOTER_CAP, type VerifiedEvent,
 } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
@@ -339,5 +339,200 @@ describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', (
     const b = foldAll(emptyLedger(roomId), [genesis(), role(FAC, 'role.handover', ALICE), role(ALICE, 'role.handover', BOB)])
     expect(b.lead).toBe(BOB)
     expect(b.facilitators).toEqual([FAC, ALICE, BOB])
+  })
+})
+
+describe('the story list of a poker room', () => {
+  const add = (id: string, title = `Story ${id}`, author = FAC, extra: { key?: string } = {}) => poker(author, { t: 'story.add', id, title, ...extra })
+  const ids = (l: Ledger) => state(l).stories.map((x) => x.id)
+
+  it('keeps the stories in the order they were added, and selects the first one', () => {
+    const l = play([add('a'), add('b'), add('c')])
+    expect(ids(l)).toEqual(['a', 'b', 'c'])
+    expect(state(l).story).toBe('a')
+  })
+
+  it('keeps a title trimmed on one line and cut at 120 characters, and a tracker key apart', () => {
+    const l = play([add('a', `  Pay\n   by   card ${'x'.repeat(200)}`, FAC, { key: 'PAY-12' })])
+    const [story] = state(l).stories
+    expect(story!.title.startsWith('Pay by card x')).toBe(true)
+    expect([...story!.title]).toHaveLength(STORY_TITLE_MAX)
+    expect(story!.key).toBe('PAY-12')
+    expect(state(play([add('b', 'No key')])).stories[0]!.key).toBeNull()
+  })
+
+  it.each([
+    ['an empty title', add('a', '   ')],
+    ['a bad id', add('a b', 'T')],
+    ['an id that is too long', add('a'.repeat(17), 'T')],
+    ['a bad key', add('a', 'T', FAC, { key: 'pay-12' })],
+    ['a key without a number', add('a', 'T', FAC, { key: 'PAY' })],
+    ['a key that is too long', add('a', 'T', FAC, { key: 'ABCDEFGHIJK-1' })],
+    ['a title that is not text', poker(FAC, { t: 'story.add', id: 'a', title: 5 as unknown as string })],
+    ['a key that is not text', poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: 5 as unknown as string })],
+  ])('ignores %s', (_, event) => {
+    expect(ids(play([event]))).toEqual([])
+  })
+
+  it('ignores an id or a key that is not text, and takes a key at the edges of the pattern', () => {
+    expect(ids(play([poker(FAC, { t: 'story.add', id: 5 as unknown as string, title: 'T' })]))).toEqual([])
+    expect(ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: null as unknown as string })]))).toEqual([])
+    expect(ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: ['PAY-1'] as unknown as string })]))).toEqual([])
+    for (const good of ['AB-1', 'P1-1', 'ABCDEFGHIJ-1', 'PAY-1234567', 'A0-0']) expect(ids(play([add('a', 'T', FAC, { key: good })])), good).toEqual(['a'])
+    for (const bad of ['P-1', 'PAY-12345678', 'PAY-1x', 'xPAY-1', 'aPAY-1', '1PAY-1', 'PAY--1', 'PAY_1-1', 'PAY-', '-1', 'pAY-1']) expect(ids(play([add('a', 'T', FAC, { key: bad })])), bad).toEqual([])
+  })
+
+  it('ignores a second story with the same id', () => {
+    expect(state(play([add('a', 'First'), add('a', 'Second')])).stories.map((x) => x.title)).toEqual(['First'])
+  })
+
+  it('refuses the 201st story and accepts the 200th', () => {
+    const many = Array.from({ length: MAX_STORIES }, (_, i) => add(`s${i}`))
+    const l = play(many)
+    expect(ids(l)).toHaveLength(MAX_STORIES)
+    expect(ids(play([add('late')], l))).toHaveLength(MAX_STORIES)
+  })
+
+  it('leaves the list to the moderator: a participant adds, edits, selects, removes and moves nothing', () => {
+    const l = play([join(ALICE), add('a'), add('b')])
+    const cmds: PokerCommand[] = [
+      { t: 'story.add', id: 'x', title: 'X' }, { t: 'story.import', stories: [{ id: 'y', title: 'Y' }] }, { t: 'story.select', id: 'b' },
+      { t: 'story.edit', id: 'a', title: 'Changed' }, { t: 'story.remove', id: 'a' }, { t: 'story.move', id: 'b', to: 0 },
+    ]
+    for (const cmd of cmds) expect(foldEvent(l, poker(ALICE, cmd))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(isPrivileged({ t: 'poker', cmd: { t: 'story.move', id: 'b', to: 0 } })).toBe(true)
+  })
+
+  it('stays with the moderator when everyone moderates (the rounds open, not the list)', () => {
+    const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
+    expect(foldEvent(l, add('a', 'T', ALICE))).toMatchObject({ ok: false })
+  })
+
+  describe('a pasted list', () => {
+    const list = (n: number, offset = 0) => Array.from({ length: n }, (_, i) => ({ id: `p${offset + i}`, title: `Story ${offset + i}` }))
+    const imp = (stories: unknown, author = FAC) => poker(author, { t: 'story.import', stories: stories as never })
+
+    it('adds the stories in order, in one event', () => {
+      const l = play([imp(list(3))])
+      expect(ids(l)).toEqual(['p0', 'p1', 'p2'])
+    })
+
+    it('accepts 50 stories and ignores 51, all or none', () => {
+      expect(ids(play([imp(list(STORY_BATCH_MAX))]))).toHaveLength(STORY_BATCH_MAX)
+      expect(ids(play([imp(list(STORY_BATCH_MAX + 1))]))).toEqual([])
+    })
+
+    it('ignores an empty list, a list that is not an array and a list with one bad story or a repeated id', () => {
+      expect(ids(play([imp([])]))).toEqual([])
+      expect(ids(play([imp('Story')]))).toEqual([])
+      expect(ids(play([imp([...list(2), { id: 'bad id', title: 'T' }])]))).toEqual([])
+      expect(ids(play([imp([...list(2), { id: 'p0', title: 'again' }])]))).toEqual([])
+      expect(ids(play([add('p1'), imp(list(2))]))).toEqual(['p1'])
+      expect(ids(play([imp([null])]))).toEqual([])
+    })
+
+    it('ignores a batch above 16 KiB of JSON and takes one just under it', () => {
+      const big = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `b${i}`, title: 'x'.repeat(STORY_TITLE_MAX), key: 'PAY-1' }))
+      const fits = big(50).filter((_, i) => i < 50)
+      const size = JSON.stringify(fits).length
+      expect(size).toBeLessThanOrEqual(STORY_BATCH_BYTES)
+      expect(ids(play([imp(fits)]))).toHaveLength(50)
+      const padded = fits.map((x) => ({ ...x, title: `${x.title}${'y'.repeat(0)}`, extra: 'z'.repeat(200) }))
+      expect(JSON.stringify(padded).length).toBeGreaterThan(STORY_BATCH_BYTES)
+      expect(ids(play([imp(padded)]))).toEqual([])
+    })
+
+    it('ignores a list that is not a list', () => {
+      expect(ids(play([imp({})]))).toEqual([])
+      expect(ids(play([imp({ length: 1, 0: { id: 'a', title: 'A' } })]))).toEqual([])
+      expect(ids(play([imp(5)]))).toEqual([])
+    })
+
+    it('takes a batch of exactly 16 KiB of JSON and ignores one byte more', () => {
+      const batch = (pad: number) => Array.from({ length: 3 }, (_, i) => ({ id: `e${i}`, title: 'T', pad: i === 0 ? 'z'.repeat(pad) : '' }))
+      const pad = STORY_BATCH_BYTES - JSON.stringify(batch(0)).length
+      expect(JSON.stringify(batch(pad)).length).toBe(STORY_BATCH_BYTES)
+      expect(ids(play([imp(batch(pad))]))).toHaveLength(3)
+      expect(ids(play([imp(batch(pad + 1))]))).toEqual([])
+    })
+
+    it('ignores a list that would pass 200 stories', () => {
+      const l = play(Array.from({ length: 4 }, (_, k) => imp(list(50, k * 50))))
+      expect(ids(l)).toHaveLength(MAX_STORIES)
+      expect(ids(play([imp(list(1, 900))], l))).toHaveLength(MAX_STORIES)
+    })
+  })
+
+  describe('the selection', () => {
+    it('picks a story of the list and nothing else', () => {
+      const l = play([add('a'), add('b'), poker(FAC, { t: 'story.select', id: 'b' })])
+      expect(state(l).story).toBe('b')
+      expect(state(play([poker(FAC, { t: 'story.select', id: 'zz' })], l)).story).toBe('b')
+    })
+
+    it('keeps the first selection when a story is added later', () => {
+      expect(state(play([add('a'), add('b')])).story).toBe('a')
+    })
+
+    it('binds a round to the story that is selected when it opens, and a round nobody voted in follows the selection', () => {
+      const l = play([join(FAC), add('a'), add('b'), start('r1')])
+      expect(state(l).rounds[0]!.story).toBe('a')
+      const moved = play([poker(FAC, { t: 'story.select', id: 'b' })], l)
+      expect(state(moved).rounds[0]!.story).toBe('b')
+    })
+
+    it('does not move a round that has a card in it, nor one that was revealed', () => {
+      const l = play([join(FAC), add('a'), add('b'), start('r1'), vote(FAC)])
+      expect(state(play([poker(FAC, { t: 'story.select', id: 'b' })], l)).rounds[0]!.story).toBe('a')
+      const shown = play([reveal('r1'), poker(FAC, { t: 'story.select', id: 'b' })], l)
+      expect(state(shown).rounds[0]!.story).toBe('a')
+      expect(state(shown).story).toBe('b')
+    })
+
+    it('opens a round of a room with no list on no story', () => {
+      expect(state(play([start('r1')])).rounds[0]!.story).toBeNull()
+    })
+  })
+
+  describe('edit, remove, move', () => {
+    const three = () => play([add('a'), add('b'), add('c')])
+
+    it('edits the title and the key of a story, and ignores an unknown one or an empty title', () => {
+      const l = play([poker(FAC, { t: 'story.edit', id: 'b', title: ' New ', key: 'PAY-9' })], three())
+      expect(state(l).stories).toEqual([{ id: 'a', title: 'Story a', key: null }, { id: 'b', title: 'New', key: 'PAY-9' }, { id: 'c', title: 'Story c', key: null }])
+      const cleared = play([poker(FAC, { t: 'story.edit', id: 'b', title: 'Plain' })], l)
+      expect(state(cleared).stories[1]).toEqual({ id: 'b', title: 'Plain', key: null })
+      expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'zz', title: 'T' }))).toMatchObject({ ok: false })
+      expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'b', title: ' ' }))).toMatchObject({ ok: false })
+    })
+
+    it('removes a story and clears the selection when it was the selected one', () => {
+      const l = play([poker(FAC, { t: 'story.remove', id: 'b' })], three())
+      expect(ids(l)).toEqual(['a', 'c'])
+      expect(state(l).story).toBe('a')
+      const gone = play([poker(FAC, { t: 'story.remove', id: 'a' })], l)
+      expect(state(gone).story).toBeNull()
+      expect(foldEvent(l, poker(FAC, { t: 'story.remove', id: 'zz' }))).toMatchObject({ ok: false })
+    })
+
+    it('keeps the story of a round that was played when the story is removed, and unbinds an empty round', () => {
+      const played = play([join(FAC), add('a'), start('r1'), vote(FAC), poker(FAC, { t: 'story.remove', id: 'a' })])
+      expect(state(played).rounds[0]!.story).toBe('a')
+      const empty = play([join(FAC), add('a'), start('r1'), poker(FAC, { t: 'story.remove', id: 'a' })])
+      expect(state(empty).rounds[0]!.story).toBeNull()
+    })
+
+    it('moves a story to a position of the list and ignores a position outside it', () => {
+      expect(ids(play([poker(FAC, { t: 'story.move', id: 'c', to: 0 })], three()))).toEqual(['c', 'a', 'b'])
+      expect(ids(play([poker(FAC, { t: 'story.move', id: 'a', to: 2 })], three()))).toEqual(['b', 'c', 'a'])
+      expect(ids(play([poker(FAC, { t: 'story.move', id: 'b', to: 1 })], three()))).toEqual(['a', 'b', 'c'])
+      for (const to of [-1, 3, 1.5, Number.NaN]) expect(foldEvent(three(), poker(FAC, { t: 'story.move', id: 'a', to }))).toMatchObject({ ok: false })
+      expect(foldEvent(three(), poker(FAC, { t: 'story.move', id: 'zz', to: 0 }))).toMatchObject({ ok: false })
+    })
+
+    it('is the same on two replicas', () => {
+      const events = [add('a'), add('b'), poker(FAC, { t: 'story.move', id: 'b', to: 0 }), poker(FAC, { t: 'story.remove', id: 'a' })]
+      expect(state(play(events))).toEqual(state(play([...events].reverse().reverse())))
+    })
   })
 })
