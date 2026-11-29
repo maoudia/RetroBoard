@@ -319,6 +319,8 @@ describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', (
   it('moves to another person by a handover: the moderator is the lead alone, and the creator takes it back with the facilitator link', () => {
     const l = play([join(ALICE, 'Ann'), role(FAC, 'role.handover', ALICE)])
     expect(l.lead).toBe(ALICE)
+    // The creator stays a facilitator of the ledger (the link can take the role back), it just does not steer.
+    expect(l.facilitators).toEqual([FAC, ALICE])
     expect(foldEvent(l, start('r1', ALICE)).ok).toBe(true)
     expect(foldEvent(l, start('r1', FAC))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(foldEvent(l, poker(FAC, { t: 'settings.update', autoReveal: true })).ok).toBe(false)
@@ -331,5 +333,11 @@ describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', (
     expect(third.lead).toBe(BOB)
     expect(foldEvent(third, start('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(foldEvent(third, start('r1', BOB)).ok).toBe(true)
+  })
+
+  it('keeps every earlier lead as a facilitator on a board: only a poker room moves the role', () => {
+    const b = foldAll(emptyLedger(roomId), [genesis(), role(FAC, 'role.handover', ALICE), role(ALICE, 'role.handover', BOB)])
+    expect(b.lead).toBe(BOB)
+    expect(b.facilitators).toEqual([FAC, ALICE, BOB])
   })
 })
