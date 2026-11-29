@@ -434,6 +434,10 @@ describe('last mutants', () => {
     expect(parseHtmlTable('<table><tr><td>a</td></table><table><tr><td>b</td></table>').rows).toEqual([['a']])
   })
 
+  it('ends the table at its closing tag even when its last cell is open', () => {
+    expect(parseHtmlTable('<table><tr><td>a</table>text<td>b</td>').rows).toEqual([['a']])
+  })
+
   it('reads a row shorter than the header', () => {
     expect(csv('Issue key,Summary,Status', 'DEMO-1').stories[0]).toMatchObject({ key: 'DEMO-1', title: '', status: '' })
   })
