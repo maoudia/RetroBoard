@@ -64,7 +64,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // button (which reads the variant from the root, so that the theme store does not move into the entry) and the avatar.
 // 2026-11-28: entry raised from 56.6 to 56.8 kB (56.7 measured) for the fr/en strings of the simple creation page (change simple-mode-ux-pass, groups 1 and 2).
 // 2026-11-29: entry raised from 56.8 to 57.1 kB (57.0 measured) for the fr/en strings of the options groups, the settings search and the mode escape hatch (change simple-mode-ux-pass, groups 3 and 5.1).
-const BUDGET = { entryKb: 57.1, totalKb: 500 }
+// 2026-11-29 (rebase on release 1.80.0): entry 57.5 kB measured with the settings strings on top of main, budget 57.6.
+const BUDGET = { entryKb: 57.6, totalKb: 500 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
