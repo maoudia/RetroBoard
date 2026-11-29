@@ -1,0 +1,8 @@
+## centre
+When you are in another tab, the board tells you on the tab itself: a dot on the tab icon, a count in front of the title (and on the app icon of the installed app). You can also ask for a **system notification**: the browser asks permission only after you turn it on, or accept the one-time offer shown when you come back from the first time something happened. If you refuse, the dot and the title count keep working.
+
+The **notification centre** is in the profile, in advanced mode. Each category (phase changed, timer ending, your turn to talk, voting open, an action assigned to you, a reply in the chat, the facilitator calling everyone back, and the quiet ones: new idea in your column, chat message, someone joined or left, presenter started) has a switch that says whether it is important or quiet and whether it is on by default. **Do not disturb** pauses everything for 30 minutes, 1 hour, 2 hours or until you turn it off, and a bell with a slash in the toolbar says so. A chime for important alerts is off by default.
+
+The **text** of a system notification is generic by default ("Voting is open", "New idea in Start"): no idea, no name, no chat text. At the level "with names" and "with idea and chat text" the text appears in your operating system's notification centre, outside the app, and the setting says so. You can also mute one board, or change one category for that board only: this stays on your device.
+
+When you come back to the tab, a short list says what happened while you were away, with **Mark all read**; it disappears by itself after a few seconds. There is no push service: a closed browser gets nothing, and on iPhone and iPad system notifications need the installed app (the centre says which surfaces work in your browser).

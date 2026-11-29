@@ -117,6 +117,14 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
   },
   {
+    id: 'notifications',
+    title: t('Être prévenu sans rester sur le board', 'Be told without staying on the board'),
+    intro: t('Quand tu es dans un autre onglet, RetroBoard te prévient sur l’onglet, puis, si tu le veux, par une notification du système. Tout se décide sur ton appareil: rien n’est envoyé.', 'When you are in another tab, RetroBoard tells you on the tab and, if you want, with a system notification. Everything is decided on your device: nothing is sent.'),
+    steps: [
+      { id: 'centre', caption: t('Dans le profil (mode avancé), le centre de notifications règle chaque catégorie, ne pas déranger (en image), le niveau de texte et ce qui marche dans ton navigateur.', 'In the profile (advanced mode), the notification centre sets each category, do not disturb (pictured), the level of text and what works in your browser.'), ops: [{ press: 'Escape' }, { click: 'btn-profile' }], anchors: ['notification-centre', 'attn-dnd', 'attn-privacy-full', 'attn-surfaces'], shoot: 'attn-dnd' },
+    ],
+  },
+  {
     id: 'present',
     title: t('Présenter', 'Present'),
     intro: t('Le mode présentation met une colonne en avant pour l’écran de la salle.', 'Presentation mode puts one column forward for the room screen.'),
