@@ -22,7 +22,7 @@ describe('Jira site and links', () => {
   it('builds the link of an issue on the site and nothing else', () => {
     expect(issueLink('https://demo.atlassian.net', 'DEMO-12')).toBe('https://demo.atlassian.net/browse/DEMO-12')
     expect(issueLink('https://demo.atlassian.net/some/path', 'DEMO-12')).toBe('https://demo.atlassian.net/browse/DEMO-12')
-    expect(issueLink(null, 'DEMO-12')).toBeNull()
+    expect(issueLink('', 'DEMO-12')).toBeNull()
     expect(issueLink('http://demo.atlassian.net', 'DEMO-12')).toBeNull()
     expect(issueLink('https://demo.atlassian.net', 'demo-12')).toBeNull()
     expect(issueLink('https://demo.atlassian.net', '../../x')).toBeNull()
@@ -37,8 +37,7 @@ describe('Jira site and links', () => {
     expect(keepLink(site, 'javascript:alert(1)')).toBeNull()
     expect(keepLink(site, 'https://u:p@demo.atlassian.net/browse/DEMO-1')).toBeNull()
     expect(keepLink(site, 'not a url')).toBeNull()
-    expect(keepLink(site, null)).toBeNull()
-    expect(keepLink(null, 'https://demo.atlassian.net/browse/DEMO-1')).toBeNull()
+    expect(keepLink('', 'https://demo.atlassian.net/browse/DEMO-1')).toBeNull()
     expect(keepLink('http://demo.atlassian.net', 'https://demo.atlassian.net/browse/DEMO-1')).toBeNull()
   })
 })

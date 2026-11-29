@@ -342,3 +342,89 @@ describe('html table', () => {
     expect(parseHtmlTable(`<table>${many}</table>`).rows).toHaveLength(IMPORT_MAX_ROWS + 1)
   })
 })
+
+describe('header anchors and duplicates', () => {
+  it('matches a header name whole, with nothing before or after it', () => {
+    expect(csv('Parent key,Issue key,Summary', 'DEMO-9,DEMO-1,T').stories[0]!.key).toBe('DEMO-1')
+    expect(csv('Issue keys,Key,Summary', 'DEMO-9,DEMO-1,T').stories[0]!.key).toBe('DEMO-1')
+    expect(csv('Subtitle,Issue key,Summary', 'S,DEMO-1,T').stories[0]!.title).toBe('T')
+    expect(csv('Summary of it,Issue key,Summary', 'S,DEMO-1,T').stories[0]!.title).toBe('T')
+    expect(csv('Issue key,Summary,Zissue type,Issue types', 'DEMO-1,T,x,y').stories[0]!.type).toBe('')
+    expect(csv('Issue key,Summary,My status', 'DEMO-1,T,x').stories[0]!.status).toBe('')
+    expect(csv('Issue key,Summary,Statuses', 'DEMO-1,T,x').stories[0]!.status).toBe('')
+    expect(csv('Issue key,Summary,My link', 'DEMO-1,T,https://a.example/x').stories[0]!.link).toBeNull()
+    expect(csv('Issue key,Summary,Linked', 'DEMO-1,T,https://a.example/x').stories[0]!.link).toBeNull()
+    expect(csv('Issue key,Summary,Typeset', 'DEMO-1,T,Bug').stories[0]!.type).toBe('')
+  })
+
+  it('knows the French names of the key', () => {
+    expect(csv('clé,Summary', 'DEMO-1,T').stories[0]!.key).toBe('DEMO-1')
+    expect(csv('Clé de ticket,Summary', 'DEMO-1,T').stories[0]!.key).toBe('DEMO-1')
+    expect(csv('Clé de l’ticket,Summary', 'DEMO-1,T').stories[0]!.key).toBe('DEMO-1')
+    expect(csv('Clé de ticket de,Summary', 'DEMO-1,T').source).toBe('keys')
+  })
+
+  it('uses the first column of a kind even when its cell is empty', () => {
+    expect(csv('Issue key,Summary,Summary', 'DEMO-1,,Second').stories[0]!.title).toBe('')
+    expect(csv('Issue key,Summary,Effort,Effort', 'DEMO-1,T,,5').stories[0]!.estimate).toBeNull()
+    expect(parseJiraInput('Issue key,Summary,Effort,Effort\nDEMO-1,T,,5', { estimateColumn: 'Effort' }).stories[0]!.estimate).toBeNull()
+  })
+
+  it('has no columns, candidates or estimate column without a header', () => {
+    const r = parseJiraInput('DEMO-1\tT', { estimateColumn: 'Effort' })
+    expect(r).toMatchObject({ columns: [], estimateCandidates: [], estimateColumn: null, errors: [], notices: [] })
+  })
+
+  it('skips empty cells when it looks for the status of a copied list', () => {
+    expect(parseJiraInput('DEMO-1\ttitle long\t\tOpen').stories[0]).toMatchObject({ title: 'title long', status: 'Open' })
+  })
+
+  it('gives a plain result for a key list and an empty one', () => {
+    expect(parseJiraInput('DEMO-1')).toEqual({ source: 'keys', stories: [{ key: 'DEMO-1', title: '', type: '', status: '', estimate: null, link: null }], errors: [], notices: [], columns: [], estimateCandidates: [], estimateColumn: null })
+    expect(parseJiraInput('nothing here')).toEqual({ source: 'keys', stories: [], errors: [], notices: ['empty'], columns: [], estimateCandidates: [], estimateColumn: null })
+    expect(parseJiraInput('x'.repeat(5_000_001))).toEqual({ source: 'text', stories: [], errors: [], notices: ['input-too-large'], columns: [], estimateCandidates: [], estimateColumn: null })
+  })
+
+  it('does not link a key to the link of another line', () => {
+    expect(parseKeys('DEMO-1 foo\nhttps://a.example/browse/DEMO-1')[0]!.link).toBeNull()
+  })
+
+  it('drops a byte order mark only at the start', () => {
+    expect(parseJiraInput('xDEMO-1,2').source).toBe('keys')
+    expect(parseJiraInput('﻿"Issue key","Summary"\nDEMO-1,T').stories).toHaveLength(1)
+    expect(parseJiraInput('DEMO-1﻿DEMO-2').stories.map((s) => s.key)).toEqual(['DEMO-1', 'DEMO-2'])
+  })
+})
+
+describe('html tags', () => {
+  const rows = (html: string) => parseHtmlTable(html).rows
+
+  it('ends a cell at its closing tag and a row at its closing tag', () => {
+    expect(rows('<tr><td>a</td>stray<td>b</td></tr>')).toEqual([['a', 'b']])
+    expect(rows('<tr><th>a</th>stray<th>b</th></tr>')).toEqual([['a', 'b']])
+    expect(rows('<tr><td>a</td></tr><td>b</td>')).toEqual([['a'], ['b']])
+    expect(rows('<tr><td>a</tr><td>b</td>')).toEqual([['a'], ['b']])
+  })
+
+  it('does not read a tag whose name does not start at the bracket, nor a comment', () => {
+    expect(rows('<td>a< td>b</td>')).toEqual([['a b'.replace(' ', '')]])
+    expect(rows('<td>a<!-- c -->b</td>')).toEqual([['ab']])
+    expect(rows('<td>a<!doctype html>b</td>')).toEqual([['ab']])
+    expect(rows('<td>a</>b</td>')).toEqual([['ab']])
+  })
+
+  it('does not keep what an unterminated script holds, and keeps the text before it', () => {
+    expect(rows('<td>a<script>x')).toEqual([['a']])
+    expect(rows('<td>a<style>x')).toEqual([['a']])
+    expect(rows('<td>tail')).toEqual([['tail']])
+  })
+
+  it('keeps text of a closed cell out of the next one', () => {
+    expect(rows('<td>a</td> stray <td>b</td>')).toEqual([['a', 'b']])
+    expect(rows('<table>stray<tr><td>a</td></tr></table>')).toEqual([['a']])
+  })
+
+  it('reads the first cell of the document from empty text', () => {
+    expect(rows('<td>x</td>')).toEqual([['x']])
+  })
+})
