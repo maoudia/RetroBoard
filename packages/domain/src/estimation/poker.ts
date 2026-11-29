@@ -17,6 +17,8 @@ export const VOTER_CAP = 20
 export const MAX_SEATS = LIMITS.maxConnections
 /** Rounds kept in a room: bounds the state and the replay. */
 export const MAX_ROUNDS = 200
+/** The longest countdown of a round, in seconds (task 3.3). 0 is no countdown. */
+export const COUNTDOWN_MAX = 600
 /** Cards of a deck, and code points of a card. A card travels as its index (two digits). */
 export const DECK_MIN = 2
 export const DECK_MAX = 24
@@ -58,7 +60,7 @@ export type PokerCommand =
    * `hue` was written for a few hours by the first version of the card colours and is ignored: a room's cards follow the theme. It stays in the type so that an older client's event still folds.
    * `jiraSite` (an https origin) and `estimateField` (the column the estimates are read from and written to) belong to change jira-estimation-import; null clears them.
    */
-  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly everyone?: boolean; readonly hue?: number; readonly jiraSite?: string | null; readonly estimateField?: string | null }
+  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly everyone?: boolean; readonly countdown?: number; readonly quick?: boolean; readonly hue?: number; readonly jiraSite?: string | null; readonly estimateField?: string | null }
   /** `revote`: the round votes again on the same item as the one before it. */
   | { readonly t: 'round.start'; readonly round: string; readonly pub: string; readonly revote?: boolean }
   | { readonly t: 'vote.seal'; readonly round: string; readonly sealed: string }
@@ -104,6 +106,10 @@ export interface Round {
   readonly revote: boolean
   /** The deck of the round, frozen when it opened. */
   readonly deck: readonly string[]
+  /** Time of the event that opened the round (hybrid clock, milliseconds): every replica counts the countdown from it. */
+  readonly at: number
+  /** Seconds the round lasts before the device that opened it reveals what is in (0 is no countdown), frozen when it opened. */
+  readonly countdown: number
   /** The sealed card of each voter, by key. The last card of a voter replaces the earlier one. */
   readonly ballots: Readonly<Record<string, string>>
   /** Private half of the round key, published at the reveal; its presence is what "revealed" means. */
@@ -116,6 +122,10 @@ export interface PokerState {
   readonly seats: readonly Seat[]
   readonly deck: readonly string[]
   readonly autoReveal: boolean
+  /** Seconds a new round lasts before the reveal, or 0 (task 3.3). */
+  readonly countdown: number
+  /** Quick-estimate mode (task 3.3): a round the whole room agrees on is kept as the estimate and the next story opens by itself. */
+  readonly quick: boolean
   /** "Everyone moderates": any seat may open a round and decide (the moderator keeps the settings and the roles). */
   readonly everyone: boolean
   readonly rounds: readonly Round[]
@@ -129,10 +139,10 @@ export interface PokerState {
   readonly estimateField: string | null
 }
 
-export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, autoReveal: false, everyone: false, rounds: [], stories: [], story: null, jiraSite: null, estimateField: null })
+export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, autoReveal: false, countdown: 0, quick: false, everyone: false, rounds: [], stories: [], story: null, jiraSite: null, estimateField: null })
 
 /** Who signed the event and whether the ledger lets them steer the room. */
-export interface PokerActor { readonly key: string; readonly moderator: boolean }
+export interface PokerActor { readonly key: string; readonly moderator: boolean; /** Time of the event (hybrid clock, milliseconds). */ readonly at: number }
 
 export type PokerReduce = { readonly ok: true; readonly state: PokerState } | { readonly ok: false }
 
@@ -260,18 +270,20 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
       if (cmd.deck !== undefined && !isValidDeck(cmd.deck)) return no
       if (cmd.autoReveal !== undefined && typeof cmd.autoReveal !== 'boolean') return no
       if (cmd.everyone !== undefined && typeof cmd.everyone !== 'boolean') return no
+      if (cmd.quick !== undefined && typeof cmd.quick !== 'boolean') return no
+      if (cmd.countdown !== undefined && (!Number.isInteger(cmd.countdown) || cmd.countdown < 0 || cmd.countdown > COUNTDOWN_MAX)) return no
       if (cmd.jiraSite !== undefined && cmd.jiraSite !== null && !isJiraSite(cmd.jiraSite)) return no
       const field = cmd.estimateField === undefined || cmd.estimateField === null ? cmd.estimateField : cleanLabel(cmd.estimateField, ESTIMATE_FIELD_MAX)
       if (field === '') return no
       // A round nobody has voted in yet takes the new deck, as it takes the selected story: a deck chosen by an import applies to the round on the table.
       const round = current(s)
       const follows = cmd.deck !== undefined && round !== undefined && Object.keys(round.ballots).length === 0
-      return yes({ ...s, rounds: follows ? [...s.rounds.slice(0, -1), { ...round, deck: cmd.deck! }] : s.rounds, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal, everyone: cmd.everyone ?? s.everyone, jiraSite: cmd.jiraSite === undefined ? s.jiraSite : cmd.jiraSite, estimateField: field === undefined ? s.estimateField : field })
+      return yes({ ...s, rounds: follows ? [...s.rounds.slice(0, -1), { ...round, deck: cmd.deck! }] : s.rounds, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal, everyone: cmd.everyone ?? s.everyone, countdown: cmd.countdown ?? s.countdown, quick: cmd.quick ?? s.quick, jiraSite: cmd.jiraSite === undefined ? s.jiraSite : cmd.jiraSite, estimateField: field === undefined ? s.estimateField : field })
     }
     case 'round.start': {
       if (cmd.revote !== undefined && typeof cmd.revote !== 'boolean') return no
       if (!ROUND_ID_RE.test(cmd.round) || !KEY_RE.test(cmd.pub) || s.rounds.length >= MAX_ROUNDS || s.rounds.some((r) => r.id === cmd.round)) return no
-      return yes({ ...s, rounds: [...s.rounds, { id: cmd.round, story: s.story, opener: actor.key, pub: cmd.pub, revote: cmd.revote === true && s.rounds.length > 0, deck: s.deck, ballots: {}, revealKey: null, decided: null }] })
+      return yes({ ...s, rounds: [...s.rounds, { id: cmd.round, story: s.story, opener: actor.key, pub: cmd.pub, revote: cmd.revote === true && s.rounds.length > 0, deck: s.deck, at: actor.at, countdown: s.countdown, ballots: {}, revealKey: null, decided: null }] })
     }
     case 'vote.seal': {
       // Nothing counts after the reveal, for an older round, from an observer or from a stranger.
@@ -285,7 +297,8 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
       if (!round || round.revealKey !== null || cmd.round !== round.id || !KEY_RE.test(cmd.key)) return no
       // The round key is the opener's: nobody else can have the private half, so nobody else reveals.
       if (round.opener !== actor.key || Object.keys(round.ballots).length === 0) return no
-      if (s.autoReveal && !everyoneVoted(s, round)) return no
+      // With auto-reveal the round waits for every voter, unless it has a countdown: the end of the countdown is the other way to reveal.
+      if (s.autoReveal && round.countdown === 0 && !everyoneVoted(s, round)) return no
       return yes(replaceCurrent(s, { ...round, revealKey: cmd.key }))
     }
     case 'estimate.decide': {

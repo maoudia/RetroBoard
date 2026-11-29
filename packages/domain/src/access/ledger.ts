@@ -255,7 +255,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     }
     case 'poker': {
       // A poker body reaches here only in a poker room (the kind check above), whose genesis set the state.
-      const out = reducePoker(ledger.poker!, body.cmd, { key: author, moderator: steers(ledger, author) })
+      const out = reducePoker(ledger.poker!, body.cmd, { key: author, moderator: steers(ledger, author), at: event.at })
       return out.ok ? applied(ledger, { poker: out.state }) : ignore(ledger, 'invalid')
     }
     case 'cmd': {
