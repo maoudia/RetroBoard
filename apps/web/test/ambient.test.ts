@@ -22,6 +22,26 @@ describe('ambient kit', () => {
     expect(makeParticle(spec, 1000, 500, false, seq(0.5)).y).toBe(-30)
   })
 
+  it('starts a rising particle under the screen and a left-entering one above it', () => {
+    for (const kind of ['sparks', 'embers'] as const) {
+      expect(AMBIENT[kind].rises, kind).toBe(true)
+      expect(AMBIENT[kind].vy[0] + AMBIENT[kind].vy[1], kind).toBeLessThan(0)
+      expect(makeParticle(AMBIENT[kind], 1000, 500, false, seq(0.5)).y, kind).toBe(530)
+      expect(makeParticle(AMBIENT[kind], 1000, 500, true, seq(0.5)).y, kind).toBe(250)
+    }
+    for (const kind of ['stars', 'drift', 'rain', 'leaves', 'dust', 'streaks'] as const) {
+      expect(AMBIENT[kind].rises, kind).toBe(false)
+      expect(makeParticle(AMBIENT[kind], 1000, 500, false, seq(0.5)).y, kind).toBe(-30)
+    }
+  })
+
+  it('gives each genre effect its own motion: rain falls fast, streaks run sideways, the rest drifts slowly', () => {
+    expect(AMBIENT.rain.vy[0]).toBeGreaterThanOrEqual(3)
+    expect(AMBIENT.streaks.entersLeft).toBe(true)
+    expect(AMBIENT.streaks.vx[0]).toBeGreaterThan(AMBIENT.streaks.vy[0] + 1)
+    for (const kind of ['sparks', 'leaves', 'dust', 'embers'] as const) expect(Math.abs(AMBIENT[kind].vy[0]), kind).toBeLessThan(1)
+  })
+
   it('draws the speed, size and glyph from the spec', () => {
     const spec = AMBIENT.drift
     const p = makeParticle(spec, 100, 100, true, seq(0, 0, 0, 0, 0, 0, 0, 0.99))
