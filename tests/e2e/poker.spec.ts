@@ -789,14 +789,14 @@ test('the bar of a phone: the mark, the round with one status line, Invite, ligh
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
   await expect(page.locator('input[readonly], [data-testid="pref-lang-en"]:visible, [data-testid="poker-qr-toggle"]')).toHaveCount(0)
   expect((await page.getByTestId('poker-bar').boundingBox())!.height).toBeGreaterThanOrEqual(56)
-  // The bar is the application's bar: the mark that leads home, Invite first of the tools, light or dark and the profile. The tools are 44 px;
+  // The bar is the application's bar: the mark that leads home, Invite first of the tools, Roles for the moderator, light or dark and the profile. The tools are 44 px;
   // the mark and the avatar are the sizes they have on a board (a phone: 34 and 38 px, over the 24 px of WCAG 2.5.8).
-  for (const [id, least] of [['app-home', 34], ['poker-invite', 44], ['btn-variant', 44], ['btn-profile', 38]] as const) {
+  for (const [id, least] of [['app-home', 34], ['poker-invite', 44], ['poker-roles', 44], ['btn-variant', 44], ['btn-profile', 38]] as const) {
     const b = (await page.getByTestId(id).boundingBox())!
     expect(b.width, id).toBeGreaterThanOrEqual(least)
     expect(b.height, id).toBeGreaterThanOrEqual(least)
   }
-  expect(await page.getByTestId('poker-bar').locator('nav.tools > *').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['poker-invite', 'btn-variant', 'btn-profile'])
+  expect(await page.getByTestId('poker-bar').locator('nav.tools > *').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['poker-invite', 'poker-roles', 'btn-variant', 'btn-profile'])
   // The label of Invite is for a tablet and up: on a phone its name comes from the aria-label.
   await expect(page.getByTestId('poker-invite')).toHaveAccessibleName('Invite')
   expect((await page.getByTestId('poker-invite').locator('.label').boundingBox())!.width).toBeLessThanOrEqual(1)
