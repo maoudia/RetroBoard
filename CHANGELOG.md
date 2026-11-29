@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.84.0](https://github.com/maoudia/RetroBoard/compare/v1.83.0...v1.84.0) (2026-11-29)
+
+
+### Features
+
+* **web:** the extreme cards are asked to explain with a timer and a re-vote lists the earlier rounds (scrum-poker 3.2) ([06c13c3](https://github.com/maoudia/RetroBoard/commit/06c13c312928f0404c4b9e7402e049494401a5d8))
+
+
+### Bug Fixes
+
+* **web:** the explain timer is a small button on the extreme card so a phone keeps one viewport (scrum-poker 3.2) ([5b3df30](https://github.com/maoudia/RetroBoard/commit/5b3df30011bdb206a0f8af529d4861c2b47e9c61))
+
+
+### Refactoring
+
+* **application:** drop the item history guard the loop already covers (scrum-poker 3.2) ([c75e163](https://github.com/maoudia/RetroBoard/commit/c75e1631933d2c5bc820564018bb84689917066a))
+
 ## [1.83.0](https://github.com/maoudia/RetroBoard/compare/v1.82.0...v1.83.0) (2026-11-29)
 
 
