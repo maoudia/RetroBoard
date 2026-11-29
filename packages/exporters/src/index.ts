@@ -1,3 +1,4 @@
+import { csvCell } from './csv'
 import { buildColumnItems } from '@retroboard/application'
 import { countsHidden, type Snapshot } from '@retroboard/domain'
 
@@ -38,13 +39,6 @@ export function toMarkdown(s: Snapshot, meta: ExportMeta): string {
   return lines.join('\n') + '\n'
 }
 
-/** Quotes a CSV cell and neutralises spreadsheet formula injection. */
-export function csvCell(v: string | number): string {
-  let cell = String(v)
-  if (/^[=+\-@\t\r]/.test(cell)) cell = `'${cell}`
-  return `"${cell.replace(/"/g, '""')}"`
-}
-
 export function toCsv(s: Snapshot, labels: ExportLabels): string {
   const col = new Map(s.columns.map((c) => [c.id, c.title]))
   const group = new Map(s.groups.map((g) => [g.id, g]))
@@ -78,3 +72,6 @@ export function toActionsCsv(s: Pick<Snapshot, 'actions' | 'settings'>): string 
 export * from './report-html'
 export * from './report-encrypted'
 export * from './destinations'
+export * from './jira-import'
+export * from './jira-export'
+export { csvCell } from './csv'
