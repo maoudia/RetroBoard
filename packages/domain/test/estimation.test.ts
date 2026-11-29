@@ -283,3 +283,53 @@ describe('an older client\'s card colour (poker-design-v2)', () => {
     expect(state(events.reduce((x, e) => foldEvent(x, e).ledger, room()))).toEqual(state(l))
   })
 })
+
+describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', () => {
+  const settings = (author: string, everyone: boolean | undefined) => poker(author, { t: 'settings.update', ...(everyone === undefined ? {} : { everyone }) })
+  const role = (author: string, t: 'role.handover' | 'role.revoke', k: string) => ev(author, { t, key: k })
+
+  it('is off by default and refused when not a boolean', () => {
+    expect(state(room()).everyone).toBe(false)
+    expect(foldEvent(room(), settings(FAC, 'yes' as unknown as boolean)).ok).toBe(false)
+    expect(state(foldEvent(room(), settings(FAC, undefined)).ledger).everyone).toBe(false)
+    expect(state(play([settings(FAC, true), settings(FAC, undefined)])).everyone).toBe(true)
+    expect(state(play([settings(FAC, true), settings(FAC, false)])).everyone).toBe(false)
+  })
+
+  it('lets any seat open a round, reveal its own and decide, but never change the settings or the roles', () => {
+    const l = play([settings(FAC, true), join(ALICE, 'Ann'), join(BOB, 'Bob'), start('r1', ALICE), vote(BOB), poker(ALICE, { t: 'round.reveal', round: 'r1', key: REVEAL })])
+    expect(state(l).rounds[0]).toMatchObject({ opener: ALICE })
+    expect(state(l).rounds[0]!.revealKey).toBe(REVEAL)
+    expect(state(foldEvent(l, poker(BOB, { t: 'estimate.decide', round: 'r1', card: '5' })).ledger).rounds[0]!.decided).toBe('5')
+    expect(foldEvent(l, settings(BOB, false))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, poker(BOB, { t: 'settings.update', deck: ['1', '2'] }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, role(BOB, 'role.handover', BOB))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+  })
+
+  it('lets nobody but the opener reveal, even when everyone moderates', () => {
+    const l = play([settings(FAC, true), join(ALICE, 'Ann'), start('r1', ALICE), vote(ALICE)])
+    expect(foldEvent(l, reveal('r1', BOB)).ok).toBe(false)
+  })
+
+  it('is closed again when the moderator switches it off, and a voter cannot reveal or decide again', () => {
+    const l = play([settings(FAC, true), settings(FAC, false), join(ALICE, 'Ann')])
+    expect(foldEvent(l, start('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+  })
+
+  it('moves to another person by a handover: the moderator is the lead alone, and the creator takes it back with the facilitator link', () => {
+    const l = play([join(ALICE, 'Ann'), role(FAC, 'role.handover', ALICE)])
+    expect(l.lead).toBe(ALICE)
+    expect(foldEvent(l, start('r1', ALICE)).ok).toBe(true)
+    expect(foldEvent(l, start('r1', FAC))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, poker(FAC, { t: 'settings.update', autoReveal: true })).ok).toBe(false)
+    const back = foldEvent(l, ev(FAC, { t: 'role.claim', key: FAC })).ledger
+    expect(back.lead).toBe(FAC)
+    expect(foldEvent(back, start('r1', ALICE)).ok).toBe(false)
+    expect(foldEvent(back, start('r1', FAC)).ok).toBe(true)
+    // A moderator that is not the creator is a voter again after the handover.
+    const third = play([join(ALICE, 'Ann'), join(BOB, 'Bob'), role(FAC, 'role.handover', ALICE), role(ALICE, 'role.handover', BOB)])
+    expect(third.lead).toBe(BOB)
+    expect(foldEvent(third, start('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(third, start('r1', BOB)).ok).toBe(true)
+  })
+})

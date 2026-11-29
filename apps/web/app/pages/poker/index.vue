@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Scrum Poker start page (change scrum-poker, beta; look from change poker-design-v2, K10): in every build, a lazy route so the landing page pays nothing
 // for it. One decision, the deck, then one button. No account, no name yet: the room asks for the name.
-import { type DeckError, DEFAULT_PRESET, parseCustomDeck, PRESETS, type PresetId, presetCards } from '@retroboard/application'
+import { readablePasscode, type DeckError, DEFAULT_PRESET, parseCustomDeck, PRESETS, type PresetId, presetCards } from '@retroboard/application'
 import { randomBytes, toBase64Url } from '@retroboard/crypto'
 import { formatInvite } from '@retroboard/domain'
+import { secureRandomInt } from '~/utils/random'
 import PokerStep from '~/components/poker/PokerStep.vue'
 import { pt } from '~/poker/strings'
 
@@ -26,11 +27,19 @@ const label = (id: PresetId) => pt(`poker.deck.${id}` as const)
 function pickPreset(id: PresetId) { picked.value = id; custom.value = false; typed.value = presetCards(id).join(', ') }
 async function pickCustom() { custom.value = true; await nextTick(); field.value?.focus() }
 
+/** A protected room: the passcode is made here, kept in this browser's vault and shown once to the moderator; it is never in the link. */
+const protect = ref(false)
+const passcode = ref('')
+watch(protect, (on) => { passcode.value = on ? readablePasscode(secureRandomInt) : '' })
+const { $ports } = useNuxtApp()
+
 /** A room is made here, in the browser: its id, its key and the moderator secret never leave this tab except in the link. */
-function start() {
+async function start() {
   if (!deck.value.ok) return
   const part = () => toBase64Url(randomBytes(16))
-  const ring = { roomId: part(), roomKey: part(), facilitatorSecret: part() }
+  const ring = { roomId: part(), roomKey: part(), facilitatorSecret: part(), ...(protect.value && passcode.value ? { passcode: true } : {}) }
+  // The room page reads the passcode from the sealed device vault, never from a hand-off in the clear.
+  if (ring.passcode) { try { await $ports.vault.set(ring.roomId, passcode.value) } catch { /* the room page will ask for it */ } }
   // The deck waits in this tab for the room page: the moderator writes it into the room before the first round.
   try { sessionStorage.setItem(`retroboard:poker:deck:${ring.roomId}`, JSON.stringify(deck.value.cards)) } catch { /* the room starts with the default deck */ }
   void navigateTo({ path: '/poker/room', hash: `#${formatInvite(ring, 'facilitator')}` })
@@ -67,6 +76,12 @@ function start() {
         </template>
       </fieldset>
 
+      <label class="protect"><input v-model="protect" type="checkbox" data-testid="poker-protect"> {{ pt('poker.passcode.toggle') }}</label>
+      <div v-if="protect" class="code">
+        <p class="line">{{ pt('poker.passcode.hint') }}</p>
+        <p class="line">{{ pt('poker.passcode.value') }} <strong class="mono" data-testid="poker-passcode-value">{{ passcode }}</strong></p>
+      </div>
+
       <p class="private">{{ pt('poker.start.private') }}</p>
 
       <template #foot>
@@ -81,6 +96,10 @@ function start() {
 <style scoped>
 h1 { margin: 0; font-size: var(--fs-3xl); line-height: 1.1; }
 .lead { margin: 0; font-size: var(--fs-lg); }
+.protect { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 44px; font-size: var(--fs-sm); }
+.code { display: grid; gap: var(--sp-1); }
+.line { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.mono { font-variant-numeric: tabular-nums; color: var(--text); }
 .private { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .decks { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--sp-3); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

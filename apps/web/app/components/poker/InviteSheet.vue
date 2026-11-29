@@ -3,7 +3,7 @@
 // showing the address, Share where the browser has a share sheet, and one muted line. The room page never prints its link.
 import { pt } from '~/poker/strings'
 
-const props = defineProps<{ open: boolean; url: string }>()
+const props = defineProps<{ open: boolean; url: string; passcode?: string | null }>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 // Join by short code (change short-links-and-join, task 2.1): the same side room and the same safety number as a board; whoever is in the room may show a code.
@@ -17,6 +17,10 @@ watch(() => props.open, (open) => { if (open) copied.value = false })
 async function copy() {
   try { await navigator.clipboard.writeText(props.url); copied.value = true } catch { copied.value = false }
 }
+const codeCopied = ref(false)
+async function copyPasscode() {
+  try { await navigator.clipboard.writeText(props.passcode ?? ''); codeCopied.value = true } catch { codeCopied.value = false }
+}
 async function share() {
   try { await navigator.share({ title: pt('poker.pageTitle'), url: props.url }) } catch { /* closed without sharing */ }
 }
@@ -27,6 +31,7 @@ async function share() {
     <div class="qr"><QrCode :value="url" :label="pt('poker.invite.qrLabel')" :size="200" /></div>
     <div class="actions">
       <button type="button" class="btn btn-primary" data-testid="poker-copy" @click="copy"><Icon name="lucide:copy" /> {{ pt(copied ? 'poker.invite.copied' : 'poker.invite.copy') }}</button>
+      <button v-if="passcode" type="button" class="btn" data-testid="poker-copy-passcode" @click="copyPasscode"><Icon name="lucide:key-round" /> {{ pt(codeCopied ? 'poker.passcode.copied' : 'poker.passcode.copy') }}</button>
       <button v-if="canShare" type="button" class="btn" data-testid="poker-share" @click="share"><Icon name="lucide:share-2" /> {{ pt('poker.invite.share') }}</button>
     </div>
     <p class="hint">{{ pt('poker.invite.hint') }}</p>

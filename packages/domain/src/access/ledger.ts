@@ -16,7 +16,7 @@ import type { Command, CommandType } from '../shared/commands'
 import { allowedInPhase } from '../facilitation/agenda'
 import { LIMITS } from '../shared/limits'
 import type { BoardState, ErrorCode } from '../shared/types'
-import { emptyPoker, POKER_PRIVILEGED, type PokerCommand, type PokerState, reducePoker } from '../estimation/poker'
+import { emptyPoker, POKER_OPEN_TO_ALL, POKER_PRIVILEGED, type PokerCommand, type PokerState, reducePoker } from '../estimation/poker'
 import { KEY_RE, ROOM_ID_RE } from './keyring'
 
 /**
@@ -125,6 +125,12 @@ const setsOpenFacilitation = (cmd: Command): boolean => (cmd as { openFacilitati
 /** Role changes: only the current facilitator or the genesis key, never a co-facilitator. */
 const isRoleChange = (body: Exclude<EventBody, { t: 'genesis' }>): body is RoleBody | RenameBody => body.t !== 'cmd' && body.t !== 'participant.self' && body.t !== 'poker'
 
+/**
+ * Who steers: on a board every facilitator and co-facilitator. In a poker room the `lead` and the people it delegated to; the creator's own key, once it handed the
+ * role over, does not steer again until the facilitator link takes the role back (a handover moves the role, it does not share it).
+ */
+export const steers = (ledger: Ledger, key: string): boolean => (ledger.kind === 'poker' ? key === ledger.lead || (key !== ledger.facilitatorKey && ledger.facilitators.includes(key)) : ledger.facilitators.includes(key))
+
 export type Role = 'facilitator' | 'co-facilitator' | 'participant'
 
 /** Role of a signing key in this ledger. Legacy (no genesis) boards have no roles: everyone steers. */
@@ -191,7 +197,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
   } else if (body.t === 'cmd' && (body.cmd.t === 'board.destroy' || holdsSealedBallot(body.cmd)) && !ledger.facilitators.includes(author)) {
     // Closing the board and the sealed ballot are never delegated to "everyone": they need the facilitator capability even on an open board.
     return ignore(ledger, 'not-facilitator')
-  } else if (isPrivileged(body) && !ledger.facilitators.includes(author) && !ledger.board.settings.openFacilitation) {
+  } else if (isPrivileged(body) && !steers(ledger, author) && !ledger.board.settings.openFacilitation && !(body.t === 'poker' && ledger.poker?.everyone && POKER_OPEN_TO_ALL.has(body.cmd.t))) {
     return ignore(ledger, 'not-facilitator')
   } else if (body.t === 'cmd' && setsOpenFacilitation(body.cmd) && !ledger.facilitators.includes(author)) {
     // Switching between "Everyone facilitates" and "One facilitator" needs the facilitator capability, even on an open board,
@@ -215,7 +221,8 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     case 'role.claim':
     case 'role.handover':
       if (ledger.hidden.includes(body.key)) return ignore(ledger, 'forbidden')
-      return applied(ledger, { lead: body.key, facilitators: ledger.facilitators.includes(body.key) ? ledger.facilitators : [...ledger.facilitators, body.key] })
+      // In a poker room the role moves: the moderator who handed it over, or who lost it to a takeover, is a voter again (the creator's key never steers while it is not the lead).
+      return applied(ledger, { lead: body.key, facilitators: (() => { const kept = ledger.kind === 'poker' && ledger.lead !== null && ledger.lead !== ledger.facilitatorKey ? without(ledger.facilitators, ledger.lead) : ledger.facilitators; return kept.includes(body.key) ? kept : [...kept, body.key] })() })
     case 'participant.hide':
       if (ledger.facilitators.includes(body.key)) return ignore(ledger, 'forbidden')
       return applied(ledger, { hidden: ledger.hidden.includes(body.key) ? ledger.hidden : [...ledger.hidden, body.key] })
@@ -243,7 +250,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     }
     case 'poker': {
       // A poker body reaches here only in a poker room (the kind check above), whose genesis set the state.
-      const out = reducePoker(ledger.poker!, body.cmd, { key: author, moderator: ledger.facilitators.includes(author) })
+      const out = reducePoker(ledger.poker!, body.cmd, { key: author, moderator: steers(ledger, author) })
       return out.ok ? applied(ledger, { poker: out.state }) : ignore(ledger, 'invalid')
     }
     case 'cmd': {
