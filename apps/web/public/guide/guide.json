@@ -1,6 +1,6 @@
 {
-  "manifest": "1eef8d84",
-  "sources": "0c5024a1aa71",
+  "manifest": "1db483fe",
+  "sources": "60ab31b45a1c",
   "chapters": [
     "create",
     "formats",
@@ -13,6 +13,7 @@
     "present",
     "export",
     "options",
+    "modes",
     "sync",
     "keep",
     "poker"
