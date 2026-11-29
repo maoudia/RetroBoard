@@ -428,3 +428,17 @@ describe('html tags', () => {
     expect(rows('<td>x</td>')).toEqual([['x']])
   })
 })
+
+describe('last mutants', () => {
+  it('closes the row of a table whose rows are not closed, before the next table', () => {
+    expect(parseHtmlTable('<table><tr><td>a</td></table><table><tr><td>b</td></table>').rows).toEqual([['a']])
+  })
+
+  it('reads a row shorter than the header', () => {
+    expect(csv('Issue key,Summary,Status', 'DEMO-1').stories[0]).toMatchObject({ key: 'DEMO-1', title: '', status: '' })
+  })
+
+  it('keeps no link for an anchor without an href', () => {
+    expect(parseHtmlTable('<td><a name="x">k</a></td>').links).toEqual([[undefined]])
+  })
+})
