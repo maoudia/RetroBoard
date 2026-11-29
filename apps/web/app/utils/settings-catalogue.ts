@@ -103,7 +103,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'P12', surface: 'profile', class: X, group: 'notifications', label: 'profile.notifyPos', simple: false },
   { id: 'P13', surface: 'profile', class: X, group: 'notifications', label: 'profile.stepperTime', simple: false },
   { id: 'P14', surface: 'profile', class: O, group: 'notifications', label: 'profile.phaseWarning', simple: false },
-  { id: 'P15', surface: 'profile', class: O, group: 'notifications', label: 'profile.systemNotify', hint: 'profile.systemNotify.hint', simple: false },
+  { id: 'P15', surface: 'profile', class: O, group: 'notifications', label: 'attention.system', hint: 'profile.systemNotify.hint', simple: false },
   { id: 'P21', surface: 'profile', class: X, group: 'notifications', label: 'profile.attentionBlink', hint: 'profile.attentionBlink.hint', simple: false },
   { id: 'P16', surface: 'profile', class: X, group: 'notifications', label: 'profile.chatStatus', hint: 'profile.chatStatus.hint', simple: false },
   { id: 'P17', surface: 'profile', class: O, group: 'sound', label: 'profile.sound', simple: true },
