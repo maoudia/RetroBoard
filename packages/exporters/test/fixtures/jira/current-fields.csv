@@ -1,0 +1,6 @@
+﻿"Summary","Issue key","Issue id","Issue Type","Status","Priority","Custom field (Story point estimate)","Original estimate","Description"
+"Add a coffee card to the deck","DEMO-101","10101","Story","To Do","Medium","3","28800","Line one
+Line two with ""quotes"" and, a comma"
+"Fix the flip on reduced motion","DEMO-102","10102","Bug","In Progress","High","5.0","3600",""
+"Spike: the share sheet","DEMO-103","10103","Task","Done","Low","","",""
+"Plan the demo evening","DEMO-104","10104","Epic","To Do","Medium","0.5","",""

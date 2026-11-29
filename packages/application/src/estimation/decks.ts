@@ -41,3 +41,25 @@ export function parseCustomDeck(text: string): CustomDeck {
 export const presetOf = (cards: readonly string[]): PresetId | null => PRESETS.find((p) => p.cards.length === cards.length && p.cards.every((c, i) => c === cards[i]))?.id ?? null
 
 export const isSpecialCard = (card: string): boolean => card === '?' || card === COFFEE || card === '∞'
+
+export type DeckProposal = { readonly kind: PresetId | 'custom'; readonly cards: readonly string[] }
+
+const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL']
+
+/**
+ * The deck that fits the estimates a backlog already holds (change jira-estimation-import): the smallest preset that has every value,
+ * else a custom deck of the values in order plus `?`, else null when there is nothing to go on (the room keeps its deck).
+ * Values are cards as `normalizeEstimate` of the importer writes them; a value that is no valid card is ignored.
+ */
+export function proposeDeck(estimates: readonly (string | null)[]): DeckProposal | null {
+  const values = [...new Set(estimates.filter((e): e is string => e !== null && e !== ''))]
+  if (!values.length) return null
+  const fit = PRESETS.filter((p) => values.every((v) => p.cards.includes(v))).sort((a, b) => a.cards.length - b.cards.length)[0]
+  if (fit) return { kind: fit.id, cards: fit.cards }
+  const sizes = values.every((v) => SIZE_ORDER.includes(v))
+  const numeric = values.every((v) => v === '½' || !Number.isNaN(Number(v)))
+  const num = (v: string): number => (v === '½' ? 0.5 : Number(v))
+  const ordered = sizes ? values.sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)) : numeric ? values.sort((a, b) => num(a) - num(b)) : values.sort()
+  const cards = [...ordered, '?']
+  return isValidDeck(cards) ? { kind: 'custom', cards } : null
+}

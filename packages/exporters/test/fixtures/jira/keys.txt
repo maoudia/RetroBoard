@@ -1,0 +1,5 @@
+Sprint 12 candidates:
+DEMO-501, demo-502
+https://demo.atlassian.net/browse/DEMO-503
+https://demo.atlassian.net/jira/software/projects/DEMO/boards/7
+DEMO-501
