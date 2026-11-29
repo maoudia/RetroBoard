@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.83.0](https://github.com/maoudia/RetroBoard/compare/v1.82.0...v1.83.0) (2026-11-29)
+
+
+### Features
+
+* **exporters:** parse Jira CSV, pasted lists and keys, and write estimates back as a table and CSV ([49592bb](https://github.com/maoudia/RetroBoard/commit/49592bb6d6e1c194f811a70151dae756dd74d32e))
+* **web:** a poker room has a story list the moderator manages and Jira keys are recognised (scrum-poker 4.1) ([bb6a916](https://github.com/maoudia/RetroBoard/commit/bb6a916980c93a5b8dceb4d70a059dc513f5ccc6))
+* **web:** a simple profile of seven rows, advanced groups for the rest (simple-mode-ux-pass 4.1) ([2b4c722](https://github.com/maoudia/RetroBoard/commit/2b4c722db7392d044f46c5492f047739d7178542))
+* **web:** ask for the notification permission in context (attention-and-notifications 3.2) ([ffd4c42](https://github.com/maoudia/RetroBoard/commit/ffd4c42f8775269f37a4a9838ab33a21d131b814))
+* **web:** away digest popup on return with mark all read (attention-and-notifications 5.1) ([2c1e30f](https://github.com/maoudia/RetroBoard/commit/2c1e30f9bfac77e66a7c03ff091ecd36578d6b45))
+* **web:** notification centre in the profile with do-not-disturb and privacy level (attention-and-notifications 4.1) ([664d0e3](https://github.com/maoudia/RetroBoard/commit/664d0e3357b4b1c2efa03814c57e179203f18bbf))
+* **web:** per-board notification overrides and the do-not-disturb indicator (attention-and-notifications 4.2) ([1efcded](https://github.com/maoudia/RetroBoard/commit/1efcdedd8725fed76f135c8134f58f765b35d135))
+
+
+### Refactoring
+
+* **exporters:** leave no unobservable default in the Jira row fields ([e35fe53](https://github.com/maoudia/RetroBoard/commit/e35fe53c51f8f7ee29a27207649ef5ad133f4e47))
+
 ## [1.82.0](https://github.com/maoudia/RetroBoard/compare/v1.81.0...v1.82.0) (2026-11-29)
 
 
