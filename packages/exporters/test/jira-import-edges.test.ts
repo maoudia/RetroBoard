@@ -438,6 +438,10 @@ describe('last mutants', () => {
     expect(parseHtmlTable('<table><tr><td>a</table>text<td>b</td>').rows).toEqual([['a']])
   })
 
+  it('leaves an entity it does not know as it is', () => {
+    expect(parseHtmlTable('<td>&zzz; &Zzz;</td>').rows).toEqual([['&zzz; &Zzz;']])
+  })
+
   it('reads a row shorter than the header', () => {
     expect(csv('Issue key,Summary,Status', 'DEMO-1').stories[0]).toMatchObject({ key: 'DEMO-1', title: '', status: '' })
   })
