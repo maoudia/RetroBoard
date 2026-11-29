@@ -2,7 +2,7 @@
  * What the room says, by state and role (change poker-design-v2, K6): the one status line of the bar and the one hint.
  * Pure functions of the view model, so a unit test holds the table of the design.
  */
-import type { ConsensusLevel } from '@retroboard/application'
+import type { ConsensusLevel, RoundDigest } from '@retroboard/application'
 import type { PokerView, SeatView } from './client'
 import type { PokerKey } from './strings'
 
@@ -85,4 +85,22 @@ function revealed(v: PokerView, say: (line: Say) => string): Say {
   if (stats.counted === 0) return { key: 'poker.announce.revealedNone', params: { verdict: word } }
   if (stats.average === null || stats.median === null) return { key: 'poker.announce.revealedMedian', params: { median: stats.suggestion ?? '', verdict: word } }
   return { key: 'poker.announce.revealed', params: { average: figure(stats.average), median: figure(stats.median), verdict: word } }
+}
+
+/** The time the explain timer gives each of the extreme cards, in seconds (task 3.2). */
+export const EXPLAIN_SECONDS = 60
+
+/** Seconds as `m:ss`: 60 is `1:00`, 5 is `0:05`; below zero is `0:00`. */
+export function clockOf(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** The figures of an earlier round as the words of a line: its average and median, or that it had no numbered card. */
+export function digestFigures(d: RoundDigest, say: (line: Say) => string): string {
+  const parts: Say[] = []
+  if (d.average !== null) parts.push({ key: 'poker.history.average', params: { value: figure(d.average) } })
+  if (d.median !== null) parts.push({ key: 'poker.history.median', params: { value: typeof d.median === 'number' ? figure(d.median) : d.median } })
+  if (d.decided !== null) parts.push({ key: 'poker.history.decided', params: { card: d.decided } })
+  return parts.length ? parts.map(say).join(', ') : say({ key: 'poker.history.none' })
 }

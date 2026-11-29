@@ -4,7 +4,7 @@
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
-import { type ConsensusLevel, consensusLevel, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
+import { type ConsensusLevel, consensusLevel, digestOf, itemHistory, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
 import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, randomBytes, roundKeyPair, seal, sealCard, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
@@ -66,6 +66,8 @@ export interface PokerView {
   readonly outliers: Outliers | null
   /** Voters whose card did not open (a wrong key): a new round repairs it. */
   readonly unreadable: number
+  /** The revealed rounds that came before this one on the same item, oldest first (task 3.2). */
+  readonly history: readonly RoundDigest[]
 }
 
 export interface PokerClientOptions {
@@ -409,6 +411,12 @@ export class PokerClient {
       const played = (poker?.rounds ?? []).filter((r) => r.story === x.id)
       return { id: x.id, title: x.title, key: x.key, current: x.id === poker?.story, estimate: played.reduce<string | null>((card, r) => r.decided ?? card, null), rounds: played.length }
     })
+    const all = poker?.rounds ?? []
+    const history = itemHistory(all.map((r) => r.revote), all.length - 1).flatMap((i): RoundDigest[] => {
+      const before = all[i]!
+      const opened = this.opened.get(before.id)?.cards
+      return before.revealKey !== null && opened ? [digestOf(i + 1, roundStatistics(before.deck, Object.values(opened.picks)), before.decided)] : []
+    })
     const voters = seats.filter((s) => s.voter).length
     const revealed = !!round && round.revealKey !== null
     const status: PokerStatus = this.ledger.facilitatorKey !== null && kind !== 'poker' ? 'board'
@@ -416,7 +424,7 @@ export class PokerClient {
     this.o.onChange({
       status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
       stories, story: stories.find((x) => x.current) ?? null,
-      seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0,
+      seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history,
       round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided } : null,
       stats, verdict: stats ? consensusLevel(stats) : null, outliers: far,
     })

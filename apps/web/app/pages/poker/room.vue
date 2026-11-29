@@ -176,7 +176,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           <p v-if="hint && dock !== 'revealed' && !beside" class="hint" data-testid="poker-hint">{{ hint }}</p>
         </section>
         <PokerResults
-          v-if="view.stats" :stats="view.stats" :verdict="view.verdict" :outliers="view.outliers" :unreadable="view.unreadable" :decided="round?.decided ?? null" :moderator="view.moderator"
+          v-if="view.stats" :stats="view.stats" :verdict="view.verdict" :outliers="view.outliers" :unreadable="view.unreadable" :decided="round?.decided ?? null" :moderator="view.moderator" :history="view.history"
           @use="client?.decide($event)"
         />
         <aside v-else-if="beside" class="panel" :aria-label="pt('poker.results.title')" data-testid="poker-panel">

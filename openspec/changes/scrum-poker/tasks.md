@@ -13,8 +13,8 @@
 
 ## 3. The table and the round
 
-- [ ] 3.1 Table, seats, hand of cards (radio group, digit keys, thumb-sized hand on a phone), face-down cards, voted marks, reveal with a themed flip (no motion under reduced motion), the numbers shown to everyone at once; verify e2e of a full round with three voters and an observer, axe, keyboard-only play, phone to TV layouts and the pseudo-locale overflow check
-- [ ] 3.2 Results panel: average, median, mode, spread, consensus meter with text, outlier cards with the "please explain" timer from the talk-time timer, suggestion, re-vote with round history; verify unit-backed e2e and axe (nothing by colour alone)
+- [x] 3.1 (built and verified in the pull requests of change poker-design-v2 and this change: the e2e of a round with three voters, axe in both schemes, keyboard-only play, the phone to TV layouts and the pseudo-locale overflow specs are in `tests/e2e/poker*.spec.ts`) Table, seats, hand of cards (radio group, digit keys, thumb-sized hand on a phone), face-down cards, voted marks, reveal with a themed flip (no motion under reduced motion), the numbers shown to everyone at once; verify e2e of a full round with three voters and an observer, axe, keyboard-only play, phone to TV layouts and the pseudo-locale overflow check
+- [x] 3.2 (built and verified in the pull request of group 3.2: the "please explain" timer is a minute counted on the device that presses it, nothing is sent, and the list of the earlier rounds of an item comes after a re-vote) Results panel: average, median, mode, spread, consensus meter with text, outlier cards with the "please explain" timer from the talk-time timer, suggestion, re-vote with round history; verify unit-backed e2e and axe (nothing by colour alone)
 - [ ] 3.3 Countdown, auto-reveal when everyone has voted (sent by the device that opened the round), and the quick-estimate mode; verify e2e with fake timers
 
 ## 4. Stories and decisions

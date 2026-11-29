@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PokerView, RoundView, SeatView } from '../app/poker/client'
 import { roundStatistics } from '@retroboard/application'
-import { announceOf, dockOf, figure, hintOf, namesOf, primaryOf, type Say, statusOf } from '../app/poker/room-view'
+import { announceOf, clockOf, digestFigures, dockOf, EXPLAIN_SECONDS, figure, hintOf, namesOf, primaryOf, type Say, statusOf } from '../app/poker/room-view'
 
 /** The table of states of change poker-design-v2 (K6 and K2): what the room says and offers, by state and role. */
 const seat = (name: string, o: Partial<SeatView> = {}): SeatView => ({ key: name, name, me: false, moderator: false, voter: true, voted: false, card: null, outlier: null, ...o })
 const round = (o: Partial<RoundView> = {}): RoundView => ({ n: 1, revealed: false, revote: false, voted: 0, voters: 1, deck: ['1', '2'], decided: null, ...o })
-const view = (o: Partial<PokerView> = {}): PokerView => ({ status: 'live', moderator: false, canReveal: false, seats: [seat('Ann')], round: round(), mine: null, voter: true, stats: null, verdict: null, outliers: null, unreadable: 0, ...o })
+const view = (o: Partial<PokerView> = {}): PokerView => ({ status: 'live', moderator: false, canReveal: false, seats: [seat('Ann')], round: round(), mine: null, voter: true, stats: null, verdict: null, outliers: null, unreadable: 0, history: [], ...o })
 const say = (line: Say) => `${line.key}${line.params ? JSON.stringify(line.params) : ''}`
 const hint = (v: PokerView) => { const h = hintOf(v, say); return h ? say(h) : null }
 
@@ -136,5 +136,28 @@ describe('announceOf: one polite line per change, once', () => {
     expect(said(before, open({ n: 3 }))).toBe('poker.announce.round{"n":3}')
     expect(said(before, open({ n: 3, revote: true }))).toBe('poker.announce.revote{"n":3}')
     expect(said(before, { ...open({ n: 3 }), voter: false })).toBe('poker.announce.roundWatch{"n":3}')
+  })
+})
+
+describe('the explain timer and the history lines (task 3.2)', () => {
+  it('writes seconds as minutes and seconds, never below zero', () => {
+    expect(clockOf(60)).toBe('1:00')
+    expect(clockOf(59)).toBe('0:59')
+    expect(clockOf(5)).toBe('0:05')
+    expect(clockOf(0)).toBe('0:00')
+    expect(clockOf(-3)).toBe('0:00')
+    expect(clockOf(61.2)).toBe('1:02')
+    expect(EXPLAIN_SECONDS).toBe(60)
+  })
+
+  const say = (l: { key: string; params?: Record<string, string | number> }): string => `${l.key}${l.params ? JSON.stringify(l.params) : ''}`
+  it('lists the figures, the median of an ordinal deck and the decision of an earlier round', () => {
+    expect(digestFigures({ n: 1, average: 6.333, median: 3, verdict: 'some', decided: null }, say))
+      .toBe('poker.history.average{"value":"6.33"}, poker.history.median{"value":"3"}')
+    expect(digestFigures({ n: 2, average: null, median: 'M', verdict: 'all', decided: 'M' }, say))
+      .toBe('poker.history.median{"value":"M"}, poker.history.decided{"card":"M"}')
+  })
+  it('says so when the round had no numbered card', () => {
+    expect(digestFigures({ n: 1, average: null, median: null, verdict: 'all', decided: null }, say)).toBe('poker.history.none')
   })
 })
