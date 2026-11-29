@@ -27,4 +27,4 @@
 
 ## 6. Decisions and docs
 
-- [ ] 6.1 ADR "Local attention and notifications without push" (refines ADR-0023), notification chapter in the user guide (manifest and fr/en text), `docs/accessibility.md` note, browser support table in `docs/`; verify `pnpm adr:check` and `pnpm docs:check`
+- [x] 6.1 ADR "Local attention and notifications without push" (refines ADR-0023), notification chapter in the user guide (manifest and fr/en text), `docs/accessibility.md` note, browser support table in `docs/`; verify `pnpm adr:check` and `pnpm docs:check`

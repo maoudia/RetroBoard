@@ -54,6 +54,10 @@ Record the date, the tool and its version, and what failed.
 | Forced colours | Windows high contrast | Controls and focus remain visible |
 | Colour only | Greyscale view | Votes, phases and roles are understandable without colour |
 
+## Attention and notifications
+
+Attention never relies on colour alone (ADR-0045): the favicon dot comes with the title prefix, the app badge is a number and the away digest is a text list. The digest is a polite status (`role="status"`, `aria-live="polite"`) that is also spoken through the shared polite live region, goes away after 8 seconds unless it is hovered or focused (WCAG 2.2.1) and can be closed with "Mark all read". The title blink is off by default and never runs under reduced motion. Every switch of the notification centre is a labelled switch that says its importance and default in words, and do not disturb is a visible state in the toolbar (a bell with a slash, labelled). `tests/e2e/a11y.spec.ts` audits the centre and `tests/e2e/attention-digest.spec.ts` the digest, in light and dark. Browser support: `docs/notifications.md`.
+
 ## Where to fix what
 
 - Menus and dropdowns: `apps/web/app/components/Dropdown.vue` (`menu` prop adds `role=menu`).

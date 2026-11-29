@@ -50,7 +50,7 @@ const surfaces = computed(() => attentionSurfaces({ notification: canNotify(), b
 
     <ToggleSwitch v-for="c in ATTENTION_CATEGORIES" :key="c.id" plain :label="t(c.labelKey as never)" :hint="t(`attention.importance.${c.importance}` as never)" :model-value="enabled[c.id]" :data-testid="`attn-cat-${c.id}`" @update:model-value="(on: boolean) => toggleCat(c.id, on)" />
 
-    <div class="line">
+    <div class="line" data-testid="attn-dnd">
       <span><strong>{{ t('attention.dnd') }}</strong><small class="muted">{{ dndOn ? t('attention.dnd.on') : t('attention.dnd.hint') }}</small></span>
       <span class="pick-seg" role="group" :aria-label="t('attention.dnd')">
         <button v-for="c in DND_CHOICES" :key="c" type="button" :class="{ on: c === 'off' ? !dndOn : c === 'forever' ? settings.s.attnDndUntil === DND_FOREVER : false }" :aria-pressed="c === 'off' ? !dndOn : c === 'forever' && settings.s.attnDndUntil === DND_FOREVER" :data-testid="`attn-dnd-${c}`" @click="setDnd(c)">{{ t(`attention.dnd.${c}` as never) }}</button>
