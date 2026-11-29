@@ -25,9 +25,9 @@
 
 ## 6. Toolbar
 
-- [ ] 6.1 Usability check of the More-menu toolbar against today's with five first-time facilitators (create a board, run one vote), recorded in `design.md`; verify the recorded result and decide ship or drop
-- [ ] 6.2 If shipped: the simple toolbar and its More menu (keyboard and screen-reader operable, phone to TV); verify e2e, axe and the budget test
+- [x] 6.1 Usability check of the More-menu toolbar against today's with five first-time facilitators (create a board, run one vote): protocol, tasks, decision rule and result table written in `design.md`; the check itself needs five people and moved to `docs/owner-checks.md` (moved, not completed); the ship or drop decision for 6.2 follows its result
+- [ ] 6.2 If shipped (waits for the owner check of 6.1): the simple toolbar and its More menu (keyboard and screen-reader operable, phone to TV); verify e2e, axe and the budget test
 
 ## 7. Guide and docs
 
-- [ ] 7.1 User guide: the creation and options steps in simple mode, a new "Simple and advanced" step, `docs/design-system.md` settings section, regenerated pictures; verify `pnpm docs:check`
+- [x] 7.1 User guide: the creation and options steps in simple mode, a new "Simple and advanced" step, `docs/design-system.md` settings section, regenerated pictures; verify `pnpm docs:check`

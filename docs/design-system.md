@@ -86,6 +86,15 @@ The token layer and the guard exist. The component primitives (Button, Segmented
 - **Segmented choices use `.pick-seg`**, including the Simple / Advanced switch.
 - **Participants wear their own colour.** Peers show the avatar colour they chose, broadcast with their presence (`Peer.hue`); the name-derived colour is only the fallback before it arrives.
 
+## Settings surfaces, simple and advanced (change simple-mode-ux-pass)
+
+- **One catalogue.** `apps/web/app/utils/settings-catalogue.ts` classifies every setting of the creation page, the board options, the profile and the toolbar as essential, occasional or expert (rubric in the change's `design.md`) and says whether simple mode shows it. A surface component reads it; a new control is added to the catalogue first.
+- **Budgets, enforced by `settings-catalogue.test.ts`.** Simple shows at most 4 groups on the creation page, 6 visible groups plus 1 collapsed disclosure in the options, 7 rows in the profile and 9 toolbar buttons in view. A pull request that adds a simple control lowers another or raises the budget with its reason.
+- **Groups are named by intent**: Retro, Votes, Access, Look, Columns and format, Actions, Talk time, Reset and delete (options); Identity, Appearance, Notifications, Privacy (profile). Order: what the person came for, look, rare things, destructive last and separated.
+- **Words**: sentence case, a verb when the control acts, a hint of at most 90 characters that states the consequence, no jargon in simple mode, every text fitting 360 px in French.
+- **A summary with "Change"** replaces a segmented choice a first-time user rarely needs (the retention row of the profile).
+- **Escape hatch**: `ModeEscape` ends each simple surface ("Show all options") and each advanced one ("Back to simple"); it switches in place, keeps scroll and values, moves focus to the first added group and announces the count. Advanced adds `SettingsSearch` to the options and the profile. Hidden is never reset.
+
 ## Scrum Poker: the table and the cards (change poker-design-v2)
 
 The rules of the Scrum Poker room in one page (the reasoning, the wireframes and the measures are in `openspec/changes/poker-design-v2/design.md`, K1 to K12). The code is in `apps/web/app/components/poker/` and `apps/web/app/pages/poker/`; no theme file is involved, the poker interface is component CSS on the tokens above.

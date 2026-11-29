@@ -143,6 +143,15 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
   },
   {
+    id: 'modes',
+    title: t('Simple et avancé', 'Simple and advanced'),
+    intro: t('Deux façons de voir les réglages: simple pour animer vite, avancé pour tout régler.', 'Two ways to see the settings: simple to run a retro fast, advanced to tune everything.'),
+    steps: [
+      { id: 'simple', caption: t('En mode simple, le profil tient en sept lignes; « Afficher toutes les options » ajoute le reste sur place.', 'In simple mode the profile is seven rows; "Show all options" adds the rest in place.'), ops: [{ press: 'Escape' }, { click: 'btn-profile' }, { click: 'mode-simple' }], anchors: ['retention-summary', 'mode-advanced'] },
+      { id: 'advanced', caption: t('En mode avancé, une recherche trouve un réglage par un mot de son nom, avec ou sans accents.', 'In advanced mode a search finds a setting by a word of its name, with or without accents.'), ops: [{ press: 'Escape' }, { click: 'btn-profile' }, { click: 'mode-advanced' }], anchors: ['settings-search-input', 'profile-look', 'profile-notifications', 'profile-privacy'] },
+    ],
+  },
+  {
     id: 'sync',
     title: t('Garder ses boards partout', 'Keep your boards everywhere'),
     intro: t('Garde tes boards et tes préférences sur tous tes appareils, dans une copie chiffrée que seul toi peux lire, sans compte.', 'Keep your boards and preferences on all your devices, in an encrypted copy only you can read, with no account.'),
