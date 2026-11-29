@@ -102,12 +102,34 @@ test('landing: pasting a board link joins it, a wrong text says so (change join-
 test('profile: simple hides the expert settings, advanced shows them (change profile-simple-mode)', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('btn-profile').click()
-  await expect(page.getByTestId('retention-7')).toBeVisible()
-  await expect(page.getByTestId('density-compact')).toHaveCount(0)
-  await expect(page.getByTestId('motion-reduced')).toHaveCount(0)
+  // Simple: seven rows (name, avatar, language, light or dark, sound, retention summary, mode), nothing else.
+  await expect(page.getByTestId('retention-summary')).toBeVisible()
+  await expect(page.getByTestId('retention-current')).toHaveText('Pour toujours')
+  await expect(page.getByTestId('retention-30')).toHaveCount(0)
+  for (const id of ['density-compact', 'motion-reduced', 'set-share-cursor', 'set-present-groups', 'set-link-columns', 'set-collapse-buttons', 'set-chat-status', 'chat-button-setting', 'set-ambient', 'wipe-local', 'sync-card', 'team-section', 'settings-export', 'recents']) await expect(page.getByTestId(id)).toHaveCount(0)
+  await expect(page.getByTestId('profile-name')).toBeVisible()
+  await expect(page.getByTestId('set-sound')).toBeVisible()
+  await expect(page.getByTestId('variant-dark')).toBeVisible()
+  await expect(page.getByTestId('pref-lang-en')).toBeVisible()
+  // "Change" opens the choices in place and a choice sticks.
+  await page.getByTestId('retention-change').click()
+  await expect(page.getByTestId('retention-summary')).toHaveCount(0)
+  await page.getByTestId('retention-30').click()
+  await expect(page.getByTestId('retention-30')).toHaveAttribute('aria-pressed', 'true')
   await setMode(page, 'advanced')
   await expect(page.getByTestId('density-compact')).toBeVisible()
   await expect(page.getByTestId('motion-reduced')).toBeVisible()
+  for (const id of ['set-present-groups', 'set-chat-status', 'wipe-local', 'sync-card', 'settings-export', 'retention-30']) await expect(page.getByTestId(id)).toBeVisible()
+  // The three advanced groups are named, and a value set in advanced survives a trip back to simple (hidden is not reset).
+  await expect(page.getByTestId('profile-look')).toBeVisible()
+  await expect(page.getByTestId('profile-notifications')).toBeVisible()
+  await expect(page.getByTestId('profile-privacy')).toBeVisible()
+  await page.getByTestId('density-compact').click()
+  await setMode(page, 'simple')
+  await expect(page.getByTestId('density-compact')).toHaveCount(0)
+  await expect(page.getByTestId('retention-30')).toHaveAttribute('aria-pressed', 'true')
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}'))
+  expect(stored.retentionDays).toBe(30)
 })
 
 test('advanced creation: votes per person and sealed ballot start the board (change creation-voting)', async ({ page }) => {

@@ -14,7 +14,7 @@ const ui = useUiStore()
 const identity = useIdentityStore()
 const settings = useSettingsStore()
 const recents = useRecentsStore()
-/** Simple keeps identity, language, theme variant, retention, cursor sharing and the boards list (change simple-advanced-mode). */
+/** Simple keeps seven rows (identity, avatar, language, light or dark, sound, retention, mode); advanced adds Appearance, Notifications and Privacy (change simple-mode-ux-pass, 4.1). */
 const advanced = computed(() => settings.s.uiMode === 'advanced')
 const board = useBoardStore()
 const persistence = usePersistenceStore()
@@ -25,7 +25,10 @@ const name = ref('')
 const show = ref(false)
 const wipeAsk = ref(false)
 const touched = ref(false)
-watch(open, (v) => { if (v) { identity.load(); name.value = identity.name; show.value = identity.showName; touched.value = hasChosen(identity) } })
+/** Simple shows the retention as one line; "Change" opens its choices (change simple-mode-ux-pass, 4.1). */
+const retentionOpen = ref(false)
+const retentionLabel = computed(() => (settings.s.retentionDays === -1 ? t('profile.retention.forever') : t('profile.retention.days', { n: settings.s.retentionDays })))
+watch(open, (v) => { if (v) { retentionOpen.value = false; identity.load(); name.value = identity.name; show.value = identity.showName; touched.value = hasChosen(identity) } })
 watch(name, (n) => { show.value = showNameAfterTyping(n, touched.value, show.value) })
 
 function saveIdentity() {
@@ -100,7 +103,7 @@ async function wipe() {
       <ToggleSwitch v-model="show" plain :label="t('profile.showName')" :hint="t('profile.showName.hint')" data-testid="profile-show" @update:model-value="touched = true; saveIdentity()" />
     </section>
 
-    <section class="grp">
+    <section class="grp" data-testid="profile-look">
       <h3>{{ t('profile.look') }}</h3>
       <div class="line">
         <span><strong>{{ t('profile.language') }}</strong><small class="muted">{{ t('profile.language.hint') }}</small></span>
@@ -115,16 +118,16 @@ async function wipe() {
           <button v-for="v in (['theme', 'light', 'dark', 'system'] as const)" :key="v" type="button" :class="{ on: settings.s.variant === v }" :aria-pressed="settings.s.variant === v" :data-testid="`variant-${v}`" @click="set({ variant: v })">{{ t(`profile.variant.${v}`) }}</button>
         </span>
       </div>
-      <div class="line">
+      <div v-if="advanced" class="line">
         <span><strong>{{ t('profile.defaultTheme') }}</strong></span>
         <select class="field sel" :value="settings.s.defaultTheme ?? ''" :aria-label="t('profile.defaultTheme.aria')" @change="set({ defaultTheme: ($event.target as HTMLSelectElement).value || null })">
           <option value="">{{ t('profile.defaultTheme.season') }}</option>
           <option v-for="th in THEMES" :key="th.id" :value="th.id">{{ th.name }}</option>
         </select>
       </div>
-      <ToggleSwitch plain :label="t('profile.presentGroups')" :hint="t('profile.presentGroups.hint')" :model-value="settings.s.presentGroups" data-testid="set-present-groups" @update:model-value="(on: boolean) => set({ presentGroups: on })" />
-      <ToggleSwitch plain :label="t('profile.linkColumns')" :hint="t('profile.linkColumns.hint')" :model-value="settings.s.linkColumns" data-testid="set-link-columns" @update:model-value="(on: boolean) => set({ linkColumns: on })" />
-      <ToggleSwitch plain :label="t('profile.collapseButtons')" :hint="t('profile.collapseButtons.hint')" :model-value="settings.s.collapseButtons" data-testid="set-collapse-buttons" @update:model-value="(on: boolean) => set({ collapseButtons: on })" />
+      <ToggleSwitch v-if="advanced" plain :label="t('profile.presentGroups')" :hint="t('profile.presentGroups.hint')" :model-value="settings.s.presentGroups" data-testid="set-present-groups" @update:model-value="(on: boolean) => set({ presentGroups: on })" />
+      <ToggleSwitch v-if="advanced" plain :label="t('profile.linkColumns')" :hint="t('profile.linkColumns.hint')" :model-value="settings.s.linkColumns" data-testid="set-link-columns" @update:model-value="(on: boolean) => set({ linkColumns: on })" />
+      <ToggleSwitch v-if="advanced" plain :label="t('profile.collapseButtons')" :hint="t('profile.collapseButtons.hint')" :model-value="settings.s.collapseButtons" data-testid="set-collapse-buttons" @update:model-value="(on: boolean) => set({ collapseButtons: on })" />
       <ToggleSwitch v-if="advanced" data-advanced plain :label="t('profile.ambient')" :hint="t('profile.ambient.hint')" :model-value="settings.s.ambient" data-testid="set-ambient" @update:model-value="(on: boolean) => set({ ambient: on })" />
       <div v-if="advanced" class="line">
         <span><strong>{{ t('profile.motion') }}</strong><small class="muted">{{ t('profile.motion.hint') }}</small></span>
@@ -152,6 +155,11 @@ async function wipe() {
       <ToggleSwitch v-if="advanced" plain :label="t('profile.celebrations')" :hint="t('profile.celebrations.hint')" :model-value="settings.s.celebrations" row-testid="set-celebrations-row" data-testid="set-celebrations" @update:model-value="(on: boolean) => set({ celebrations: on })" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.shortcuts')" :hint="t('profile.shortcuts.hint')" :model-value="settings.s.shortcuts" data-testid="set-shortcuts" @update:model-value="(on: boolean) => set({ shortcuts: on })" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.keyHints')" :hint="t('profile.keyHints.hint')" :model-value="settings.s.keyHints" :disabled="!settings.s.shortcuts" data-testid="set-key-hints" @update:model-value="(on: boolean) => set({ keyHints: on })" />
+    </section>
+
+    <section class="grp" data-testid="profile-notifications">
+      <h3>{{ t('profile.notifications') }}</h3>
+      <ToggleSwitch plain :label="t('profile.sound')" :model-value="settings.s.sound" data-testid="set-sound" @update:model-value="(on: boolean) => set({ sound: on })" />
       <div v-if="advanced" class="line">
         <span><strong>{{ t('profile.notifyPos') }}</strong></span>
         <span class="pick-seg">
@@ -173,14 +181,14 @@ async function wipe() {
       <ToggleSwitch v-if="advanced" plain :label="t('profile.phaseWarning')" :model-value="settings.s.phaseWarning" data-testid="set-phase-warning" @update:model-value="(on: boolean) => set({ phaseWarning: on })" />
       <ToggleSwitch v-if="advanced && canNotify()" plain :label="t('profile.systemNotify')" :hint="notifyDenied ? t('profile.systemNotify.denied') : t('profile.systemNotify.hint')" :model-value="settings.s.systemNotify" data-testid="set-system-notify" @update:model-value="toggleNotify" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.attentionBlink')" :hint="t('profile.attentionBlink.hint')" :model-value="settings.s.attentionBlink" data-testid="set-attention-blink" @update:model-value="(on: boolean) => set({ attentionBlink: on })" />
-      <ToggleSwitch :model-value="settings.s.chatStatus" class="line-toggle" :label="t('profile.chatStatus')" :hint="t('profile.chatStatus.hint')" icon="lucide:message-circle" data-testid="set-chat-status" @update:model-value="(on: boolean) => set({ chatStatus: on })" />
-      <div class="line" data-testid="chat-button-setting">
+      <ToggleSwitch v-if="advanced" :model-value="settings.s.chatStatus" class="line-toggle" :label="t('profile.chatStatus')" :hint="t('profile.chatStatus.hint')" icon="lucide:message-circle" data-testid="set-chat-status" @update:model-value="(on: boolean) => set({ chatStatus: on })" />
+      <div v-if="advanced" class="line" data-testid="chat-button-setting">
         <span><strong>{{ t('profile.chatButton') }}</strong><small class="muted">{{ t('profile.chatButton.hint') }}</small></span>
         <span class="pick-seg touch-seg" role="group" :aria-label="t('profile.chatButton')">
           <button v-for="m in (['snap', 'free'] as const)" :key="m" type="button" :class="{ on: settings.s.chatDock === m }" :aria-pressed="settings.s.chatDock === m" :data-testid="`chat-dock-${m}`" @click="setDock(m)">{{ t(`profile.chatButton.${m}` as never) }}</button>
         </span>
       </div>
-      <div class="line chat-places" data-testid="chat-places">
+      <div v-if="advanced" class="line chat-places" data-testid="chat-places">
         <div class="place-grid" role="radiogroup" :aria-label="t('profile.chatButton.places')">
           <template v-for="(k, i) in GRID" :key="i">
             <span v-if="!k" class="place-gap" aria-hidden="true" />
@@ -189,12 +197,15 @@ async function wipe() {
         </div>
         <button class="btn btn-sm" type="button" data-testid="chat-place-reset" @click="settings.resetChatPlace()"><Icon name="lucide:rotate-ccw" /> {{ t('profile.chatButton.reset') }}</button>
       </div>
-      <ToggleSwitch plain :label="t('profile.sound')" :model-value="settings.s.sound" data-testid="set-sound" @update:model-value="(on: boolean) => set({ sound: on })" />
     </section>
 
-    <section class="grp">
+    <section class="grp" data-testid="profile-privacy">
       <h3>{{ t('profile.privacy') }}</h3>
-      <div class="line">
+      <div v-if="!advanced && !retentionOpen" class="line" data-testid="retention-summary">
+        <span><strong>{{ t('profile.retention') }}</strong><small class="muted">{{ t('profile.retention.hint') }}</small></span>
+        <span class="ret"><span data-testid="retention-current">{{ retentionLabel }}</span> <button type="button" class="btn btn-sm" aria-expanded="false" data-testid="retention-change" @click="retentionOpen = true">{{ t('profile.retention.change') }}</button></span>
+      </div>
+      <div v-else class="line">
         <span><strong>{{ t('profile.retention') }}</strong><small class="muted">{{ t('profile.retention.hint') }}</small></span>
         <span class="pick-seg" role="group" :aria-label="t('profile.retention')">
           <button v-for="d in ([1, 7, 30, -1] as const)" :key="d" type="button" :class="{ on: settings.s.retentionDays === d }" :aria-pressed="settings.s.retentionDays === d" :data-testid="`retention-${d}`" @click="set({ retentionDays: d })">
@@ -202,14 +213,14 @@ async function wipe() {
           </button>
         </span>
       </div>
-      <div v-if="persistence.persisted !== null" class="line" data-testid="durability">
+      <div v-if="advanced && persistence.persisted !== null" class="line" data-testid="durability">
         <span>
           <strong>{{ t('profile.durability') }}</strong>
           <small class="muted" :data-testid="persistence.persisted ? 'durability-protected' : 'durability-volatile'">{{ persistence.persisted ? t('profile.durability.protected') : t('profile.durability.volatile') }}</small>
         </span>
         <button v-if="!persistence.persisted && board.canUseBoardFile()" type="button" class="btn btn-sm" data-testid="durability-save" @click="ui.open('export')"><Icon name="lucide:file-lock" /> {{ t('profile.durability.save') }}</button>
       </div>
-      <ToggleSwitch v-if="cursorsEnabled()" plain :label="t('profile.shareCursor')" :hint="t('profile.shareCursor.hint')" :model-value="settings.s.shareCursor" data-testid="set-share-cursor" @update:model-value="(on: boolean) => set({ shareCursor: on })" />
+      <ToggleSwitch v-if="advanced && cursorsEnabled()" plain :label="t('profile.shareCursor')" :hint="t('profile.shareCursor.hint')" :model-value="settings.s.shareCursor" data-testid="set-share-cursor" @update:model-value="(on: boolean) => set({ shareCursor: on })" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.p2p')" :hint="t('profile.p2p.hint')" :model-value="settings.s.p2p" data-testid="set-p2p" @update:model-value="(on: boolean) => set({ p2p: on })" />
       <ToggleSwitch v-if="advanced && cursorsEnabled()" plain :label="t('profile.showCursors')" :model-value="settings.s.showCursors" data-testid="set-show-cursors" @update:model-value="(on: boolean) => set({ showCursors: on })" />
     </section>
@@ -227,8 +238,7 @@ async function wipe() {
       <h3>{{ t('profile.agents') }}</h3>
       <ToggleSwitch plain :label="t('profile.browserAgents')" :hint="t('profile.browserAgents.hint')" :model-value="settings.s.browserAgents" data-testid="set-browser-agents" @update:model-value="(on: boolean) => set({ browserAgents: on })" />
     </section>
-
-    <section class="grp">
+    <section v-if="advanced" class="grp">
       <h3>{{ t('profile.recents') }} <span class="muted n">{{ t('profile.recents.where') }}</span></h3>
       <p v-if="!recents.items.length" class="muted">{{ t('profile.recents.none') }}</p>
       <template v-else>
@@ -239,17 +249,17 @@ async function wipe() {
       <ToggleSwitch plain :label="t('profile.saveJoined')" :hint="t('profile.saveJoined.hint')" :model-value="settings.s.saveJoinedBoards" data-testid="set-save-joined" @update:model-value="(on: boolean) => set({ saveJoinedBoards: on })" />
     </section>
 
-    <section class="grp" data-testid="sync-card">
+    <section v-if="advanced" class="grp" data-testid="sync-card">
       <h3>{{ t('sync.title') }}</h3>
       <LazySyncSettings />
     </section>
 
-    <section class="grp" data-testid="team-section">
+    <section v-if="advanced" class="grp" data-testid="team-section">
       <h3>{{ t('team.share.title') }}</h3>
       <LazyTeamShare />
     </section>
 
-    <section class="grp" data-testid="settings-file">
+    <section v-if="advanced" class="grp" data-testid="settings-file">
       <h3>{{ t('profile.settingsFile') }}</h3>
       <div class="line">
         <span><strong>{{ t('profile.settingsFile.title') }}</strong><small class="muted">{{ t('profile.settingsFile.hint') }}</small></span>
@@ -261,13 +271,14 @@ async function wipe() {
       </div>
     </section>
 
-    <section class="grp danger-zone">
+    <section v-if="advanced" class="grp danger-zone">
       <h3>{{ t('profile.local') }}</h3>
       <div class="line">
         <span><strong>{{ t('profile.wipe') }}</strong><small class="muted">{{ t('profile.wipe.hint') }}</small></span>
         <button class="btn btn-danger btn-sm" type="button" data-testid="wipe-local" @click="wipeAsk = true"><Icon name="lucide:eraser" /> {{ t('profile.wipeBtn') }}</button>
       </div>
     </section>
+
     <section class="grp" data-testid="profile-mode">
       <h3>{{ t('mode.label') }}</h3>
       <p class="muted">{{ t('mode.hint') }}</p>
@@ -314,6 +325,7 @@ h3 .n { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .danger-zone h3 { color: var(--danger); }
 /* The Erase button never shrinks (its label and red border were cut) and keeps room for its focus ring and hover lift inside the scrolling dialog body. */
 .danger-zone { padding-bottom: .5rem; }
+.ret { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
 .file-acts { display: inline-flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .file-acts .btn { flex: none; white-space: nowrap; }
 .danger-zone .btn { flex: none; white-space: nowrap; margin: 3px; }
