@@ -17,7 +17,7 @@
 
 ## 4. Profile
 
-- [ ] 4.1 Simple profile of seven rows and advanced groups Appearance, Notifications and Privacy; verify e2e in both modes and that moved settings keep their stored values
+- [x] 4.1 Simple profile of seven rows and advanced groups Appearance, Notifications and Privacy; verify e2e in both modes and that moved settings keep their stored values
 
 ## 5. Escape hatch
 
