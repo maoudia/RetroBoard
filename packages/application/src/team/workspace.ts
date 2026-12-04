@@ -103,19 +103,24 @@ export function carryOver(ws: Workspace, teamId: string, project?: string | null
   return out
 }
 
-/** Suggested title for the next retro of a team: "Sprint 42" becomes "Sprint 43". Null when there is nothing to follow. */
-export function nextTitle(ws: Workspace, teamId: string): string | null {
+/** The title and date of a team's latest retro (its saved boards or the defaults it was last created with). Null when there is none. */
+export function lastSeries(ws: Workspace, teamId: string): { title: string; at: number } | null {
   const saved = ws.retros.filter((r) => r.teamId === teamId).sort((a, b) => b.at - a.at)[0]
   const made = ws.teams.find((t) => t.id === teamId)?.defaults
-  const last = made?.title && (made.at ?? 0) >= (saved?.at ?? 0) ? made.title : saved?.title
-  if (!last) return null
-  return bumpNumber(last.trim())
+  if (made?.title && (made.at ?? 0) >= (saved?.at ?? 0)) return { title: made.title, at: made.at ?? 0 }
+  return saved?.title ? { title: saved.title, at: saved.at } : null
+}
+
+/** Suggested title for the next retro of a team: "Sprint 42" becomes "Sprint 43". Null when there is nothing to follow. */
+export function nextTitle(ws: Workspace, teamId: string): string | null {
+  const last = lastSeries(ws, teamId)
+  return last ? bumpNumber(last.title.trim()) : null
 }
 
 const isDigit = (c: string) => c >= '0' && c <= '9'
 
-/** Adds one to the last number of a title, keeping what surrounds it; null when there is no number. Linear scan, no regex. */
-function bumpNumber(title: string): string | null {
+/** Adds `by` (one by default) to the last number of a title, keeping what surrounds it; null when there is no number. Linear scan, no regex. */
+export function bumpNumber(title: string, by = 1): string | null {
   let end = title.length
   // Stryker disable next-line EqualityOperator: at index 0, charAt(-1) is empty, so one extra step ends on the same null
   while (end > 0 && !isDigit(title.charAt(end - 1))) end--
@@ -123,5 +128,5 @@ function bumpNumber(title: string): string | null {
   // Stryker disable next-line ConditionalExpression,EqualityOperator: charAt(-1) is empty and not a digit, so the bound check is redundant
   while (start > 0 && isDigit(title.charAt(start - 1))) start--
   if (start === end) return null
-  return `${title.slice(0, start)}${Number(title.slice(start, end)) + 1}${title.slice(end)}`
+  return `${title.slice(0, start)}${Number(title.slice(start, end)) + by}${title.slice(end)}`
 }

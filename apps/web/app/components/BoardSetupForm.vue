@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DEFAULT_VOTE_LIMIT, LIMITS, DEFAULT_TEMPLATE_ID, getTemplate, localizeTemplate, type CloneColumn, type ImportedAction, type PhaseInput } from '@retroboard/domain'
 import { nextTitle } from '~/utils/next-title'
+import { meetingTitle, type MeetingInfo } from '@retroboard/application'
 
 export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; announcePublish?: boolean; votable?: boolean[] }
 
@@ -9,8 +10,8 @@ const { t, locale } = useT()
 const appSettings = useSettingsStore()
 const advanced = computed(() => appSettings.s.uiMode === 'advanced')
 /** withPasscode: only on /new (the passcode is fixed at creation, it derives the content key). */
-const props = defineProps<{ themeId: string; submitLabel: string; withPasscode?: boolean; /** A cloned board proposes its title (change feedback-wave-7). */ cloneTitle?: string; /** The chosen team's way of starting a board (change team-workspaces): its format and the next title of its series. */ prefill?: { key: string; templateId?: string; /** The format comes from a link, not from the team: show it selected in the full list. */ linked?: boolean; title?: string | null } }>()
-const emit = defineEmits<{ 'update:themeId': [id: string]; submit: [result: SetupResult]; 'update:minutes': [minutes: number] }>()
+const props = defineProps<{ themeId: string; submitLabel: string; withPasscode?: boolean; /** A cloned board proposes its title (change feedback-wave-7). */ cloneTitle?: string; /** The chosen team's way of starting a board (change team-workspaces): its format and the next title of its series. */ prefill?: { key: string; templateId?: string; /** The format comes from a link, not from the team: show it selected in the full list. */ linked?: boolean; title?: string | null }; /** The team's latest retro, to number the title of a recurring invitation (change calendar-agenda-import). */ series?: { title: string; at: number } | null }>()
+const emit = defineEmits<{ 'update:themeId': [id: string]; submit: [result: SetupResult]; 'update:minutes': [minutes: number]; meeting: [meeting: MeetingInfo] }>()
 
 const d = new Date()
 const title = ref(t('setup.defaultTitle', { date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}` }))
@@ -50,6 +51,13 @@ const votable = ref<boolean[]>([])
 watch(tpl, (x) => { votable.value = (x?.columns ?? []).map((c) => c.votable !== false) }, { immediate: true })
 const customVotable = computed(() => (tpl.value?.columns ?? []).some((c, i) => (c.votable !== false) !== votable.value[i]))
 
+/** A calendar invitation read on this device proposes the title (a weekly one moves the series on); the agenda is sized by the page. */
+function onMeeting(m: MeetingInfo) {
+  const next = meetingTitle(m, props.series ?? null)
+  if (next) { title.value = next; typed.value = true }
+  emit('meeting', m)
+}
+
 // A browser agent (WebMCP) may prepare the form; the human still reviews it and clicks Create.
 const agent = useAgentStore()
 watch(() => agent.setupDraft, (draft) => {
@@ -74,6 +82,8 @@ function onSubmit() {
     <label class="lbl">{{ t('setup.name') }}
       <input v-model="title" class="field" :maxlength="LIMITS.boardTitle" data-testid="setup-title" @input="typed = true" />
     </label>
+
+    <CalendarImport @apply="onMeeting" />
 
     <PasscodeField v-if="withPasscode" v-model="passcode" :advanced="advanced" />
 

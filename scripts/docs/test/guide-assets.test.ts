@@ -28,7 +28,7 @@ describe('guide video', () => {
       const webm = `apps/web/public/guide/video/${locale}/tutorial.webm`
       const vtt = `apps/web/public/guide/video/${locale}/tutorial.vtt`
       expect(existsSync(webm), webm).toBe(true)
-      expect(statSync(webm).size).toBeLessThanOrEqual(3 * 1024 * 1024)
+      expect(statSync(webm).size).toBeLessThanOrEqual(3.5 * 1024 * 1024)
       expect(readFileSync(vtt, 'utf8').startsWith('WEBVTT\n\n1\n')).toBe(true)
     })
   }

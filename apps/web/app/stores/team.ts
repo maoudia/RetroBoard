@@ -1,6 +1,6 @@
 import type { ActionItem, ImportedAction } from '@retroboard/domain'
 import {
-  addTeam, assignBoard, switchTeam, type CarryCandidate, carryOver, currentTeam, EMPTY_WORKSPACE, nextTitle, projectsOf,
+  addTeam, assignBoard, switchTeam, type CarryCandidate, carryOver, currentTeam, EMPTY_WORKSPACE, lastSeries, nextTitle, projectsOf,
   rememberOwner as rememberOwnerIn, saveRetro, setDefaults, type RetroStats, type Team, type TeamDefaults, type Workspace,
 } from '@retroboard/application'
 import { randomId, safeStorage } from '~/utils/storage'
@@ -62,6 +62,7 @@ export const useTeamStore = defineStore('team', () => {
   const defaultsOf = (teamId: string): TeamDefaults | undefined => ws.value.teams.find((x) => x.id === teamId)?.defaults
   const remember = (teamId: string, defaults: TeamDefaults) => commit(setDefaults(ws.value, teamId, defaults))
   const suggestTitle = (teamId: string) => nextTitle(ws.value, teamId)
+  const seriesOf = (teamId: string) => lastSeries(ws.value, teamId)
 
   /** "Save actions for next time": the board's actions with their final statuses, under the board's team. */
   function saveActions(boardId: string, title: string, actions: readonly ActionItem[], stats?: RetroStats) {
@@ -78,5 +79,5 @@ export const useTeamStore = defineStore('team', () => {
   /** Applies a change to the workspace (used by the lazy team-sharing components, so their code stays out of the entry). */
   function update(fn: (w: Workspace) => Workspace) { view.value = ''; commit(fn(ws.value)) }
   function clear() { commit({ ...EMPTY_WORKSPACE }) }
-  return { ws, teams, current, view, switchTo, owners, ensureTeam, create, assign, rememberOwner, projects, candidates, carryActions, suggestTitle, defaultsOf, remember, update, saveActions, clear }
+  return { ws, teams, current, view, switchTo, owners, ensureTeam, create, assign, rememberOwner, projects, candidates, carryActions, suggestTitle, seriesOf, defaultsOf, remember, update, saveActions, clear }
 })
