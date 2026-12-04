@@ -39,6 +39,7 @@ export function dueReveal(r: RoundClock, now: number): boolean {
  * discussion, so the room stops there (null).
  */
 export function quickDecision(stats: Pick<Statistics, 'cast' | 'counted' | 'unanimous' | 'mode'>): string | null {
-  if (stats.cast === 0 || !stats.unanimous || stats.counted !== stats.cast || stats.mode.length !== 1) return null
-  return stats.mode[0]!
+  // A unanimous round is one card; when that card counts, it is the mode. A round nobody played in is not unanimous.
+  if (!stats.unanimous || stats.counted !== stats.cast) return null
+  return stats.mode[0] ?? null
 }
