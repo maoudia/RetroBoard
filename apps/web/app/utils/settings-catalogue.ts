@@ -62,7 +62,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'C17', surface: 'creation', class: O, group: 'voting', label: 'options.votesPer', hint: 'options.votesPer.hint', simple: false },
   { id: 'C18', surface: 'creation', class: O, group: 'voting', label: 'options.secret', hint: 'options.secret.hint', simple: false },
   { id: 'C19', surface: 'creation', class: X, group: 'voting', label: 'setup.votable', hint: 'setup.votable.hint', simple: false },
-  { id: 'C21', surface: 'creation', class: O, group: 'title', label: 'calendar.title', hint: 'calendar.hint', simple: true },
+  { id: 'C22', surface: 'creation', class: O, group: 'title', label: 'calendar.title', hint: 'calendar.hint', simple: true },
   { id: 'C20', surface: 'creation', class: X, group: 'arrivals', label: 'setup.arrivals', hint: 'setup.arrivals.hint', simple: false },
   { id: 'C21', surface: 'creation', class: X, group: 'arrivals', label: 'setup.publish', hint: 'setup.publish.hint', simple: false },
 
