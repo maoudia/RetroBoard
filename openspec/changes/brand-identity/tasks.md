@@ -2,7 +2,7 @@
 
 ## 1. Charter and logo
 
-- [ ] 1.1 `docs/brand.md`: signature in fr and en, colours with light and dark values mapped to the Studio tokens, type (Inter Variable, Fraunces italic accent, JetBrains Mono), tone of voice, rules of use of the mark, the three files a rename touches, and `apps/web/site.json` with the site origin; verify `scripts/brand/test/charter.test.ts` (quoted values equal the theme tokens, text pairs at least 4.5:1) passes in `pnpm verify`
+- [x] 1.1 `docs/brand.md`: signature in fr and en, colours with light and dark values mapped to the Studio tokens, type (Inter Variable, Fraunces italic accent, JetBrains Mono), tone of voice, rules of use of the mark, the three files a rename touches, and `apps/web/site.json` with the site origin; verify `scripts/brand/test/charter.test.ts` (quoted values equal the theme tokens, text pairs at least 4.5:1) passes in `pnpm verify`
 - [ ] 1.2 Logo "note-loop" (sticky note whose folded corner draws a circular arrow, 24 px grid, 2 px stroke): `docs/brand/mark.svg`, `lockup.svg`, `mark-mono.svg`, `lockup-mono.svg`; `BrandMark.vue` (inline SVG, `currentColor`) in the app header, the landing nav and the setup page, product name from the i18n key `brand.name`; verify the owner's approval comment on #450 (mark and signature), e2e `tests/e2e/brand.spec.ts` (mark visible on `/`, `/new` and a board, axe clean in light and dark) and the guide regenerated for the chapters that show the header (`pnpm docs:tour && pnpm docs:guide`)
 
 ## 2. Icon kit

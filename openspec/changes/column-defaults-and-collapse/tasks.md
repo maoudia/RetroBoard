@@ -2,13 +2,13 @@
 
 ## 1. All-columns link on by default
 
-- [ ] 1.1 Personal setting `linkColumns` (default on, remembered), `ui.writeAll` replaced by it, the columns icon in the writing-area row and a profile switch bound to it, tooltip saying what it spreads; verify unit test of the store defaults and e2e that a size picked in one column sets all, and that turning it off keeps columns apart
-- [ ] 1.2 Column width sizes spread to all columns while linked (grip drag stays per column); verify e2e with three columns and the link on and off, including a reload
+- [x] 1.1 Personal setting `linkColumns` (default on, remembered), `ui.writeAll` replaced by it, the columns icon in the writing-area row and a profile switch bound to it, tooltip saying what it spreads; verify unit test of the store defaults and e2e that a size picked in one column sets all, and that turning it off keeps columns apart
+- [x] 1.2 Column width sizes spread to all columns while linked (grip drag stays per column); verify e2e with three columns and the link on and off, including a reload
 
 ## 2. Collapse spread, off by default
 
-- [ ] 2.1 Personal setting `collapseButtons` (default off, switch in the profile board display section), `expand-<column>` rendered only when on; verify e2e that the button is absent by default and appears when switched on (done early: the expand and collapse button shows its pressed state; open: the setting)
-- [ ] 2.2 Collapse and expand apply to every column with groups while linked; verify e2e on a board with groups in two columns, phone and desktop
+- [x] 2.1 Personal setting `collapseButtons` (default off, switch in the profile board display section), `expand-<column>` rendered only when on; verify e2e that the button is absent by default and appears when switched on (done early: the expand and collapse button shows its pressed state; open: the setting)
+- [x] 2.2 Collapse and expand apply to every column with groups while linked; verify e2e on a board with groups in two columns, phone and desktop
 
 ## 3. Progress bar switch
 
