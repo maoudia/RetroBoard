@@ -21,7 +21,11 @@ function show(result: ReturnType<typeof parseIcs>, confidence: Partial<Record<Pa
   minutes.value = result.meeting.durationMs ? Math.round(result.meeting.durationMs / MIN) : ''
 }
 
-const readText = (text: string) => show(/^\s*BEGIN:VCALENDAR/i.test(text) ? parseIcs(text) : parsePastedInvitation(text))
+function readText(text: string) {
+  if (/^\s*BEGIN:VCALENDAR/i.test(text)) return show(parseIcs(text))
+  const r = parsePastedInvitation(text)
+  show(r, r.ok ? r.confidence : {})
+}
 
 async function readFile(file: File | undefined) {
   if (!file) return

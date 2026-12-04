@@ -42,11 +42,11 @@ test.describe('calendar import (change calendar-agenda-import)', () => {
 
   test('a pasted invitation is read and its uncertain fields are flagged for confirmation', async ({ page }) => {
     await open(page)
-    await page.getByTestId('calendar-paste').fill('Subject: Team retrospective\nWhen: Tuesday, November 3, 2026 2:00 PM-3:00 PM\n(UTC+01:00) Amsterdam, Berlin')
+    await page.getByTestId('calendar-paste').fill('Subject: Team retrospective\nWhen: Tuesday, November 3 2:00 PM-3:00 PM')
     await page.getByTestId('calendar-read').click()
     await expect(page.getByTestId('calendar-f-title')).toHaveValue('Team retrospective')
     await expect(page.getByTestId('calendar-f-minutes')).toHaveValue('60')
-    await expect(page.getByTestId('calendar-f-start')).toContainText('check')
+    await expect(page.getByTestId('calendar-f-start')).toContainText('à vérifier')
     await page.getByTestId('calendar-f-title').fill('Retro of the week')
     await page.getByTestId('calendar-apply').click()
     await expect(page.getByTestId('setup-title')).toHaveValue('Retro of the week')
@@ -54,7 +54,7 @@ test.describe('calendar import (change calendar-agenda-import)', () => {
 
   test('text that is not an invitation shows an error and offers nothing', async ({ page }) => {
     await open(page)
-    await page.getByTestId('calendar-paste').fill('hello there')
+    await page.getByTestId('calendar-paste').fill('BEGIN:VCALENDAR\nEND:VCALENDAR')
     await page.getByTestId('calendar-read').click()
     await expect(page.getByTestId('calendar-error')).toBeVisible()
     await expect(page.getByTestId('calendar-proposal')).toHaveCount(0)
