@@ -174,6 +174,9 @@ describe('parseIcs: times', () => {
     expect(d('PT0S')).toBeNull()
     expect(d('-PT1H')).toBeNull()
     expect(d('1 hour')).toBeNull()
+    expect(d('XPT1H')).toBeNull()
+    expect(d('PT1HX')).toBeNull()
+    expect(d('P1WX')).toBeNull()
   })
 
   it('an end before the start gives no duration, the end wins over DURATION', () => {
@@ -282,5 +285,11 @@ describe('parseRrule', () => {
     expect(parseRrule('FREQ=WEEKLY;INTERVAL=12')?.interval).toBe(12)
     expect(parseRrule('FREQ=WEEKLY;INTERVAL=')?.interval).toBe(1)
     expect(parseRrule('FREQ=weekly ')).toBeNull()
+  })
+
+  it('a line without a colon is ignored, even a bare END, and a value keeps its colons', () => {
+    const m = meeting(ics('SUMMARY:Retro: planning', 'END', 'DTSTART:20261103T130000Z', 'DTEND:20261103T134500Z'))
+    expect(m.title).toBe('Retro: planning')
+    expect(m.durationMs).toBe(45 * 60_000)
   })
 })

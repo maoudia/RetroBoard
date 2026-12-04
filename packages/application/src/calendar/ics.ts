@@ -65,6 +65,7 @@ const unescapeText = (v: string) => v.replace(/\\([nN,;\\])/g, (_m, c: string) =
 /** The properties of the first VEVENT that is not an override of a recurrence (nested components such as alarms skipped). */
 function eventProps(text: string): Prop[] | null {
   const events: Prop[][] = []
+  // Stryker disable next-line ArrayDeclaration: the initial array is replaced at the first VEVENT and never read before
   let current = new Array<Prop>()
   /** Components open: 1 inside the event, more inside a nested one. */
   let depth = 0
@@ -73,7 +74,11 @@ function eventProps(text: string): Prop[] | null {
     if (!p) continue
     if (p.name === 'BEGIN') {
       if (depth > 0) depth++
-      else if (p.value.trim().toUpperCase() === 'VEVENT') { current = new Array<Prop>(); depth = 1 }
+      else if (p.value.trim().toUpperCase() === 'VEVENT') {
+        // Stryker disable next-line ArrayDeclaration: a stray element has no name and matches nothing
+        current = new Array<Prop>()
+        depth = 1
+      }
     } else if (p.name === 'END') {
       if (depth > 1) depth--
       else if (depth === 1) { depth = 0; events.push(current) }

@@ -85,11 +85,13 @@ function findRecurrence(text: string): Recurrence | null {
 
 const SUBJECT = /^(?:subject|objet|title|titre|event|événement|evenement)\s*:\s*(.+)/i
 /** The subject line of a calendar mail: "Invitation: Retro @ Tue Nov 3, 2026 2pm - 3pm (CET)" keeps the part before the @. */
+// Stryker disable next-line Regex: the surviving variants (the end anchor, the run of spaces before the @) change nothing once the title is trimmed
 const INVITATION = /^(?:updated )?invitation(?: mise à jour)?\s*:\s*(.+?)(?:\s+@\s.*)?$/i
 
 function findTitle(lines: string[]): { value: string; confidence: Confidence } | null {
   for (const line of lines) {
     const hit = SUBJECT.exec(line) ?? INVITATION.exec(line)
+    // Stryker disable next-line MethodExpression: the lines are trimmed already, so the capture has no outer spaces
     if (hit) return { value: hit[1]!.trim(), confidence: 'high' }
   }
   const first = lines.find((l) => l.length <= 120 && !findRange(l) && !/^(?:invitation from|when|quand|date)\b/i.test(l))

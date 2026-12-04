@@ -218,6 +218,9 @@ describe('parsePastedInvitation: title', () => {
     expect(title('Updated invitation: Retro @ Tue Nov 3 2pm - 3pm')).toBe('Retro')
     expect(title('Invitation mise à jour : Rétro @ mar. 3 nov. 14:00 - 15:00')).toBe('Rétro')
     expect(title('invitation:    Retro   ')).toBe('Retro')
+    expect(title('INVITATION: Retro @ Tue Nov 3 2pm - 3pm')).toBe('Retro')
+    expect(title('Fwd: Invitation: Retro @ Tue Nov 3 2pm - 3pm')).toBeNull()
+    expect(title('Invitation: Retro @ Tue Nov 3 2pm - 3pm\nInvitation: Other @ x')).toBe('Retro')
   })
 
   it('without a label the first plain line is a medium guess; date and boilerplate lines are not titles', () => {
@@ -353,5 +356,10 @@ describe('parsePastedInvitation: refusals', () => {
     const t0 = Date.now()
     parsePastedInvitation(`${'1 '.repeat(20_000)}${'a-'.repeat(20_000)}${'1 a '.repeat(20_000)}`, NOW)
     expect(Date.now() - t0).toBeLessThan(2000)
+  })
+
+  it('minutes of 60 or more are not a time', () => {
+    expect(ok('Retro\n10:60 - 11:30').meeting.durationMs).toBeNull()
+    expect(ok('Retro\n10:00 - 11:60').meeting.durationMs).toBeNull()
   })
 })

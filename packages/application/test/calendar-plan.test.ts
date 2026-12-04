@@ -179,3 +179,15 @@ describe('series of a team', () => {
     expect(bumpNumber('Retro')).toBeNull()
   })
 })
+
+describe('scalePhases ties', () => {
+  it('hands the leftover minutes to the earliest phases', () => {
+    const three = presetPhases(60).slice(0, 3)
+    expect(scalePhases(three.map((p) => ({ ...p, minutes: 10 })), 10 * MIN).map((p) => p.minutes)).toEqual([4, 3, 3])
+  })
+  it('keeps the earliest phases first among equal remainders', () => {
+    const five = presetPhases(60).slice(0, 5)
+    expect(scalePhases(five.map((p) => ({ ...p, minutes: 10 })), 12 * MIN).map((p) => p.minutes)).toEqual([3, 3, 2, 2, 2])
+    expect(scalePhases(five.map((p) => ({ ...p, minutes: 10 })), 13 * MIN).map((p) => p.minutes)).toEqual([3, 3, 3, 2, 2])
+  })
+})

@@ -27,12 +27,14 @@ export function scalePhases(phases: readonly PhaseInput[], totalMs: number, floo
     budget = total - pinned.size * floor
     sum = weight.reduce((n, w, i) => n + (pinned.has(i) ? 0 : w), 0)
     for (const [i, w] of weight.entries()) {
+      // Stryker disable next-line EqualityOperator: a share exactly at the floor gives the same minutes pinned or not
       if (!pinned.has(i) && (budget * w) / sum < floor) { pinned.add(i); again = true; break }
     }
   }
   const ideal = weight.map((w, i) => (pinned.has(i) ? floor : (budget * w) / sum))
   const minutes = ideal.map(Math.floor)
   const left = total - minutes.reduce((n, m) => n + m, 0)
+  // Stryker disable next-line ArithmeticOperator: the sort is stable and the input is in index order, so the index tie-break is only a guard
   const order = ideal.map((x, i) => ({ i, frac: x - Math.floor(x) })).sort((a, b) => b.frac - a.frac || a.i - b.i)
   for (const { i } of order.slice(0, left)) minutes[i]!++
   return phases.map((p, i) => ({ ...p, minutes: minutes[i]! }))
