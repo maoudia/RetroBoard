@@ -16,7 +16,7 @@ export const FREE_ENTITLEMENT: Entitlement = { maxParticipants: 15 }
 
 /** A cap that can travel in a link or a genesis: a whole number from the smallest board up to the relay's hard limit. */
 export const isParticipantCap = (n: unknown): n is number =>
-  typeof n === 'number' && Number.isInteger(n) && n >= MIN_PARTICIPANTS && n <= LIMITS.maxConnections
+  Number.isInteger(n) && (n as number) >= MIN_PARTICIPANTS && (n as number) <= LIMITS.maxConnections
 
 /** The most a plan allows: its own maximum, never above the relay's limit and never below the smallest board. */
 export const planCap = (entitlement: Entitlement = FREE_ENTITLEMENT): number =>
@@ -25,6 +25,6 @@ export const planCap = (entitlement: Entitlement = FREE_ENTITLEMENT): number =>
 /** The cap to use for a request: whole, at least the smallest board, at most the plan's cap. No request means the plan's cap. */
 export function capParticipants(requested: number | null | undefined, entitlement: Entitlement = FREE_ENTITLEMENT): number {
   const max = planCap(entitlement)
-  if (requested === null || requested === undefined || !Number.isFinite(requested)) return max
-  return Math.max(MIN_PARTICIPANTS, Math.min(max, Math.round(requested)))
+  if (!Number.isFinite(requested)) return max
+  return Math.max(MIN_PARTICIPANTS, Math.min(max, Math.round(requested as number)))
 }
