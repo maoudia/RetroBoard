@@ -1,7 +1,7 @@
 import { agendaRunning, type Peer, type PhaseKind, type Snapshot } from '@retroboard/domain'
 import { votingState } from '../read-models/voting-state'
 
-export type ActivityKind = 'phase.started' | 'agenda.ended' | 'agenda.paused' | 'agenda.resumed' | 'voting.opened' | 'voting.closed' | 'reveal.started' | 'participant.joined' | 'participant.left'
+export type ActivityKind = 'phase.started' | 'agenda.ended' | 'agenda.paused' | 'agenda.resumed' | 'voting.opened' | 'voting.closed' | 'reveal.started' | 'participant.joined' | 'participant.left' | 'published'
 
 export interface ActivityEvent {
   kind: ActivityKind
@@ -10,6 +10,10 @@ export interface ActivityEvent {
   phase?: PhaseKind
   /** Display name, for participant.joined and participant.left (null: anonymous). */
   name?: string | null
+  /** For published: the column title, the number of ideas, and for a summary the number of people (no name, no column). Never the text of an idea. */
+  column?: string
+  count?: number
+  people?: number
 }
 
 export interface ActivityEntry extends ActivityEvent {

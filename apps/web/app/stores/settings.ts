@@ -82,6 +82,8 @@ export interface LocalSettings {
   votedSort: 'votes' | 'column' | 'newest' | 'author'
   /** A board opened by link joins the library on its own (change user-drive-storage); off: only "Save to my library". */
   saveJoinedBoards: boolean
+  /** New boards start with the publish announcement on (change publish-announcements); off by default. */
+  announcePublish: boolean
   /** Slack incoming webhook (change export-hub): a secret of this device, never synced, never in a settings file. */
   slackWebhook: string
 }
@@ -94,7 +96,7 @@ export const DEFAULTS: LocalSettings = {
   ambient: true, presentGroups: true, linkColumns: true, collapseButtons: false, motion: 'auto', density: 'comfortable', sound: false, celebrations: true,
   variant: 'theme', defaultTheme: null, avatarHue: 210, locale: 'auto', browserAgents: false,
   retentionDays: -1, shareCursor: true, showCursors: true, p2p: true, shortcuts: true, keyHints: true,
-  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attnCats: {}, attnDndUntil: 0, attnPrivacy: 'private', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, slackWebhook: '',
+  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attnCats: {}, attnDndUntil: 0, attnPrivacy: 'private', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, announcePublish: false, slackWebhook: '',
 }
 
 /** Personal, local-only preferences. Nothing here is sent to the server. */

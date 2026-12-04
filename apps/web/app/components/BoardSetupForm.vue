@@ -2,7 +2,7 @@
 import { DEFAULT_VOTE_LIMIT, LIMITS, DEFAULT_TEMPLATE_ID, getTemplate, localizeTemplate, type CloneColumn, type ImportedAction, type PhaseInput } from '@retroboard/domain'
 import { nextTitle } from '~/utils/next-title'
 
-export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; votable?: boolean[] }
+export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; announcePublish?: boolean; votable?: boolean[] }
 
 const { t, locale } = useT()
 /** Simple keeps the title, an automatic password, the theme, the format and the timed agenda; facilitation, popups, voting, ambient effects and the custom passcode are advanced (changes simple-advanced-mode, simple-mode-ux-pass). */
@@ -42,6 +42,8 @@ const passcode = ref('')
 const facilitation = ref<'everyone' | 'one'>('everyone')
 /** Arrival popups are on by default; the activity feed always lists them. */
 const announceArrivals = ref(true)
+// Publish announcement (change publish-announcements): off unless my personal default says on; simple mode applies that default without a toggle.
+const announcePublish = ref(appSettings.s.announcePublish)
 /** Votes per column of the chosen format (change column-voting-scope): the format's defaults, editable here. */
 const tpl = computed(() => { const x = getTemplate(templateId.value); return x ? localizeTemplate(x, locale.value) : null })
 const votable = ref<boolean[]>([])
@@ -60,7 +62,7 @@ watch(() => agent.setupDraft, (draft) => {
 
 /** Creating without a passcode is an informed choice: the risks are stated first. */
 const confirmOpen = ref(false)
-const result = (): SetupResult => ({ templateId: templateId.value, themeId: props.themeId, title: title.value.trim() || t('setup.fallbackTitle'), locale: locale.value, facilitation: facilitation.value, announceArrivals: announceArrivals.value, ...(advanced.value && voteLimit.value !== DEFAULT_VOTE_LIMIT ? { voteLimit: Math.min(LIMITS.maxVotes, Math.max(LIMITS.minVotes, Math.round(voteLimit.value) || DEFAULT_VOTE_LIMIT)) } : {}), ...(advanced.value && !votingOn.value ? { votingEnabled: false } : {}), ...(advanced.value && votingOn.value && secretVoting.value ? { secretVoting: true } : {}), ...(advanced.value && votingOn.value && voteStyle.value === 'updown' ? { voteStyle: 'updown' as const } : {}), ...(customVotable.value ? { votable: [...votable.value] } : {}), ...(props.withPasscode && passcode.value ? { passcode: passcode.value } : {}) })
+const result = (): SetupResult => ({ templateId: templateId.value, themeId: props.themeId, title: title.value.trim() || t('setup.fallbackTitle'), locale: locale.value, facilitation: facilitation.value, announceArrivals: announceArrivals.value, announcePublish: announcePublish.value, ...(advanced.value && voteLimit.value !== DEFAULT_VOTE_LIMIT ? { voteLimit: Math.min(LIMITS.maxVotes, Math.max(LIMITS.minVotes, Math.round(voteLimit.value) || DEFAULT_VOTE_LIMIT)) } : {}), ...(advanced.value && !votingOn.value ? { votingEnabled: false } : {}), ...(advanced.value && votingOn.value && secretVoting.value ? { secretVoting: true } : {}), ...(advanced.value && votingOn.value && voteStyle.value === 'updown' ? { voteStyle: 'updown' as const } : {}), ...(customVotable.value ? { votable: [...votable.value] } : {}), ...(props.withPasscode && passcode.value ? { passcode: passcode.value } : {}) })
 function onSubmit() {
   if (props.withPasscode && !passcode.value.trim()) { confirmOpen.value = true; return }
   emit('submit', result())
@@ -123,6 +125,7 @@ function onSubmit() {
       </details>
 
       <ToggleSwitch v-model="announceArrivals" plain row-class="tile line" row-testid="setup-arrivals-row" :label="t('setup.arrivals')" :hint="t('setup.arrivals.hint')" data-testid="setup-arrivals" />
+      <ToggleSwitch v-model="announcePublish" plain row-class="tile line" row-testid="setup-publish-row" :label="t('setup.publish')" :hint="t('setup.publish.hint')" data-testid="setup-publish" />
     </div>
 
     <ConfirmDialog v-model:open="confirmOpen" danger confirm-icon="lucide:unlock" :title="t('setup.passcode.noneTitle')" :message="t('setup.passcode.noneMsg')" :confirm-label="t('setup.passcode.noneOk')" @confirm="emit('submit', result())" />

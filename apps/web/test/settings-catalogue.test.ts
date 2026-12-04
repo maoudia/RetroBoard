@@ -62,6 +62,6 @@ describe('settings catalogue (change simple-mode-ux-pass)', () => {
     const adv = SETTINGS_CATALOGUE.filter((e) => e.surface === 'options' && !e.simple)
     for (const g of ['look', 'actions', 'talk']) expect(adv.some((e) => e.group === g), g).toBe(true)
     // Facilitation, arrivals and the hide-writing switch moved to advanced Access.
-    expect(adv.filter((e) => e.group === 'access').map((e) => e.id).sort()).toEqual(['O12', 'O14', 'O15', 'O21'])
+    expect(adv.filter((e) => e.group === 'access').map((e) => e.id).sort()).toEqual(['O12', 'O14', 'O15', 'O21', 'O23'])
   })
 })

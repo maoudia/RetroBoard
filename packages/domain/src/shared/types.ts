@@ -134,6 +134,8 @@ export interface BoardSettings {
   destroyed: boolean
   /** Arrivals and departures also pop up as toasts (always in the activity feed). Absent on older boards: on. */
   announceArrivals?: boolean
+  /** Publishing ideas also pops up one toast per batch (change publish-announcements; always listed in the activity feed). Absent on older boards: off. */
+  announcePublish?: boolean
   /** Collapse the writing areas when the agenda goes back before Write (change phase-transition-guidance). Absent on older boards: on. */
   hideWritingOnReturn?: boolean
   /** Longest note text accepted, NOTE_TEXT_MIN..LIMITS.noteText (facilitator setting). */

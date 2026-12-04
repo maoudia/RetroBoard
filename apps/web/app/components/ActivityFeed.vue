@@ -3,7 +3,7 @@ import type { ActivityEntry } from '@retroboard/application'
 const { t, locale } = useT()
 const activity = useActivityStore()
 const time = (at: number) => formatClock(at, locale.value)
-const label = (e: ActivityEntry) => t(`activity.${e.kind}` as never, { phase: e.phase ? t(`agenda.phase.${e.phase}` as never) : '', name: e.name ?? t('common.anonymous') } as never)
+const label = (e: ActivityEntry) => e.kind === 'published' ? publishLabel(e, t) : t(`activity.${e.kind}` as never, { phase: e.phase ? t(`agenda.phase.${e.phase}` as never) : '', name: e.name ?? t('common.anonymous') } as never)
 </script>
 
 <template>

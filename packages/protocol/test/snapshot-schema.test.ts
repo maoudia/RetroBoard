@@ -61,6 +61,13 @@ describe('schemas', () => {
     expect(parseCommand({ t: 'settings.update', title: 'Only a title' })).toEqual({ t: 'settings.update', title: 'Only a title' })
   })
 
+  it('accepts the optional publish announcement and keeps older commands valid (change publish-announcements)', () => {
+    expect(parseCommand({ t: 'settings.update', announcePublish: true })).toEqual({ t: 'settings.update', announcePublish: true })
+    expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel', announcePublish: false })).toMatchObject({ announcePublish: false })
+    expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel' })).not.toHaveProperty('announcePublish')
+    expect(parseCommand({ t: 'settings.update', announcePublish: 'yes' })).toBeNull()
+  })
+
   it.each([
     [{ t: 'note.add', columnId: 'abcd1234', text: '   ' }],
     [{ t: 'note.add', columnId: 'abcd1234', text: 'a'.repeat(501) }],

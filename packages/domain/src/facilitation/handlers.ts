@@ -60,7 +60,7 @@ export const facilitationHandlers: HandlerMap<FacilitationCommand> = {
       columns: c.columns?.length
         ? c.columns.map((x) => ({ id: ctx.newId(), title: x.title, subtitle: x.subtitle ?? '', icon: x.icon ?? DEFAULT_COLUMN_ICON, ...(x.color === undefined ? {} : { color: x.color }), ...(x.votable === false ? { votable: false } : {}) }))
         : columnsFromTemplate(localizeTemplate(tpl, c.locale), ctx.newId, c.votable),
-      settings: { ...s.settings, initialized: true, templateId: tpl.id, themeId: c.themeId, title: c.title ?? s.settings.title, ...(c.locale ? { locale: c.locale } : {}), ...(c.openFacilitation !== undefined ? { openFacilitation: c.openFacilitation } : {}), ...(c.announceArrivals !== undefined ? { announceArrivals: c.announceArrivals } : {}), ...(c.voteStyle === 'updown' ? { voteStyle: 'updown' as const } : {}) },
+      settings: { ...s.settings, initialized: true, templateId: tpl.id, themeId: c.themeId, title: c.title ?? s.settings.title, ...(c.locale ? { locale: c.locale } : {}), ...(c.openFacilitation !== undefined ? { openFacilitation: c.openFacilitation } : {}), ...(c.announceArrivals !== undefined ? { announceArrivals: c.announceArrivals } : {}), ...(c.announcePublish !== undefined ? { announcePublish: c.announcePublish } : {}), ...(c.voteStyle === 'updown' ? { voteStyle: 'updown' as const } : {}) },
     }, { meta: true, wipe: true })
   },
 
@@ -119,6 +119,7 @@ export const facilitationHandlers: HandlerMap<FacilitationCommand> = {
       talkSelfStart: c.talkSelfStart ?? s.settings.talkSelfStart,
       noteMaxLength: c.noteMaxLength ?? s.settings.noteMaxLength,
       ...(c.announceArrivals !== undefined ? { announceArrivals: c.announceArrivals } : {}),
+      ...(c.announcePublish !== undefined ? { announcePublish: c.announcePublish } : {}),
       ...(c.hideWritingOnReturn !== undefined ? { hideWritingOnReturn: c.hideWritingOnReturn } : {}),
       // Stryker disable next-line ConditionalExpression: includes(undefined) is already false, the guard only narrows the type
       ...(c.noteSize !== undefined && DISPLAY_SCALES.includes(c.noteSize) ? { noteSize: c.noteSize } : {}),
