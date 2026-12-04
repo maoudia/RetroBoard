@@ -1,7 +1,7 @@
 # calendar-import Specification
 
 ## Purpose
-TBD - created by archiving change calendar-agenda-import. Update Purpose after archive.
+Reads a calendar invitation (an .ics file or pasted text) on the device and proposes the board title, time slot, duration and participant estimate, with the sprint number of a recurring retro.
 
 ## Requirements
 
