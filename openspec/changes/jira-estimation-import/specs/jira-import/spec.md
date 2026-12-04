@@ -23,6 +23,17 @@ A moderator SHALL be able to add stories to a poker room by pasting a copied Jir
 - **WHEN** a cell starts with a formula character or holds markup or very long text
 - **THEN** it is imported as plain text, bounded in size, and nothing is evaluated or fetched
 
+### Requirement: A deck that matches the Jira field
+The import SHALL read the estimates the issues already hold and, when they do not fit the room's deck, propose the smallest preset deck that has every value (Fibonacci, modified Fibonacci, T-shirt, powers of 2) or a custom deck of the values in order. The moderator SHALL accept it with one choice, which is already made while nobody has voted. A round in which nobody has voted SHALL take the new deck; a round with a card in it SHALL keep its own.
+
+#### Scenario: Sizes in the backlog
+- **WHEN** the estimates read are S, M and XL and the room has the Fibonacci deck
+- **THEN** the preview proposes the T-shirt deck and accepting it gives the round on the table the T-shirt cards
+
+#### Scenario: Votes already cast
+- **WHEN** a card has been played in the round on the table and the deck changes
+- **THEN** that round keeps its deck and the next round uses the new one
+
 ### Requirement: Links and estimates back to Jira
 A story with a Jira key SHALL link to the Jira site the person gave, opening in a new tab, over `https` and only to that site. "Copy for Jira" SHALL produce a table and a CSV keyed by issue key with the final estimates in the mapped field name, which Jira's own table editor, CSV import or bulk edit accept. Writing into Jira SHALL remain a human action.
 

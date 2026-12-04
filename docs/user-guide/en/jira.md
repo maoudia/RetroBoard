@@ -1,0 +1,14 @@
+Teams keep their stories in Jira, and a poker room is only as useful as the stories in it. RetroBoard brings them in without an account, a token or a single request to Jira: you copy in Jira, paste here, vote, and enter the estimates in Jira (a "Copy for Jira" button is planned). Nothing you paste leaves your browser except, as ciphertext, inside the room.
+
+The two-minute path: in Jira, copy the rows of your backlog (or export the issues as CSV); in the room, press **Stories**, then **Import from Jira**, and paste; check the preview; press **Import**; estimate the stories one after the other; each story shows its estimate, which you enter in Jira.
+
+## open
+The **Import from Jira** button is in the story list, for the moderator. Paste what you copied from a Jira backlog, board list or filter result: the table you copied is read as it is, with the key, the title, the type and the estimate the issue already holds. You can also **open a CSV file** exported from Jira (Export issues, CSV with the current fields) or drop it on the sheet, or paste a list of keys or a board or filter link: the keys alone are enough, and the title can be typed later. The optional **Jira site** field takes the address of your Jira (`https://your-team.atlassian.net`): the keys then become links, and the sheet offers the address when the pasted links name one. Anything that is not an `https` address with no login in it is refused.
+
+## preview
+Before anything is added, the preview lists each issue with its key, title, type and existing estimate, tagged **new** or **update**, and names every row that could not be read, with the reason; the rest can still be imported. A CSV may hold the estimate under the name your team gave it (Story points, Story point estimate, a custom field): pick the column once in **Estimate column**, the choice is kept for the room. When the existing estimates fit a deck (Fibonacci, modified Fibonacci, T-shirt, or a custom deck for other values), the sheet offers to switch the room to it; it is already ticked while nobody has voted. A list holds 200 stories: the ones that do not fit are shown as **left out** and not imported. Cells are read as plain text: a formula, markup or a very long text is bounded and never run, and nothing is fetched.
+
+Importing the same issue again updates its story (its title, type and estimate) and never adds a second one, so you can paste the backlog again after a refinement.
+
+## link
+Each story that has a Jira key shows it as a link to the issue on the Jira site you gave, in a new tab. Only `https` links to that site are made: a link to another host or another scheme in what you pasted is ignored. The site, the estimate column and the stories live in the encrypted room, like everything else in it. A token is never asked for, held or stored, and writing into Jira stays your decision: after the estimates, you enter them in Jira yourself.

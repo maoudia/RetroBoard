@@ -187,6 +187,16 @@ export const CHAPTERS: readonly Chapter[] = [
       { id: 'stories', caption: t('Le bouton Stories ouvre la liste: ajoute une story, colle une liste (une par ligne, les clés comme PAY-123 sont reconnues) et choisis celle qu’on estime.', 'The Stories button opens the list: add a story, paste a list (one per line, keys such as PAY-123 are recognised) and pick the one being estimated.'), ops: [{ click: 'poker-stories-open' }], anchors: ['poker-story-title', 'poker-story-paste'], shoot: 'poker-stories-sheet' },
     ],
   },
+  {
+    id: 'jira',
+    title: t('Estimer ses stories Jira', 'Estimate your Jira stories'),
+    intro: t('Amène un backlog Jira dans une salle de poker en deux minutes, sans compte ni jeton: copie dans Jira, colle ici, vote, puis saisis les estimations dans Jira.', 'Bring a Jira backlog into a poker room in two minutes, with no account and no token: copy in Jira, paste here, vote, then enter the estimates in Jira.'),
+    steps: [
+      { id: 'open', caption: t('Dans la liste des stories, Importer depuis Jira ouvre la feuille: colle ce que tu as copié dans Jira, ou ouvre le fichier CSV exporté.', 'In the story list, Import from Jira opens the sheet: paste what you copied in Jira, or open the exported CSV file.'), ops: [{ goto: '/poker' }, { click: 'poker-start-action' }, { click: 'poker-stories-open' }, { click: 'poker-import-open' }], anchors: ['poker-import-paste', 'poker-import-file', 'poker-import-site'], shoot: 'poker-import-sheet' },
+      { id: 'preview', caption: t('L’aperçu montre ce qui sera ajouté ou mis à jour et nomme les lignes refusées; le jeu de cartes qui correspond aux estimations existantes est proposé.', 'The preview shows what will be added or updated and names the rows that fail; the deck that fits the existing estimates is offered.'), ops: [{ fill: ['poker-import-paste', 'Story\tDEMO-1\tPay by card\tTo Do\tS\nBug\tDEMO-2\tRefund an order\tTo Do\tM\nTask\tDEMO-3\tLog in\tTo Do\t'] }, { fill: ['poker-import-site', 'https://demo.atlassian.net'] }], anchors: ['poker-import-preview', 'poker-import-counts', 'poker-import-deck', 'poker-import-go'], shoot: 'poker-import-sheet' },
+      { id: 'link', caption: t('Importer ajoute les stories; leur clé est un lien qui ouvre le ticket dans Jira, dans un nouvel onglet.', 'Importing adds the stories; each key is a link that opens the issue in Jira in a new tab.'), ops: [{ click: 'poker-import-go' }], anchors: ['poker-stories', 'poker-story-link'], shoot: 'poker-stories-sheet' },
+    ],
+  },
 ]
 
 /** Every anchor the tour needs, once each, in first-use order. */

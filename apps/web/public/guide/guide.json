@@ -1,6 +1,6 @@
 {
-  "manifest": "42284cd8",
-  "sources": "36c3322c4ffa",
+  "manifest": "b3ba06a4",
+  "sources": "a77e3d2d1888",
   "chapters": [
     "create",
     "formats",
@@ -17,7 +17,8 @@
     "modes",
     "sync",
     "keep",
-    "poker"
+    "poker",
+    "jira"
   ],
   "locales": [
     "fr",

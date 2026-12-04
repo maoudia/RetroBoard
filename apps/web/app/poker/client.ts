@@ -6,7 +6,7 @@
  */
 import { type ConsensusLevel, consensusLevel, digestOf, itemHistory, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
 import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, randomBytes, roundKeyPair, seal, sealCard, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
-import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers } from '@retroboard/domain'
+import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { HybridClock } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
@@ -26,6 +26,8 @@ export interface SeatView {
 /** A story of the list, with what the rounds played on it say. */
 export interface StoryView {
   readonly id: string; readonly title: string; readonly key: string | null
+  /** The issue type and the estimate the issue held when it was imported from Jira, or null. */
+  readonly type: string | null; readonly prior: string | null
   /** The story the next round (or the open one) estimates. */
   readonly current: boolean
   /** The estimate the moderator kept on its last decided round, or null. */
@@ -54,6 +56,11 @@ export interface PokerView {
   readonly stories: readonly StoryView[]
   /** The moderator of the room (the crown) manages the list; everyone reads it. */
   readonly story: StoryView | null
+  /** The Jira site the keys of the stories link to, and the column the estimates are read from and written to (kept in the encrypted room); null when not given. */
+  readonly jiraSite: string | null
+  readonly estimateField: string | null
+  /** The room's deck now, for the import to say whether the estimates it reads fit it. */
+  readonly deck: readonly string[]
   /** Deck index of my own card in this round. */
   readonly mine: number | null
   /** Whether my seat votes (a late seat of a full room watches). */
@@ -238,6 +245,22 @@ export class PokerClient {
     this.enqueue(async () => this.send_({ t: 'story.move', id, to }))
   }
 
+  /** Moderator: the stories of a Jira import, in the batches the room accepts. The plan has already left out what the cap of the list does not hold. */
+  importIssues(stories: readonly StoryInput[]): void {
+    if (!this.steerer) return
+    for (const batch of storyBatches(stories)) this.enqueue(async () => this.send_({ t: 'story.import', stories: batch }))
+  }
+
+  /** Moderator: the Jira site and the estimate column of the room (null clears one, undefined leaves it); the deck of the room when the import proposed one. */
+  setJira(settings: { jiraSite?: string | null; estimateField?: string | null; deck?: readonly string[] }): void {
+    if (!this.steerer) return
+    const { jiraSite, estimateField, deck } = settings
+    this.enqueue(async () => this.send_({ t: 'settings.update', ...(jiraSite !== undefined ? { jiraSite } : {}), ...(estimateField !== undefined ? { estimateField } : {}), ...(deck ? { deck: [...deck] } : {}) }))
+  }
+
+  /** A new id for a story the caller builds (the import dialog). */
+  newStoryId(): string { return this.storyId() }
+
   private storyId(): string { return toBase64Url(randomBytes(9)) }
 
   private async roundStart(id: string, revote: boolean): Promise<PokerCommand> {
@@ -409,7 +432,7 @@ export class PokerClient {
     }))
     const stories: StoryView[] = (poker?.stories ?? []).map((x) => {
       const played = (poker?.rounds ?? []).filter((r) => r.story === x.id)
-      return { id: x.id, title: x.title, key: x.key, current: x.id === poker?.story, estimate: played.reduce<string | null>((card, r) => r.decided ?? card, null), rounds: played.length }
+      return { id: x.id, title: x.title, key: x.key, type: x.type, prior: x.prior, current: x.id === poker?.story, estimate: played.reduce<string | null>((card, r) => r.decided ?? card, null), rounds: played.length }
     })
     const all = poker?.rounds ?? []
     const history = itemHistory(all.map((r) => r.revote), all.length - 1).flatMap((i): RoundDigest[] => {
@@ -423,7 +446,7 @@ export class PokerClient {
       : kind === 'poker' && this.sent.has('seat') && !this.seat ? 'full' : this.status
     this.o.onChange({
       status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
-      stories, story: stories.find((x) => x.current) ?? null,
+      stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, deck: poker?.deck ?? [],
       seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history,
       round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided } : null,
       stats, verdict: stats ? consensusLevel(stats) : null, outliers: far,

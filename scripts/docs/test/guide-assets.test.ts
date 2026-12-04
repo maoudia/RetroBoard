@@ -17,8 +17,8 @@ describe('guide pictures', () => {
     }
   })
 
-  it('weigh 3 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
-    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(3 * 1024 * 1024)
+  it('weigh 3.5 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
+    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(3.5 * 1024 * 1024)
   })
 })
 

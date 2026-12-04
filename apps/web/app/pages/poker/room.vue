@@ -3,12 +3,14 @@
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
 import { formatInvite, type KeyRing, parseInvite, participantRing } from '@retroboard/domain'
+import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
 import InviteSheet from '~/components/poker/InviteSheet.vue'
 import PokerBar from '~/components/poker/PokerBar.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerLock from '~/components/poker/PokerLock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
+import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
@@ -17,6 +19,7 @@ import PokerTable from '~/components/poker/PokerTable.vue'
 import { PokerClient, type PokerView } from '~/poker/client'
 import { useMedia } from '~/poker/media'
 import { announceOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
+import { planStories } from '~/poker/import'
 import { pt } from '~/poker/strings'
 
 // A room is never indexed, whatever the indexing switch says (and `/poker/room` is a private prefix of the shell and of the Worker).
@@ -44,6 +47,7 @@ const wrongCode = ref(false)
 const needsCode = computed(() => !!ring.value?.passcode && joined.value && passcode.value === null)
 const rolesOpen = ref(false)
 const storiesOpen = ref(false)
+const importOpen = ref(false)
 
 onMounted(() => {
   const invite = parseInvite(location.hash)
@@ -140,6 +144,18 @@ watch(dock, (d) => { if (d === 'revealed') rise.value = true })
 const primary = computed(() => primaryOf(view.value?.verdict ?? null))
 /** The list has a story after the selected one: the moderator's next step is that story. */
 const hasNextStory = computed(() => { const list = view.value?.stories ?? []; const at = list.findIndex((x) => x.current); return at !== -1 && at < list.length - 1 })
+/** The key of the story on the table, as a link to its issue when the room has a Jira site. */
+const storyLink = computed(() => { const s = view.value?.story; return s?.key && view.value?.jiraSite ? issueLink(view.value.jiraSite, s.key) : null })
+/** Nobody has played a card yet: the deck an import proposes is switched on by default. */
+const fresh = computed(() => (view.value?.round?.voted ?? 0) === 0 && (view.value?.round?.n ?? 1) <= 1)
+function importJira(request: ImportRequest) {
+  if (!client) return
+  const { site, field, deck } = request
+  if (site !== undefined || field !== undefined || deck) client.setJira({ ...(site !== undefined ? { jiraSite: site } : {}), ...(field !== undefined ? { estimateField: field } : {}), ...(deck ? { deck } : {}) })
+  client.importIssues(planStories(request.plan, () => client!.newStoryId()))
+  importOpen.value = false
+  storiesOpen.value = true
+}
 const title = computed(() => pt(round.value?.revote ? 'poker.round.revote' : 'poker.round', { n: round.value?.n ?? 1 }))
 const boardHref = computed(() => `/boards${location.hash}`)
 /** The moderator's filled button while a round is open: Invite when alone and nobody has voted, Reveal as soon as a card is in. */
@@ -159,7 +175,8 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
           <p v-if="view.story" class="story" data-testid="poker-story-line">
-            <span v-if="view.story.key" class="key">{{ view.story.key }}</span> {{ view.story.title }}
+            <a v-if="storyLink" class="key" :href="storyLink" target="_blank" rel="noopener noreferrer" :aria-label="pt('poker.stories.link', { key: view.story.key! })" data-testid="poker-story-line-link">{{ view.story.key }}</a>
+            <span v-else-if="view.story.key" class="key">{{ view.story.key }}</span> {{ view.story.title }}
           </p>
           <PokerTable :seats="view.seats" :revealed="!!round?.revealed" @invite="openInvite">
             <template v-if="oval" #center>
@@ -209,10 +226,11 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       </PokerDock>
       <InviteSheet v-model:open="inviteOpen" :url="shareUrl" :passcode="view.steerer ? passcode : null" />
       <PokerStories
-        v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer"
+        v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" @import-jira="storiesOpen = false; importOpen = true"
         @add="client?.addStory($event)" @paste="client?.importStories($event)" @select="client?.selectStory($event); storiesOpen = false" @edit="(id, t, k) => client?.editStory(id, t, k)"
         @remove="client?.removeStory($event)" @move="(id, to) => client?.moveStory(id, to)"
       />
+      <PokerImport v-model:open="importOpen" :stories="view.stories" :deck="view.deck" :jira-site="view.jiraSite" :estimate-field="view.estimateField" :fresh="fresh" @import="importJira" />
       <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :everyone="view.everyone" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" />
     </template>
 
