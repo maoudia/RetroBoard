@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, closeCompose, composeField, createBoard, join, noteByText, publishNote } from './helpers'
+import { axe, closeCompose, composeField, createBoard, goStep, join, noteByText, publishNote } from './helpers'
 
 async function link(page: import('@playwright/test').Page) {
   if (!(await page.getByTestId('share-url').isVisible())) await page.getByTestId('btn-share').click()
@@ -10,11 +10,14 @@ async function link(page: import('@playwright/test').Page) {
 
 test('a typed name is shown on notes by default and the checkbox follows the name field', async ({ page, browser }) => {
   await page.goto('/new')
+  await goStep(page, 'format')
   await page.getByTestId('theme-studio').click()
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
   // No passcode here: this test is about the name, the joiner opens the plain link.
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await expect(page.getByTestId('name-input')).toBeVisible()

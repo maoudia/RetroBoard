@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, closeShare, columnId, createBoard, enterName, join, publishNote, setMode } from './helpers'
+import { axe, closeShare, columnId, createBoard, enterName, join, publishNote, setMode, goStep } from './helpers'
 
 // Change phase-transition-guidance: the empty Previous actions phase and the writing areas hidden when going back.
 const shareLink = async (page: Page) => {
@@ -64,10 +64,13 @@ test.describe('empty Previous actions phase', () => {
     await page.clock.install()
     await page.goto('/new')
     await setMode(page, 'advanced')
+    await goStep(page, 'format')
     const auto = page.getByTestId('agenda-autostart')
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
     await page.getByTestId('agenda-chain').uncheck()
+    await goStep(page, 'access')
     await page.getByTestId('setup-passcode').fill('')
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await page.getByTestId('confirm').click()
     await enterName(page, 'Alice')
@@ -82,12 +85,15 @@ test.describe('empty Previous actions phase', () => {
   test('carried-over actions: all closed is a one-line moment, an open one keeps the list', async ({ page }) => {
     await page.goto('/new')
     await setMode(page, 'advanced')
+    await goStep(page, 'format')
     const auto = page.getByTestId('agenda-autostart')
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
+    await goStep(page, 'actions')
     await page.getByTestId('carry-file').setInputFiles({
       name: 'jira.csv', mimeType: 'text/csv',
       buffer: Buffer.from('Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\n'),
     })
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await enterName(page, 'Alice')
     await expect(page.getByTestId('review-list')).toContainText('Upgrade Node')
@@ -102,12 +108,15 @@ test.describe('empty Previous actions phase', () => {
   test('with an open carried-over action the review list shows and no empty card does', async ({ page }) => {
     await page.goto('/new')
     await setMode(page, 'advanced')
+    await goStep(page, 'format')
     const auto = page.getByTestId('agenda-autostart')
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
+    await goStep(page, 'actions')
     await page.getByTestId('carry-file').setInputFiles({
       name: 'jira.csv', mimeType: 'text/csv',
       buffer: Buffer.from('Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\n'),
     })
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await enterName(page, 'Alice')
     await expect(page.getByTestId('review-list')).toContainText('Upgrade Node')

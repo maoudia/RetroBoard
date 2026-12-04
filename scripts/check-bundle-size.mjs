@@ -66,7 +66,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-11-29: entry raised from 56.8 to 57.1 kB (57.0 measured) for the fr/en strings of the options groups, the settings search and the mode escape hatch (change simple-mode-ux-pass, groups 3 and 5.1).
 // 2026-11-29 (rebase on release 1.80.0): entry 57.5 kB measured with the settings strings on top of main, budget 57.6.
 // 2026-11-29 (simple-mode-ux-pass 4.1): entry 58.0 kB with the simple profile strings (retention summary, Notifications), budget 58.1.
-const BUDGET = { entryKb: 58.1, totalKb: 500 }
+// 2026-12-04 (board-creation-v2): entry 58.2 kB with the stepper, quick start and cap strings, budget 58.3.
+const BUDGET = { entryKb: 58.3, totalKb: 500 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TEMPLATES, localizeTemplate } from '../../packages/domain/src/index'
-import { axe } from './helpers'
+import { axe, goStep } from './helpers'
 
 /** One page per retro format, in French and in English, built from the catalogue (change public-launch). */
 const ID = 'starfish'
@@ -40,12 +40,15 @@ test('"Start this format" opens the setup with that format selected', async ({ p
   await page.goto(`/formats/${ID}/`)
   await page.getByTestId('format-start').click()
   await expect(page).toHaveURL(new RegExp(`/new\\?format=${ID}$`))
+  await goStep(page, 'format')
   await expect(page.getByTestId(`template-${ID}`)).toHaveAttribute('aria-pressed', 'true')
+  await goStep(page, 'review')
   await expect(page.getByTestId('setup-submit')).toBeVisible()
 })
 
 test('an unknown format query leaves the usual default', async ({ page }) => {
   await page.goto('/new?format=nope')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await expect(page.locator('[data-testid^="template-"][aria-pressed="true"]')).toHaveCount(1)
   await expect(page.getByTestId(`template-${ID}`)).toHaveAttribute('aria-pressed', 'false')

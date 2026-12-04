@@ -1,16 +1,19 @@
 import { expect, test } from '@playwright/test'
-import { axe, setMode } from './helpers'
+import { axe, setMode, goStep } from './helpers'
 
 /** Change password-by-default: a readable passcode is the default, opting out is an informed choice. */
 test.describe('passcode by default', () => {
   test('creation proposes a readable passcode right under the title, in simple mode', async ({ page }) => {
     await page.goto('/new')
     await setMode(page, 'simple')
+    await goStep(page, 'access')
     const field = page.getByTestId('setup-passcode')
     await expect(field).toHaveValue(/^[A-Za-z0-9]{6}-[A-Za-z0-9]{6}-[A-Za-z0-9]{6}$/)
     // Right under the title: the passcode block comes before the format step.
+    await goStep(page, 'team')
     const title = await page.getByTestId('setup-title').boundingBox()
     const pass = await page.getByTestId('passcode-block').boundingBox()
+    await goStep(page, 'format')
     const format = await page.getByTestId('tab-all').boundingBox()
     expect(pass!.y).toBeGreaterThan(title!.y)
     expect(pass!.y).toBeLessThan(format!.y)
@@ -24,9 +27,12 @@ test.describe('passcode by default', () => {
 
   test('the generated passcode protects the board: a participant is asked for it', async ({ page, browser }) => {
     await page.goto('/new')
+    await goStep(page, 'format')
     await page.getByTestId('tab-all').click()
     await page.getByTestId('template-start-stop-continue').click()
+    await goStep(page, 'access')
     const code = await page.getByTestId('setup-passcode').inputValue()
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await page.getByTestId('name-input').fill('Alice')
     await page.getByTestId('name-save').click()
@@ -44,9 +50,11 @@ test.describe('passcode by default', () => {
 
   test('clearing the passcode asks for confirmation that lists the risks; cancel keeps it', async ({ page }) => {
     await page.goto('/new')
+    await goStep(page, 'access')
     const field = page.getByTestId('setup-passcode')
     await field.fill('')
     await expect(page.getByTestId('passcode-strength')).toContainText(/Pas de mot de passe|No passcode/)
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText(/lire et écrire|read and write/)
@@ -66,6 +74,7 @@ test.describe('passcode by default', () => {
     await setMode(page, 'advanced')
     await page.getByTestId('passcode-generator').locator('summary').click()
     await page.getByTestId('passcode-style-random').click()
+    await goStep(page, 'access')
     const field = page.getByTestId('setup-passcode')
     await expect(field).toHaveValue(/^[A-Za-z0-9]{20}$/)
     await page.getByTestId('passcode-class-symbols').check()
@@ -88,9 +97,12 @@ test.describe('passcode by default', () => {
 
   test('the creator reloads and a returning participant comes back without being asked again', async ({ page, browser }) => {
     await page.goto('/new')
+    await goStep(page, 'format')
     await page.getByTestId('tab-all').click()
     await page.getByTestId('template-start-stop-continue').click()
+    await goStep(page, 'access')
     const code = await page.getByTestId('setup-passcode').inputValue()
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await page.getByTestId('name-input').fill('Alice')
     await page.getByTestId('name-save').click()

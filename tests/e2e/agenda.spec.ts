@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, createBoard, join, narrow, noteByText, publishNote } from './helpers'
+import { axe, createBoard, join, narrow, noteByText, publishNote, goStep } from './helpers'
 
 const shareLink = async (page: Page) => {
   await page.getByTestId('btn-share').click()
@@ -148,12 +148,14 @@ test.describe('time-boxed agenda', () => {
 
   test('the timer can start as soon as the board is created (facilitator-controls-v2)', async ({ page }) => {
     await page.goto('/new')
+    await goStep(page, 'format')
     await page.getByTestId('theme-studio').click()
     await page.getByTestId('tab-all').click()
     await page.getByTestId('template-start-stop-continue').click()
     // Automatic by default (change feedback-wave-6): the clock starts with the board and chains by itself.
     await expect(page.getByTestId('agenda-autostart')).toBeChecked()
     await expect(page.getByTestId('agenda-chain')).toBeChecked()
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await page.getByTestId('name-input').fill('Alice')
     await page.getByTestId('name-save').click()
@@ -179,6 +181,7 @@ test.describe('time-boxed agenda', () => {
   test('creation: the time available picks the agenda preset until the agenda is edited by hand (#224)', async ({ page }) => {
     await page.goto('/new')
     await page.getByTestId('tp-time-45').click()
+    await goStep(page, 'format')
     await expect(page.getByTestId('agenda-total')).toContainText('45')
     await page.getByTestId('tp-time-15').click()
     await expect(page.getByTestId('agenda-total')).toContainText('30') // the shortest preset
@@ -191,12 +194,14 @@ test.describe('time-boxed agenda', () => {
 
   test('creation: presets, durations and turning the agenda off', async ({ page }) => {
     await page.goto('/new')
+    await goStep(page, 'format')
     await page.getByTestId('agenda-preset-30').click()
     await expect(page.getByTestId('agenda-total')).toContainText('30')
     await page.getByTestId('agenda-minutes-2').fill('10')
     await page.getByTestId('agenda-minutes-2').blur()
     await expect(page.getByTestId('agenda-total')).toContainText('34')
     await page.getByTestId('agenda-enabled').uncheck()
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await page.getByTestId('name-input').fill('Alice')
     await page.getByTestId('name-save').click()

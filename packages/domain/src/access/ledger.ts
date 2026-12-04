@@ -10,6 +10,7 @@
  * Signature checks happen before this fold (application layer): `author` is the key that
  * produced a valid signature over the event. The domain never sees bytes or crypto.
  */
+import { isParticipantCap } from './plan'
 import { createBoard } from '../facilitation/board'
 import { reduce } from '../reducer'
 import type { Command, CommandType } from '../shared/commands'
@@ -27,7 +28,11 @@ export const LEDGER_VERSION = 1
 
 /** The kind of room is written once, in the genesis: absent means a board, `poker` a Scrum Poker room (ADR-0042). It travels inside the encrypted payload. */
 export type RoomKind = 'poker'
-export interface GenesisBody { readonly t: 'genesis'; readonly roomId: string; readonly facilitatorKey: string; readonly kind?: RoomKind }
+export interface GenesisBody {
+  readonly t: 'genesis'; readonly roomId: string; readonly facilitatorKey: string; readonly kind?: RoomKind
+  /** Most participants the facilitator allows (change board-creation-v2): the relay enforces it at admission, the peers again from here. Absent: the relay's own cap. */
+  readonly maxParticipants?: number
+}
 export interface CommandBody { readonly t: 'cmd'; readonly cmd: Command; readonly name: string | null; readonly showName: boolean }
 /**
  * Role events, by session public key: delegate (co-facilitator), revoke, hand over (the key
@@ -80,6 +85,8 @@ export interface Ledger {
   readonly kind?: RoomKind
   /** The state of a poker room (kind `poker`); the `board` of such a ledger stays empty. */
   readonly poker?: PokerState
+  /** Set by a genesis that names a cap on participants (change board-creation-v2). */
+  readonly maxParticipants?: number
   readonly applied: number
   /** Clocks of each author's recent accepted events (rate limit window). */
   readonly recent: Readonly<Record<string, readonly number[]>>
@@ -183,9 +190,9 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
 
   if (body.t === 'genesis') {
     if (ledger.facilitatorKey !== null) return ignore(ledger, 'duplicate-genesis')
-    const valid = body.roomId === ledger.roomId && ROOM_ID_RE.test(body.roomId) && KEY_RE.test(body.facilitatorKey) && author === body.facilitatorKey
+    const valid = body.roomId === ledger.roomId && ROOM_ID_RE.test(body.roomId) && KEY_RE.test(body.facilitatorKey) && author === body.facilitatorKey && (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants))
     if (!valid) return ignore(ledger, 'bad-genesis')
-    return applied(ledger, { facilitatorKey: author, lead: author, facilitators: [author], ...(body.kind === 'poker' ? { kind: 'poker' as const, poker: emptyPoker() } : {}) })
+    return applied(ledger, { facilitatorKey: author, lead: author, facilitators: [author], ...(body.kind === 'poker' ? { kind: 'poker' as const, poker: emptyPoker() } : {}), ...(body.maxParticipants !== undefined ? { maxParticipants: body.maxParticipants } : {}) })
   }
   if (ledger.facilitatorKey === null) return ignore(ledger, 'no-genesis')
   if (ledger.hidden.includes(author)) return ignore(ledger, 'hidden')

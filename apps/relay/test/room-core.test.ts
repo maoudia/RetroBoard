@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LIMITS } from '@retroboard/domain'
 import { type Envelope, EPH_MAX, FRAME_MAX, MAX_FRAME_BYTES, type RelayFrame } from '@retroboard/protocol'
 import type { Logger } from '../src/core/logger'
-import { type Attachment, RoomCore, type RoomPort } from '../src/core/room'
+import { type Attachment, capOf, RoomCore, type RoomPort } from '../src/core/room'
 
 const ROOM = 'Ab3dEfGhIjKlMnOpQrStUv'
 const OTHER_ROOM = 'Zz3dEfGhIjKlMnOpQrStUv'
@@ -84,6 +84,23 @@ describe('RoomCore admission', () => {
     expect(refused.closed).toEqual({ code: 4008, reason: 'Board is full' })
     expect(h.live).toHaveLength(LIMITS.maxConnections)
     expect(h.live.every((s) => s.out.every((f) => f.t !== 'err'))).toBe(true)
+  })
+
+  it('reports full at the cap a client asks for, never above the connection limit', () => {
+    const h = harness()
+    h.join(); h.join()
+    expect(h.core.full(2)).toBe(true)
+    expect(h.core.full(3)).toBe(false)
+    expect(h.core.full(LIMITS.maxConnections + 10)).toBe(false)
+    for (let i = 2; i < LIMITS.maxConnections; i++) h.join()
+    expect(h.core.full(LIMITS.maxConnections + 10)).toBe(true)
+  })
+
+  it('reads a cap only when it is a whole number from the smallest board to the limit', () => {
+    expect(capOf('2')).toBe(2)
+    expect(capOf('15')).toBe(15)
+    expect(capOf(String(LIMITS.maxConnections))).toBe(LIMITS.maxConnections)
+    for (const bad of [null, '', '1', '0', '31', '99', '100', '2.5', '-3', 'ten', '1e1', ' 5']) expect(capOf(bad), String(bad)).toBeUndefined()
   })
 
   it('tells the others who is left when a connection leaves', () => {

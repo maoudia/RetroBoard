@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { closeShare, createBoard, enterName, join, noteByText, publishNote, saveFile } from './helpers'
+import { closeShare, createBoard, enterName, goStep, join, noteByText, publishNote, saveFile } from './helpers'
 
 const TEXT = 'Deploy on Fridays'
 const variants = (s: string) => {
@@ -119,7 +119,9 @@ test('roles: hiding a participant hides their new notes for everyone', async ({ 
 
 test('passcode: the link alone is not enough; a wrong passcode shows nothing and can be retried', async ({ page, browser }) => {
   await page.goto('/new')
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('blue-otter-42')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('name-input').fill('Alice')
   await page.getByTestId('name-save').click()

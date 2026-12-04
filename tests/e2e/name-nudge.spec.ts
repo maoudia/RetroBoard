@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { closeShare, createBoard, enterName, join, publishNote } from './helpers'
+import { closeShare, createBoard, enterName, join, publishNote, goStep } from './helpers'
 
 async function link(page: import('@playwright/test').Page) {
   if (!(await page.getByTestId('share-url').isVisible())) await page.getByTestId('btn-share').click()
@@ -48,9 +48,11 @@ test('"Not now" hides it for this board; "Don\'t ask again" hides it on every bo
   // A second board in the same browser asks again, until "Don't ask again".
   const second = await ctx.newPage()
   await second.goto('/new')
+  await goStep(second, 'format')
   await second.getByTestId('theme-studio').click()
   await second.getByTestId('tab-all').click()
   await second.getByTestId('template-start-stop-continue').click()
+  await goStep(second, 'review')
   await second.getByTestId('setup-submit').click()
   await expect(second.getByTestId('board')).toBeVisible()
   await closeShare(second)
@@ -61,9 +63,11 @@ test('"Not now" hides it for this board; "Don\'t ask again" hides it on every bo
 
   const third = await ctx.newPage()
   await third.goto('/new')
+  await goStep(third, 'format')
   await third.getByTestId('theme-studio').click()
   await third.getByTestId('tab-all').click()
   await third.getByTestId('template-start-stop-continue').click()
+  await goStep(third, 'review')
   await third.getByTestId('setup-submit').click()
   await expect(third.getByTestId('board')).toBeVisible()
   await closeShare(third)

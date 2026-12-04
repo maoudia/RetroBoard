@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { Env } from '../env'
-import { type Attachment, RoomCore, type RoomPort } from '../core/room'
+import { type Attachment, capOf, RoomCore, type RoomPort } from '../core/room'
 
 /** The room core over the hibernation API: state in the socket attachment, sockets from the object context. */
 const portOf = (ctx: DurableObjectState): RoomPort<WebSocket> => ({
@@ -27,10 +27,11 @@ export class RelayRoom extends DurableObject<Env> {
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 })
     const rh = request.headers.get('x-room-hash') ?? 'unknown'
-    const room = new URL(request.url).searchParams.get('room') ?? ''
+    const params = new URL(request.url).searchParams
+    const room = params.get('room') ?? ''
     const pair = new WebSocketPair()
     const [client, server] = [pair[0], pair[1]]
-    if (this.core.full()) {
+    if (this.core.full(capOf(params.get('cap')))) {
       // Not hibernatable and not counted: this socket only carries the refusal.
       server.accept()
       this.core.refuse(server, rh)

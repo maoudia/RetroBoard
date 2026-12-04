@@ -2,7 +2,7 @@
 import { NUDGE_KEY } from '~/utils/sync-nudge'
 import { type ImportedAction, MIN, presetPhases } from '@retroboard/domain'
 import type { AgendaDraft } from '~/components/AgendaEditor.vue'
-import type { SetupResult } from '~/components/BoardSetupForm.vue'
+import type { SetupResult, SetupStep } from '~/components/BoardSetupForm.vue'
 import { getTemplate, suggestThemeForDate } from '@retroboard/domain'
 import { markSolo } from '~/utils/solo'
 import { boardHash, newKeyRing } from '~/utils/invite'
@@ -90,7 +90,18 @@ onBeforeUnmount(() => clearTimeout(reminder))
 const { $ports } = useNuxtApp()
 // "Try solo" lands here with solo preselected: same form, same engine, the relay just lives in this tab.
 const soloMode = ref(useRoute().query.solo === '1')
-async function create({ passcode, ...form }: SetupResult) {
+/** The advanced creation flow is a short stepper; simple mode keeps the one-page form (change board-creation-v2). */
+const STEPS: readonly SetupStep[] = ['team', 'format', 'voting', 'actions', 'access', 'review']
+const stepId = ref<SetupStep>('team')
+const step = computed<SetupStep | null>(() => (advanced.value ? stepId.value : null))
+const stepIndex = computed(() => STEPS.indexOf(stepId.value))
+const show = (s: SetupStep) => !advanced.value || stepId.value === s
+const go = (by: number) => { stepId.value = STEPS[Math.max(0, Math.min(STEPS.length - 1, stepIndex.value + by))]! }
+/** Quick start: with a saved team, one click creates the board with the team's defaults and the next title. */
+const setupForm = ref<{ quick: () => void } | null>(null)
+const quickTeam = computed(() => (teamChoice.value === NEW_TEAM ? null : team.teams.find((x) => x.id === teamChoice.value) ?? null))
+const hasProfile = computed(() => !!quickTeam.value && !!team.defaultsOf(teamChoice.value))
+async function create({ passcode, maxParticipants, ...form }: SetupResult) {
   const a = agenda.value
   const setup: SetupResult = {
     ...form,
@@ -98,7 +109,7 @@ async function create({ passcode, ...form }: SetupResult) {
     ...(cloned.value?.columns?.length ? { columns: cloned.value.columns } : {}),
     ...(a.enabled && a.phases.length ? { agenda: { phases: form.votingEnabled === false ? a.phases.filter((p) => p.kind !== 'vote' && p.kind !== 'rank') : a.phases, rules: a.rules, autoPublish: a.autoPublish, chain: a.chain !== false, ...(a.autoStart ? { autoStart: true } : {}) } } : {}),
   }
-  const ring = { ...newKeyRing(), ...(passcode && !soloMode.value ? { passcode: true } : {}) }
+  const ring = { ...newKeyRing(), ...(passcode && !soloMode.value ? { passcode: true } : {}), ...(maxParticipants !== undefined && !soloMode.value ? { maxParticipants } : {}) }
   if (soloMode.value) markSolo(ring.roomId)
   const chosen = teamChoice.value === NEW_TEAM && newTeamName.value.trim() ? team.create(newTeamName.value) : team.teams.find((x) => x.id === teamChoice.value) ?? team.ensureTeam()
   team.assign(ring.roomId, chosen.id, projectName.value)
@@ -136,7 +147,14 @@ async function create({ passcode, ...form }: SetupResult) {
         <h2>{{ t('new.resume.title') }}</h2>
         <RecentBoards :limit="3" testid="new-resume-list" />
       </section>
-      <section v-if="advanced" class="card panel team" data-testid="team-card">
+      <nav v-if="advanced" class="steps" :aria-label="t('new.step.nav')" data-testid="new-steps">
+        <button v-for="(id, i) in STEPS" :key="id" type="button" class="step" :class="{ on: stepId === id }" :aria-current="stepId === id ? 'step' : undefined" :data-testid="`step-${id}`" @click="stepId = id"><span class="n">{{ i + 1 }}</span> {{ t(`new.step.${id}`) }}</button>
+      </nav>
+      <div v-if="hasProfile" class="quick" data-testid="new-quick">
+        <button type="button" class="btn" data-testid="quick-start" @click="setupForm?.quick()"><Icon name="lucide:zap" /> {{ t('new.quick') }}</button>
+        <span class="muted small">{{ t('new.quick.hint', { team: quickTeam?.name ?? '' }) }}</span>
+      </div>
+      <section v-if="advanced" v-show="show('team')" class="card panel team" data-testid="team-card">
         <h2 class="h2"><Icon name="lucide:users-round" /> {{ t('team.title') }}</h2>
         <p class="muted" data-testid="team-intro">{{ t('team.intro') }}</p>
         <div class="team-row">
@@ -159,12 +177,12 @@ async function create({ passcode, ...form }: SetupResult) {
         </div>
       </section>
       <section class="card panel">
-        <ToggleSwitch v-if="advanced || soloMode" v-model="soloMode" plain row-class="solo-line" row-testid="new-solo-line" :label="t('new.soloMode')" :hint="t('new.soloMode.hint')" data-testid="new-solo-switch" />
-        <ToggleSwitch v-if="advanced" plain row-class="solo-line" row-testid="new-presenter-line" :label="t('new.presenterMenus')" :hint="t('new.presenterMenus.hint')" :model-value="settings.s.presenterHideMenus" data-testid="new-presenter-switch" @update:model-value="(on: boolean) => settings.patch({ presenterHideMenus: on })" />
+        <ToggleSwitch v-if="advanced || soloMode" v-show="show('access')" v-model="soloMode" plain row-class="solo-line" row-testid="new-solo-line" :label="t('new.soloMode')" :hint="t('new.soloMode.hint')" data-testid="new-solo-switch" />
+        <ToggleSwitch v-if="advanced" v-show="show('access')" plain row-class="solo-line" row-testid="new-presenter-line" :label="t('new.presenterMenus')" :hint="t('new.presenterMenus.hint')" :model-value="settings.s.presenterHideMenus" data-testid="new-presenter-switch" @update:model-value="(on: boolean) => settings.patch({ presenterHideMenus: on })" />
         <p v-if="cloned" class="clone-banner" role="status" data-testid="clone-banner"><Icon name="lucide:copy" /> {{ t(cloned.kind === 'actions' ? 'clone.banner.actions' : 'clone.banner') }}</p>
         <p v-if="reminding" class="clone-banner" role="status" data-testid="calendar-reminder"><Icon name="lucide:alarm-clock" /> {{ t('calendar.reminder') }}</p>
         <p v-if="sized !== undefined" class="clone-banner" role="status" data-testid="calendar-sized"><Icon name="lucide:calendar-check" /> {{ sized === null ? t('calendar.notSized') : t('calendar.sized', { n: sized }) }}</p>
-        <BoardSetupForm :clone-title="cloned?.title" :with-passcode="!soloMode" :theme-id="theme.themeId" :prefill="prefill" :series="team.seriesOf(teamChoice)" :submit-label="t('new.submit')" @update:theme-id="theme.use($event, false)" @update:minutes="onMinutes" @meeting="onMeeting" @submit="create">
+        <BoardSetupForm ref="setupForm" :step="step" :clone-title="cloned?.title" :with-passcode="!soloMode" :theme-id="theme.themeId" :prefill="prefill" :series="team.seriesOf(teamChoice)" :submit-label="t('new.submit')" @update:theme-id="theme.use($event, false)" @update:minutes="onMinutes" @meeting="onMeeting" @next="go(1)" @submit="create">
           <template v-if="!advanced" #after-format>
             <div class="simple-extras" data-testid="setup-simple-extras">
               <ToggleSwitch plain row-class="tile line" :label="t('agenda.use')" :hint="t('agenda.use.simple.hint')" :model-value="agenda.enabled" data-testid="agenda-enabled" @update:model-value="(on: boolean) => agenda = { ...agenda, enabled: on }" />
@@ -173,12 +191,16 @@ async function create({ passcode, ...form }: SetupResult) {
           </template>
         </BoardSetupForm>
       </section>
-      <section v-if="advanced" class="card panel">
+      <section v-if="advanced" v-show="show('format')" class="card panel">
         <AgendaEditor :model-value="agenda" @update:model-value="onAgenda" />
       </section>
-      <section v-if="advanced" class="card panel">
+      <section v-if="advanced" v-show="show('actions')" class="card panel">
         <CarryOverPicker v-model="carry" :team-id="teamChoice" :project="projectName" />
       </section>
+      <div v-if="advanced" class="stepnav" data-testid="step-nav">
+        <button type="button" class="btn" :disabled="stepIndex === 0" data-testid="step-back" @click="go(-1)"><Icon name="lucide:arrow-left" /> {{ t('new.step.back') }}</button>
+        <button v-if="stepIndex < STEPS.length - 1" type="button" class="btn btn-primary" data-testid="step-next" @click="go(1)">{{ t('new.step.next') }} <Icon name="lucide:arrow-right" /></button>
+      </div>
       <ModeEscape surface="creation" />
       <p class="foot muted">
         {{ t('new.foot') }}
@@ -201,6 +223,12 @@ h1 { font-size: clamp(2.4rem, 7vw, 4rem); letter-spacing: -.03em; }
 .team.compact { gap: .4rem; }
 .team-row { display: flex; flex-wrap: wrap; gap: .75rem; }
 .team-f { display: grid; gap: .25rem; flex: 1 1 14rem; font-weight: 600; }
+.steps { display: flex; flex-wrap: wrap; gap: .4rem; }
+.step { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--text); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.step.on { border-color: var(--accent); background: var(--accent-soft); }
+.step .n { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: var(--fs-xs); font-weight: 800; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.stepnav { display: flex; justify-content: space-between; gap: 1rem; }
 .simple-extras { display: grid; gap: .8rem; }
 .solo-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .solo-line span { display: grid; gap: .15rem; }

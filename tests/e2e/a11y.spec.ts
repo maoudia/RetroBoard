@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, createBoard, join, publishNote, settle, voteMenu } from './helpers'
+import { axe, createBoard, join, publishNote, settle, voteMenu, goStep } from './helpers'
 
 /** Target: WCAG 2.2 AA (ADR-0022). Every impact fails the build, not only serious and critical. */
 async function audit(page: Page) {
@@ -217,6 +217,7 @@ for (const scheme of ['light', 'dark'] as const) test.describe(`accessibility (a
     expect(await audit(page), 'filter').toEqual([])
     await page.getByTestId('filter-close').click()
 
+    await goStep(page, 'format')
     await page.getByTestId('agenda-ring').click()
     await expect(page.getByTestId('agenda-panel')).toBeVisible()
     expect(await audit(page), 'agenda panel').toEqual([])

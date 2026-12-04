@@ -6,7 +6,7 @@ import { MAX_FRAME_BYTES } from '@retroboard/protocol'
 import { clientIp } from '../core/client-ip'
 import { handleHttp, type Settings } from '../core/http'
 import { consoleLogger } from '../core/logger'
-import { type Attachment, RoomCore, type RoomPort } from '../core/room'
+import { type Attachment, capOf, RoomCore, type RoomPort } from '../core/room'
 import { AddressBook, DEFAULT_IDLE, idleAction, type IdlePolicy, overBudget } from './node-limits'
 import { createAssets } from './node-static'
 
@@ -104,7 +104,7 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
     return room
   }
 
-  function accept(ws: WebSocket, id: string, rh: string, address: string): void {
+  function accept(ws: WebSocket, id: string, rh: string, address: string, cap?: number): void {
     ws.on('error', (err: Error & { code?: string }) => log.warn('ws.error', { code: err.code ?? 'unknown' }))
     const room = roomOf(id)
     lastSeen.set(ws, Date.now())
@@ -115,7 +115,7 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
       room.core.leave(ws)
       if (room.sockets.size === 0 && rooms.get(id) === room) rooms.delete(id)
     })
-    if (room.core.full()) {
+    if (room.core.full(cap)) {
       // Never counted in the room: this socket only carries the refusal.
       room.core.refuse(ws, rh)
       if (room.sockets.size === 0 && rooms.get(id) === room) rooms.delete(id)
@@ -141,13 +141,13 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
       log.warn('ws.reject', { reason: admission })
       return void (await refuseUpgrade(socket, new Response('Too many connections', { status: 429, headers: { 'Retry-After': '30' } })))
     }
-    let admitted: { room: string; rh: string } | null = null
+    let admitted: { room: string; rh: string; cap: number | undefined } | null = null
     const res = await handleHttp(request, {
       assets,
       settings,
       clientIp: address,
-      relay: async (_request, room, rh) => {
-        admitted = { room, rh }
+      relay: async (admittedRequest, room, rh) => {
+        admitted = { room, rh, cap: capOf(new URL(admittedRequest.url).searchParams.get('cap')) }
         return new Response(null, { status: 204 })
       },
     })
@@ -155,8 +155,8 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
       book.release(address)
       return void (await refuseUpgrade(socket, res))
     }
-    const { room, rh } = admitted as { room: string; rh: string }
-    wss.handleUpgrade(req, socket, head, (ws) => accept(ws, room, rh, address))
+    const { room, rh, cap } = admitted as { room: string; rh: string; cap: number | undefined }
+    wss.handleUpgrade(req, socket, head, (ws) => accept(ws, room, rh, address, cap))
   }
 
   const server: Server = createServer((req, res) => {

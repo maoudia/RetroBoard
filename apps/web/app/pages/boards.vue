@@ -452,7 +452,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <TurnBar v-if="board.ready && board.snapshot?.turn" />
       <RevealCountdown v-if="board.ready" />
       <BoardFilter v-if="board.ready && ui.filterOpen" />
-      <div v-if="board.roomFull" class="offline pill" role="status" data-testid="room-full"><Icon name="lucide:users" /> {{ t('board.full', { n: LIMITS.maxConnections }) }}</div>
+      <div v-if="board.roomFull" class="offline pill" role="status" data-testid="room-full"><Icon name="lucide:users" /> {{ t('board.full', { n: (invite?.kind === 'encrypted' ? invite.ring.maxParticipants : undefined) ?? LIMITS.maxConnections }) }}</div>
       <div v-else-if="offline && board.ready" class="offline pill" role="status" data-testid="offline"><Icon name="lucide:wifi-off" /> {{ board.ready ? t('board.reconnecting') : t('board.connecting') }}</div>
       <div v-if="board.replicaFailing" class="offline pill warn" role="alert" data-testid="replica-failing"><Icon name="lucide:hard-drive" /> {{ t('board.replicaFailing') }}</div>
       <div v-if="board.newerVersion" class="offline pill warn newer" role="status" data-testid="newer-version">

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addDraft, axe, column, createBoard, enterName, join, setMode, showChrome } from './helpers'
+import { addDraft, axe, column, createBoard, enterName, join, setMode, showChrome, goStep } from './helpers'
 
 // Change publish-announcements: a derived line when someone publishes, a toast when the board setting is on, always in the activity feed.
 test.skip(({ isMobile }) => isMobile, 'two contexts at desktop size; the toast and the feed are the same component on a phone')
@@ -69,11 +69,15 @@ test('presenter mode: silent over the presentation, the feed entry is kept', asy
 test('creation: the toggle in advanced mode starts the board with the announcement on, the options change it later', async ({ page }) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-publish')).not.toBeChecked()
   await page.getByTestId('setup-publish').check()
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await enterName(page, 'Alice')
@@ -88,5 +92,6 @@ test('creation: the toggle in advanced mode starts the board with the announceme
 test('personal default: the creation form starts on and simple mode applies it without a toggle', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('retroboard:settings', JSON.stringify({ announcePublish: true, uiMode: 'advanced' })))
   await page.goto('/new')
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-publish')).toBeChecked()
 })

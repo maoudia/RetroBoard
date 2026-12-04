@@ -63,7 +63,7 @@ export default defineNuxtPlugin(() => {
   }
   const ports: Ports = {
     encryptedChannelFactory: (ring, passcode, opts) => (roomId, handlers) => new EncryptedRelayTransport(
-      buildWs2Url(config.public.wsUrl as string, roomId, window.location), ring, handlers,
+      buildWs2Url(config.public.wsUrl as string, roomId, window.location, ring.maxParticipants), ring, handlers,
       (async () => ({
         contentKey: await deriveContentKey(fromBase64Url(ring.roomKey)!, ring.roomId, ring.passcode ? passcode : undefined),
         session: await createSessionSigner(),

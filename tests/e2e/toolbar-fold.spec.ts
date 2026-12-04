@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, phoneLayout, setMode } from './helpers'
+import { axe, createBoard, goStep, phoneLayout, setMode } from './helpers'
 
 test('the chevron slides the menus away and back on any screen, and stays in place (change ux-irritants-wave-2)', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
@@ -43,6 +43,7 @@ test('options dialog on a phone: destroy keeps its text in the box, scales are o
 
 test('presentation mode hides the menu bar by default, leaving restores it (change ux-irritants-wave-2)', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'access')
   await expect(page.getByTestId('new-presenter-switch')).toBeChecked()
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const tools = page.locator('nav.tools')
@@ -54,8 +55,10 @@ test('presentation mode hides the menu bar by default, leaving restores it (chan
 
 test('the creation switch keeps the menu bar in presentation mode (change ux-irritants-wave-2)', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'access')
   await page.getByTestId('new-presenter-switch').uncheck()
   await page.reload()
+  await goStep(page, 'access')
   await expect(page.getByTestId('new-presenter-switch')).not.toBeChecked()
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-presenter').click()

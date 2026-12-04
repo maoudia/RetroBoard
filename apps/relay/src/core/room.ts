@@ -1,4 +1,4 @@
-import { LIMITS } from '@retroboard/domain'
+import { isParticipantCap, LIMITS } from '@retroboard/domain'
 import { type Budgets, CLOSE_TOO_LARGE, checkFrame, EnvelopeBuffer, type RelayFrame } from '@retroboard/protocol'
 import { consoleLogger, type Logger } from './logger'
 
@@ -17,6 +17,17 @@ export interface RoomPort<S> {
   close(ws: S, code: number, reason?: string): void
   attachment(ws: S): Attachment | null
   attach(ws: S, att: Attachment): void
+}
+
+/**
+ * The cap a client asks for with `?cap=N` (change board-creation-v2): the facilitator's maximum, carried by the invitation link.
+ * Anything that is not a whole number from the smallest board to the relay's limit is ignored, so a bad value never blocks a room.
+ * It only ever lowers the room's limit for the socket that sent it: the peers hold the facilitator's value from the genesis and check it again.
+ */
+export function capOf(param: string | null): number | undefined {
+  if (param === null || !/^\d{1,2}$/.test(param)) return undefined
+  const n = Number(param)
+  return isParticipantCap(n) ? n : undefined
 }
 
 const connId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12)
@@ -38,9 +49,9 @@ export class RoomCore<S> {
     private readonly newConn: () => string = connId,
   ) {}
 
-  /** True when the room holds the maximum number of connections: decide before accepting the socket. */
-  full(): boolean {
-    return this.port.sockets().length >= LIMITS.maxConnections
+  /** True when the room holds the maximum number of connections, or the cap the connecting client asks for: decide before accepting the socket. */
+  full(cap: number = LIMITS.maxConnections): boolean {
+    return this.port.sockets().length >= Math.min(cap, LIMITS.maxConnections)
   }
 
   /** Browsers cannot read the status of a refused upgrade: say why, then close. `ws` is never part of the room. */

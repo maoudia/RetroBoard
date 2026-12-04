@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, closeShare, column, createBoard, enterName, join, noteByText, publishNote } from './helpers'
+import { axe, closeShare, column, createBoard, enterName, join, noteByText, publishNote, goStep } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'column settings are covered on desktop')
 
@@ -31,6 +31,7 @@ test('Start and Stop take votes, Continue does not; the facilitator can switch a
 
 test('the creation form lists the columns where people vote and a change is applied to the new board', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'format')
   await page.getByTestId('theme-studio').click()
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
@@ -42,6 +43,7 @@ test('the creation form lists the columns where people vote and a change is appl
   await expect(page.getByTestId('setup-votable-2')).not.toBeChecked()
   await page.getByTestId('setup-votable-0').uncheck()
   await page.getByTestId('setup-votable-2').check()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await expect(page.getByTestId('board')).toBeVisible()

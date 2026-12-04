@@ -8,6 +8,8 @@
  *   facilitator: #r=<roomId>&k=<roomKey>&f=<facilitatorSecret>
  *   passcode:    &p=1 is appended when the board needs a passcode (the passcode itself never
  *                travels in a link; it is shared through another channel).
+ *   cap:         &m=<n> is appended when the facilitator limited the participants (change board-creation-v2): the room id and
+ *                the key are all a joiner has before it connects, so the relay learns the cap from its own link.
  *   moved board: &d=<signing room id> (ADR-0035): the room id event signatures are bound to, when the
  *                board moved to a fresh room. Long syntax only.
  * Compact form (ADR-0029), for boards whose secrets are 128 bits (22 characters):
@@ -16,6 +18,8 @@
  * Boards made before it keep their 256-bit keys and their long links.
  * A bare #<roomId> is a legacy (protocol v1, unencrypted) link.
  */
+
+import { isParticipantCap } from './plan'
 
 export const ROOM_ID_RE = /^[A-Za-z0-9_-]{22,64}$/
 /** 32 bytes in base64url without padding. */
@@ -33,6 +37,8 @@ export interface KeyRing {
   readonly facilitatorSecret?: string
   /** True when the content key also depends on a passcode. */
   readonly passcode?: boolean
+  /** The most participants the facilitator allows (change board-creation-v2), from MIN_PARTICIPANTS to the relay's limit. Absent: the relay's limit. */
+  readonly maxParticipants?: number
   /**
    * The room id that event signatures are bound to (ADR-0035). Absent: `roomId`. A board that moved to a fresh link keeps the
    * signing domain of its first room, so its events keep their signatures and authors.
@@ -50,7 +56,7 @@ export type Invite =
 export const isFacilitatorRing = (ring: KeyRing): boolean => ring.facilitatorSecret !== undefined
 
 /** The ring a participant receives: same room and key, never the facilitator secret. */
-export const participantRing = ({ roomId, roomKey, passcode, signRoomId }: KeyRing): KeyRing => ({ roomId, roomKey, ...(passcode ? { passcode } : {}), ...(signRoomId ? { signRoomId } : {}) })
+export const participantRing = ({ roomId, roomKey, passcode, signRoomId, maxParticipants }: KeyRing): KeyRing => ({ roomId, roomKey, ...(passcode ? { passcode } : {}), ...(maxParticipants !== undefined ? { maxParticipants } : {}), ...(signRoomId ? { signRoomId } : {}) })
 
 /**
  * The ring of a board moved to a fresh room (ADR-0035): the new room and key, the facilitator secret and passcode flag of the old
@@ -60,6 +66,7 @@ export const movedRing = (from: KeyRing, next: { roomId: string; roomKey: string
   roomId: next.roomId, roomKey: next.roomKey,
   ...(from.facilitatorSecret ? { facilitatorSecret: from.facilitatorSecret } : {}),
   ...(from.passcode ? { passcode: from.passcode } : {}),
+  ...(from.maxParticipants !== undefined ? { maxParticipants: from.maxParticipants } : {}),
   signRoomId: signingRoom(from),
 })
 
@@ -69,7 +76,8 @@ export function formatInvite(ring: KeyRing, role: 'participant' | 'facilitator' 
   const withSecret = role === 'facilitator'
   if (withSecret && (!ring.facilitatorSecret || !isSecret(ring.facilitatorSecret))) throw new Error('missing facilitator secret')
   if (ring.signRoomId !== undefined && !ROOM_ID_RE.test(ring.signRoomId)) throw new Error('invalid key ring')
-  const tail = `${ring.signRoomId !== undefined ? `&d=${ring.signRoomId}` : ''}${ring.passcode ? '&p=1' : ''}`
+  if (ring.maxParticipants !== undefined && !isParticipantCap(ring.maxParticipants)) throw new Error('invalid key ring')
+  const tail = `${ring.signRoomId !== undefined ? `&d=${ring.signRoomId}` : ''}${ring.passcode ? '&p=1' : ''}${ring.maxParticipants !== undefined ? `&m=${ring.maxParticipants}` : ''}`
   const secret = withSecret ? ring.facilitatorSecret! : ''
   // Compact when every part has its fixed size (and nothing needs a label); anything else keeps the long, labelled form.
   if (ring.signRoomId === undefined && ring.roomId.length === 22 && SECRET128_RE.test(ring.roomKey) && (!withSecret || SECRET128_RE.test(secret))) return `c=${ring.roomId}${ring.roomKey}${secret}${tail}`
@@ -97,21 +105,25 @@ export function parseInvite(fragment: string, isLegacyRoom: (id: string) => bool
   const p = fields.get('p')
   if (p !== undefined && p !== '1') return null
   const passcode = p ? { passcode: true } : {}
+  const m = fields.get('m')
+  if (m !== undefined && !/^\d{1,2}$/.test(m)) return null
+  if (m !== undefined && !isParticipantCap(Number(m))) return null
+  const cap = m !== undefined ? { maxParticipants: Number(m) } : {}
   const d = fields.get('d')
   if (d !== undefined && !ROOM_ID_RE.test(d)) return null
   const domain = d !== undefined ? { signRoomId: d } : {}
 
   const compact = fields.get('c')
   if (compact !== undefined) {
-    for (const name of fields.keys()) if (name !== 'c' && name !== 'p') return null
+    for (const name of fields.keys()) if (name !== 'c' && name !== 'p' && name !== 'm') return null
     if (!COMPACT_RE.test(compact) || (compact.length !== 44 && compact.length !== 66)) return null
     const facilitatorSecret = compact.slice(44)
-    return { kind: 'encrypted', ring: { roomId: compact.slice(0, 22), roomKey: compact.slice(22, 44), ...(facilitatorSecret ? { facilitatorSecret } : {}), ...passcode } }
+    return { kind: 'encrypted', ring: { roomId: compact.slice(0, 22), roomKey: compact.slice(22, 44), ...(facilitatorSecret ? { facilitatorSecret } : {}), ...passcode, ...cap } }
   }
 
   const roomId = fields.get('r'); const roomKey = fields.get('k'); const secret = fields.get('f')
   if (!roomId || !ROOM_ID_RE.test(roomId) || !roomKey || !isSecret(roomKey)) return null
   if (secret !== undefined && !isSecret(secret)) return null
-  for (const name of fields.keys()) if (!['r', 'k', 'f', 'p', 'd'].includes(name)) return null
-  return { kind: 'encrypted', ring: { roomId, roomKey, ...(secret === undefined ? {} : { facilitatorSecret: secret }), ...passcode, ...domain } }
+  for (const name of fields.keys()) if (!['r', 'k', 'f', 'p', 'd', 'm'].includes(name)) return null
+  return { kind: 'encrypted', ring: { roomId, roomKey, ...(secret === undefined ? {} : { facilitatorSecret: secret }), ...passcode, ...cap, ...domain } }
 }

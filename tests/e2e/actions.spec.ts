@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { closeShare, createBoard, join, saveFile, setMode } from './helpers'
+import { closeShare, createBoard, join, saveFile, setMode, goStep } from './helpers'
 
 const openActions = (page: Page) => page.getByTestId('btn-actions').click()
 async function addAction(page: Page, text: string, owner?: string, due?: string) {
@@ -71,9 +71,12 @@ test.describe('actions v2', () => {
 
     // Next retro: the open action is offered and preselected; the done one is not.
     await page.goto('/new')
+    await goStep(page, 'actions')
     await expect(page.getByTestId('carry-list').locator('li')).toHaveCount(1)
     await expect(page.getByTestId('carry-list')).toContainText('Cache dependencies')
+    await goStep(page, 'team')
     await page.getByTestId('setup-title').fill('Sprint 43')
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     // Same browser: the name is remembered, no prompt this time.
 
@@ -91,11 +94,13 @@ test.describe('actions v2', () => {
 
   test('carry over from a Jira CSV file at creation', async ({ page }) => {
     await page.goto('/new')
+    await goStep(page, 'actions')
     await page.getByTestId('carry-file').setInputFiles({
       name: 'jira.csv', mimeType: 'text/csv',
       buffer: Buffer.from('Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\nRB-2,Closed one,Bob,Done\n'),
     })
     await expect(page.getByTestId('carry-list').locator('li')).toHaveCount(1)
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     await page.getByTestId('name-input').fill('Alice')
     await page.getByTestId('name-save').click()
@@ -133,6 +138,7 @@ test.describe('actions v2', () => {
     await page.goto('/new')
     // The live board source input should be visible in advanced mode
     await setMode(page, 'advanced')
+    await goStep(page, 'actions')
     await expect(page.getByTestId('carry-live-url')).toBeVisible()
 
     // Enter the first board's link
@@ -150,7 +156,9 @@ test.describe('actions v2', () => {
     await expect(page.getByTestId('carry-item-1')).toBeChecked()
 
     // Complete the board creation
+    await goStep(page, 'team')
     await page.getByTestId('setup-title').fill('Sprint 43')
+    await goStep(page, 'review')
     await page.getByTestId('setup-submit').click()
     // Same browser: the name is remembered, no prompt this time.
 

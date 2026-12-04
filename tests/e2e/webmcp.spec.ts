@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { collectProblems, createBoard, publishNote } from './helpers'
+import { collectProblems, createBoard, goStep, publishNote } from './helpers'
 
 /**
  * A fake WebMCP model context (document.modelContext), shaped like the July 2026 draft.
@@ -91,7 +91,9 @@ test.describe('WebMCP browser agents', () => {
     await expect.poll(() => toolNames(page)).toContain('retro_prepare_board')
     expect(await call(page, 'retro_prepare_board', { formatId: 'daki', title: 'Team Atlas - Sprint 43' })).toMatchObject({ ok: true })
     await expect(page).toHaveURL(/\/new/)
+    await goStep(page, 'team')
     await expect(page.getByTestId('setup-title')).toHaveValue('Team Atlas - Sprint 43')
+    await goStep(page, 'format')
     await page.getByTestId('tab-all').click()
     await expect(page.getByTestId('template-daki')).toHaveAttribute('aria-pressed', 'true')
   })
