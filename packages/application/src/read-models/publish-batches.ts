@@ -32,7 +32,6 @@ export function publishedBetween(prev: Snapshot | null, next: Snapshot): Publish
 
 /** Folds one closed window into lines: one per author and column, or one summary beyond three authors. */
 export function announcePublished(items: readonly Published[]): PublishAnnouncement[] {
-  if (!items.length) return []
   const merged: Published[] = []
   for (const p of items) {
     const hit = merged.find((m) => m.author === p.author && m.columnId === p.columnId)
@@ -57,26 +56,27 @@ export interface PublishBatcher {
 
 /** A fixed window that opens on the first publish, so a burst never delays the line past `windowMs`. */
 export function createPublishBatcher(windowMs: number = PUBLISH_WINDOW_MS): PublishBatcher {
-  let since: number | null = null
+  // The instant the open window runs out; Infinity while none is open.
+  let due = Infinity
   let pending: Published[] = []
   const close = (): PublishAnnouncement[] => {
     const lines = announcePublished(pending)
     pending = []
-    since = null
+    due = Infinity
     return lines
   }
   return {
     add(items, at) {
       if (!items.length) return []
-      const late = since !== null && at - since >= windowMs ? close() : []
-      if (since === null) since = at
+      const late = at >= due ? close() : []
+      if (due === Infinity) due = at + windowMs
       pending.push(...items)
       return late
     },
     flush(at) {
-      return since !== null && at - since >= windowMs ? close() : []
+      return at >= due ? close() : []
     },
-    dueAt: () => (since === null ? null : since + windowMs),
-    reset() { pending = []; since = null },
+    dueAt: () => (due === Infinity ? null : due),
+    reset() { pending = []; due = Infinity },
   }
 }

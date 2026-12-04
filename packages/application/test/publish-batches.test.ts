@@ -50,6 +50,13 @@ describe('announcePublished', () => {
   it('anonymous authors are one author', () => {
     expect(announcePublished([{ author: null, columnId: 'c1', count: 1 }, { author: null, columnId: 'c1', count: 2 }])).toEqual([{ kind: 'single', author: null, columnId: 'c1', count: 3 }])
   })
+  it('the same author in two columns is two lines, two authors in one column are two lines', () => {
+    expect(announcePublished([{ author: 'A', columnId: 'c1', count: 1 }, { author: 'A', columnId: 'c2', count: 2 }, { author: 'B', columnId: 'c1', count: 3 }])).toEqual([
+      { kind: 'single', author: 'A', columnId: 'c1', count: 1 },
+      { kind: 'single', author: 'A', columnId: 'c2', count: 2 },
+      { kind: 'single', author: 'B', columnId: 'c1', count: 3 },
+    ])
+  })
   it('nothing for nothing', () => { expect(announcePublished([])).toEqual([]) })
 })
 
@@ -78,6 +85,30 @@ describe('createPublishBatcher (fake clock)', () => {
     for (let i = 0; i < 12; i++) b.add([{ author: `P${i}`, columnId: 'w', count: 2 }], 5000 + i * 40)
     expect(b.flush(7999)).toEqual([])
     expect(b.flush(5000 + PUBLISH_WINDOW_MS)).toEqual([{ kind: 'summary', people: 12, count: 24 }])
+  })
+
+  it('each window carries only its own publishes', () => {
+    const b = createPublishBatcher()
+    b.add([{ author: 'A', columnId: 'w', count: 1 }], 0)
+    expect(b.flush(3000)).toEqual([{ kind: 'single', author: 'A', columnId: 'w', count: 1 }])
+    b.add([{ author: 'B', columnId: 'w', count: 2 }], 5000)
+    expect(b.flush(8000)).toEqual([{ kind: 'single', author: 'B', columnId: 'w', count: 2 }])
+  })
+
+  it('a reset forgets what was pending', () => {
+    const b = createPublishBatcher()
+    b.add([{ author: 'A', columnId: 'w', count: 1 }], 0)
+    b.reset()
+    b.add([{ author: 'B', columnId: 'w', count: 2 }], 100)
+    expect(b.dueAt()).toBe(3100)
+    expect(b.flush(3100)).toEqual([{ kind: 'single', author: 'B', columnId: 'w', count: 2 }])
+  })
+
+  it('a first publish late in the clock does not close a window that is not open', () => {
+    const b = createPublishBatcher()
+    expect(b.add([{ author: 'A', columnId: 'w', count: 1 }], 9_000_000)).toEqual([])
+    expect(b.flush(9_000_000)).toEqual([])
+    expect(b.dueAt()).toBe(9_003_000)
   })
 
   it('ignores an empty batch and can be reset', () => {
