@@ -85,6 +85,19 @@ test.describe('profile and local settings', () => {
     await bob.ctx.close()
   })
 
+  test('the profile lists recent boards first, then identity (change profile-avatars-and-team-space, 3.1)', async ({ page }) => {
+    await createBoard(page, { template: 'weather', title: 'Sprint 42' })
+    await page.goto('/')
+    await page.getByTestId('btn-profile').click()
+    const recents = page.getByTestId('profile-recents')
+    await expect(recents).toContainText('Sprint 42')
+    await expect(recents).toContainText(/à l'instant|il y a|just now|ago/)
+    const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y
+    expect(await top('profile-recents')).toBeLessThan(await top('profile-name'))
+    await page.locator('[data-testid^="recent-remove-"]').first().click()
+    await expect(page.getByTestId('profile-recents')).toContainText(/Aucun|None yet/)
+  })
+
   test('recent boards are listed locally and can be wiped', async ({ page }) => {
     await createBoard(page, { template: 'weather', title: 'Sprint 42' })
     await page.goto('/')

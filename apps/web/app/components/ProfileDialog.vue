@@ -82,6 +82,19 @@ async function wipe() {
     <p class="muted intro"><Icon name="lucide:lock" /> {{ t('profile.intro') }}</p>
     <SettingsSearch v-if="advanced" />
 
+    <!-- Recent boards come first, then identity and settings (change profile-avatars-and-team-space, 3.1). -->
+    <section v-if="advanced" class="grp" data-testid="profile-recents">
+      <h3>{{ t('profile.recents') }} <span class="muted n">{{ t('profile.recents.where') }}</span></h3>
+      <p v-if="!recents.items.length" class="muted">{{ t('profile.recents.none') }}</p>
+      <template v-else>
+        <TeamSwitcher />
+        <RecentBoards removable testid="recents" @open="ui.close()" />
+      </template>
+      <NuxtLink class="btn btn-sm" to="/boards" data-testid="profile-library" @click="ui.close()"><Icon name="lucide:library" /> {{ t('library.all') }}</NuxtLink>
+      <ToggleSwitch plain :label="t('profile.saveJoined')" :hint="t('profile.saveJoined.hint')" :model-value="settings.s.saveJoinedBoards" data-testid="set-save-joined" @update:model-value="(on: boolean) => set({ saveJoinedBoards: on })" />
+    </section>
+
+
     <section class="grp">
       <h3>{{ t('profile.identity') }}</h3>
       <div class="id">
@@ -229,16 +242,6 @@ async function wipe() {
     <section v-if="advanced" class="grp">
       <h3>{{ t('profile.agents') }}</h3>
       <ToggleSwitch plain :label="t('profile.browserAgents')" :hint="t('profile.browserAgents.hint')" :model-value="settings.s.browserAgents" data-testid="set-browser-agents" @update:model-value="(on: boolean) => set({ browserAgents: on })" />
-    </section>
-    <section v-if="advanced" class="grp">
-      <h3>{{ t('profile.recents') }} <span class="muted n">{{ t('profile.recents.where') }}</span></h3>
-      <p v-if="!recents.items.length" class="muted">{{ t('profile.recents.none') }}</p>
-      <template v-else>
-        <TeamSwitcher />
-        <RecentBoards removable testid="recents" @open="ui.close()" />
-      </template>
-      <NuxtLink class="btn btn-sm" to="/boards" data-testid="profile-library" @click="ui.close()"><Icon name="lucide:library" /> {{ t('library.all') }}</NuxtLink>
-      <ToggleSwitch plain :label="t('profile.saveJoined')" :hint="t('profile.saveJoined.hint')" :model-value="settings.s.saveJoinedBoards" data-testid="set-save-joined" @update:model-value="(on: boolean) => set({ saveJoinedBoards: on })" />
     </section>
 
     <section v-if="advanced" class="grp" data-testid="sync-card">
