@@ -80,9 +80,10 @@ async function sealEventFor(e: SignedEvent, room: string, contentKey: Uint8Array
   return { ...head, ct: toBase64Url(ct) }
 }
 
-export function buildWs2Url(base: string, roomId: string, loc: Pick<Location, 'protocol' | 'host'>): string {
+/** `cap`: the participant cap the invitation carries (change board-creation-v2); the relay refuses the socket when the room already holds that many. */
+export function buildWs2Url(base: string, roomId: string, loc: Pick<Location, 'protocol' | 'host'>, cap?: number): string {
   const origin = base || `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}`
-  return `${origin.replace(/\/$/, '')}/ws2?room=${encodeURIComponent(roomId)}`
+  return `${origin.replace(/\/$/, '')}/ws2?room=${encodeURIComponent(roomId)}${cap === undefined ? '' : `&cap=${cap}`}`
 }
 
 export class EncryptedRelayTransport implements BoardTransport {
@@ -108,6 +109,9 @@ export class EncryptedRelayTransport implements BoardTransport {
   private snapTimer: ReturnType<typeof setTimeout> | undefined
   private conn: string | null = null
   private conns: string[] = []
+  /** This tab already held the board when it connected (its replica had the genesis): it is a member, never the newcomer an over-full room turns away. */
+  private heldAtStart = false
+  private capSettled = false
   private readonly presence = new Map<string, Presence>()
   private full = false
   private synced = false
@@ -175,15 +179,30 @@ export class EncryptedRelayTransport implements BoardTransport {
       this.hlc = new HybridClock(this.now)
       this.enqueue(async () => {
         await this.loadReplica()
+        this.heldAtStart = this.known
         if (!this.closed) this.open()
       })
     }, () => this.handlers.onError('invalid'))
   }
 
   private setStatus(status: ConnectionStatus): void {
+    // A closed transport stays closed: a step still in flight must not bring it back to "open".
+    if (this.closed && status !== 'closed' && this.lastStatus === 'closed') return
     if (this.lastStatus === status) return
     this.lastStatus = status
     this.handlers.onStatus(status)
+  }
+
+  /**
+   * A newcomer (not a facilitator, not holding the board before this connection) that finds the room above the cap the genesis
+   * names (change board-creation-v2). The relay refuses first, from the cap in the link; this covers a link that lost it.
+   */
+  private get overCap(): boolean {
+    // Asked once, when the board first becomes known here: a member is never turned away by later arrivals.
+    if (this.capSettled) return false
+    this.capSettled = true
+    const cap = this.log.ledger.maxParticipants
+    return cap !== undefined && !this.heldAtStart && !this.deps.facilitator && this.conns.length > cap
   }
 
   /** The board is known here (genesis in the log): commands are accepted even without a connection. */
@@ -1222,7 +1241,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     clearTimeout(this.p2pTimer)
     // Only the tab that created the board (or a facilitator who chose to start a new one) writes a genesis.
     const create = mayCreate && !this.known && !!this.deps.facilitator && (this.deps.creator === true || this.startRequested)
-    if (create) await this.publishLocal({ t: 'genesis', roomId: signingRoom(this.ring), facilitatorKey: this.deps.facilitator!.publicKey })
+    if (create) await this.publishLocal({ t: 'genesis', roomId: signingRoom(this.ring), facilitatorKey: this.deps.facilitator!.publicKey, ...(this.ring.maxParticipants !== undefined ? { maxParticipants: this.ring.maxParticipants } : {}) })
     await this.announce() // "ready" for the seeder rule
     this.setStatus(this.known ? 'open' : 'waiting')
     this.emit()
@@ -1287,6 +1306,13 @@ export class EncryptedRelayTransport implements BoardTransport {
   private emit(): void {
     // A room nobody holds shows nothing: there is no board until a genesis exists.
     if (!this.known) return
+    if (this.overCap) {
+      this.forgetReplica()
+      this.full = true
+      this.handlers.onRoomFull?.(true)
+      this.close()
+      return
+    }
     if (this.lastStatus === 'waiting') this.setStatus('open')
     const ledger = this.log.ledger
     // A poker room opened as a board: the page sends the person to the poker room page, once.

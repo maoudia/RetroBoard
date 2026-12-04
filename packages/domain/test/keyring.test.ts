@@ -168,3 +168,38 @@ describe('moved board (ADR-0035)', () => {
     expect(() => formatInvite({ roomId: room2, roomKey: key2, signRoomId: 'short' })).toThrow('invalid key ring')
   })
 })
+
+describe('participant cap in the link (change board-creation-v2)', () => {
+  const ring128: KeyRing = { roomId, roomKey: 'k'.repeat(22), facilitatorSecret: 'f'.repeat(22) }
+
+  it('adds &m=<n> to the long and the compact link, for the facilitator and for the participant', () => {
+    expect(formatInvite({ ...full, maxParticipants: 12 })).toBe(`r=${roomId}&k=${roomKey}&m=12`)
+    expect(formatInvite({ ...full, maxParticipants: 12 }, 'facilitator')).toBe(`r=${roomId}&k=${roomKey}&f=${facilitatorSecret}&m=12`)
+    expect(formatInvite({ ...ring128, maxParticipants: 5 })).toBe(`c=${roomId}${'k'.repeat(22)}&m=5`)
+    expect(formatInvite({ ...ring128, maxParticipants: 5, passcode: true }, 'facilitator')).toBe(`c=${roomId}${'k'.repeat(22)}${'f'.repeat(22)}&p=1&m=5`)
+  })
+
+  it('round-trips in every form and keeps the cap through participantRing and movedRing', () => {
+    for (const ring of [{ ...full, maxParticipants: 30 }, { ...ring128, maxParticipants: 2 }, { ...full, maxParticipants: 9, passcode: true, signRoomId: 'Zz3dEfGhIjKlMnOpQrStUv' }]) {
+      expect(parseInvite(`#${formatInvite(ring, 'facilitator')}`)).toEqual({ kind: 'encrypted', ring })
+    }
+    expect(participantRing({ ...full, maxParticipants: 7 })).toEqual({ roomId, roomKey, maxParticipants: 7 })
+    expect(movedRing({ ...full, maxParticipants: 7 }, { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'z'.repeat(22) }).maxParticipants).toBe(7)
+    expect(movedRing(full, { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'z'.repeat(22) })).not.toHaveProperty('maxParticipants')
+  })
+
+  it('leaves a link without a cap as it was', () => {
+    expect(formatInvite(full)).toBe(`r=${roomId}&k=${roomKey}`)
+    expect(parseInvite(formatInvite(full))).toEqual({ kind: 'encrypted', ring: { roomId, roomKey } })
+    expect(participantRing(full)).not.toHaveProperty('maxParticipants')
+  })
+
+  it.each([1, 0, 31, 2.5, -1])('refuses to write the cap %s', (maxParticipants) => {
+    expect(() => formatInvite({ ...full, maxParticipants })).toThrow('invalid key ring')
+  })
+
+  it.each(['&m=', '&m=1', '&m=31', '&m=abc', '&m=012', '&m=2.5', '&m=-3', '&m=100', '&m=5&m=6'])('rejects the malformed cap fragment %j', (tail) => {
+    expect(parseInvite(`r=${roomId}&k=${roomKey}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
+    expect(parseInvite(`c=${roomId}${'k'.repeat(22)}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
+  })
+})

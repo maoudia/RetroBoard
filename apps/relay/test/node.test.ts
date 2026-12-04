@@ -167,6 +167,27 @@ describe('Node adapter: relay', () => {
     expect(next.frames[0]).toMatchObject({ t: 'welcome' })
   })
 
+  it('refuses the third socket of a room whose link asks for a cap of two, and ignores a cap it cannot read', async () => {
+    const { base } = await serve({ maxConnectionsPerAddress: 0, maxConnectsPerMinute: 0 })
+    const capped = (cap: string) => {
+      const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/ws2?room=${ROOM}&cap=${cap}`, { headers: { Origin: base } })
+      sockets.push(ws)
+      const frames: Client['frames'] = []
+      ws.on('message', (data) => { const text = data.toString(); if (text !== 'pong') frames.push(JSON.parse(text)) })
+      const closed = new Promise<{ code: number; reason: string }>((resolve) => ws.on('close', (code, reason) => resolve({ code, reason: reason.toString() })))
+      ws.on('error', () => { /* the close event carries the outcome */ })
+      return { ws, frames, closed } as Client
+    }
+    const members = [capped('2'), capped('2')]
+    await Promise.all(members.map(opened))
+    const third = capped('2')
+    expect(await third.closed).toEqual({ code: 4008, reason: 'Board is full' })
+    expect(third.frames).toEqual([{ t: 'err', code: 'full' }])
+    const unreadable = capped('lots')
+    await opened(unreadable)
+    expect(unreadable.frames[0]).toMatchObject({ t: 'welcome' })
+  })
+
   it('closes a socket with 1009 on a message over the frame limit and keeps serving the others', async () => {
     const { base } = await serve()
     const a = connect(base)

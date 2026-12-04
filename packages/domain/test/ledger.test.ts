@@ -26,6 +26,16 @@ describe('genesis', () => {
     expect(foldEvent(emptyLedger(roomId), make())).toMatchObject({ ok: false, reason: 'bad-genesis' })
   })
 
+  it('keeps the participant cap the genesis names, and none otherwise', () => {
+    const capped = foldAll(emptyLedger(roomId), [ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, maxParticipants: 12 })])
+    expect(capped.maxParticipants).toBe(12)
+    expect(started()).not.toHaveProperty('maxParticipants')
+  })
+
+  it.each([1, 0, 31, 2.5, -4, Number.NaN])('rejects a genesis with the participant cap %s', (maxParticipants) => {
+    expect(foldEvent(emptyLedger(roomId), ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, maxParticipants }))).toMatchObject({ ok: false, reason: 'bad-genesis' })
+  })
+
   it('ignores everything before the genesis and any second genesis', () => {
     const before = foldEvent(emptyLedger(roomId), cmd(ALICE, { t: 'note.add', columnId: 'x', text: 'hi' }))
     expect(before).toMatchObject({ ok: false, reason: 'no-genesis' })

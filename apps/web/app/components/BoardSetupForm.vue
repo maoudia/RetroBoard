@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { DEFAULT_VOTE_LIMIT, LIMITS, DEFAULT_TEMPLATE_ID, getTemplate, localizeTemplate, type CloneColumn, type ImportedAction, type PhaseInput } from '@retroboard/domain'
+import { capParticipants, DEFAULT_VOTE_LIMIT, LIMITS, DEFAULT_TEMPLATE_ID, MIN_PARTICIPANTS, planCap, getTemplate, localizeTemplate, type CloneColumn, type ImportedAction, type PhaseInput } from '@retroboard/domain'
 import { nextTitle } from '~/utils/next-title'
 import { meetingTitle, type MeetingInfo } from '@retroboard/application'
 
-export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; announcePublish?: boolean; votable?: boolean[] }
+export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; announcePublish?: boolean; votable?: boolean[]; maxParticipants?: number }
+
+/** The steps of the advanced creation flow (change board-creation-v2); simple mode shows everything on one page (no step). */
+export type SetupStep = 'team' | 'format' | 'voting' | 'actions' | 'access' | 'review'
 
 const { t, locale } = useT()
 /** Simple keeps the title, an automatic password, the theme, the format and the timed agenda; facilitation, popups, voting, ambient effects and the custom passcode are advanced (changes simple-advanced-mode, simple-mode-ux-pass). */
 const appSettings = useSettingsStore()
 const advanced = computed(() => appSettings.s.uiMode === 'advanced')
 /** withPasscode: only on /new (the passcode is fixed at creation, it derives the content key). */
-const props = defineProps<{ themeId: string; submitLabel: string; withPasscode?: boolean; /** A cloned board proposes its title (change feedback-wave-7). */ cloneTitle?: string; /** The chosen team's way of starting a board (change team-workspaces): its format and the next title of its series. */ prefill?: { key: string; templateId?: string; /** The format comes from a link, not from the team: show it selected in the full list. */ linked?: boolean; title?: string | null }; /** The team's latest retro, to number the title of a recurring invitation (change calendar-agenda-import). */ series?: { title: string; at: number } | null }>()
-const emit = defineEmits<{ 'update:themeId': [id: string]; submit: [result: SetupResult]; 'update:minutes': [minutes: number]; meeting: [meeting: MeetingInfo] }>()
+const props = defineProps<{ /** The step shown (advanced stepper); absent: the whole form. */ step?: SetupStep | null; themeId: string; submitLabel: string; withPasscode?: boolean; /** A cloned board proposes its title (change feedback-wave-7). */ cloneTitle?: string; /** The chosen team's way of starting a board (change team-workspaces): its format and the next title of its series. */ prefill?: { key: string; templateId?: string; /** The format comes from a link, not from the team: show it selected in the full list. */ linked?: boolean; title?: string | null }; /** The team's latest retro, to number the title of a recurring invitation (change calendar-agenda-import). */ series?: { title: string; at: number } | null }>()
+const emit = defineEmits<{ 'update:themeId': [id: string]; submit: [result: SetupResult]; 'update:minutes': [minutes: number]; meeting: [meeting: MeetingInfo]; next: [] }>()
+const show = (s: SetupStep) => !props.step || props.step === s
 
 const d = new Date()
 const title = ref(t('setup.defaultTitle', { date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}` }))
@@ -39,6 +43,10 @@ const voteStyle = ref<'dots' | 'updown'>('dots')
 /** Voting on or off for the whole board: off removes the voting bar, the vote buttons and the vote phases. */
 const votingOn = ref(true)
 const passcode = ref('')
+/** Most participants (change board-creation-v2): the plan's cap by default; a lower value rides in the invitation link and the genesis. */
+const plan = planCap()
+const maxParticipants = ref<number>(plan)
+const cap = computed(() => capParticipants(maxParticipants.value))
 /** "Everyone facilitates" is the default; "One facilitator" keeps the roles. */
 const facilitation = ref<'everyone' | 'one'>('everyone')
 /** Arrival popups are on by default; the activity feed always lists them. */
@@ -70,8 +78,12 @@ watch(() => agent.setupDraft, (draft) => {
 
 /** Creating without a passcode is an informed choice: the risks are stated first. */
 const confirmOpen = ref(false)
-const result = (): SetupResult => ({ templateId: templateId.value, themeId: props.themeId, title: title.value.trim() || t('setup.fallbackTitle'), locale: locale.value, facilitation: facilitation.value, announceArrivals: announceArrivals.value, announcePublish: announcePublish.value, ...(advanced.value && voteLimit.value !== DEFAULT_VOTE_LIMIT ? { voteLimit: Math.min(LIMITS.maxVotes, Math.max(LIMITS.minVotes, Math.round(voteLimit.value) || DEFAULT_VOTE_LIMIT)) } : {}), ...(advanced.value && !votingOn.value ? { votingEnabled: false } : {}), ...(advanced.value && votingOn.value && secretVoting.value ? { secretVoting: true } : {}), ...(advanced.value && votingOn.value && voteStyle.value === 'updown' ? { voteStyle: 'updown' as const } : {}), ...(customVotable.value ? { votable: [...votable.value] } : {}), ...(props.withPasscode && passcode.value ? { passcode: passcode.value } : {}) })
+const result = (): SetupResult => ({ templateId: templateId.value, themeId: props.themeId, title: title.value.trim() || t('setup.fallbackTitle'), locale: locale.value, facilitation: facilitation.value, announceArrivals: announceArrivals.value, announcePublish: announcePublish.value, ...(advanced.value && voteLimit.value !== DEFAULT_VOTE_LIMIT ? { voteLimit: Math.min(LIMITS.maxVotes, Math.max(LIMITS.minVotes, Math.round(voteLimit.value) || DEFAULT_VOTE_LIMIT)) } : {}), ...(advanced.value && !votingOn.value ? { votingEnabled: false } : {}), ...(advanced.value && votingOn.value && secretVoting.value ? { secretVoting: true } : {}), ...(advanced.value && votingOn.value && voteStyle.value === 'updown' ? { voteStyle: 'updown' as const } : {}), ...(customVotable.value ? { votable: [...votable.value] } : {}), ...(props.withPasscode && passcode.value ? { passcode: passcode.value } : {}), ...(cap.value < plan ? { maxParticipants: cap.value } : {}) })
+/** Quick start (change board-creation-v2): the team's defaults and the next title, as the form holds them, in one click. */
+function quick() { emit('submit', result()) }
+defineExpose({ quick })
 function onSubmit() {
+  if (props.step && props.step !== 'review') { emit('next'); return }
   if (props.withPasscode && !passcode.value.trim()) { confirmOpen.value = true; return }
   emit('submit', result())
 }
@@ -79,21 +91,21 @@ function onSubmit() {
 
 <template>
   <form class="setup" data-testid="setup-form" @submit.prevent="onSubmit">
-    <label class="lbl">{{ t('setup.name') }}
+    <label v-show="show('team')" class="lbl">{{ t('setup.name') }}
       <input v-model="title" class="field" :maxlength="LIMITS.boardTitle" data-testid="setup-title" @input="typed = true" />
     </label>
 
-    <CalendarImport @apply="onMeeting" />
+    <CalendarImport v-show="show('team')" @apply="onMeeting" />
 
-    <PasscodeField v-if="withPasscode" v-model="passcode" :advanced="advanced" />
+    <PasscodeField v-if="withPasscode" v-show="show('access')" v-model="passcode" :advanced="advanced" />
 
-    <section class="block" data-testid="setup-theme">
+    <section v-show="show('format')" class="block" data-testid="setup-theme">
       <h3><span class="n">1</span> {{ t('setup.step1') }}</h3>
       <ThemePicker :model-value="themeId" @update:model-value="emit('update:themeId', $event)" />
       <ToggleSwitch v-if="advanced" plain row-class="tile line" :label="t('setup.ambient')" :hint="t('setup.ambient.hint')" :model-value="appSettings.s.ambient" data-testid="setup-ambient" @update:model-value="(on: boolean) => appSettings.patch({ ambient: on })" />
     </section>
 
-    <section class="block">
+    <section v-show="show('format')" class="block">
       <h3><span class="n">2</span> {{ t('setup.step2') }}</h3>
       <TemplatePicker v-model="templateId" @update:model-value="picked = true" :theme-id="themeId" :show-all="prefill?.linked" @update:minutes="emit('update:minutes', $event)" />
     </section>
@@ -102,7 +114,7 @@ function onSubmit() {
     <slot name="after-format" />
 
     <div v-if="advanced" class="adv" data-testid="setup-advanced">
-      <fieldset class="tile fac" data-testid="setup-facilitation">
+      <fieldset v-show="show('access')" class="tile fac" data-testid="setup-facilitation">
         <legend class="lbl">{{ t('setup.fac.title') }}</legend>
         <label class="opt"><input v-model="facilitation" type="radio" name="facilitation" value="everyone" data-testid="setup-fac-everyone" />
           <span><strong>{{ t('setup.fac.everyone') }}</strong><small class="muted">{{ t('setup.fac.everyone.hint') }}</small></span></label>
@@ -110,7 +122,7 @@ function onSubmit() {
           <span><strong>{{ t('setup.fac.single') }}</strong><small class="muted">{{ t('setup.fac.single.hint') }}</small></span></label>
       </fieldset>
 
-      <fieldset class="tile votes" data-testid="setup-voting">
+      <fieldset v-show="show('voting')" class="tile votes" data-testid="setup-voting">
         <legend class="lbl">{{ t('setup.voting') }}</legend>
         <ToggleSwitch v-model="votingOn" plain :label="t('setup.voting.enabled')" :hint="t('setup.voting.enabled.hint')" data-testid="setup-voting-enabled" />
         <template v-if="votingOn">
@@ -128,18 +140,36 @@ function onSubmit() {
         </template>
       </fieldset>
 
-      <details v-if="tpl" class="tile votable" data-testid="setup-votable" open>
+      <details v-if="tpl" v-show="show('voting')" class="tile votable" data-testid="setup-votable" open>
         <summary class="lbl">{{ t('setup.votable') }}</summary>
         <p class="muted small">{{ t('setup.votable.hint') }}</p>
         <ToggleSwitch v-for="(c, i) in tpl.columns" :key="`${templateId}-${i}`" v-model="votable[i]" plain :label="c.title" :data-testid="`setup-votable-${i}`" />
       </details>
 
-      <ToggleSwitch v-model="announceArrivals" plain row-class="tile line" row-testid="setup-arrivals-row" :label="t('setup.arrivals')" :hint="t('setup.arrivals.hint')" data-testid="setup-arrivals" />
-      <ToggleSwitch v-model="announcePublish" plain row-class="tile line" row-testid="setup-publish-row" :label="t('setup.publish')" :hint="t('setup.publish.hint')" data-testid="setup-publish" />
+      <fieldset v-show="show('access')" class="tile cap" data-testid="setup-cap">
+        <legend class="lbl">{{ t('setup.cap.title') }}</legend>
+        <label class="opt votes-per">
+          <input v-model.number="maxParticipants" class="field num" type="number" :min="MIN_PARTICIPANTS" :max="plan" inputmode="numeric" data-testid="setup-max-participants" />
+          <span><strong>{{ t('setup.cap.label') }}</strong><small class="muted">{{ t('setup.cap.hint', { n: plan }) }}</small></span>
+        </label>
+      </fieldset>
+
+      <ToggleSwitch v-show="show('access')" v-model="announceArrivals" plain row-class="tile line" row-testid="setup-arrivals-row" :label="t('setup.arrivals')" :hint="t('setup.arrivals.hint')" data-testid="setup-arrivals" />
+      <ToggleSwitch v-show="show('access')" v-model="announcePublish" plain row-class="tile line" row-testid="setup-publish-row" :label="t('setup.publish')" :hint="t('setup.publish.hint')" data-testid="setup-publish" />
     </div>
 
+    <section v-if="step === 'review'" class="tile" data-testid="setup-review">
+      <h3>{{ t('setup.review.title') }}</h3>
+      <dl class="review">
+        <dt>{{ t('setup.name') }}</dt><dd data-testid="review-title">{{ title.trim() || t('setup.fallbackTitle') }}</dd>
+        <dt>{{ t('setup.review.format') }}</dt><dd data-testid="review-format">{{ tpl?.name ?? templateId }}</dd>
+        <dt>{{ t('setup.review.votes') }}</dt><dd data-testid="review-votes">{{ votingOn ? (voteStyle === 'updown' ? t('options.voteStyle.updown') : t('setup.review.votesPer', { n: voteLimit })) : t('setup.review.votesOff') }}</dd>
+        <dt>{{ t('setup.cap.label') }}</dt><dd data-testid="review-cap">{{ cap }}</dd>
+        <dt>{{ t('setup.review.passcode') }}</dt><dd data-testid="review-passcode">{{ withPasscode && passcode ? t('setup.review.yes') : t('setup.review.no') }}</dd>
+      </dl>
+    </section>
     <ConfirmDialog v-model:open="confirmOpen" danger confirm-icon="lucide:unlock" :title="t('setup.passcode.noneTitle')" :message="t('setup.passcode.noneMsg')" :confirm-label="t('setup.passcode.noneOk')" @confirm="emit('submit', result())" />
-    <button class="btn btn-primary go" type="submit" data-testid="setup-submit"><Icon name="lucide:rocket" /> {{ submitLabel }}</button>
+    <button v-show="show('review')" class="btn btn-primary go" type="submit" data-testid="setup-submit"><Icon name="lucide:rocket" /> {{ submitLabel }}</button>
   </form>
 </template>
 
@@ -155,6 +185,8 @@ h3 { display: flex; align-items: center; gap: .6rem; font-size: var(--fs-xl); }
   .setup::before { content: ''; } /* an empty flex item: its gap moves the first field below the button, padding would not (sticky clamps to the content box) */
   .go { position: sticky; bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); z-index: 5; align-self: stretch; justify-content: center; min-height: 3rem; font-size: var(--fs-lg); box-shadow: var(--shadow-2), 0 -.5rem .75rem .5rem color-mix(in oklab, var(--bg) 85%, transparent); }
 }
+.review { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; }
+.review dd { margin: 0; font-weight: 600; }
 .pass { display: grid; gap: .35rem; }
 .adv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
 /* Each group is a bounded tile, not a full-width strip (change ui-coherence-pass). */

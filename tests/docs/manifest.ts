@@ -47,9 +47,10 @@ export const CHAPTERS: readonly Chapter[] = [
     intro: t('Un board se crée en quelques secondes: un titre, un format, un thème. Aucun compte n’est nécessaire.', 'A board takes seconds to create: a title, a format, a theme. No account is needed.'),
     steps: [
       { id: 'team', caption: t('Choisis d’abord l’équipe (et un projet si tu veux): ses réglages préparent le formulaire en dessous.', 'Choose your team first (and a project if you like): its defaults prepare the form below.'), ops: [{ goto: '/new' }], anchors: ['team-select', 'team-project'], shoot: 'team-card' },
-      { id: 'form', caption: t('Donne un titre au board et choisis un format de rétro.', 'Give the board a title and pick a retro format.'), ops: [{ goto: '/new' }, { fill: ['setup-title', t('Sprint 24', 'Sprint 24')] }], anchors: ['setup-title', 'setup-submit'] },
+      { id: 'form', caption: t('Donne un titre au board et choisis un format de rétro.', 'Give the board a title and pick a retro format.'), ops: [{ goto: '/new' }, { fill: ['setup-title', t('Sprint 24', 'Sprint 24')] }], anchors: ['setup-title'] },
+      { id: 'steps', caption: t('En mode avancé, la création se fait en six étapes (équipe et titre, format et agenda, votes, actions, accès, récapitulatif) et le « Démarrage rapide » crée le board avec les réglages de l’équipe. Le nombre maximal de participants se règle à l’étape Accès.', 'In advanced mode, creation is six steps (team and title, format and agenda, voting, actions, access, review) and "Quick start" creates the board with the team defaults. The maximum number of participants is set in the Access step.'), ops: [{ goto: '/new' }], anchors: ['setup-title'], shoot: 'setup-form' },
       { id: 'calendar', caption: t('Dépose l’invitation de ta rétro (fichier .ics) ou colle son texte: le titre, la durée et le nombre de participants sont proposés, le déroulé est ajusté à la durée de la réunion. Rien ne quitte ton appareil.', 'Drop the invitation of your retro (an .ics file) or paste its text: the title, the length and the number of participants are proposed and the agenda is sized to the meeting. Nothing leaves your device.'), ops: [{ goto: '/new' }, { click: 'calendar-import' }], anchors: ['calendar-import', 'calendar-drop', 'calendar-paste'], shoot: 'calendar-import' },
-      { id: 'theme', caption: t('Le thème est choisi par le facilitateur et vaut pour toute l’équipe.', 'The facilitator picks the theme and the whole team sees it.'), ops: [], anchors: ['theme-studio'], shoot: 'setup-form' },
+      { id: 'theme', caption: t('Le thème est choisi par le facilitateur et vaut pour toute l’équipe.', 'The facilitator picks the theme and the whole team sees it.'), ops: [{ click: 'step-format' }], anchors: ['theme-studio'], shoot: 'setup-form' },
     ],
   },
   {
@@ -58,7 +59,7 @@ export const CHAPTERS: readonly Chapter[] = [
     intro: t('Chaque format de rétro a sa page publique, avec ses colonnes et un bouton pour le démarrer.', 'Every retro format has its own public page, with its columns and a button to start it.'),
     steps: [
       { id: 'page', caption: t('La page d’un format montre ses colonnes, les objectifs qu’il sert et sa durée.', 'A format page shows its columns, the goals it suits and how long it takes.'), ops: [{ goto: t('/formats/starfish/', '/en/formats/starfish/') }], anchors: ['format-name', 'format-column', 'format-start'] },
-      { id: 'start', caption: t('« Démarrer ce format » ouvre la création d’un board avec ce format déjà choisi.', '"Start this format" opens the board setup with that format already selected.'), ops: [{ click: 'format-start' }], anchors: ['template-starfish', 'setup-submit'] },
+      { id: 'start', caption: t('« Démarrer ce format » ouvre la création d’un board avec ce format déjà choisi.', '"Start this format" opens the board setup with that format already selected.'), ops: [{ click: 'format-start' }, { click: 'step-format' }], anchors: ['template-starfish'] },
     ],
   },
   {

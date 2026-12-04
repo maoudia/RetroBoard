@@ -325,6 +325,8 @@ export class Peer {
   status: ConnectionStatus = 'closed'
   errors: string[] = []
   accessDenied = false
+  /** The room is over the cap (relay refusal or the peers' own check). */
+  roomFull = false
   /** Last state reported by the transport for local saving. */
   replicaState: 'ok' | 'failing' = 'ok'
   /** Cursors and focus frames received from others (peer to peer only). */
@@ -376,6 +378,8 @@ export class World {
   facilitatorSecret = toBase64Url(randomKey(32))
   /** Signing room of a board that moved here (ADR-0035). */
   signRoomId: string | undefined
+  /** The participant cap of the invitation (change board-creation-v2); this fake relay does not enforce it, the peers do. */
+  maxParticipants: number | undefined
 
   /** `ring`: the room is the one a board moved to; its keys and signing room are used as they are. */
   constructor(ring?: KeyRing) {
@@ -424,8 +428,9 @@ export class World {
     }))() as Promise<EncryptedDeps>
     peer.transport = new EncryptedRelayTransport(
       `ws://fake/ws2?room=${this.roomId}`,
-      { roomId: this.roomId, roomKey: this.roomKey, ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}) },
+      { roomId: this.roomId, roomKey: this.roomKey, ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}), ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}) },
       {
+        onRoomFull: (full) => { peer.roomFull = full },
         onSnapshot: (s) => { peer.snapshot = s },
         onError: (code) => { peer.errors.push(code) },
         onStatus: (s) => { peer.status = s },

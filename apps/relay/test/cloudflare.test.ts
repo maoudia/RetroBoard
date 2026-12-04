@@ -112,6 +112,25 @@ describe('RelayRoom (Cloudflare adapter)', () => {
     expect(server.closed).toEqual({ code: 4008, reason: 'Board is full' })
   })
 
+  it('refuses the third connection of a room whose link asks for a cap of two, and keeps the others', async () => {
+    const { ctx, upgrade } = await room()
+    ctx.sockets.push(new FakeSocket(), new FakeSocket())
+    await upgrade({ Upgrade: 'websocket' }, `https://relay.invalid/ws2?room=${ROOM}&cap=2`)
+    const { server } = pairs[0]!
+    expect(ctx.sockets).not.toContain(server)
+    expect(server.frames()).toEqual([{ t: 'err', code: 'full' }])
+    expect(server.closed).toEqual({ code: 4008, reason: 'Board is full' })
+  })
+
+  it('admits the same connection when the cap leaves room, or is not a cap', async () => {
+    const { ctx, upgrade } = await room()
+    ctx.sockets.push(new FakeSocket(), new FakeSocket())
+    await upgrade({ Upgrade: 'websocket' }, `https://relay.invalid/ws2?room=${ROOM}&cap=3`)
+    await upgrade({ Upgrade: 'websocket' }, `https://relay.invalid/ws2?room=${ROOM}&cap=1`)
+    expect(pairs[0]!.server.closed).toBeNull()
+    expect(pairs[1]!.server.closed).toBeNull()
+  })
+
   it('hands a message to the room, string or binary', async () => {
     const { object, upgrade } = await room()
     await upgrade()
