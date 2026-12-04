@@ -32,11 +32,8 @@
     "poker",
     "poker-themes",
     "poker-stories",
-<<<<<<< HEAD
     "poker-results",
-=======
     "poker-jira",
->>>>>>> 578f125a (feat(web): import Jira stories into a poker room with links and a deck proposal)
     "note-zoom",
     "note-edit-unpublish"
   ],
