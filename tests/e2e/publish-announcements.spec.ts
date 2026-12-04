@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addDraft, axe, column, createBoard, enterName, join, setMode } from './helpers'
+import { addDraft, axe, column, createBoard, enterName, join, setMode, showChrome } from './helpers'
 
 // Change publish-announcements: a derived line when someone publishes, a toast when the board setting is on, always in the activity feed.
 test.skip(({ isMobile }) => isMobile, 'two contexts at desktop size; the toast and the feed are the same component on a phone')
@@ -58,7 +58,8 @@ test('presenter mode: silent over the presentation, the feed entry is kept', asy
   await publishTwo(page)
   await page.waitForTimeout(1500)
   await expect(bob.page.locator('.toasts').getByText(/a publié/)).toHaveCount(0)
-  await bob.page.keyboard.press('p')
+  await showChrome(bob.page)
+  await bob.page.getByTestId('btn-presenter').click()
   await expect(bob.page.locator('html')).not.toHaveAttribute('data-presenter', /.*/)
   await bob.page.getByTestId('btn-activity').click()
   await expect(bob.page.getByTestId('activity-panel').getByText(/Alice a publié 2 idées dans/)).toBeVisible({ timeout: 8000 })
