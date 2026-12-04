@@ -1,7 +1,7 @@
 import { expect, type Locator, test } from '@playwright/test'
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
-import { createBoard, join, narrow } from './helpers'
+import { createBoard, join, narrow, goStep } from './helpers'
 
 // Clipboard permissions exist in Chromium only (Firefox and WebKit reject them).
 test.beforeEach(async ({ context, browserName }) => {
@@ -43,10 +43,14 @@ test('a new board opens the invite panel; chat message, email and QR hold the pa
 
 test('passcode boards: the code is offered for copy but never put in the message', async ({ page, browserName }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Secret retro')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('blue-river-42')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('name-input').fill('Alice')
   await page.getByTestId('name-save').click()

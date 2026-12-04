@@ -1,14 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
-import { axe, enterName, setMode } from './helpers'
+import { axe, enterName, setMode, goStep } from './helpers'
 
 // Change simple-mode-ux-pass (groups 3 and 5.1): the options information architecture, the settings search and the mode escape hatch.
 test.use({ storageState: { cookies: [], origins: [] } })
 
 async function openOptions(page: Page) {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Options')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-halloween').click()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await page.keyboard.press('Escape')
@@ -121,6 +124,7 @@ test('profile: search finds the density by an unaccented word, and the mode esca
 
 test('creation page: the escape hatch ends the page, keeps what was typed and is remembered', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Typed before')
   await expect(page.getByTestId('mode-escape')).toBeVisible()
   await page.getByTestId('mode-advanced').click()

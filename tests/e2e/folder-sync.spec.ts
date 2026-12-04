@@ -1,5 +1,5 @@
 import { type BrowserContext, type Page, expect, test } from '@playwright/test'
-import { axe, createBoard, enterName, noteByText, publishNote } from './helpers'
+import { axe, createBoard, enterName, goStep, noteByText, publishNote } from './helpers'
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** The folder tests stub the picker with a folder of the origin private file system (see `stubPicker`). */
@@ -204,8 +204,11 @@ test('a vault is not overwritten: the folder of an existing one asks for its pas
 /** A board from the form's defaults; the name dialog only appears when this browser has no name yet. */
 async function newBoard(page: Page, title: string, name: string) {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill(title)
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   if (await page.getByTestId('name-input').waitFor({ timeout: 4000 }).then(() => true, () => false)) await enterName(page, name)

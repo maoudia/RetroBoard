@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, noteByText, publishNote, settle } from './helpers'
+import { axe, createBoard, noteByText, publishNote, settle, goStep } from './helpers'
 
 /** Phone layout (change responsive-and-i18n-hardening, tasks 2.1 and 2.4): 360 px wide, touch, French. */
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true })
@@ -113,6 +113,7 @@ test.describe('primary actions in the thumb zone on a 360 px phone', () => {
 
   test('creation page: "Create board" is full width and stays at the bottom while the form scrolls', async ({ page }) => {
     await page.goto('/new')
+    await goStep(page, 'review')
     const go = page.getByTestId('setup-submit')
     await expect(go).toBeVisible()
     const box = (await go.boundingBox())!

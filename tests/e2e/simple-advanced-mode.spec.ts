@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, enterName, narrow, setMode, settle } from './helpers'
+import { axe, createBoard, enterName, narrow, setMode, settle, goStep } from './helpers'
 
 // Change simple-advanced-mode: the product starts simple, the whole suite otherwise runs advanced.
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -8,10 +8,13 @@ test('creation: simple shows title and format only, advanced shows every option,
   await page.goto('/new')
   await expect(page.getByTestId('mode-advanced')).toBeVisible()
   await expect(page.getByTestId('mode-simple')).toHaveCount(0)
+  await goStep(page, 'team')
   await expect(page.getByTestId('setup-title')).toBeVisible()
+  await goStep(page, 'format')
   await expect(page.getByTestId('tab-all')).toBeVisible()
   // Themes are a differentiator: the picker stays in simple mode (change mode-parity).
   await expect(page.getByTestId('theme-studio')).toBeVisible()
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-facilitation')).toHaveCount(0)
   await expect(page.getByTestId('setup-passcode')).toBeVisible()
   await expect(page.getByTestId('passcode-generator')).toHaveCount(0)
@@ -22,7 +25,9 @@ test('creation: simple shows title and format only, advanced shows every option,
   await page.evaluate(() => window.scrollTo(0, 0))
 
   await setMode(page, 'advanced')
+  await goStep(page, 'format')
   await expect(page.getByTestId('theme-studio')).toBeVisible()
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-facilitation')).toBeVisible()
   await expect(page.getByTestId('passcode-generator')).toBeVisible()
   await page.reload()
@@ -31,9 +36,12 @@ test('creation: simple shows title and format only, advanced shows every option,
 
 test('simple creation uses the defaults and sharing keeps link, copy and QR', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Sprint simple')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-halloween').click()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await expect(page.getByTestId('share-url')).toBeVisible()
@@ -48,6 +56,7 @@ test('simple creation uses the defaults and sharing keeps link, copy and QR', as
 test('the create button sits in the right half of the form (change creation-polish)', async ({ page }) => {
   await page.goto('/new')
   const form = await page.getByTestId('setup-form').boundingBox()
+  await goStep(page, 'review')
   const btn = await page.getByTestId('setup-submit').boundingBox()
   // On a phone the primary action is a full width button in the thumb zone (responsive-layout).
   if (narrow({ viewport: page.viewportSize() })) expect(btn!.width).toBeGreaterThanOrEqual(form!.width - 2)
@@ -56,9 +65,12 @@ test('the create button sits in the right half of the form (change creation-poli
 
 test('board options: simple hides the expert settings, advanced shows them (change options-simple-mode)', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Options')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-halloween').click()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await page.keyboard.press('Escape')
@@ -74,12 +86,16 @@ test('board options: simple hides the expert settings, advanced shows them (chan
 
 test('landing: pasting a board link joins it, a wrong text says so (change join-by-link)', async ({ page, browser }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Join me')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-halloween').click()
   // The simple password is automatic and read-only: clearing it is an advanced choice (change simple-mode-ux-pass).
   await setMode(page, 'advanced')
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await enterName(page, 'Alice')
@@ -135,11 +151,15 @@ test('profile: simple hides the expert settings, advanced shows them (change pro
 test('advanced creation: votes per person and sealed ballot start the board (change creation-voting)', async ({ page }) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Votes')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-halloween').click()
+  await goStep(page, 'voting')
   await page.getByTestId('setup-vote-limit').fill('5')
   await page.getByTestId('setup-secret').check()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await expect(page.getByTestId('share-url')).toBeVisible()
@@ -179,8 +199,11 @@ test('advanced options list every column with its voting switch', async ({ page 
 test('voting can be turned off at creation: no voting bar, no vote buttons, and the options bring it back (change toast-notifications-v2)', async ({ page }) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('No votes')
+  await goStep(page, 'voting')
   await page.getByTestId('setup-voting-enabled').uncheck()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await expect(page.getByTestId('share-url')).toBeVisible()

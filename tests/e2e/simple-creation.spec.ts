@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, enterName, setMode } from './helpers'
+import { axe, createBoard, enterName, setMode, goStep } from './helpers'
 
 // Change simple-mode-ux-pass (groups 1 and 2): the simple creation page and its one-tap carry-over offer.
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -8,9 +8,12 @@ test('simple creation shows the title, a password line, the theme, the format an
   await page.goto('/new')
   await expect(page.getByTestId('mode-advanced')).toBeVisible()
   await expect(page.getByTestId('mode-simple')).toHaveCount(0)
+  await goStep(page, 'team')
   await expect(page.getByTestId('setup-title')).toBeVisible()
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-passcode')).toHaveAttribute('readonly', '')
   await expect(page.getByTestId('passcode-copy')).toBeVisible()
+  await goStep(page, 'format')
   await expect(page.getByTestId('theme-studio')).toBeVisible()
   await expect(page.getByTestId('tab-all')).toBeVisible()
   await expect(page.getByTestId('agenda-enabled')).toBeChecked()
@@ -27,6 +30,7 @@ test('simple creation shows the title, a password line, the theme, the format an
   for (const id of ['setup-ambient', 'new-solo-switch', 'new-presenter-switch', 'team-card', 'setup-facilitation', 'passcode-generator', 'agenda-editor']) {
     await expect(page.getByTestId(id), id).toBeVisible()
   }
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-passcode')).not.toHaveAttribute('readonly', '')
 })
 
@@ -36,6 +40,7 @@ test('a first board takes three interactions: open Create, press Create, enter a
   await page.getByTestId('hero-create').click()
   interactions++
   await expect(page).toHaveURL(/\/new/)
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   interactions++
   await enterName(page, 'Alice')
@@ -48,7 +53,9 @@ test('a first board takes three interactions: open Create, press Create, enter a
 
 test('turning the agenda switch off creates a board without an agenda', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'format')
   await page.getByTestId('agenda-enabled').uncheck()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await enterName(page, 'Alice')
   await expect(page.getByTestId('board')).toBeVisible()
@@ -75,6 +82,7 @@ test('one tap brings the open actions of the previous board of the team', async 
   await expect(offer).toBeVisible()
   await expect(offer).not.toBeChecked()
   await offer.check()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   // The name is remembered on this device: the board opens straight away, with the review of the carried actions.
   await expect(page.getByTestId('board')).toBeVisible()
@@ -84,6 +92,7 @@ test('one tap brings the open actions of the previous board of the team', async 
 test('the simple creation page fits 360 px in the lengthened pseudo-locale', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/new?lang=pseudo')
+  await goStep(page, 'format')
   await expect(page.getByTestId('agenda-enabled')).toBeVisible()
   await expect(page.getByTestId('passcode-copy')).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

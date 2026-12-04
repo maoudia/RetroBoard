@@ -1,5 +1,5 @@
 import { type Browser, expect, test } from '@playwright/test'
-import { axe, closeShare, createBoard, enterName } from './helpers'
+import { axe, closeShare, createBoard, enterName, goStep } from './helpers'
 
 async function shareUrl(page: import('@playwright/test').Page) {
   await page.getByTestId('btn-share').click()
@@ -74,12 +74,15 @@ test('arrival popups: a toast when someone joins by default, none when the optio
 
 test('arrival popups chosen off at creation: no popup, the feed still says who joined', async ({ page, browser }) => {
   await page.goto('/new')
+  await goStep(page, 'format')
   await page.getByTestId('theme-studio').click()
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
+  await goStep(page, 'access')
   await page.getByTestId('setup-arrivals').uncheck()
   // No passcode: the joiner opens the plain link.
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await enterName(page, 'Alice')

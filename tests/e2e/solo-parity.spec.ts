@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { axe, closeCompose, column, composeField, createBoard, join, noteByText, publishNote, replicaEnvelopes, setMode } from './helpers'
+import { axe, closeCompose, column, composeField, createBoard, join, noteByText, publishNote, replicaEnvelopes, setMode, goStep } from './helpers'
 
 /** change solo-parity-and-dedup: a solo board is the same engine as a shared one, so it has the same toolbar and panels. */
 const FEATURES = ['btn-actions', 'btn-export', 'btn-filter', 'btn-presenter', 'btn-options', 'btn-participants', 'btn-profile', 'agenda-ring']
@@ -8,9 +8,11 @@ async function startSolo(page: Page, opts: { agenda?: boolean } = {}) {
   await page.goto('/')
   await page.getByTestId('solo').click()
   // Boards start with a running agenda that gates voting: this spec wants a free board, like createBoard.
+  await goStep(page, 'format')
   const auto = page.getByTestId('agenda-autostart')
   await auto.waitFor({ timeout: 5000 }).catch(() => {})
   if (!opts.agenda && (await auto.count()) && (await auto.isChecked())) await auto.uncheck()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('name-input').fill('Solo')
   await page.getByTestId('name-save').click()
@@ -99,6 +101,7 @@ test('carry-over reads a previous solo board from this browser without the relay
   page.on('websocket', (ws) => sockets.push(ws.url()))
   await page.goto('/new')
   await setMode(page, 'advanced')
+  await goStep(page, 'actions')
   await page.getByTestId('carry-live-url').fill(link)
   await page.getByTestId('carry-live-fetch').click()
   await expect(page.getByTestId('carry-list')).toContainText('Solo follow-up', { timeout: 10000 })

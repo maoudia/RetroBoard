@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addDraft, axe, closeCompose, collectProblems, column, composeField, createBoard, enterName, join, noteByText, openDanger, publishNote, saveFile, settle, voteMenu } from './helpers'
+import { addDraft, axe, closeCompose, collectProblems, column, composeField, createBoard, enterName, goStep, join, noteByText, openDanger, publishNote, saveFile, settle, voteMenu } from './helpers'
 
 test.describe('board lifecycle', () => {
   test('creates a themed board from a template', async ({ page }) => {
@@ -154,6 +154,7 @@ test.describe('columns', () => {
 test.describe('retro suggestions', () => {
   test('recommends a format from the team situation', async ({ page }) => {
     await page.goto('/new')
+    await goStep(page, 'format')
     await page.getByRole('button', { name: /Apaiser les tensions/ }).click()
     await page.getByRole('button', { name: '1', exact: true }).click()
     await page.getByTestId('setup-form').getByRole('button', { name: '45 min' }).click()
@@ -167,6 +168,7 @@ test.describe('retro suggestions', () => {
     await publishNote(page, 0, 'Sera effacé')
     await page.getByTestId('btn-options').click()
     await page.getByTestId('opt-template').click()
+    await goStep(page, 'format')
     await page.getByTestId('tab-all').click()
     await page.getByTestId('template-sailboat').click()
     await page.getByTestId('template-apply').click()
@@ -254,8 +256,11 @@ test('solo mode works fully in the browser', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('solo').click()
   // Try solo opens the regular creation flow with solo preselected.
+  await goStep(page, 'access')
   await expect(page.getByTestId('new-solo-switch')).toBeChecked()
+  await goStep(page, 'access')
   await expect(page.getByTestId('setup-passcode')).toHaveCount(0)
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('name-input').fill('Solo')
   await page.getByTestId('name-save').click()

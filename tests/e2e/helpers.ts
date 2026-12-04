@@ -41,6 +41,8 @@ export async function enterName(page: Page, name: string, show = true) {
 
 /** The advanced creation flow shows one step at a time (change board-creation-v2): jumps to a step, a no-op in simple mode where the page is whole. */
 export async function goStep(page: Page, step: 'team' | 'format' | 'voting' | 'actions' | 'access' | 'review') {
+  // The setup form is on the page in both modes: once it is there, the step tabs are too (advanced) or never (simple).
+  await page.getByTestId('setup-form').waitFor({ timeout: 10000 }).catch(() => {})
   const tab = page.getByTestId(`step-${step}`)
   if (await tab.count()) await tab.click()
 }

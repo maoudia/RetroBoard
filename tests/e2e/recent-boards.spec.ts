@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, closeShare, createBoard, noteByText, phoneLayout, publishNote } from './helpers'
+import { axe, closeShare, createBoard, noteByText, phoneLayout, publishNote, goStep } from './helpers'
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`the home page puts the recent boards up front and reopens one (${scheme})`, async ({ page }) => {
@@ -24,10 +24,13 @@ test('switch board from the board title: the other recent boards, not the curren
   await publishNote(page, 0, 'In A')
   // The name is remembered on this device: the second board opens straight away.
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Board B')
+  await goStep(page, 'format')
   await page.getByTestId('theme-studio').click()
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await expect(page.getByTestId('board')).toBeVisible()
   await closeShare(page)
@@ -42,12 +45,16 @@ test('switch board from the board title: the other recent boards, not the curren
 
 test('the creation page suggests the next sprint number from the last board (change smart-title)', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Sprint 42')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-halloween').click()
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await expect(page.getByTestId('board')).toBeVisible()
   await page.goto('/new')
+  await goStep(page, 'team')
   await expect(page.getByTestId('setup-title')).toHaveValue('Sprint 43')
 })
 

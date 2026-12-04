@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, closeShare, createBoard, enterName, setMode } from './helpers'
+import { axe, closeShare, createBoard, enterName, setMode, goStep } from './helpers'
 
 test('carry-over lists the open actions of the chosen team and project only', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', title: 'Sprint 7', name: 'Alice' })
@@ -18,24 +18,35 @@ test('carry-over lists the open actions of the chosen team and project only', as
 
   await page.goto('/new')
   // The board above was created under the default team: its action is offered for that team.
+  await goStep(page, 'actions')
   await expect(page.getByTestId('carry-list')).toContainText('Fix Alpha build')
   await expect(page.getByTestId('carry-list')).toContainText('Sprint 7')
   // A new team starts clean, and so does another project.
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
+  await goStep(page, 'actions')
   await expect(page.getByTestId('carry-none')).toBeVisible()
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption({ index: 0 })
+  await goStep(page, 'actions')
   await expect(page.getByTestId('carry-list')).toContainText('Fix Alpha build')
+  await goStep(page, 'team')
   await page.getByTestId('team-project').fill('Web')
+  await goStep(page, 'actions')
   await expect(page.getByTestId('carry-none')).toBeVisible()
 })
 
 test('recent boards form one lane per team once there are two teams', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', title: 'Alpha retro', name: 'Alice' })
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
   await page.getByTestId('team-name').fill('Beta')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Beta retro')
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await expect(page.getByTestId('board')).toBeVisible()
@@ -48,13 +59,17 @@ test('recent boards form one lane per team once there are two teams', async ({ p
 test('a team starts its next board like its last one: format, theme, agenda and the next title', async ({ page }) => {
   await createBoard(page, { template: 'mad-sad-glad', theme: 'studio', title: 'Sprint 7', name: 'Alice' })
   await page.goto('/new')
+  await goStep(page, 'team')
   await expect(page.getByTestId('setup-title')).toHaveValue('Sprint 8')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await expect(page.getByTestId('template-mad-sad-glad')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('theme-studio')).toHaveAttribute('aria-checked', 'true')
   // Another team starts clean: no carried format.
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
   await expect(page.getByTestId('team-name')).toBeVisible()
+  await goStep(page, 'actions')
   await expect(page.getByTestId('carry-none')).toBeVisible()
 })
 
@@ -63,10 +78,14 @@ test('the team switcher narrows the recent boards on the home page and in the pr
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await createBoard(page, { template: 'start-stop-continue', title: 'Alpha retro', name: 'Alice' })
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
   await page.getByTestId('team-name').fill('Beta')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Beta retro')
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await expect(page.getByTestId('board')).toBeVisible()
@@ -82,6 +101,7 @@ test('the team switcher narrows the recent boards on the home page and in the pr
   // The chosen team is also the team of the next board.
   await page.goto('/new')
   await setMode(page, 'advanced')
+  await goStep(page, 'team')
   await expect(page.getByTestId('team-select')).not.toHaveValue('__new')
   await page.goto('/')
   await page.getByTestId('btn-profile').click()
@@ -97,10 +117,14 @@ test('a team travels by encrypted link and by .retroteam file, without any board
   // Alice: a Search team with a board and a saved action whose text must never leave her device.
   await page.goto('/new')
   await setMode(page, 'advanced')
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
   await page.getByTestId('team-name').fill('Search')
+  await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Private retro')
+  await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
   await enterName(page, 'Alice')
@@ -144,6 +168,7 @@ test('a team travels by encrypted link and by .retroteam file, without any board
   expect(id(await bp.evaluate(() => localStorage.getItem('retroboard:workspace')))).toBe(mine)
   await bp.goto('/new')
   await setMode(bp, 'advanced')
+  await goStep(bp, 'team')
   await expect(bp.getByTestId('team-select').locator('option:checked')).toContainText('Search')
   await bob.close()
 
@@ -178,23 +203,31 @@ test('the team and project row comes first on /new in advanced mode and is left 
 test('a typed title and a picked format survive a change of team', async ({ page }) => {
   await createBoard(page, { template: 'mad-sad-glad', title: 'Sprint 7', name: 'Alice' })
   await page.goto('/new')
+  await goStep(page, 'team')
   await expect(page.getByTestId('setup-title')).toHaveValue('Sprint 8')
   await page.getByTestId('setup-title').fill('My own title')
+  await goStep(page, 'format')
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
   await page.getByTestId('team-select').selectOption({ index: 0 })
+  await goStep(page, 'team')
   await expect(page.getByTestId('setup-title')).toHaveValue('My own title')
+  await goStep(page, 'format')
   await expect(page.getByTestId('template-start-stop-continue')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('simple mode creates a board for a new team and a project', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'team')
   await page.getByTestId('team-select').selectOption('__new')
   await page.getByTestId('team-name').fill('Gamma')
   await page.getByTestId('team-project').fill('Apollo')
+  await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await expect(page).toHaveURL(/\/boards/)
   await page.goto('/new')
+  await goStep(page, 'team')
   await expect(page.getByTestId('team-select').locator('option:checked')).toContainText('Gamma')
 })
