@@ -30,6 +30,21 @@ describe('setting up a board, exactly', () => {
     expect(plain.state.settings.openFacilitation).toBe(fresh().settings.openFacilitation)
   })
 
+  it('records the publish announcement at creation only when it is given (change publish-announcements)', () => {
+    const plain = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' }))
+    expect(plain.state.settings).not.toHaveProperty('announcePublish')
+    expect(ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', announcePublish: true })).state.settings.announcePublish).toBe(true)
+    expect(ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', announcePublish: false })).state.settings.announcePublish).toBe(false)
+  })
+
+  it('changes the publish announcement later, and leaves it absent (off) otherwise (change publish-announcements)', () => {
+    expect(ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings).not.toHaveProperty('announcePublish')
+    const on = ok(run(harness().state, { t: 'settings.update', announcePublish: true })).state
+    expect(on.settings.announcePublish).toBe(true)
+    expect(ok(run(on, { t: 'settings.update', announcePublish: false })).state.settings.announcePublish).toBe(false)
+    expect(ok(run(on, { t: 'settings.update', title: 'y' })).state.settings.announcePublish).toBe(true)
+  })
+
   it('takes custom columns when there are some, each with a new id, its subtitle, its icon, and its colour or vote setting only when given', () => {
     const out = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', columns: [{ title: 'One' }, { title: 'Two', subtitle: 'sub', icon: 'bug', color: 0, votable: false }, { title: 'Three', votable: true }] }))
     const [one, two, three] = out.state.columns

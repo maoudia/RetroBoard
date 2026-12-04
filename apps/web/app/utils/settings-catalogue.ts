@@ -63,6 +63,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'C18', surface: 'creation', class: O, group: 'voting', label: 'options.secret', hint: 'options.secret.hint', simple: false },
   { id: 'C19', surface: 'creation', class: X, group: 'voting', label: 'setup.votable', hint: 'setup.votable.hint', simple: false },
   { id: 'C20', surface: 'creation', class: X, group: 'arrivals', label: 'setup.arrivals', hint: 'setup.arrivals.hint', simple: false },
+  { id: 'C21', surface: 'creation', class: X, group: 'arrivals', label: 'setup.publish', hint: 'setup.publish.hint', simple: false },
 
   // Board options (OptionsDialog)
   { id: 'O1', surface: 'options', class: E, group: 'retro', label: 'options.name', simple: true },
@@ -78,6 +79,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'O10', surface: 'options', class: X, group: 'votes', label: 'setup.votable', hint: 'setup.votable.hint', simple: false },
   { id: 'O11', surface: 'options', class: E, group: 'votes', label: 'options.secret', hint: 'options.secret.hint', simple: true },
   { id: 'O12', surface: 'options', class: X, group: 'access', label: 'options.arrivals', hint: 'options.arrivals.hint', simple: false },
+  { id: 'O23', surface: 'options', class: X, group: 'access', label: 'options.publish', hint: 'options.publish.hint', simple: false },
   { id: 'O13', surface: 'options', class: E, group: 'access', label: 'options.lock', hint: 'options.lock.hint', simple: true },
   { id: 'O14', surface: 'options', class: X, group: 'access', label: 'options.browserAgents', hint: 'options.browserAgents.hint', simple: false },
   { id: 'O15', surface: 'options', class: O, group: 'access', label: 'roles.open', hint: 'roles.open.hint', simple: false },
@@ -105,6 +107,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'P14', surface: 'profile', class: O, group: 'notifications', label: 'profile.phaseWarning', simple: false },
   { id: 'P15', surface: 'profile', class: O, group: 'notifications', label: 'attention.system', hint: 'profile.systemNotify.hint', simple: false },
   { id: 'P21', surface: 'profile', class: X, group: 'notifications', label: 'profile.attentionBlink', hint: 'profile.attentionBlink.hint', simple: false },
+  { id: 'P38', surface: 'profile', class: X, group: 'notifications', label: 'profile.announcePublish', hint: 'profile.announcePublish.hint', simple: false },
   { id: 'P16', surface: 'profile', class: X, group: 'notifications', label: 'profile.chatStatus', hint: 'profile.chatStatus.hint', simple: false },
   { id: 'P17', surface: 'profile', class: O, group: 'sound', label: 'profile.sound', simple: true },
   { id: 'P18', surface: 'profile', class: E, group: 'privacy-summary', label: 'profile.retention', hint: 'profile.retention.hint', simple: true },

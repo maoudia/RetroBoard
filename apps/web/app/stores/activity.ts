@@ -1,4 +1,4 @@
-import { activityBetween, appendActivity, presenceBetween, type ActivityEntry } from '@retroboard/application'
+import { activityBetween, appendActivity, createPublishBatcher, presenceBetween, publishedBetween, type ActivityEntry, type ActivityEvent, type PublishAnnouncement } from '@retroboard/application'
 import type { Peer, Snapshot } from '@retroboard/domain'
 
 /** Local, in-memory log of board events (change board-activity-feed). Nothing is stored or sent. */
@@ -10,8 +10,32 @@ export const useActivityStore = defineStore('activity', () => {
   const unread = ref(0)
   let prev: Snapshot | null = null
   let seq = 1
+  // Publishes (change publish-announcements): derived from the snapshots, so only live changes count (a late join or a replay is the baseline).
+  const batcher = createPublishBatcher()
+  let publishTimer: ReturnType<typeof setTimeout> | undefined
+  const ui = useUiStore()
+  function recordPublished(lines: PublishAnnouncement[]) {
+    if (!lines.length) return
+    const columns = board.snapshot?.columns ?? []
+    const events: ActivityEvent[] = lines.map((l) => l.kind === 'summary'
+      ? { kind: 'published', at: Date.now(), people: l.people, count: l.count }
+      : { kind: 'published', at: Date.now(), name: l.author, column: columns.find((c) => c.id === l.columnId)?.title ?? '', count: l.count })
+    entries.value = appendActivity(entries.value, events, seq)
+    seq += events.length
+    unread.value += events.length
+    // The toast is the optional part: the board setting, never over a presentation.
+    if (board.snapshot?.settings.announcePublish === true && !ui.presenter) for (const e of events) push(publishLabel(e, t), 'info')
+  }
+  function watchPublished(items: ReturnType<typeof publishedBetween>) {
+    if (!items.length) return
+    recordPublished(batcher.add(items, Date.now()))
+    const due = batcher.dueAt()
+    clearTimeout(publishTimer)
+    if (due !== null) publishTimer = setTimeout(() => recordPublished(batcher.flush(Math.max(Date.now(), due))), Math.max(0, due - Date.now()))
+  }
   watch(() => board.snapshot, (next) => {
-    if (!next) { prev = null; entries.value = []; unread.value = 0; return }
+    if (!next) { prev = null; entries.value = []; unread.value = 0; batcher.reset(); clearTimeout(publishTimer); return }
+    watchPublished(publishedBetween(prev, next))
     const events = activityBetween(prev, next, Date.now())
     prev = next
     if (!events.length) return
