@@ -98,6 +98,7 @@ function parseStamp(p: Prop): Stamp | null {
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 60) return null
   const wall: Wall = { y, mo, d, h, mi, s }
   const dateOnly = m[4] === undefined
+  // Stryker disable next-line ConditionalExpression: without the Z flag a zoneless stamp is read on this device, which is UTC on the mutation runner, so only the true branch can be told apart
   if (m[7]) return { epoch: offsetEpoch(wall, 0), zone: null, dateOnly }
   // Stryker disable next-line StringLiteral: a missing and an empty zone name are both unknown
   const zone = knownZone(p.params.get('TZID') ?? '')

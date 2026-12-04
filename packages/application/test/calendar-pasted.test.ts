@@ -127,6 +127,8 @@ describe('parsePastedInvitation: fields', () => {
     // within the last 30 days it stays in this year (a retro just started)
     expect(ok('Retro\n10 Oct 10:00 - 11:00', Date.parse('2026-10-20T08:00:00Z')).meeting.start).toBe(new Date(2026, 9, 10, 10).getTime())
     expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(new Date(2027, 9, 9, 10).getTime())
+    // exactly 30 days past is still not long past
+    expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 9, 9, 10).getTime() + 30 * 86_400_000).meeting.start).toBe(new Date(2026, 9, 9, 10).getTime())
     expect(ok('Retro\n21 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(new Date(2026, 9, 21, 10).getTime())
   })
 
