@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.85.0](https://github.com/maoudia/RetroBoard/compare/v1.84.0...v1.85.0) (2026-12-04)
+
+
+### Features
+
+* **web:** announce published ideas with a batched toast and a feed entry ([#875](https://github.com/maoudia/RetroBoard/issues/875)) ([59550c1](https://github.com/maoudia/RetroBoard/commit/59550c11bd98dd9414b622805f1d9644cecf4ae1))
+* **web:** auto-reveal, a round countdown and a quick-estimate mode for a poker room (scrum-poker 3.3) ([#870](https://github.com/maoudia/RetroBoard/issues/870)) ([f5f698a](https://github.com/maoudia/RetroBoard/commit/f5f698af94ffc405211f043ee13b8700656df4a5))
+* **web:** creation stepper, quick start and a participant cap held by the relay, the peers and the plan ([#874](https://github.com/maoudia/RetroBoard/issues/874)) ([8e2f664](https://github.com/maoudia/RetroBoard/commit/8e2f66405ad8f0d0d02b026839529de1c7566add))
+* **web:** import a calendar invitation to fill the board and size the agenda ([#873](https://github.com/maoudia/RetroBoard/issues/873)) ([6dce5ed](https://github.com/maoudia/RetroBoard/commit/6dce5ed7499954db662ffa51f4112e99891a2eb5))
+* **web:** import Jira stories into a poker room with links and a deck proposal ([#869](https://github.com/maoudia/RetroBoard/issues/869)) ([3a30b56](https://github.com/maoudia/RetroBoard/commit/3a30b564124c8c9e5f296c62688de29872d3874b))
+
 ## [1.84.0](https://github.com/maoudia/RetroBoard/compare/v1.83.0...v1.84.0) (2026-11-29)
 
 
