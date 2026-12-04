@@ -2,5 +2,5 @@
   "name": "retroboard-runtime-workerd",
   "private": true,
   "description": "Runtime packages of the workerd fallback image, pinned by lockfile (Dockerfile, openspec scorecard-hardening)",
-  "dependencies": { "wrangler": "4.167.0" }
+  "dependencies": { "wrangler": "4.169.1" }
 }
