@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_DECK, emptyLedger, ESTIMATE_FIELD_MAX, isJiraSite, STORY_TYPE_MAX, emptyPoker, type EventBody, foldAll, foldEvent, isPrivileged, isValidDeck, type Ledger, MAX_ROUNDS, MAX_SEATS,
+  COUNTDOWN_MAX, DEFAULT_DECK, emptyLedger, ESTIMATE_FIELD_MAX, isJiraSite, STORY_TYPE_MAX, emptyPoker, type EventBody, foldAll, foldEvent, isPrivileged, isValidDeck, type Ledger, MAX_ROUNDS, MAX_SEATS,
   MAX_STORIES, type PokerCommand, type PokerState, reducePoker, STORY_BATCH_BYTES, STORY_BATCH_MAX, STORY_TITLE_MAX, VOTER_CAP, type VerifiedEvent,
 } from '../src'
 
@@ -69,8 +69,8 @@ describe('a poker room (ledger)', () => {
     const l = play([join(ALICE, 'Ann')])
     expect(foldEvent(l, start('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     // The reducer says no by itself, whoever calls it.
-    for (const cmd of [{ t: 'round.start', round: 'r1', pub: PUB }, { t: 'settings.update', autoReveal: true }, { t: 'round.reveal', round: 'r1', key: REVEAL }] as const) expect(reducePoker(emptyPoker(), cmd, { key: ALICE, moderator: false })).toEqual({ ok: false })
-    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 'Ann' }, { key: ALICE, moderator: false }).ok).toBe(true)
+    for (const cmd of [{ t: 'round.start', round: 'r1', pub: PUB }, { t: 'settings.update', autoReveal: true }, { t: 'round.reveal', round: 'r1', key: REVEAL }] as const) expect(reducePoker(emptyPoker(), cmd, { key: ALICE, moderator: false, at: 0 })).toEqual({ ok: false })
+    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 'Ann' }, { key: ALICE, moderator: false, at: 0 }).ok).toBe(true)
     expect(foldEvent(l, poker(ALICE, { t: 'settings.update', autoReveal: true }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     const open = play([start(), vote(ALICE)], l)
     expect(foldEvent(open, reveal('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
@@ -90,7 +90,7 @@ describe('seats', () => {
 
   it('ignores an empty name', () => {
     expect(foldEvent(room(), join(ALICE, '   '))).toMatchObject({ ok: false })
-    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 3 as unknown as string }, { key: ALICE, moderator: false })).toEqual({ ok: false })
+    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 3 as unknown as string }, { key: ALICE, moderator: false, at: 0 })).toEqual({ ok: false })
   })
 
   it('the first 20 seats vote, later ones watch, and the seats stop at the connection cap', () => {
@@ -141,6 +141,41 @@ describe('settings and decks', () => {
     expect(foldEvent(room(), poker(FAC, { t: 'settings.update', deck: ['1', '1'] })).ok).toBe(false)
     expect(foldEvent(room(), poker(FAC, { t: 'settings.update', autoReveal: 'yes' as unknown as boolean })).ok).toBe(false)
     expect(state(foldEvent(room(), poker(FAC, { t: 'settings.update' })).ledger).deck).toEqual(DEFAULT_DECK)
+  })
+})
+
+describe('countdown and quick-estimate settings (task 3.3)', () => {
+  const settings = (cmd: Partial<Extract<PokerCommand, { t: 'settings.update' }>>) => poker(FAC, { t: 'settings.update', ...cmd })
+
+  it('start off, are the moderator\'s alone and take whole seconds from 0 to the ceiling', () => {
+    expect(emptyPoker()).toMatchObject({ countdown: 0, quick: false })
+    expect(isPrivileged(settings({ countdown: 30 }).body)).toBe(true)
+    expect(state(play([settings({ countdown: 30, quick: true })]))).toMatchObject({ countdown: 30, quick: true })
+    expect(state(play([settings({ countdown: 30 }), settings({ countdown: 0 })])).countdown).toBe(0)
+    expect(state(play([settings({ countdown: COUNTDOWN_MAX })])).countdown).toBe(COUNTDOWN_MAX)
+    expect(foldEvent(room(), poker(ALICE, { t: 'settings.update', countdown: 30 })).ok).toBe(false)
+    for (const bad of [-1, COUNTDOWN_MAX + 1, 1.5, Number.NaN, '30' as unknown as number]) expect(foldEvent(room(), settings({ countdown: bad })).ok).toBe(false)
+    expect(foldEvent(room(), settings({ quick: 'yes' as unknown as boolean })).ok).toBe(false)
+  })
+
+  it('a setting left out keeps the other', () => {
+    const l = play([settings({ countdown: 30, quick: true }), settings({ autoReveal: true })])
+    expect(state(l)).toMatchObject({ countdown: 30, quick: true, autoReveal: true })
+    expect(state(play([settings({ countdown: 30, quick: true }), settings({ quick: false })]))).toMatchObject({ countdown: 30, quick: false })
+  })
+
+  it('a round freezes its countdown and the time of the event that opened it', () => {
+    const open = start('r1')
+    const l = play([settings({ countdown: 45 }), open, settings({ countdown: 10 }), start('r2')])
+    expect(state(l).rounds.map((r) => r.countdown)).toEqual([45, 10])
+    expect(state(l).rounds[0]!.at).toBe(open.at)
+  })
+
+  it('with auto-reveal and a countdown the reveal is allowed before everyone voted: the end of the countdown is the other way to reveal', () => {
+    const l = play([settings({ autoReveal: true, countdown: 30 }), join(ALICE, 'Ann'), join(BOB, 'Bob'), start(), vote(ALICE)])
+    expect(foldEvent(l, reveal()).ok).toBe(true)
+    const none = play([settings({ autoReveal: true }), join(ALICE, 'Ann'), join(BOB, 'Bob'), start(), vote(ALICE)])
+    expect(foldEvent(none, reveal()).ok).toBe(false)
   })
 })
 
@@ -223,7 +258,7 @@ describe('the estimate of a round (poker-design-v2)', () => {
     expect(foldEvent(l, decide('5', 'r1', BOB)).ok).toBe(false)
     expect(foldEvent(l, decide('5', 'r1', key('z'))).ok).toBe(false)
     expect(decidedOf(l)).toEqual([null])
-    expect(reducePoker(state(l), { t: 'estimate.decide', round: 'r1', card: '5' }, { key: ALICE, moderator: false }).ok).toBe(false)
+    expect(reducePoker(state(l), { t: 'estimate.decide', round: 'r1', card: '5' }, { key: ALICE, moderator: false, at: 0 }).ok).toBe(false)
   })
 
   it('keeps one card of the deck for a revealed round, once', () => {

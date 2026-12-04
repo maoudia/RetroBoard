@@ -2,6 +2,7 @@
 // Scrum Poker room (change scrum-poker, ADR-0042, beta; look and layout from change poker-design-v2): one tab creates it, others join by the link,
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
+import { secondsLeft } from '@retroboard/application'
 import { formatInvite, type KeyRing, parseInvite, participantRing } from '@retroboard/domain'
 import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
@@ -18,7 +19,7 @@ import PokerResults from '~/components/poker/PokerResults.vue'
 import PokerTable from '~/components/poker/PokerTable.vue'
 import { PokerClient, type PokerView } from '~/poker/client'
 import { useMedia } from '~/poker/media'
-import { announceOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
+import { announceOf, clockOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
 import { planStories } from '~/poker/import'
 import { pt } from '~/poker/strings'
 
@@ -136,7 +137,17 @@ watch(view, (now, before) => {
 const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
 const live = computed(() => !!view.value && view.value.status !== 'board' && view.value.status !== 'locked')
-const status = computed(() => { const line = view.value ? statusOf(view.value) : null; return line ? say(line) : '' })
+/** The countdown of the open round: the clock ticks here, on this device, from the time the round opened (task 3.3). */
+const now = ref(Date.now())
+let ticker: ReturnType<typeof setInterval> | undefined
+const left = computed(() => { const r = round.value; return r && !r.revealed ? secondsLeft(r.at, r.countdown, now.value) : null })
+watch(() => left.value !== null, (on) => { clearInterval(ticker); if (on) { now.value = Date.now(); ticker = setInterval(() => { now.value = Date.now() }, 250) } }, { immediate: true })
+onBeforeUnmount(() => clearInterval(ticker))
+const status = computed(() => {
+  const line = view.value ? statusOf(view.value) : null
+  const base = line ? say(line) : ''
+  return left.value === null ? base : [base, pt('poker.countdown.left', { clock: clockOf(left.value) })].filter(Boolean).join(' · ')
+})
 const hint = computed(() => { const line = view.value ? hintOf(view.value, say) : null; return line ? say(line) : '' })
 const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
 watch(dock, (d) => { if (d === 'revealed') rise.value = true })
@@ -162,7 +173,8 @@ const boardHref = computed(() => `/boards${location.hash}`)
 const action = computed<'invite' | 'reveal' | null>(() => {
   const v = view.value
   if (!v?.moderator || !round.value || round.value.revealed) return null
-  if (round.value.voted > 0) return v.canReveal ? 'reveal' : null
+  // With auto-reveal and no countdown the room reveals by itself when the last card is in: a button would only be refused until then.
+  if (round.value.voted > 0) return v.canReveal && !(v.autoReveal && round.value.countdown === 0) ? 'reveal' : null
   return v.seats.length <= 1 ? 'invite' : null
 })
 </script>
@@ -231,7 +243,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @remove="client?.removeStory($event)" @move="(id, to) => client?.moveStory(id, to)"
       />
       <PokerImport v-model:open="importOpen" :stories="view.stories" :deck="view.deck" :jira-site="view.jiraSite" :estimate-field="view.estimateField" :fresh="fresh" @import="importJira" />
-      <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :everyone="view.everyone" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" />
+      <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :everyone="view.everyone" :auto-reveal="view.autoReveal" :countdown="view.countdown" :quick="view.quick" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" @rhythm="client?.setRhythm($event)" />
     </template>
 
     <PokerStep v-else-if="ring && !joined && !badLink" @submit="submit">

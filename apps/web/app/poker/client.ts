@@ -4,7 +4,7 @@
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
-import { type ConsensusLevel, consensusLevel, digestOf, itemHistory, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
+import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
 import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, randomBytes, roundKeyPair, seal, sealCard, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
@@ -39,6 +39,9 @@ export interface RoundView {
   readonly n: number; readonly revealed: boolean; readonly revote: boolean; readonly voted: number; readonly voters: number; readonly deck: readonly string[]
   /** The estimate the moderator kept for this round ("Use 5"), shown to everybody; null until then. */
   readonly decided: string | null
+  /** Time the round opened (hybrid clock, milliseconds) and the seconds it lasts before the reveal; 0 is no countdown (task 3.3). */
+  readonly at: number
+  readonly countdown: number
 }
 export interface PokerView {
   readonly status: PokerStatus
@@ -48,6 +51,10 @@ export interface PokerView {
   readonly steerer: boolean
   /** The room lets everyone moderate. */
   readonly everyone: boolean
+  /** The room's settings of the rhythm (task 3.3): reveal when everyone has voted, the countdown of a new round in seconds, the quick-estimate mode. */
+  readonly autoReveal: boolean
+  readonly countdown: number
+  readonly quick: boolean
   /** The device that may reveal this round: it holds the round key. */
   readonly canReveal: boolean
   readonly seats: readonly SeatView[]
@@ -119,6 +126,7 @@ export class PokerClient {
   private queue: Promise<void> = Promise.resolve()
   private heartbeat: ReturnType<typeof setInterval> | undefined
   private retry: ReturnType<typeof setTimeout> | undefined
+  private due: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly o: PokerClientOptions) {
     this.room = signingRoom(o.ring)
@@ -151,7 +159,7 @@ export class PokerClient {
 
   close(): void {
     this.closed = true
-    clearInterval(this.heartbeat); clearTimeout(this.retry)
+    clearInterval(this.heartbeat); clearTimeout(this.retry); clearTimeout(this.due)
     this.ws?.close()
   }
 
@@ -278,6 +286,41 @@ export class PokerClient {
   setEveryone(everyone: boolean): void {
     if (!this.steerer) return
     this.enqueue(async () => this.send_({ t: 'settings.update', everyone }))
+  }
+
+  /** Moderator: the rhythm of the room: reveal when everyone has voted, the countdown of the next rounds (seconds, 0 for none), the quick-estimate mode. */
+  setRhythm(settings: { autoReveal?: boolean; countdown?: number; quick?: boolean }): void {
+    if (!this.steerer) return
+    this.enqueue(async () => this.send_({ t: 'settings.update', ...settings }))
+  }
+
+  /**
+   * What this device does by itself after each change (task 3.3), and only if it opened the round: it reveals when everyone has voted (auto-reveal)
+   * or when the countdown is over, and in quick-estimate mode it keeps the card a unanimous round played and opens the next story. Each is sent once.
+   */
+  private autopilot(): void {
+    const poker = this.ledger.poker
+    const round = this.round
+    clearTimeout(this.due)
+    if (!poker || !round || round.opener !== this.me || !this.roundSecret || !this.canOpen) return
+    const cards = this.opened.get(round.id)?.cards
+    if (round.revealKey === null) {
+      const voters = poker.seats.filter((x) => x.voter)
+      const clock = { revealed: false, voted: voters.filter((x) => x.key in round.ballots).length, voters: voters.length, cards: Object.keys(round.ballots).length, autoReveal: poker.autoReveal, countdown: round.countdown, openedAt: round.at }
+      if (dueReveal(clock, Date.now())) {
+        if (!this.sent.has(`auto:${round.id}`)) { this.sent.add(`auto:${round.id}`); this.reveal() }
+      } else if (round.countdown > 0) {
+        // Wake up at the end of the countdown (and again for a late card if nobody had voted by then).
+        this.due = setTimeout(() => this.emit(), Math.max(0, round.at + round.countdown * 1000 - Date.now()) + 50)
+      }
+      return
+    }
+    if (!poker.quick || round.decided !== null || !cards || this.sent.has(`quick:${round.id}`)) return
+    const card = quickDecision(roundStatistics(round.deck, Object.values(cards.picks)))
+    if (card === null || !round.deck.includes(card)) return
+    this.sent.add(`quick:${round.id}`)
+    this.decide(card)
+    this.nextStory()
   }
 
   private send_(cmd: PokerCommand): Promise<void> { return this.publish({ t: 'poker', cmd }) }
@@ -445,11 +488,12 @@ export class PokerClient {
     const status: PokerStatus = this.ledger.facilitatorKey !== null && kind !== 'poker' ? 'board'
       : kind === 'poker' && this.sent.has('seat') && !this.seat ? 'full' : this.status
     this.o.onChange({
-      status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
+      status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, autoReveal: !!poker?.autoReveal, countdown: poker?.countdown ?? 0, quick: !!poker?.quick, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
       stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, deck: poker?.deck ?? [],
       seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history,
-      round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided } : null,
+      round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided, at: round.at, countdown: round.countdown } : null,
       stats, verdict: stats ? consensusLevel(stats) : null, outliers: far,
     })
+    this.autopilot()
   }
 }
