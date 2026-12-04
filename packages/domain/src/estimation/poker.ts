@@ -210,6 +210,7 @@ function addStories(s: PokerState, input: readonly unknown[]): PokerReduce {
   if (list.length > MAX_STORIES) return no
   const next = { ...s, stories: list }
   // The first story of an empty list is the selected one.
+  // Stryker disable next-line ConditionalExpression: with no new story, selecting `null` of an empty selection changes nothing
   return yes(s.story === null && first !== null ? select(next, first) : next)
 }
 

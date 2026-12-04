@@ -617,6 +617,39 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
     if (site !== null) expect(foldEvent(room(), poker(FAC, { t: 'settings.update', jiraSite: site as string })).ok).toBe(false)
   })
 
+  it('takes the edges of the site pattern: a 63 character label, a 24 letter ending, a 5 digit port and 200 characters in all', () => {
+    const edge = (host: string) => isJiraSite(`https://${host}`)
+    expect(edge(`${'a'.repeat(63)}.com`)).toBe(true)
+    expect(edge(`${'a'.repeat(64)}.com`)).toBe(false)
+    expect(edge('a.b.example.com')).toBe(true)
+    expect(edge(`acme.${'z'.repeat(24)}`)).toBe(true)
+    expect(edge(`acme.${'z'.repeat(25)}`)).toBe(false)
+    expect(edge('acme.c')).toBe(false)
+    expect(edge('acme.com:65535')).toBe(true)
+    expect(edge('acme.com:655350')).toBe(false)
+    expect(edge('acme.com:')).toBe(false)
+    expect(edge('acme.c0m')).toBe(false)
+    expect(edge('a.com')).toBe(true)
+    expect(isJiraSite('xhttps://acme.com')).toBe(false)
+    expect(isJiraSite(' https://acme.com')).toBe(false)
+    expect(edge('1.example.com')).toBe(true)
+    expect(edge('acme-.example.com')).toBe(false)
+    const at = (n: number) => `${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(n)}.com`
+    expect(`https://${at(60)}`).toHaveLength(200)
+    expect(edge(at(60))).toBe(true)
+    expect(edge(at(61))).toBe(false)
+  })
+
+  it('keeps the selected story when an import adds more or only updates, and leaves an empty selection empty on an update', () => {
+    const l = play([imp([one('a', 'PAY-1')])])
+    expect(state(play([imp([one('b', 'PAY-2')])], l)).story).toBe('a')
+    const cleared = play([poker(FAC, { t: 'story.remove', id: 'a' }), imp([one('c', 'PAY-3')]), poker(FAC, { t: 'story.remove', id: 'c' })], l)
+    expect(state(cleared).story).toBeNull()
+    expect(state(play([imp([one('d', 'PAY-9')])], cleared)).story).toBe('d')
+    const none = play([imp([one('a', 'PAY-1')]), poker(FAC, { t: 'story.remove', id: 'a' }), imp([one('x', 'PAY-1')]), poker(FAC, { t: 'story.remove', id: 'x' })])
+    expect(state(none).story).toBeNull()
+  })
+
   it('refuses a Jira site longer than 200 characters', () => {
     expect(isJiraSite(`https://${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(30)}.com`)).toBe(false)
   })
