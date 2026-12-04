@@ -129,7 +129,7 @@ describe('ordinal decks (T-shirt sizes)', () => {
 })
 
 describe('opening a revealed round', () => {
-  const round = (over: Partial<Round>): Round => ({ id: 'r1', story: null, opener: 'o', pub: 'p', revote: false, deck: fib, ballots: { a: 'sa', b: 'sb', c: 'sc' }, revealKey: 'k', decided: null, ...over })
+  const round = (over: Partial<Round>): Round => ({ id: 'r1', story: null, opener: 'o', pub: 'p', revote: false, deck: fib, at: 0, countdown: 0, ballots: { a: 'sa', b: 'sb', c: 'sc' }, revealKey: 'k', decided: null, ...over })
 
   it('opens every ballot with the key of the reveal and lists the ones that do not open', async () => {
     const seen: string[] = []
