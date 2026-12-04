@@ -61,6 +61,13 @@ describe('quick estimate', () => {
     expect(quickDecision(at('3', '3', '?'))).toBeNull()
     expect(quickDecision(at())).toBeNull()
   })
+  it('judges each field of the statistics on its own', () => {
+    const base = { cast: 3, counted: 3, unanimous: true, mode: ['3'] }
+    expect(quickDecision(base)).toBe('3')
+    expect(quickDecision({ ...base, unanimous: false })).toBeNull()
+    expect(quickDecision({ ...base, counted: 2 })).toBeNull()
+    expect(quickDecision({ ...base, mode: [] })).toBeNull()
+  })
   it('works for a deck of sizes', () => {
     const sizes = ['S', 'M', 'L']
     expect(quickDecision(roundStatistics(sizes, [1, 1]))).toBe('M')
