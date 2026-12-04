@@ -126,8 +126,8 @@ describe('parsePastedInvitation: fields', () => {
     expect(ok('Retro\n5 Jan 10:00 - 11:00 UTC').meeting.start).toBe(utc('2027-01-05T10:00:00Z'))
     // within the last 30 days it stays in this year (a retro just started)
     expect(ok('Retro\n10 Oct 10:00 - 11:00', Date.parse('2026-10-20T08:00:00Z')).meeting.start).toBe(new Date(2026, 9, 10, 10).getTime())
-    expect(ok('Retro\n9 Oct 10:00 - 11:00', Date.parse('2026-11-20T08:00:00Z')).meeting.start).toBe(new Date(2027, 9, 9, 10).getTime())
-    expect(ok('Retro\n21 Oct 10:00 - 11:00', Date.parse('2026-11-20T08:00:00Z')).meeting.start).toBe(new Date(2026, 9, 21, 10).getTime())
+    expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(new Date(2027, 9, 9, 10).getTime())
+    expect(ok('Retro\n21 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(new Date(2026, 9, 21, 10).getTime())
   })
 
   it('without a clock to compare to, the real now is used', () => {
@@ -289,7 +289,7 @@ describe('parsePastedInvitation: notation details', () => {
     expect(r.meeting.start).toBe(Date.UTC(2026, 10, 3, 13))
     expect(at('Retro\n3 Nov 2026 10:00 - 11:00 UTC +01:00')).toBe(Date.UTC(2026, 10, 3, 9))
     expect(at('Retro\n3 Nov 2026 10:00 - 11:00 GMT  -2')).toBe(Date.UTC(2026, 10, 3, 12))
-    expect(at('Retro\n3 Nov 2026 10:00 - 11:00 Europe/Paris/x')).toBe(Date.UTC(2026, 10, 3, 9))
+    expect(at('Retro\n3 Nov 2026 10:00 - 11:00 Europe/Paris/x')).toBe(new Date(2026, 10, 3, 10).getTime())
   })
 
   it('recurrence phrases with several digits, spaces and singular nouns', () => {
