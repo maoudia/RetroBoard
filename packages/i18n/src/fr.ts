@@ -239,6 +239,8 @@ export const fr = {
   'rings.over': ', temps dépassé',
   'agenda.use': 'Déroulé minuté',
   'agenda.use.hint': 'Des étapes avec un anneau de temps partagé. Les participants font ce que l\'étape en cours propose.',
+  'agenda.progressBar': 'Afficher la barre de progression',
+  'agenda.progressBar.hint': "La barre des phases sous la barre d'outils. L'anneau et le minuteur restent.",
   'agenda.use.simple.hint': "Des étapes minutées, avec une durée adaptée au format.",
   'setup.passcode.auto': 'Mot de passe du board',
   'setup.passcode.auto.hint': "Créé pour toi. Copie-le et envoie-le à part du lien.",

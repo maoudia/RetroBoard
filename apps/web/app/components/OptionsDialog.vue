@@ -52,6 +52,7 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
         <div class="lbl">{{ t('options.theme') }}
           <ThemePicker :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
         </div>
+        <ToggleSwitch v-if="board.snapshot?.agenda" plain :label="t('agenda.progressBar')" :hint="t('agenda.progressBar.hint')" :model-value="s.progressBar !== false" data-testid="opt-progress-bar" @update:model-value="(on: boolean) => set({ progressBar: on })" />
       </section>
 
       <section class="grp" data-testid="opt-group-votes">

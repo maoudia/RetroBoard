@@ -47,7 +47,7 @@ export async function goStep(page: Page, step: 'team' | 'format' | 'voting' | 'a
   if (await tab.count()) await tab.click()
 }
 
-export async function createBoard(page: Page, opts: { theme?: string; template?: string; name?: string; title?: string; keepShare?: boolean; oneFacilitator?: boolean; passcode?: string; autoAgenda?: boolean; voteStyle?: 'updown' } = {}) {
+export async function createBoard(page: Page, opts: { theme?: string; template?: string; name?: string; title?: string; keepShare?: boolean; oneFacilitator?: boolean; passcode?: string; progressBar?: boolean; autoAgenda?: boolean; voteStyle?: 'updown' } = {}) {
   await page.goto('/new')
   // Tests that replace the stored settings come back in simple mode (the default): the helper needs every option.
   await setMode(page, 'advanced')
@@ -58,6 +58,7 @@ export async function createBoard(page: Page, opts: { theme?: string; template?:
     await auto.waitFor({ timeout: 5000 }).catch(() => {})
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
   }
+  if (opts.progressBar === false) await page.getByTestId('agenda-progress-bar').uncheck()
   await goStep(page, 'team')
   if (opts.title) await page.getByTestId('setup-title').fill(opts.title)
   await goStep(page, 'voting')

@@ -51,6 +51,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'C6', surface: 'creation', class: O, group: 'solo', label: 'new.soloMode', hint: 'new.soloMode.hint', simple: false },
   { id: 'C7', surface: 'creation', class: X, group: 'presenter', label: 'new.presenterMenus', hint: 'new.presenterMenus.hint', simple: false },
   { id: 'C8', surface: 'creation', class: E, group: 'agenda', label: 'agenda.use', hint: 'agenda.use.simple.hint', simple: true },
+  { id: 'C30', surface: 'creation', class: O, group: 'agenda', label: 'agenda.progressBar', hint: 'agenda.progressBar.hint', simple: true },
   { id: 'C9', surface: 'creation', class: X, group: 'agenda-editor', label: 'agenda.title', simple: false },
   { id: 'C10', surface: 'creation', class: O, group: 'agenda-editor', label: 'agenda.autoStart', simple: false },
   { id: 'C11', surface: 'creation', class: X, group: 'agenda-editor', label: 'agenda.rules', simple: false },
@@ -89,6 +90,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'O18', surface: 'options', class: O, group: 'retro', label: 'options.theme', simple: true },
   { id: 'O19', surface: 'options', class: O, group: 'columns', label: 'options.format', hint: 'options.columns.hint', simple: true },
   { id: 'O21', surface: 'options', class: O, group: 'access', label: 'options.hideWriting', hint: 'options.hideWriting.hint', simple: false },
+  { id: 'O24', surface: 'options', class: O, group: 'retro', label: 'agenda.progressBar', hint: 'agenda.progressBar.hint', simple: true },
   { id: 'O20', surface: 'options', class: O, group: 'danger', label: 'options.danger', simple: true, collapsed: true },
 
   // Profile (ProfileDialog)

@@ -111,6 +111,7 @@ export const CommandSchema = v.variant('t', [
     announceArrivals: v.optional(v.boolean()),
     announcePublish: v.optional(v.boolean()),
     hideWritingOnReturn: v.optional(v.boolean()),
+    progressBar: v.optional(v.boolean()),
     noteMaxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(NOTE_TEXT_MIN), v.maxValue(LIMITS.noteText))),
     noteSize: v.optional(v.picklist(['small', 'normal', 'large'])),
     noteText: v.optional(v.picklist(['small', 'normal', 'large'])),

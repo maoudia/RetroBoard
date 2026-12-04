@@ -107,7 +107,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
     ...form,
     ...(carry.value.length ? { importActions: carry.value } : {}),
     ...(cloned.value?.columns?.length ? { columns: cloned.value.columns } : {}),
-    ...(a.enabled && a.phases.length ? { agenda: { phases: form.votingEnabled === false ? a.phases.filter((p) => p.kind !== 'vote' && p.kind !== 'rank') : a.phases, rules: a.rules, autoPublish: a.autoPublish, chain: a.chain !== false, ...(a.autoStart ? { autoStart: true } : {}) } } : {}),
+    ...(a.enabled && a.phases.length ? { agenda: { phases: form.votingEnabled === false ? a.phases.filter((p) => p.kind !== 'vote' && p.kind !== 'rank') : a.phases, rules: a.rules, autoPublish: a.autoPublish, chain: a.chain !== false, ...(a.autoStart ? { autoStart: true } : {}), ...(a.progressBar === false ? { progressBar: false } : {}) } } : {}),
   }
   const ring = { ...newKeyRing(), ...(passcode && !soloMode.value ? { passcode: true } : {}), ...(maxParticipants !== undefined && !soloMode.value ? { maxParticipants } : {}) }
   if (soloMode.value) markSolo(ring.roomId)
@@ -186,6 +186,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
           <template v-if="!advanced" #after-format>
             <div class="simple-extras" data-testid="setup-simple-extras">
               <ToggleSwitch plain row-class="tile line" :label="t('agenda.use')" :hint="t('agenda.use.simple.hint')" :model-value="agenda.enabled" data-testid="agenda-enabled" @update:model-value="(on: boolean) => agenda = { ...agenda, enabled: on }" />
+              <ToggleSwitch v-if="agenda.enabled" plain row-class="tile line" :label="t('agenda.progressBar')" :hint="t('agenda.progressBar.hint')" :model-value="agenda.progressBar !== false" data-testid="agenda-progress-bar" @update:model-value="(on: boolean) => agenda = { ...agenda, progressBar: on }" />
               <ToggleSwitch v-if="offered.length" v-model="bring" plain row-class="tile line" :label="t('carry.offer', { n: offered.length })" :hint="t('carry.offer.hint')" data-testid="carry-offer" />
             </div>
           </template>
