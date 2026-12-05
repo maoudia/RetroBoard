@@ -1,23 +1,35 @@
 <script setup lang="ts">
-/** The one on/off control (owner, 2026-11-01): a rounded switch with its label. The thumb and the state come from tokens. */
+/**
+ * The one on/off control (owner, 2026-11-01): a rounded switch with its label, an optional hint and an optional leading icon (slot).
+ * Attributes (data-testid, id, aria-*) land on the switch itself, so tests and assistive technologies talk to it.
+ * `plain`: in a settings list the row layout is the list's (no padding, no hover). `rowClass` and `rowTestid` address the row.
+ */
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
-defineProps<{ label: string; hint?: string; disabled?: boolean }>()
+defineOptions({ inheritAttrs: false })
+defineProps<{ label: string; hint?: string; disabled?: boolean; plain?: boolean; rowClass?: string; rowTestid?: string }>()
 const model = defineModel<boolean>({ default: false })
 </script>
 
 <template>
-  <label class="ui-tgl" :class="{ off: disabled }">
+  <label class="ui-tgl" :class="[rowClass, { off: disabled, plain }]" :data-testid="rowTestid">
+    <span v-if="$slots.icon" class="ui-tgl-ico" aria-hidden="true"><slot name="icon" /></span>
     <span class="ui-tgl-text"><strong>{{ label }}</strong><small v-if="hint">{{ hint }}</small></span>
-    <SwitchRoot v-model="model" class="ui-sw" :disabled="disabled"><SwitchThumb class="ui-sw-thumb" /></SwitchRoot>
+    <SwitchRoot v-bind="$attrs" v-model="model" class="ui-sw" :disabled="disabled"><SwitchThumb class="ui-sw-thumb" /></SwitchRoot>
   </label>
 </template>
 
 <style scoped>
-.ui-tgl { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); cursor: pointer; }
-.ui-tgl.off { opacity: .5; cursor: not-allowed; }
-.ui-tgl-text { display: grid; gap: 1px; min-width: 0; font-size: var(--fs-md); }
+.ui-tgl { display: flex; align-items: center; gap: var(--sp-3); min-block-size: 36px; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill); cursor: pointer; transition: background-color var(--dur-fast); }
+.ui-tgl:hover { background: var(--ctl-hover); }
+.ui-tgl.plain { min-block-size: 0; padding: 0; gap: var(--sp-4); justify-content: space-between; border-radius: 0; }
+.ui-tgl.plain:hover { background: none; }
+.ui-tgl.plain .ui-tgl-text { font-size: inherit; }
+.ui-tgl:focus-within { outline: 2px solid var(--ctl-focus); outline-offset: -2px; }
+.ui-tgl.off { opacity: .5; cursor: default; }
+.ui-tgl-ico { flex: none; font-size: var(--fs-lg); display: inline-flex; }
+.ui-tgl-text { display: grid; gap: 1px; min-width: 0; flex: 1; font-size: var(--fs-md); }
 .ui-tgl-text small { font-size: var(--fs-sm); color: var(--muted); }
-.ui-sw { position: relative; flex: none; inline-size: var(--switch-w); block-size: var(--switch-h); padding: 0; border: 1px solid var(--ctl-border); border-radius: 999px; background: var(--surface2); cursor: inherit; transition: background-color var(--dur-fast), border-color var(--dur-fast); }
+.ui-sw { position: relative; flex: none; display: inline-flex; align-items: center; inline-size: var(--switch-w); block-size: var(--switch-h); padding: 0; border: 1px solid var(--ctl-border); border-radius: 999px; background: var(--border); cursor: inherit; transition: background-color var(--dur-fast), border-color var(--dur-fast); }
 .ui-sw[data-state="checked"] { background: var(--ctl-on); border-color: var(--ctl-on); }
 .ui-sw:focus-visible { outline: 2px solid var(--ctl-focus); outline-offset: 2px; }
 .ui-sw-thumb { display: block; inline-size: calc(var(--switch-h) - 8px); block-size: calc(var(--switch-h) - 8px); margin-inline-start: 3px; border-radius: 50%; background: var(--text); transition: transform var(--dur-fast); }
