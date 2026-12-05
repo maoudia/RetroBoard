@@ -88,14 +88,15 @@ test('the shield is at the start of the toolbar for everyone, named in words, an
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
 })
 
-test('a browser with no folder picker is not shown the folder, and says so plainly', async ({ page }) => {
+test('a browser with no folder picker is not shown the folder, and is offered the file it can do', async ({ page }) => {
   await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
   await page.addInitScript(() => { delete (window as unknown as Record<string, unknown>).showDirectoryPicker })
   await createBoard(page, { template: 'start-stop-continue' })
   await shield(page).click()
   await expect(page.getByTestId('sync-sheet')).toBeVisible()
   await expect(page.getByTestId('sync-path-folder')).toHaveCount(0)
-  await expect(page.getByTestId('sync-sheet-none')).toBeVisible()
+  await expect(page.getByTestId('sync-path-file')).toBeVisible()
+  await expect(page.getByTestId('sync-sheet-none')).toHaveCount(0)
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
 })
 
