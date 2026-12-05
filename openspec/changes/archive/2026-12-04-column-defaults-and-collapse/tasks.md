@@ -12,9 +12,9 @@
 
 ## 3. Progress bar switch
 
-- [ ] 3.1 Domain and protocol: `settings.progressBar` optional boolean (absent means on) in `settings.update`, snapshot and the `updateSettings` patch; verify unit tests in domain, protocol and application including an old event without the field
-- [ ] 3.2 Creation page switch (simple and advanced, on by default), board options switch for facilitators, `PhaseStepper` hidden when off, ring and popup unaffected; verify e2e creation with the switch off and later on, axe on the creation page, phone and TV
+- [x] 3.1 Domain and protocol: `settings.progressBar` optional boolean (absent means on) in `settings.update`, snapshot and the `updateSettings` patch; verify unit tests in domain, protocol and application including an old event without the field
+- [x] 3.2 Creation page switch (simple and advanced, on by default), board options switch for facilitators, `PhaseStepper` hidden when off, ring and popup unaffected; verify e2e creation with the switch off and later on, axe on the creation page, phone and TV
 
 ## 4. Guide and docs
 
-- [ ] 4.1 Update the guide manifest and chapter texts (create, write and options chapters), regenerate with `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
+- [x] 4.1 Update the guide manifest and chapter texts (create, write and options chapters), regenerate with `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`

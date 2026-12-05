@@ -121,6 +121,7 @@ export const facilitationHandlers: HandlerMap<FacilitationCommand> = {
       ...(c.announceArrivals !== undefined ? { announceArrivals: c.announceArrivals } : {}),
       ...(c.announcePublish !== undefined ? { announcePublish: c.announcePublish } : {}),
       ...(c.hideWritingOnReturn !== undefined ? { hideWritingOnReturn: c.hideWritingOnReturn } : {}),
+      ...(c.progressBar !== undefined ? { progressBar: c.progressBar } : {}),
       // Stryker disable next-line ConditionalExpression: includes(undefined) is already false, the guard only narrows the type
       ...(c.noteSize !== undefined && DISPLAY_SCALES.includes(c.noteSize) ? { noteSize: c.noteSize } : {}),
       // Stryker disable next-line ConditionalExpression: includes(undefined) is already false, the guard only narrows the type

@@ -66,6 +66,9 @@ describe('schemas', () => {
     expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel', announcePublish: false })).toMatchObject({ announcePublish: false })
     expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel' })).not.toHaveProperty('announcePublish')
     expect(parseCommand({ t: 'settings.update', announcePublish: 'yes' })).toBeNull()
+    expect(parseCommand({ t: 'settings.update', progressBar: false })).toEqual({ t: 'settings.update', progressBar: false })
+    expect(parseCommand({ t: 'settings.update', title: 'x' })).not.toHaveProperty('progressBar')
+    expect(parseCommand({ t: 'settings.update', progressBar: 'no' })).toBeNull()
   })
 
   it.each([

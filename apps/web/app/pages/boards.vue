@@ -246,6 +246,7 @@ function sendSetup(s: SetupResult) {
   if (s.agenda?.phases.length) board.commands.setAgenda(s.agenda.phases, { rules: s.agenda.rules, autoPublish: s.agenda.autoPublish, chain: s.agenda.chain })
   // The facilitator asked for the clock to run as soon as the board exists (facilitator-controls-v2).
   if (s.agenda?.phases.length && s.agenda.autoStart) board.commands.startAgenda()
+  if (s.agenda?.phases.length && s.agenda.progressBar === false) board.commands.updateSettings({ progressBar: false })
   setupOpen.value = false
   // A new shared board: the next thing the facilitator does is invite the team.
   // With carried-over actions, the review comes first and the invite panel after it.
@@ -438,7 +439,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
     <template v-else>
       <AppToolbar v-if="board.ready" />
       <LazySyncNudge v-if="board.ready" />
-      <PhaseStepper v-if="board.ready && board.snapshot?.agenda" />
+      <PhaseStepper v-if="board.ready && board.snapshot?.agenda && board.snapshot.settings.progressBar !== false" />
       <ReviewNudge v-if="board.ready && board.snapshot?.agenda" />
       <WritingHiddenBanner v-if="board.ready" />
       <CursorLayer v-if="board.ready && cursorsEnabled()" />

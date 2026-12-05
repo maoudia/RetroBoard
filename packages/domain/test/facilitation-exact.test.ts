@@ -191,6 +191,16 @@ describe('settings, exactly', () => {
     expect(ok(run(harness().state, { t: 'settings.update', hideWritingOnReturn: true })).state.settings.hideWritingOnReturn).toBe(true)
   })
 
+  it('records progressBar only when it is given; an old board and an old event leave it absent (change column-defaults-and-collapse)', () => {
+    const plain = ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings
+    expect(plain).not.toHaveProperty('progressBar')
+    expect(harness().state.settings.progressBar).toBeUndefined()
+    const off = ok(run(harness().state, { t: 'settings.update', progressBar: false })).state
+    expect(off.settings.progressBar).toBe(false)
+    expect(ok(run(off, { t: 'settings.update', title: 'y' })).state.settings.progressBar).toBe(false)
+    expect(ok(run(off, { t: 'settings.update', progressBar: true })).state.settings.progressBar).toBe(true)
+  })
+
   it('records arrivals and display sizes only when they are given, and only valid sizes', () => {
     const plain = ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings
     for (const key of ['announceArrivals', 'noteSize', 'noteText']) expect(plain, key).not.toHaveProperty(key)

@@ -240,6 +240,8 @@ export const en: Record<keyof typeof fr, string> = {
   'rings.over': ', over time',
   'agenda.use': 'Time-boxed agenda',
   'agenda.use.hint': 'Phases with a shared countdown ring. Participants only do what the current phase is about.',
+  'agenda.progressBar': 'Show the progress bar',
+  'agenda.progressBar.hint': 'The phase bar under the toolbar. The ring and timer stay.',
   'agenda.use.simple.hint': 'Timed steps, with a duration that fits the format.',
   'setup.passcode.auto': 'Board password',
   'setup.passcode.auto.hint': 'Made for you. Copy it and send it apart from the link.',

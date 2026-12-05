@@ -57,6 +57,7 @@ describe('every use case sends the matching protocol command', () => {
     ['applyTemplate', (c) => c.applyTemplate('daki', 'fr'), { t: 'template.apply', templateId: 'daki', wipe: true, locale: 'fr' }],
     ['applyTemplate migrate', (c) => c.applyTemplate('daki', 'fr', 'migrate'), { t: 'template.apply', templateId: 'daki', mode: 'migrate', locale: 'fr' }],
     ['updateSettings', (c) => c.updateSettings({ voteLimit: 5 }), { t: 'settings.update', voteLimit: 5 }],
+    ['updateSettings progressBar', (c) => c.updateSettings({ progressBar: false }), { t: 'settings.update', progressBar: false }],
     ['resetBoard', (c) => c.resetBoard(), { t: 'board.reset' }],
     ['addAction', (c) => c.addAction('Fix', 'Bob'), { t: 'action.add', text: 'Fix', owner: 'Bob' }],
     ['addAction with a source note', (c) => c.addAction('Fix', 'Bob', undefined, 'n1'), { t: 'action.add', text: 'Fix', owner: 'Bob', sourceNote: 'n1' }],

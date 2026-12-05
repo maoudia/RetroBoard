@@ -3,7 +3,7 @@ import { capParticipants, DEFAULT_VOTE_LIMIT, LIMITS, DEFAULT_TEMPLATE_ID, MIN_P
 import { nextTitle } from '~/utils/next-title'
 import { meetingTitle, type MeetingInfo } from '@retroboard/application'
 
-export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; announcePublish?: boolean; votable?: boolean[]; maxParticipants?: number }
+export interface SetupResult { votingEnabled?: boolean; voteLimit?: number; secretVoting?: boolean; voteStyle?: 'updown'; templateId: string; themeId: string; title: string; locale?: 'fr' | 'en'; passcode?: string; importActions?: ImportedAction[]; columns?: CloneColumn[]; agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean; progressBar?: boolean }; facilitation?: 'everyone' | 'one'; announceArrivals?: boolean; announcePublish?: boolean; votable?: boolean[]; maxParticipants?: number }
 
 /** The steps of the advanced creation flow (change board-creation-v2); simple mode shows everything on one page (no step). */
 export type SetupStep = 'team' | 'format' | 'voting' | 'actions' | 'access' | 'review'

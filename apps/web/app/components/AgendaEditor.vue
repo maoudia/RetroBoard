@@ -2,7 +2,7 @@
 import { AGENDA_PRESETS, LIMITS, type PhaseInput, presetPhases } from '@retroboard/domain'
 const { t } = useT()
 
-export interface AgendaDraft { enabled: boolean; phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }
+export interface AgendaDraft { enabled: boolean; phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean; /** The phase bar under the toolbar; absent means shown (change column-defaults-and-collapse). */ progressBar?: boolean }
 
 /** Board creation: the time-boxed agenda (presets 30/45/60/90, reorder, durations, rules). */
 const model = defineModel<AgendaDraft>({ required: true })
@@ -30,6 +30,7 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
   <section class="agenda" data-testid="agenda-editor">
     <ToggleSwitch plain row-class="head" :label="t('agenda.use')" :hint="t('agenda.use.hint')" :model-value="model.enabled" data-testid="agenda-enabled" @update:model-value="(on: boolean) => patch({ enabled: on })" />
     <template v-if="model.enabled">
+      <ToggleSwitch plain :label="t('agenda.progressBar')" :hint="t('agenda.progressBar.hint')" :model-value="model.progressBar !== false" data-testid="agenda-progress-bar" @update:model-value="(on: boolean) => patch({ progressBar: on })" />
       <div class="presets" role="group" :aria-label="t('agenda.title')">
         <button v-for="n in PRESETS" :key="n" type="button" class="btn btn-sm" :class="{ on: total === n && model.phases.length === 8 }" :data-testid="`agenda-preset-${n}`" @click="usePreset(n)">{{ t('agenda.preset', { n }) }}</button>
       </div>
