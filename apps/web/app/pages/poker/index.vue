@@ -76,7 +76,7 @@ async function start() {
         </template>
       </fieldset>
 
-      <label class="protect"><input v-model="protect" type="checkbox" data-testid="poker-protect"> {{ pt('poker.passcode.toggle') }}</label>
+      <ToggleSwitch v-model="protect" plain data-testid="poker-protect" :label="pt('poker.passcode.toggle')" />
       <div v-if="protect" class="code">
         <p class="line">{{ pt('poker.passcode.hint') }}</p>
         <p class="line">{{ pt('poker.passcode.value') }} <strong class="mono" data-testid="poker-passcode-value">{{ passcode }}</strong></p>

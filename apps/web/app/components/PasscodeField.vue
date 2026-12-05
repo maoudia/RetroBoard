@@ -77,11 +77,9 @@ watch(style, generate)
           <input v-model.number="random.length" type="range" :min="MIN_LENGTH" :max="MAX_LENGTH" data-testid="passcode-length" @input="generate" />
           <output>{{ random.length }}</output>
         </label>
-        <label v-for="k in (['lower', 'upper', 'digits', 'symbols', 'extended'] as const)" :key="k" class="opt">
-          <input v-model="random[k]" type="checkbox" :data-testid="`passcode-class-${k}`" @change="generate" /> {{ t(`setup.passcode.class.${k}`) }}
-        </label>
-        <label class="opt"><input v-model="random.excludeLookalikes" type="checkbox" data-testid="passcode-lookalikes" @change="generate" /> {{ t('setup.passcode.lookalikes') }}</label>
-        <label class="opt"><input v-model="random.everyClass" type="checkbox" data-testid="passcode-every" @change="generate" /> {{ t('setup.passcode.every') }}</label>
+        <ToggleSwitch v-for="k in (['lower', 'upper', 'digits', 'symbols', 'extended'] as const)" :key="k" v-model="random[k]" plain :data-testid="`passcode-class-${k}`" :label="t(`setup.passcode.class.${k}`)" @update:model-value="generate" />
+        <ToggleSwitch v-model="random.excludeLookalikes" plain data-testid="passcode-lookalikes" :label="t('setup.passcode.lookalikes')" @update:model-value="generate" />
+        <ToggleSwitch v-model="random.everyClass" plain data-testid="passcode-every" :label="t('setup.passcode.every')" @update:model-value="generate" />
       </div>
       <div v-else-if="style === 'passphrase'" class="opts">
         <label class="line">{{ t('setup.passcode.words') }}
@@ -93,7 +91,7 @@ watch(style, generate)
             <option value="-">-</option><option value=".">.</option><option value="_">_</option><option value=" ">{{ t('setup.passcode.space') }}</option>
           </select>
         </label>
-        <label class="opt"><input v-model="words.capitalize" type="checkbox" data-testid="passcode-capitalize" @change="generate" /> {{ t('setup.passcode.capitalize') }}</label>
+        <ToggleSwitch v-model="words.capitalize" plain data-testid="passcode-capitalize" :label="t('setup.passcode.capitalize')" @update:model-value="generate" />
       </div>
       <p class="muted small">{{ t('setup.passcode.planned', { n: planned }) }}</p>
     </details>
