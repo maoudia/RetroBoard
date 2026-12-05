@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LIMITS } from '@retroboard/domain'
+import { APPEARANCES, type Appearance, seenAs } from '@retroboard/application'
 import { hasChosen, showNameAfterTyping } from '~/utils/show-name'
 import { THEMES } from '@retroboard/themes'
 import { AVATAR_HUES, DEFAULTS  } from '~/stores/settings'
@@ -34,6 +35,17 @@ function saveIdentity() {
   identity.set({ name: name.value, showName: show.value })
   board.updateIdentity(identity.identity)
 }
+/** "How others see me" (change profile-avatars-and-team-space, 3.3): the mode also decides whether my name goes out. */
+function pickLook(a: Appearance) {
+  identity.setLook(a)
+  show.value = identity.showName
+  touched.value = true
+  board.updateIdentity(identity.identity)
+}
+/** The live preview draws what the others will draw, from the mode and the name typed so far. */
+const seenByOthers = computed(() => seenAs(identity.look, name.value))
+/** The colour of the avatar for others: a name-only mode shows none. */
+const previewLabel = computed(() => seenByOthers.value.name ?? (identity.look === 'icon' ? null : t('common.anonymous')))
 const set = (patch: Parameters<typeof settings.patch>[0]) => settings.patch(patch)
 /** Chat button (change chat-floating-dock): the eight places as a 3x3 grid without its centre, and snap or free. */
 const chatKey = computed(() => placeKey(settings.s.chatPlace))
@@ -98,13 +110,25 @@ async function wipe() {
     <section class="grp">
       <h3>{{ t('profile.identity') }}</h3>
       <div class="id">
-        <span class="av" :style="{ background: `hsl(${settings.s.avatarHue} 75% 78%)` }">{{ (name.trim()[0] ?? '?').toUpperCase() }}</span>
+        <AvatarBadge class="av" :name="name" :hue="settings.s.avatarHue" data-testid="profile-avatar" />
         <input v-model="name" class="field" :maxlength="LIMITS.displayName" :placeholder="t('name.placeholder')" :aria-label="t('name.label')" data-testid="profile-name" @change="saveIdentity" @blur="saveIdentity" />
       </div>
       <div class="hues" role="radiogroup" :aria-label="t('profile.avatarColor')">
         <button v-for="h in AVATAR_HUES" :key="h" type="button" role="radio" :aria-checked="settings.s.avatarHue === h" class="hue" :class="{ on: settings.s.avatarHue === h }" :style="{ background: `hsl(${h} 75% 78%)` }" :aria-label="t('profile.hue', { n: h })" @click="set({ avatarHue: h })" />
       </div>
       <ToggleSwitch v-model="show" plain :label="t('profile.showName')" :hint="t('profile.showName.hint')" data-testid="profile-show" @update:model-value="touched = true; saveIdentity()" />
+      <div class="seen" data-testid="profile-seen">
+        <strong id="seen-label">{{ t('profile.seen') }}</strong>
+        <small class="muted">{{ t('profile.seen.hint') }}</small>
+        <div class="pick-seg touch-seg" role="radiogroup" aria-labelledby="seen-label">
+          <button v-for="a in APPEARANCES" :key="a" type="button" role="radio" :aria-checked="identity.look === a" :class="{ on: identity.look === a }" :data-testid="`look-${a}`" @click="pickLook(a)">{{ t(`profile.seen.${a}` as never) }}</button>
+        </div>
+        <div class="preview" data-testid="look-preview" role="status">
+          <span class="muted">{{ t('profile.seen.preview') }}</span>
+          <AvatarBadge v-if="seenByOthers.icon || seenByOthers.neutral" :name="identity.look === 'icon' ? null : name" :hue="settings.s.avatarHue" :neutral="seenByOthers.neutral" data-testid="look-preview-avatar" />
+          <strong v-if="previewLabel" class="pname" data-testid="look-preview-name">{{ previewLabel }}</strong>
+        </div>
+      </div>
     </section>
 
     <section class="grp" data-testid="profile-look">
@@ -300,7 +324,10 @@ async function wipe() {
 h3 { font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--f-body); font-weight: 800; }
 h3 .n { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .id { display: flex; gap: .75rem; align-items: center; }
-.av { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; font-weight: 800; color: #1b1b1b; transition: background .2s; }
+.id .av { --av: 44px; font-size: var(--fs-md); }
+.seen { display: grid; gap: .5rem; }
+.preview { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: var(--r-control); background: var(--surface2); }
+.pname { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hues { display: flex; gap: 8px; }
 .hue { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform .15s; }
 .hue:hover { transform: scale(1.15); }

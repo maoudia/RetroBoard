@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { connectionState, nameKey } from '@retroboard/application'
+import { connectionState, nameKey, parseAppearance, seenAs } from '@retroboard/application'
 import type { Peer } from '@retroboard/domain'
 import { isSolo } from '~/utils/solo'
 const { t } = useT()
@@ -9,7 +9,10 @@ const { push } = useToasts()
 const identity = useIdentityStore()
 /** My own row shows my name even when I chose to stay anonymous for the others (change hotfix-ux-wave8). */
 const shown = (p: Peer) => p.name ?? (p.me && identity.name.trim() ? identity.name.trim() : null)
-const initial = (p: Peer) => (shown(p)?.[0] ?? '?').toUpperCase()
+/** How this person chose to appear (change profile-avatars-and-team-space, 3.3); older clients send no mode: icon and name. */
+const seen = (p: Peer) => seenAs(parseAppearance(p.look) ?? 'icon-name', shown(p))
+/** "Name only" shows no avatar; "anonymous" a neutral one; "icon only" the persona of the colour, never the initial. */
+const faceName = (p: Peer) => (parseAppearance(p.look) === 'icon' ? null : shown(p))
 
 /** Dot of each participant: direct link, through the relay, or reconnecting (change presence-status). */
 const stateOf = (p: Peer) => connectionState({ me: p.me, conn: p.conn, direct: board.links?.direct ?? [], status: board.status, p2p: board.links?.p2p ?? false })
@@ -76,8 +79,9 @@ function role(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.
     <p v-if="board.roomCode" class="code muted" :title="t('share.roomCode.hint')" data-testid="peers-room-code">{{ t('share.roomCode') }} <strong>{{ board.roomCode }}</strong></p>
     <ul class="list" data-testid="peers">
       <li v-for="(p, i) in board.peers" :key="p.key ?? i" :data-role="p.role" :data-testid="`peer-${i}`">
-        <span class="av" :style="hueBg(peerHue(p))" :data-hue="peerHue(p)">{{ initial(p) }}<ConnDot class="cd" :state="stateOf(p)" /></span>
-        <span class="nm">{{ shown(p) ?? t('common.anonymous') }}<small v-if="p.me && !p.name && shown(p)" class="st muted" data-testid="peer-hidden-self">{{ t('participants.hiddenToOthers') }}</small><small v-if="sameName[i]" class="st muted" :data-testid="`peer-rank-${i}`">#{{ sameName[i] }}</small><small v-if="p.renamed" class="st muted" :data-testid="`peer-renamed-${i}`">{{ t('roles.renamed') }}</small><small v-if="statusLabel(p)" class="st muted" :data-testid="`peer-status-${i}`">{{ statusLabel(p) }}</small><small v-if="!p.me && stateOf(p) !== 'direct'" class="st muted" :data-testid="`peer-conn-${i}`">{{ t(`presence.${stateOf(p)}`) }}</small></span>
+        <AvatarBadge v-if="seen(p).icon || seen(p).neutral" :name="faceName(p)" :hue="peerHue(p)" :neutral="seen(p).neutral" :data-hue="peerHue(p)" :data-look="p.look ?? 'icon-name'"><ConnDot class="cd" :state="stateOf(p)" /></AvatarBadge>
+        <ConnDot v-else class="cd-plain" :state="stateOf(p)" :data-look="p.look" />
+        <span class="nm"><span :class="{ 'sr-only': parseAppearance(p.look) === 'icon' && !p.me }">{{ shown(p) ?? t('common.anonymous') }}</span><small v-if="p.me && !p.name && shown(p)" class="st muted" data-testid="peer-hidden-self">{{ t('participants.hiddenToOthers') }}</small><small v-if="sameName[i]" class="st muted" :data-testid="`peer-rank-${i}`">#{{ sameName[i] }}</small><small v-if="p.renamed" class="st muted" :data-testid="`peer-renamed-${i}`">{{ t('roles.renamed') }}</small><small v-if="statusLabel(p)" class="st muted" :data-testid="`peer-status-${i}`">{{ statusLabel(p) }}</small><small v-if="!p.me && stateOf(p) !== 'direct'" class="st muted" :data-testid="`peer-conn-${i}`">{{ t(`presence.${stateOf(p)}`) }}</small></span>
         <span v-if="p.role === 'facilitator' && !board.settings?.openFacilitation" class="pill role" data-testid="badge-facilitator"><Icon name="lucide:crown" /> {{ t('roles.facilitator') }}</span>
         <span v-else-if="p.role === 'co-facilitator' && !board.settings?.openFacilitation" class="pill role" data-testid="badge-co"><Icon name="lucide:shield" /> {{ t('roles.co') }}</span>
         <span v-if="p.hidden" class="pill muted" data-testid="badge-hidden">{{ t('roles.hidden') }}</span>
@@ -122,7 +126,7 @@ function role(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.
 .people { padding: var(--panel-pad); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--row-gap); }
 li { display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem; border-radius: var(--r-sm); flex-wrap: wrap; }
-.av { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-weight: 800; font-size: var(--fs-xs); color: #1b1b1b; flex: none; }
+.cd-plain { flex: none; }
 .cd { position: absolute; right: -3px; bottom: -3px; background-clip: padding-box; outline: 2px solid var(--surface); }
 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st { display: block; font-size: var(--fs-xs); }

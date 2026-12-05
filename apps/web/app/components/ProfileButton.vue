@@ -3,16 +3,17 @@ const { t } = useT()
 const identity = useIdentityStore()
 const settings = useSettingsStore()
 const ui = useUiStore()
-const initial = computed(() => (identity.name.trim()[0] ?? '?').toUpperCase())
 // The hue is a device setting: bound once mounted, so the prerendered markup carries no style attribute (CSP).
 const mounted = ref(false)
 onMounted(() => { mounted.value = true })
+const face = computed(() => faceOf(identity.name, mounted.value ? settings.s.avatarHue : 210))
 const hue = computed(() => (mounted.value ? { style: { '--h': settings.s.avatarHue } } : {}))
 </script>
 
 <template>
   <button class="avatar" type="button" :aria-label="t('profile.button')" data-testid="btn-profile" v-bind="hue" @click="ui.open('profile')">
-    <span>{{ initial }}</span>
+    <Icon v-if="face.kind === 'icon'" :name="face.icon" aria-hidden="true" />
+    <span v-else>{{ face.text }}</span>
   </button>
 </template>
 

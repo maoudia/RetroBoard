@@ -16,7 +16,7 @@ export const LOCAL_ONLY_SETTINGS = [
 ] as const
 
 /** The person's display choices. */
-export const SYNCED_IDENTITY = ['name', 'showName', 'named', 'nudgeOff'] as const
+export const SYNCED_IDENTITY = ['name', 'showName', 'named', 'nudgeOff', 'look'] as const
 /** `cid` is the per-device participant id: two devices sharing one would look like one participant in presence. */
 export const LOCAL_ONLY_IDENTITY = ['cid'] as const
 
