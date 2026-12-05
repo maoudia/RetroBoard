@@ -182,15 +182,15 @@ test('the set-up page of a new board has the mode switch and every voting column
   await expect(page.getByTestId('setup-theme')).toBeVisible()
   await page.getByTestId('mode-advanced').first().dispatchEvent('click') // the sticky dialog header covers it once scrolled into view
   await expect(page.getByTestId('setup-votable')).toHaveAttribute('open', '')
-  await expect(page.getByTestId('setup-votable').locator('input[type=checkbox]')).not.toHaveCount(0)
+  await expect(page.getByTestId('setup-votable').getByRole('switch')).not.toHaveCount(0)
 })
 
 test('advanced options list every column with its voting switch', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-options').click()
   const list = page.getByTestId('opt-votable-columns')
-  await expect(list.locator('input[type=checkbox]')).toHaveCount(3)
-  const first = list.locator('input[type=checkbox]').first()
+  await expect(list.getByRole('switch')).toHaveCount(3)
+  const first = list.getByRole('switch').first()
   await first.uncheck()
   await expect(first).not.toBeChecked()
   await first.check()
