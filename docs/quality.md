@@ -134,6 +134,72 @@ that started in a second wave. Last green nightly (run 43310995127): 30.4 minute
 Further gains need less total work (fewer duplicated viewports on the same specs) or more concurrent runners, both
 decisions for the owner.
 
+## CI timings by job and step (change `ci-toolchain-speed`, tasks 1.1 and 1.2)
+
+### Durations (measured 2026-12-04)
+
+Median and maximum job duration in minutes over the last 10 successful runs on `main` (6 for Quality reports, the only
+ones since it left the release gate), from the GitHub API (`gh api repos/<repo>/actions/runs/<id>/jobs`, `started_at` to
+`completed_at` of each job and step). Steps under 20 s are left out. The API does not report cache hits, so none is
+listed.
+
+| Workflow | Job | Median | Max | Longest step (median) |
+|---|---|---|---|---|
+| Checks | Specs, lint, types, architecture, unit | 3.6 | 4.7 | Unit tests with coverage ratchets 2.3, `pnpm typecheck` 0.6 |
+| Checks | Static build, bundle budget, Worker dry run | 0.7 | 0.8 | |
+| Checks | Workflow lint, Conventional Commits, Mutants of the changed files, Spec gate | 0.1 to 0.4 | 0.4 | |
+| Quality | Playwright chromium 1/2 | 17.2 | 19.1 | `pnpm e2e:core` shard 16.1 |
+| Quality | Playwright wrangler chromium 1/2 | 16.1 | 20.4 | `pnpm e2e:core` shard 15.0 |
+| Quality | Playwright chromium 2/2 | 11.6 | 13.0 | `pnpm e2e:core` shard 10.4 |
+| Quality | Playwright wrangler chromium 2/2 | 10.7 | 12.8 | `pnpm e2e:core` shard 9.5 |
+| Quality | Unit tests and coverage | 3.6 | 4.4 | Unit tests with coverage 2.8 |
+| Quality | Relay checks (node, workerd) | 0.7 to 0.8 | 1.1 | |
+| Quality reports | Mutation testing protocol 1/1 | 28.3 | 29.2 | the shard 27.8 |
+| Quality reports | Mutation testing application 2/3 | 26.1 | 28.1 | the shard 25.5 |
+| Quality reports | Playwright rest of the suite chromium 1/5 to 5/5 | 5.3 to 7.9 | 8.2 | `pnpm e2e:rest` shard 4.2 to 6.8 |
+| Quality reports | Mutation testing domain, application 1/3 and 3/3, crypto, exporters, sync | 1.9 to 6.5 | 7.7 | the shard |
+| Quality reports | Publish reports to GitHub Pages | 0.9 | 0.9 | |
+
+Reading: the framework build is not the long pole (the static build job is 0.7 min). The gate of a release is the two
+core e2e shards of Quality (11.6 and 17.2 min, in parallel), where the shard step is over 90% of the job; the unbalanced
+split (17.2 against 11.6 min) is the lever for task 2.1. After the gate, two mutation shards (protocol, application 2/3) take
+26 to 28 min and set the length of Quality reports, which does not hold the release.
+
+### Native typecheck and Oxlint spike (task 1.2)
+
+Run on a developer machine (Apple silicon, warm disk) against this repository at commit `f0785cb7`, outside the
+worktree: `typescript@7.0.2` (the npm `latest` tag, the native compiler; `npm view typescript dist-tags`) and
+`oxlint@1.96.0` (MIT; `npm view oxlint version license`), installed in a scratch directory and run on the repository's
+own tsconfig files with `tsc --noEmit -p tsconfig.json`.
+
+| Check | Current | Native | Errors on the repository |
+|---|---|---|---|
+| `packages/*` typecheck (9 packages, `src` only) | tsc 6.0.3: 0.2 to 1.1 s each, 4.5 s in total | tsc 7.0.2: 0.06 to 0.17 s each, 0.85 s in total | 0 and 0 |
+| `apps/web` typecheck | `vue-tsc --noEmit`: 5.3 s | `tsc` 7.0.2: 0.37 s | 0 and 0 |
+| Lint of `packages` and `apps` | `eslint .`: 6.7 s | `oxlint packages apps` with its default rules: 0.08 s | 0 errors; warnings from rules ESLint does not run, for example `unicorn/no-useless-fallback-in-spread` |
+
+Missed errors, on fixtures made by appending a type error to a source file and reverting it:
+
+| Fixture | tsc 6 / vue-tsc | tsc 7 |
+|---|---|---|
+| Two type errors in a `packages/domain` `.ts` file (`const x: number = "x"`, a function returning its `string` argument as `number`) | 2 | 2 |
+| One type error in the script block of a `.vue` file of `apps/web` | 1 | 0 (a `.vue` file is not a TypeScript file: 165 of them in `apps/web`) |
+
+Findings:
+
+- TypeScript 7 finds the same errors as TypeScript 6 on plain `.ts` files and is about 5 to 15 times faster, but it
+  cannot replace `vue-tsc` for `apps/web`: it misses every error inside a `.vue` file. No native Vue checker is stable
+  yet, so `vue-tsc` stays for the web app.
+- In CI the typecheck step is 0.6 min of the 3.6 min `Specs, lint, types, architecture, unit` job (about 17%); the
+  whole job is dominated by the unit tests with coverage (2.3 min). Moving the packages to tsc 7 saves at most about 0.4 min
+  of that job (about 11%), below the 20% rule of the change, so it is not adopted on its own.
+- Oxlint is fast but the ESLint configuration here is small (the Vue template rules `vue/html-self-closing` and
+  `vue/multi-word-component-names`, and `@typescript-eslint/no-explicit-any`) and lint is not among the steps over
+  20 s in CI. Oxlint cannot lint Vue templates, so ESLint stays and Oxlint would only add a second tool.
+
+Decision for task 2.2: nothing in this spike saves 20% of a job on its own. Revisit when a native Vue checker is stable
+or when the typecheck step grows; the e2e shards (task 2.1) and the mutation shards are where the minutes are.
+
 ## Mutation ratchet
 
 The floors in `quality/mutation-baseline.json` are 100 for every package (change `mutation-score-100`): a mutant that
