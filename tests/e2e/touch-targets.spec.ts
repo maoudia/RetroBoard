@@ -8,7 +8,7 @@ test('toolbar and column buttons answer to a 44 px square on a touch screen', as
   await createBoard(page, { template: 'start-stop-continue' })
   const small = await page.evaluate(() => {
     const out: string[] = []
-    for (const el of document.querySelectorAll<HTMLElement>('.mini-btn, .icon-btn')) {
+    for (const el of document.querySelectorAll<HTMLElement>('.mini-btn, .ui-ibtn, .icon-btn')) {
       const r = el.getBoundingClientRect()
       if (r.width < 1 || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) continue
       const a = getComputedStyle(el, '::after')

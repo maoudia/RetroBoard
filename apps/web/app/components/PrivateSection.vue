@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { similarIdeas } from '@retroboard/application'
 import { NOTE_COLOR_COUNT, type Column } from '@retroboard/domain'
 import { WRITE_SIZES } from '~/stores/ui'
@@ -259,8 +260,8 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
       <template v-if="!phone">
         <!-- Size in place: S M L right here, and a link that makes the choice apply to every column (change feedback-wave-4). -->
         <SizePicker :model-value="ui.writeSizeOf(column.id)" :options="WRITE_SIZES" :label="t('private.area')" :option-label="(z) => t(`private.area.${z}` as never)" :testid="(z) => `area-${z}-${column.id}`" @update:model-value="setSize" />
-        <button class="mini-btn all" type="button" :aria-pressed="settings.s.linkColumns" :aria-label="t('private.area.all')" :title="t('private.area.all')" :data-testid="`area-all-${column.id}`" @click="settings.patch({ linkColumns: !settings.s.linkColumns })"><Icon name="lucide:columns-3" /></button>
-        <button class="mini-btn" type="button" :aria-label="t('private.fold')" :title="t('private.fold')" :data-testid="`write-hide-${column.id}`" @click="fold"><Icon name="lucide:chevrons-down" /></button>
+        <IconButton class="all" size="sm" :pressed="settings.s.linkColumns" :label="t('private.area.all')" :data-testid="`area-all-${column.id}`" @click="settings.patch({ linkColumns: !settings.s.linkColumns })"><Icon name="lucide:columns-3" /></IconButton>
+        <IconButton size="sm" :label="t('private.fold')" :data-testid="`write-hide-${column.id}`" @click="fold"><Icon name="lucide:chevrons-down" /></IconButton>
       </template>
     </header>
 
@@ -270,8 +271,8 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
         <span class="ribbon">{{ t('private.ribbon') }}</span>
         <p>{{ d.text }}</p>
         <span class="acts">
-          <button class="mini-btn" type="button" :aria-label="t('private.publishOne')" :disabled="board.locked || closed" :data-testid="`draft-publish-${d.id}`" @click="publish([d.id])"><Icon name="lucide:send" /></button>
-          <button class="mini-btn" type="button" :aria-label="t('private.deleteDraft')" :data-testid="`draft-dismiss-${d.id}`" @click="drafts.remove(d.id)"><Icon name="lucide:trash" /></button>
+          <IconButton size="sm" :label="t('private.publishOne')" :disabled="board.locked || closed" :data-testid="`draft-publish-${d.id}`" @click="publish([d.id])"><Icon name="lucide:send" /></IconButton>
+          <IconButton size="sm" :label="t('private.deleteDraft')" :data-testid="`draft-dismiss-${d.id}`" @click="drafts.remove(d.id)"><Icon name="lucide:trash" /></IconButton>
         </span>
       </li>
     </ul>
@@ -287,7 +288,7 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
           <Icon :name="`lucide:${c.icon}`" /><span class="chip-name">{{ c.title }}</span><template v-if="drafts.forColumn(c.id).length"><span class="n">{{ drafts.forColumn(c.id).length }}</span><span class="sr-only">{{ t('compose.drafts') }}</span></template>
         </button>
       </div>
-      <button class="mini-btn" type="button" :aria-label="t('common.close')" :title="t('common.close')" data-testid="compose-close" @click="ui.closeCompose()"><Icon name="lucide:x" /></button>
+      <IconButton size="sm" :label="t('common.close')" data-testid="compose-close" @click="ui.closeCompose()"><Icon name="lucide:x" /></IconButton>
     </div>
     <label class="composer" :class="{ gated: closed && !editing, editing: !!editing }" :style="{ '--c': `var(--note-${colour})` }">
       <span class="sr-only">{{ t('private.newIn', { title: column.title }) }}</span>
@@ -321,12 +322,12 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
         ><Icon name="lucide:user-round" /></button>
         <button class="sig" type="button" :class="{ on: !signed }" :aria-pressed="!signed" :aria-label="t('private.anonymous')" :title="t('private.anonymousHint')" :data-testid="`signature-anon-${column.id}`" @click="setSignature(false)"><Icon name="lucide:venetian-mask" /></button>
       </span>
-      <button class="mini-btn colour-btn" type="button" :aria-label="t('private.colour')" :aria-expanded="colorsOpen" :data-testid="`compose-colour-toggle-${column.id}`" @click="colorsOpen = !colorsOpen">
+      <IconButton class="colour-btn" size="sm" :label="t('private.colour')" :aria-expanded="colorsOpen" :data-testid="`compose-colour-toggle-${column.id}`" @click="colorsOpen = !colorsOpen">
         <span class="dot" :style="{ background: `var(--note-${colour})` }" aria-hidden="true" /><Icon name="lucide:palette" />
-      </button>
+      </IconButton>
       <Dropdown width="250px" align="start">
         <template #trigger="{ toggle, open }">
-          <button class="mini-btn" type="button" :aria-label="t('private.help')" :aria-expanded="open" :data-testid="`compose-help-${column.id}`" @click="toggle"><Icon name="lucide:circle-help" /></button>
+          <IconButton size="sm" :label="t('private.help')" :aria-expanded="open" :data-testid="`compose-help-${column.id}`" @click="toggle"><Icon name="lucide:circle-help" /></IconButton>
         </template>
         <p class="help-text">{{ t('private.keys') }}</p>
       </Dropdown>
@@ -374,7 +375,7 @@ header > .title { margin-inline-end: auto; }
 .draft { position: relative; display: flex; justify-content: space-between; gap: .5rem; padding: .7rem .6rem .5rem; border-radius: var(--r-xs); background: var(--c); color: var(--note-ink); box-shadow: var(--shadow-1); rotate: -1deg; animation: pop-in .25s var(--ease); }
 .draft:nth-child(even) { rotate: .8deg; }
 .ribbon { position: absolute; top: -.5rem; left: .6rem; padding: 0 .5rem; border-radius: var(--r-xs); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; letter-spacing: .04em; text-transform: uppercase; box-shadow: var(--shadow-1); }
-.draft .mini-btn { color: var(--note-ink); }
+.draft .ui-ibtn { color: var(--note-ink); }
 /* Pointer devices reveal the actions on hover or focus; touch screens always show them. */
 @media (hover: hover) {
   .draft .acts { opacity: 0; transition: opacity .15s; }
@@ -387,8 +388,8 @@ header > .title { margin-inline-end: auto; }
 .priv[data-area="large"] .composer textarea { min-height: 9rem; }
 /* Same look as every segmented control (.pick-seg); only the size of the buttons changes. No shadow: the selected one is simply filled. */
 
-.mini-btn.all { color: var(--muted); }
-.mini-btn.all[aria-pressed='true'] { color: var(--text); background: var(--surface2); }
+.ui-ibtn.all { color: var(--muted); }
+.ui-ibtn.all[aria-pressed='true'] { color: var(--text); background: var(--surface2); }
 .grow-grip { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: ns-resize; touch-action: none; display: grid; place-items: center; border-radius: var(--r-pill); }
 .grow-grip::after { content: ''; width: 12px; height: 12px; background: linear-gradient(135deg, transparent 0 45%, color-mix(in oklab, var(--note-ink) 55%, transparent) 45% 55%, transparent 55% 70%, color-mix(in oklab, var(--note-ink) 55%, transparent) 70% 80%, transparent 80%); transition: opacity .15s; opacity: .7; }
 .grow-grip:hover::after, .grow-grip:focus-visible::after, .grow-grip:active::after { opacity: 1; }
@@ -419,7 +420,7 @@ header > .title { margin-inline-end: auto; }
 @media (max-width: 600px) {
   .act { width: 56px; min-height: 48px; }
   .compose-actions { gap: .6rem; }
-  .pub-count, .draft .mini-btn { min-width: 48px; min-height: 48px; }
+  .pub-count, .draft .ui-ibtn { min-width: 48px; min-height: 48px; }
 }
 /* Phone sheet (change publishing-ux-redesign): the composer slides up from the foot of the screen over a dimmed page, with one chip per
    column to choose where the note goes. On wider screens the wrapper vanishes and the composer sits in the column. */
@@ -434,7 +435,7 @@ header > .title { margin-inline-end: auto; }
 .chip.on { border-color: var(--accent); border-bottom-color: var(--col); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 .chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip .n { padding: 0 .4rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-size: var(--fs-xs); font-weight: 700; }
-.sheet-head .mini-btn { flex: none; min-width: 48px; min-height: 48px; }
+.sheet-head .ui-ibtn { flex: none; min-width: 48px; min-height: 48px; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(24px, 1fr)); gap: 5px; padding: 0 .2rem; }
 .sw { aspect-ratio: 1; min-width: 24px; min-height: 24px; border-radius: 50%; border: 2px solid transparent; box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
 .sw.on { border-color: var(--text); }
