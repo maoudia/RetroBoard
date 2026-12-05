@@ -191,6 +191,8 @@ export const PresenceSchema = v.object({
   conn: ConnId,
   name: Name,
   showName: v.boolean(),
+  /** How the participant chose to appear (icon and name, name only, icon only, anonymous); unknown values are ignored by the reader. */
+  look: v.optional(v.pipe(v.string(), v.maxLength(16))),
   /** Avatar hue chosen in the profile (display only). */
   hue: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(359))),
   /** Session signing key, so peers can show roles. A hint only: rights come from the signed log. */

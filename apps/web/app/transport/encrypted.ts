@@ -775,7 +775,7 @@ export class EncryptedRelayTransport implements BoardTransport {
   private async announce(): Promise<void> {
     if (!this.conn || !this.identity) return
     const p: Presence = {
-      t: 'presence', conn: this.conn, name: this.identity.name || null, showName: this.identity.showName, ...(this.identity.hue !== undefined ? { hue: this.identity.hue } : {}), key: this.deps.session.publicKey,
+      t: 'presence', conn: this.conn, name: this.identity.showName ? this.identity.name || null : null, showName: this.identity.showName, ...(this.identity.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity.look ? { look: this.identity.look } : {}), key: this.deps.session.publicKey,
       ...(this.deps.facilitator ? { fkey: this.deps.facilitator.publicKey } : {}), ...(this.log.size > 0 ? { ready: true } : {}),
       ...(this.deps.agreement ? { xkey: this.deps.agreement.publicKey } : {}), unpublish: true,
     }
@@ -1294,9 +1294,9 @@ export class EncryptedRelayTransport implements BoardTransport {
     const mine = this.deps.session.publicKey
     const myOwn = this.identity?.showName ? this.identity.name || null : null
     const list: Peer[] = this.conns.map((c) => {
-      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}) }
+      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity?.look ? { look: this.identity.look } : {}) }
       const p = this.presence.get(c)
-      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...describe(p?.key, p?.fkey) }
+      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.look ? { look: p.look } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...describe(p?.key, p?.fkey) }
     })
     if (!list.some((p) => p.me)) list.unshift({ ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), unpublish: true })
     return list.sort((x, y) => Number(y.me) - Number(x.me) || (x.name ?? '').localeCompare(y.name ?? ''))
