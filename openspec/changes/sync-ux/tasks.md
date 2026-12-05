@@ -17,9 +17,9 @@
 
 ## 4. Sealed vault file
 
-- [ ] 4.1 `.rbv` format and reader in `packages/sync` (header, sealed objects, length index, final-chunk check, a size limit), shared writer for `local-data-durability` 2.2 and `export-destinations-v2`; verify unit tests with fixed vectors, truncation, reorder, wrong vault, wrong password, and the plaintext guard over every byte with canaries
-- [ ] 4.2 Export through `navigator.share({ files })` when `canShare` allows it, a download otherwise; import through a file input into the local target followed by the normal union, creating the local copy on a device with no vault after asking the password; "last backup" line (never red); verify e2e with the share sheet stubbed both ways, an import on a second context that shows the library and opens a board, and axe
-- [ ] 4.3 Documentation: the guide chapter, privacy page sentence (what a mailed or stored `.rbv` shows), `docs/owner-checks.md` (iPhone Files and AirDrop, Android share); verify `pnpm docs:check`
+- [x] 4.1 `.rbv` format and reader in `packages/sync` (header, sealed objects, length index, final-chunk check, a size limit), shared writer for `local-data-durability` 2.2 and `export-destinations-v2`; verify unit tests with fixed vectors, truncation, reorder, wrong vault, wrong password, and the plaintext guard over every byte with canaries
+- [x] 4.2 Export through `navigator.share({ files })` when `canShare` allows it, a download otherwise; import through a file input into the local target followed by the normal union, creating the local copy on a device with no vault after asking the password; "last backup" line (never red); verify e2e with the share sheet stubbed both ways, an import on a second context that shows the library and opens a board, and axe
+- [x] 4.3 Documentation: the guide chapter, privacy page sentence (what a mailed or stored `.rbv` shows), `docs/owner-checks.md` (iPhone Files and AirDrop, Android share); verify `pnpm docs:check`
 
 ## 5. Pairing without a platform
 

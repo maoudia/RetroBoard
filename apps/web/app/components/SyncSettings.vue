@@ -240,6 +240,8 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <ConfirmDialog v-model:open="confirmDisconnect" danger :title="t('sync.disconnect.title')" :confirm-label="t('sync.disconnect.button')" :message="t(deleteFiles ? 'sync.disconnect.message.delete' : 'sync.disconnect.message')" confirm-icon="lucide:unplug" @confirm="disconnect" />
       </section>
     </template>
+
+    <SyncFile v-if="(vault.step === 'idle' || vault.step === 'ready') && !vault.choice && vault.status !== 'sign-in-again'" variant="panel" />
   </section>
 </template>
 
