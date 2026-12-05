@@ -283,6 +283,8 @@ export interface Peer {
   conn?: string
   /** Avatar hue (0-359) the participant chose in the profile; display only, absent on older clients. */
   hue?: number
+  /** How this participant chose to appear: 'icon-name', 'name', 'icon' or 'anonymous' (absent on older clients). */
+  look?: string
   /** This client knows `note.unpublish` (change note-edit-and-unpublish); absent on older clients, which would keep the idea on their board. */
   unpublish?: true
 }

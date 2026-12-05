@@ -43,6 +43,11 @@ describe('envelope v2', () => {
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, hue: 175 })).not.toBeNull()
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, hue: 360 })).toBeNull()
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, hue: 1.5 })).toBeNull()
+    // How the participant chose to appear travels too; the reader ignores a mode it does not know, but a long value is refused.
+    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: null, showName: false, look: 'icon' })).toMatchObject({ look: 'icon' })
+    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 'a-future-mode' })).not.toBeNull()
+    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 'x'.repeat(17) })).toBeNull()
+    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 3 })).toBeNull()
   })
 })
 

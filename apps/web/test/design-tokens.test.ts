@@ -17,8 +17,8 @@ const decl = (prop: string) => all.flatMap(({ f, s }) => [...s.matchAll(new RegE
 /** Hex colours that existed when the guard was added (fixed palettes, print, QR code, avatars). Lower a number when you remove one; never raise it. */
 const BASELINE: Record<string, number> = {
   'assets/css/base.css': 17, 'components/AgendaRing.vue': 1, 'components/AppToolbar.vue': 2, 'components/ChatPanel.vue': 2, 'components/Dropdown.vue': 2,
-  'components/GroupCard.vue': 2, 'components/JoinScanner.vue': 1, 'components/ParticipantsMenu.vue': 1, 'components/PrivateSection.vue': 1,
-  'components/ProfileButton.vue': 1, 'components/ProfileDialog.vue': 1, 'components/QrCode.vue': 2, 'pages/check.vue': 1,
+  'components/GroupCard.vue': 2, 'components/JoinScanner.vue': 1, 'components/PrivateSection.vue': 1,
+  'components/ProfileButton.vue': 1, 'components/QrCode.vue': 2, 'pages/check.vue': 1,
 }
 
 describe('design tokens', () => {

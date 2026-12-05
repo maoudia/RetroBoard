@@ -13,6 +13,8 @@ export interface Identity {
   showName: boolean
   /** Avatar hue (0-359) from the profile, broadcast so peers show my own colour. */
   hue?: number
+  /** How I chose to appear to others ('icon-name', 'name', 'icon', 'anonymous'), broadcast with the presence. */
+  look?: string
 }
 
 /** A destructive or steering action by someone else, to tell everyone about ("Alice reset the votes"); a participant on a newer version of the application, or the link of a Scrum Poker room opened as a board ('poker-room', ADR-0042). */

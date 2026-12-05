@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { COLUMN_ICONS, TEMPLATES } from '@retroboard/domain'
 import { formatPath, parseIndexing } from '@retroboard/protocol'
 import { parseChangelog } from './app/utils/changelog'
+import { PERSONA_ICONS } from './app/utils/avatar'
 
 const appVersion = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version
 
@@ -25,7 +26,7 @@ const robots = parseIndexing(site.indexing) === 'public' ? 'index, follow' : 'no
 
 // Icons that are picked at runtime (columns, templates) cannot be found by the static scan.
 const dynamicIcons = [
-  ...COLUMN_ICONS,
+  ...COLUMN_ICONS, ...PERSONA_ICONS,
   'users', 'list-checks', 'download', 'share-2', 'settings', 'timer', 'rotate-ccw', 'play', 'pause', 'lock',
   'lock-open', 'eye', 'eye-off', 'ellipsis-vertical', 'arrow-up-down', 'x', 'check', 'trash', 'pencil',
   'palette', 'wand-sparkles', 'sparkles', 'layers', 'ungroup', 'copy', 'link', 'file-text',

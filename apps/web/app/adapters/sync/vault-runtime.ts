@@ -399,7 +399,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     window.addEventListener('online', onOnline)
     removeListeners = () => { document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('focus', onFocus); window.removeEventListener('online', onOnline) }
     // Local edits, debounced by the scheduler: preferences, identity, workspace and the library.
-    stopWatch = watch([() => settings.s, () => identity.name, () => identity.showName, () => identity.named, () => team.ws, () => library.records], () => { void scheduler?.trigger('edit') }, { deep: true })
+    stopWatch = watch([() => settings.s, () => identity.name, () => identity.showName, () => identity.named, () => identity.chosenLook, () => team.ws, () => library.records], () => { void scheduler?.trigger('edit') }, { deep: true })
     scheduler.start()
   }
 

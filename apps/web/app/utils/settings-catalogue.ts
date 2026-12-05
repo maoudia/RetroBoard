@@ -95,6 +95,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
 
   // Profile (ProfileDialog)
   { id: 'P1', surface: 'profile', class: E, group: 'identity', label: 'profile.showName', hint: 'profile.showName.hint', simple: true },
+  { id: 'P39', surface: 'profile', class: E, group: 'identity', label: 'profile.seen', hint: 'profile.seen.hint', simple: true },
   { id: 'P2', surface: 'profile', class: O, group: 'identity', label: 'profile.avatarColor', simple: true },
   { id: 'P3', surface: 'profile', class: E, group: 'mode', label: 'mode.label', hint: 'mode.hint', simple: true },
   { id: 'P4', surface: 'profile', class: E, group: 'language', label: 'profile.language', hint: 'profile.language.hint', simple: true },

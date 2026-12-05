@@ -30,7 +30,7 @@ export function useSyncedSettings(state: State = createSyncStateStore(), now: ()
   const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
   const settingValues = (): Record<string, unknown> => plain(pickKeys({ ...settings.s }, SYNCED_SETTINGS))
-  const identityValues = (): Record<string, unknown> => pickKeys({ name: identity.name, showName: identity.showName, named: identity.named, nudgeOff: identity.nudgeOff }, SYNCED_IDENTITY)
+  const identityValues = (): Record<string, unknown> => pickKeys({ name: identity.name, showName: identity.showName, named: identity.named, nudgeOff: identity.nudgeOff, look: identity.chosenLook ?? '' }, SYNCED_IDENTITY)
   const teamValues = (): Record<string, unknown> => plain(Object.fromEntries(team.ws.teams.map((t) => [t.id, t])))
 
   /** The doc for the workspace stream: each team with the stamp of its last edit, saved retros and owners as they are. */
