@@ -145,7 +145,7 @@ function cleanup() {
   window.removeEventListener('scroll', onScroll, true)
 }
 onBeforeUnmount(cleanup)
-defineExpose({ close })
+defineExpose({ close, show: () => { open.value = true } })
 </script>
 
 <template>

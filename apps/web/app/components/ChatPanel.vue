@@ -19,6 +19,7 @@ const text = ref('')
 const input = ref<HTMLTextAreaElement | null>(null)
 const log = ref<HTMLElement | null>(null)
 const clearAsk = ref(false)
+const editingNow = () => !!document.activeElement?.closest('[data-chat-edit]')
 const layout = useLayoutStore()
 /** The drawer opens on the side of the chat button when it rests on the left or right edge, else on the side chosen in the profile (change chat-floating-dock). */
 const side = computed(() => drawerSide(settings.s.chatDock, settings.s.chatPlace, layout.chatSide ?? settings.s.chatSide))
@@ -55,13 +56,16 @@ const avatarOf = (g: { name: string | null; mine: boolean }) => hueBg(g.mine ? s
 const hueOfGroup = (g: { name: string | null; mine: boolean }) => (g.mine ? settings.s.avatarHue : peerByName(g.name) ? peerHue(peerByName(g.name)!) : nameHue(g.name))
 
 /** Consecutive lines of one author within four minutes read as one block. */
-interface Group { key: string; name: string | null; mine: boolean; at: number; items: { id: string; text: string; at: number }[] }
+interface Item { id: string; text: string; at: number; edited?: boolean; removed?: 'author' | 'moderator' }
+interface Group { key: string; name: string | null; mine: boolean; at: number; items: Item[] }
 const groups = computed<Group[]>(() => {
   const out: Group[] = []
   for (const m of chat.messages) {
     const last = out.at(-1)
-    if (last && last.mine === m.mine && last.name === m.name && m.at - last.items.at(-1)!.at < 240_000) last.items.push({ id: m.id, text: m.text, at: m.at })
-    else out.push({ key: m.id, name: m.name, mine: m.mine, at: m.at, items: [{ id: m.id, text: m.text, at: m.at }] })
+    const item: Item = { id: m.id, text: m.text, at: m.at, ...(m.edited ? { edited: true } : {}), ...(m.removed ? { removed: m.removed } : {}) }
+    // A tombstone names nobody and stands on its own row; it never joins a block.
+    if (!m.removed && last && !last.items[0]!.removed && last.mine === m.mine && last.name === m.name && m.at - last.items.at(-1)!.at < 240_000) last.items.push(item)
+    else out.push({ key: m.id, name: m.name, mine: m.mine, at: m.at, items: [item] })
   }
   return out
 })
@@ -80,7 +84,7 @@ function onKey(e: KeyboardEvent) {
 function scrollDown() { void nextTick(() => { if (log.value) log.value.scrollTop = log.value.scrollHeight }) }
 watch(() => chat.messages.length, scrollDown)
 watch(() => chat.open, (v) => { if (v) { scrollDown(); void nextTick(() => input.value?.focus({ preventScroll: true })) } })
-function onEscape(e: KeyboardEvent) { if (e.key === 'Escape' && chat.open && !clearAsk.value) { e.stopPropagation(); chat.close() } }
+function onEscape(e: KeyboardEvent) { if (e.key === 'Escape' && chat.open && !clearAsk.value && !editingNow()) { e.stopPropagation(); chat.close() } }
 onMounted(() => document.addEventListener('keydown', onEscape, true))
 onBeforeUnmount(() => document.removeEventListener('keydown', onEscape, true))
 const focused = ref(true)
@@ -134,12 +138,15 @@ const flip = () => {
         <ol class="items">
           <li v-if="!chat.messages.length" class="empty muted"><Icon name="lucide:messages-square" /><span>{{ t('chat.empty') }}</span></li>
           <TransitionGroup name="msg">
-            <li v-for="g in groups" :key="g.key" class="grp" :class="{ mine: g.mine }">
+            <li v-for="g in groups" :key="g.key" class="grp" :class="{ mine: g.mine, gone: !!g.items[0]!.removed }">
+              <p v-if="g.items[0]!.removed" class="tomb muted" :data-testid="`chat-msg-${g.key}`">{{ t(g.items[0]!.removed === 'moderator' ? 'chat.msg.removedMod' : 'chat.msg.removed') }}</p>
+              <template v-else>
               <span v-if="!g.mine" class="av sm" :style="avatarOf(g)" :data-hue="hueOfGroup(g)">{{ initial(g.name) }}<ConnDot v-if="peerByName(g.name)" class="cd" :state="stateOf(peerByName(g.name)!)" /></span>
               <div class="col">
                 <span class="meta"><strong>{{ who(g) }}</strong> <time class="muted mono">{{ time(g.at) }}</time></span>
-                <p v-for="m in g.items" :key="m.id" class="bub" :style="{ '--author': `hsl(${hueOfGroup(g)} 75% 78%)` }" :data-testid="`chat-msg-${m.id}`" :title="time(m.at)">{{ m.text }}</p>
+                <ChatMessageRow v-for="m in g.items" :id="m.id" :key="m.id" :text="m.text" :at="m.at" :mine="g.mine" :edited="m.edited" :hue="hueOfGroup(g)" :can-moderate="board.access.canSteer" :time="time(m.at)" />
               </div>
+              </template>
             </li>
           </TransitionGroup>
         </ol>
@@ -151,7 +158,7 @@ const flip = () => {
         <textarea id="chat-input" ref="input" v-model="text" rows="1" :maxlength="CHAT_TEXT_MAX" :placeholder="t('chat.placeholder')" data-testid="chat-input" @keydown="onKey" @input="grow" />
         <button class="send" type="submit" :disabled="!text.trim()" :aria-label="t('chat.send')" :title="t('chat.send')" data-testid="chat-send"><Icon name="lucide:send" /><span class="sr-only">{{ t('chat.send') }}</span></button>
       </form>
-      <ConfirmDialog v-model:open="clearAsk" danger :title="t('chat.clear.title')" :message="t('chat.clear.msg')" :confirm-label="t('chat.clear.ok')" @confirm="board.commands.clearChat()" />
+      <ConfirmDialog v-model:open="clearAsk" danger :title="t('chat.clear.title')" :message="t('chat.clear.msgN', { n: chat.messages.length })" :confirm-label="t('chat.clear.ok')" @confirm="board.commands.clearChat()" />
     </aside>
   </Transition>
 
@@ -202,8 +209,8 @@ h2 { display: flex; align-items: center; gap: .4rem; font-size: var(--fs-lg); ma
 .col { display: grid; gap: 3px; min-width: 0; }
 .grp.mine .col { justify-items: end; }
 .meta { display: flex; gap: .5rem; align-items: baseline; font-size: var(--fs-xs); padding-inline: .35rem; }
-.bub { border-inline-start: 4px solid var(--author, var(--border)); margin: 0; padding: .45rem .8rem; border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-xs); background: var(--surface2); border: 1px solid var(--border); font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; width: fit-content; max-width: 100%; }
-.grp.mine .bub { border-radius: var(--r-card) var(--r-card) var(--r-xs) var(--r-card); background: var(--accent); border-color: var(--accent); border-inline-start-color: var(--author, var(--accent)); color: var(--accent-ink); }
+.grp.gone { align-self: center; }
+.tomb { margin: 0; padding: .25rem .8rem; border: 1px dashed var(--border); border-radius: var(--r-pill); font-size: var(--fs-sm); font-style: italic; }
 .typing-line { margin: 0; padding: 0 1rem .25rem; font-size: var(--fs-xs); }
 .compose { display: flex; gap: .35rem; align-items: flex-end; margin: .5rem .75rem .75rem; padding: .25rem .3rem .25rem .5rem; border: 1px solid var(--control, var(--border)); border-radius: var(--r-pill); background: var(--surface2); }
 .compose:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

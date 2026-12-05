@@ -25,13 +25,13 @@ overrides:
   'fast-xml-parser@<5.12.1': ^5.12.1
   # Dependabot alerts 2 and 3 (glob AbortSignal, <14.0.2; minimatch DoS, <11.0.1), dev only: via allure and @stryker-mutator/core. minimatch is scoped to stryker: eslint-plugin-import-x needs the makeRe export that 11 dropped.
   'glob@<14.0.6': ^14.0.6
-  '@stryker-mutator/core>minimatch': ^11.0.8
+  '@stryker-mutator/core>minimatch': ^11.0.10
   # OSV 2026-12-04 advisories, build/dev tooling only except where noted.
   # minimatch 10.2.6 stays on eslint-plugin-import-x (needs makeRe, dropped in 11); see osv-scanner.toml.
-  '@typescript-eslint/typescript-estree>minimatch': ^11.0.8
-  'readdir-glob>minimatch': ^11.0.8
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.10
+  'readdir-glob>minimatch': ^11.0.10
   'cross-spawn@<7.1.0': ^7.1.0
-  'minimatch@>=11.0.0 <11.0.8': ^11.0.8
+  'minimatch@>=11.0.0 <11.0.10': ^11.0.10
   # tar 8.0.2 fixes the whole node-tar set; only @mapbox/node-pre-gyp (build time, via nitropack) uses it.
   'tar@<8.0.2': ^8.0.2
   'terser@<5.51.3': ^5.51.3

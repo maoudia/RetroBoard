@@ -7,8 +7,8 @@
 
 ## 2. Chat panel
 
-- [ ] 2.1 Per-message menu (hover, focus, long press), Edit in place and Delete for the author, Delete for a facilitator, tombstone rows and the "edited" mark (fr/en); verify e2e with three contexts (author, participant, facilitator) at 360 and 1280 px and axe light and dark
-- [ ] 2.2 Clear-all confirmation with the message count; verify e2e
+- [x] 2.1 Per-message menu (hover, focus, long press), Edit in place and Delete for the author, Delete for a facilitator, tombstone rows and the "edited" mark (fr/en); verify e2e with three contexts (author, participant, facilitator) at 360 and 1280 px and axe light and dark
+- [x] 2.2 Clear-all confirmation with the message count; verify e2e
 
 ## 3. Guard and guide
 
