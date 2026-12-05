@@ -4,10 +4,11 @@ import {
   type AttentionReason, type DirectoryHandleLike, type Library, type RecoveryKeyView, type StampedMap, type SyncOutcome, type SyncTargetPort, type UnlockSecret, type UnlockedVault, type VaultDevice, type VaultStatus,
   type ReplicaStorePort, type WorkspaceDoc, createVault, disconnectAndForget, libraryCodec, stampedCodec, syncVault, unlockVault, workspaceCodec,
 } from '@retroboard/application'
-import { type BoardEvent, type EngineMemory, type InfoDoc, type StreamCodec, type VaultLocal, boardCodec, boardStream, isBoardStream, mergeEvents, parseInfo } from '@retroboard/sync'
+import { type BoardEvent, type EngineMemory, type InfoDoc, type StreamCodec, type VaultFileErrorCode, type VaultLocal, VaultFileError, boardCodec, boardStream, isBoardStream, mergeEvents, parseInfo, readVaultFile } from '@retroboard/sync'
 import { type FolderAccess, SUGGESTED_SUBFOLDER, folderAccess, openVaultFolder, pickFolder, requestFolderAccess } from '~/adapters/sync/folder-handle'
 import { classifyFolder, copyVault, inspectFolder } from '~/adapters/sync/folder-choice'
 import { createFolderTarget } from '~/adapters/sync/folder-target'
+import { type SaveOutcome, buildVaultFile, downloadBytes, lastBackupAt, openVaultFile, rememberBackup, saveVaultFile, vaultFileName } from '~/adapters/sync/vault-file'
 import { createKdfWorker, installKdfWorker } from '~/adapters/sync/kdf-client'
 import { createLocalSealer } from '~/adapters/device-key'
 import { ONEDRIVE_FOLDER } from '~/adapters/sync/onedrive-config'
@@ -25,7 +26,14 @@ export type SetupStep = 'idle' | 'create' | 'unlock' | 'recovery' | 'ready'
 /** A picked folder that needs the person's word before anything moves: it holds another vault, or nothing at all (change sync-ux, group 2). */
 export interface FolderChoice { readonly kind: 'other' | 'empty'; readonly folder: string }
 /** The i18n key of what went wrong in the last action, or null. */
-export type SetupError = 'sync.error.signin' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | null
+export type SetupError = 'sync.error.signin' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | FileError | null
+/** What went wrong with a vault file: not one of ours or damaged, from a newer version, too large for this device, or of another vault. */
+export type FileError = 'sync.error.file.damaged' | 'sync.error.file.newer' | 'sync.error.file.large' | 'sync.error.file.foreign'
+
+/** The i18n key a refused vault file is told with. */
+export const fileErrorOf = (code: VaultFileErrorCode): FileError =>
+  code === 'newer-version' ? 'sync.error.file.newer' : code === 'too-large' ? 'sync.error.file.large' : code === 'wrong-vault' ? 'sync.error.file.foreign' : 'sync.error.file.damaged'
+
 
 const deviceName = (): string => {
   const platform = (navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? ''
@@ -53,6 +61,12 @@ export interface VaultState {
   pendingKind: Ref<'folder' | 'onedrive' | null>
   /** A folder picked to move the vault to, waiting for the person's answer. */
   choice: Ref<FolderChoice | null>
+  /** A vault file that was read and waits for its password. */
+  fileReady: Ref<boolean>
+  /** When a file was last saved on this device, or null. */
+  lastBackup: Ref<number | null>
+  /** A file saved or opened just now, for the polite message. */
+  fileDone: Ref<'saved' | 'opened' | null>
 }
 
 export interface VaultRuntimeContext {
@@ -74,7 +88,7 @@ export interface VaultRuntimeContext {
  */
 export function createVaultRuntime(ctx: VaultRuntimeContext) {
   const { library, settings, identity, team } = ctx
-  const { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice } = ctx.state
+  const { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone } = ctx.state
 
   let state: SyncStateStore | null = null
   let handle: DirectoryHandleLike | null = null
@@ -85,6 +99,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   let stopWatch: (() => void) | null = null
   let stopKdf: (() => void) | null = null
   let session: OnedriveSession | null = null
+  let pendingFile: Uint8Array | null = null
   let synced: ReturnType<typeof useSyncedSettings> | null = null
   const openQueue: string[] = []
   const device = import.meta.client ? deviceId() : ''
@@ -456,6 +471,75 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     pending = null; pendingFolder.value = ''; pendingKind.value = null; error.value = null; step.value = 'idle'
   }
 
+
+  // ---- the sealed vault file (change sync-ux, group 4) ----
+
+  /** Saves the connected vault as one `.rbv` file: the sealed objects as they are, through the share sheet or a download. */
+  async function exportFile(): Promise<SaveOutcome | null> {
+    error.value = null
+    fileDone.value = null
+    if (!connection.value) return null
+    busy.value = true
+    try {
+      const bytes = await buildVaultFile((await targetFor(handle, false))!)
+      const outcome = await saveVaultFile(bytes, vaultFileName(new Date()), { nav: navigator as never, download: downloadBytes })
+      if (outcome !== 'cancelled') { rememberBackup(Date.now()); lastBackup.value = lastBackupAt(); fileDone.value = 'saved' }
+      return outcome
+    } catch (e) {
+      error.value = e instanceof VaultFileError ? fileErrorOf(e.code) : 'sync.error.target'
+      return null
+    } finally { busy.value = false }
+  }
+
+  /** A file the person picked: checked now (and against the connected vault), then its password is asked. */
+  function chooseFile(bytes: Uint8Array): boolean {
+    error.value = null
+    fileDone.value = null
+    try {
+      readVaultFile(bytes, connection.value ? { expectVaultId: connection.value.vaultId } : {})
+    } catch (e) {
+      error.value = e instanceof VaultFileError ? fileErrorOf(e.code) : 'sync.error.file.damaged'
+      return false
+    }
+    pendingFile = bytes
+    fileReady.value = true
+    return true
+  }
+
+  function cancelFile() { pendingFile = null; fileReady.value = false; error.value = null }
+
+  /**
+   * Opens the file with the password or the recovery key into a memory target and runs the engine's own pass against it: what the
+   * file holds is merged into the local data by the same union as any target, with no rule of its own. The boards of the library
+   * are pulled too, so they open at once. The local copy is unchanged when anything fails.
+   */
+  async function openFile(secret: UnlockSecret): Promise<boolean> {
+    const bytes = pendingFile
+    if (!bytes) return false
+    error.value = null
+    busy.value = true
+    try {
+      const { target } = await openVaultFile(bytes, connection.value?.vaultId)
+      let mem: EngineMemory | null = null
+      const deps = { target, crypto: createVaultKit({ target, local, memory: { load: async () => mem, save: async (m) => { mem = m } }, device, deviceName: deviceName(), now: Date.now }), clock: { now: Date.now } }
+      installWorker()
+      const result = await unlockVault(deps, secret)
+      if (!result.ok) { error.value = result.error === 'wrong-secret' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : unlockError(result.error); return false }
+      const first = await syncVault(deps, result.vault)
+      if (first.status !== 'synced' && first.status !== 'waiting-for-file') { error.value = 'sync.error.file.damaged'; return false }
+      const boards = Object.keys(await library.read()).map(boardStream)
+      if (boards.length > 0) await syncVault(deps, result.vault, { open: boards })
+      pendingFile = null
+      fileReady.value = false
+      fileDone.value = 'opened'
+      if (connection.value && unlocked.value) void scheduler?.trigger('manual')
+      return true
+    } catch (e) {
+      error.value = e instanceof VaultFileError ? fileErrorOf(e.code) : 'sync.error.target'
+      return false
+    } finally { busy.value = false }
+  }
+
   // ---- OneDrive ----
 
   /** "Sign in with Microsoft": the window goes to Microsoft and comes back to `/storage/callback`. */
@@ -503,7 +587,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   return {
     init, chooseFolder, useFolderVault, createVaultHere, copyVaultHere, cancelChoice, requestAccess, create, unlock, acknowledge, reissueRecoveryKey, syncNow, fetchBoard, forgetBoardStream, disconnect, forgetConnection, cancelSetup,
-    connectOnedrive, signInAgain, completeSignIn,
+    connectOnedrive, signInAgain, completeSignIn, exportFile, chooseFile, openFile, cancelFile,
   }
 }
 

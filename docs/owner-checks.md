@@ -41,3 +41,8 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 
 - [ ] `simple-mode-ux-pass` 6.1: Five-person usability check of the More-menu toolbar against today's toolbar. Script, tasks, measures, decision rule and the result table are in `openspec/changes/simple-mode-ux-pass/design.md` ("Usability check protocol (task 6.1)"). Needs a throwaway build with the proposed toolbar (not merged) and five facilitators who never used RetroBoard. Record the result table in the pull request, then decide: ship (do task 6.2) or drop (remove the "Secondary board tools in a More menu" requirement from the spec delta and tick 6.2 as dropped).
   Change: `openspec/changes/simple-mode-ux-pass/`.
+
+## sync-ux
+
+- [ ] `sync-ux` 4.2: Real-device check of the sealed vault file (`.rbv`). On an iPhone: open Preferences > Sync on a device that holds a vault, press "Save a vault file", see the share sheet, save it to Files and send it by AirDrop to a Mac; on the second device press "A file I save myself" (or "Open a vault file"), pick the file, type the password and see the library and a board. Then the same on Android Chrome with the share sheet (a mail app and Drive) and on a desktop browser that has no share sheet (the file downloads). Also see that a file whose name was changed by a mail client still opens, and that choosing a non-`.rbv` file shows the plain refusal. The automated tests stub the share sheet both ways; only real devices prove the system sheet, AirDrop and the file picker of iOS. Record what you saw here.
+  Change: `openspec/changes/sync-ux/`.
