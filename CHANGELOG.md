@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.86.0](https://github.com/maoudia/RetroBoard/compare/v1.85.0...v1.86.0) (2026-12-05)
+
+
+### Features
+
+* **web:** a switch to hide the progress bar at creation and in the options ([#880](https://github.com/maoudia/RetroBoard/issues/880)) ([714015e](https://github.com/maoudia/RetroBoard/commit/714015e9cc0f696ace21c01440e492351acf7b36))
+* **web:** edit, delete and moderate chat messages from a per-message menu (chat-message-controls 2.1, 2.2) ([bfc4b93](https://github.com/maoudia/RetroBoard/commit/bfc4b93ead6c0895c634de4c6535f05fcdcfecbc))
+* **web:** list recent boards first in the profile dialog ([#877](https://github.com/maoudia/RetroBoard/issues/877)) ([fc80703](https://github.com/maoudia/RetroBoard/commit/fc80703963d88bfa5fcb9aacaa596fc29a332178))
+
 ## [1.85.0](https://github.com/maoudia/RetroBoard/compare/v1.84.0...v1.85.0) (2026-12-04)
 
 
