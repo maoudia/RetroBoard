@@ -43,7 +43,7 @@ export default defineNuxtConfig({
   routeRules: { '/**': { ssr: false }, '/': { ssr: true }, '/formats/**': { ssr: true }, '/en/formats/**': { ssr: true }, '/whats-new': { ssr: true }, '/en/whats-new': { ssr: true } },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@nuxt/icon', '@nuxt/eslint'],
-  css: ['~/assets/css/base.css', '~/assets/css/motion.css', '~/assets/css/celebration.css', '~/assets/css/textures.css'],
+  css: ['@retroboard/ui/tokens.css', '~/assets/css/base.css', '~/assets/css/motion.css', '~/assets/css/celebration.css', '~/assets/css/textures.css'],
   app: {
     head: {
       htmlAttrs: { lang: 'fr' },
@@ -63,6 +63,11 @@ export default defineNuxtConfig({
     },
   },
   hooks: {
+    // The component catalogue exists in development and in the catalogue build (pnpm e2e:catalogue) only: the production site never ships it.
+    'pages:extend'(pages) {
+      if (process.env.NODE_ENV === 'development' || process.env.NUXT_PUBLIC_UI_CATALOGUE === 'true') return
+      for (let i = pages.length - 1; i >= 0; i--) if (pages[i]!.path === '/dev/components') pages.splice(i, 1)
+    },
     // No <link rel="prefetch">: Firefox checks prefetch against default-src 'none' (there is no
     // prefetch-src), so every hint was a CSP violation. Modulepreload of the entry stays.
     'build:manifest'(manifest) {

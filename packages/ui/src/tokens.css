@@ -1,0 +1,17 @@
+/* Component tokens of the primitives (ADR-0047). They only alias the theme tokens of docs/design-system.md, so a theme
+   changes every primitive by changing its own tokens; no theme-specific component CSS exists. */
+:root {
+  --ctl-h: 2.25rem;
+  --ctl-h-sm: 1.75rem;
+  --ctl-pad-x: var(--sp-3, .75rem);
+  --ctl-radius: var(--r-pill, 999px);
+  --ctl-border: var(--border);
+  --ctl-bg: var(--surface);
+  --ctl-ink: var(--text);
+  --ctl-hover: var(--accent-soft);
+  --ctl-focus: var(--accent);
+  --ctl-on: var(--accent);
+  --ctl-on-ink: var(--accent-ink);
+  --switch-w: 2.5rem;
+  --switch-h: 1.5rem;
+}
