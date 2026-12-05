@@ -850,7 +850,9 @@ test('the name typed on the name step is the name of this browser: the avatar an
   const ctx = await english(browser)
   const page = await ctx.newPage()
   await page.goto('/poker')
-  await expect(page.getByTestId('btn-profile')).toHaveText('?')
+  // No name yet: a persona icon, never a question mark.
+  await expect(page.getByTestId('btn-profile')).not.toHaveText('?')
+  await expect(page.getByTestId('btn-profile')).toHaveText('')
   await page.getByTestId('poker-start-action').click()
   await page.getByTestId('poker-name').fill('Zoe')
   await page.getByTestId('poker-name-join').click()
