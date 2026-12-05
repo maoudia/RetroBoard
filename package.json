@@ -79,7 +79,7 @@
     "pngjs": "7.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0",
-    "wrangler": "^4.167.0",
+    "wrangler": "^4.171.0",
     "ws": "8.23.0"
   },
   "license": "PolyForm-Noncommercial-1.0.0",
