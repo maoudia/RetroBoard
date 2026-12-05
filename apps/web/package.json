@@ -25,6 +25,7 @@
     "@retroboard/protocol": "workspace:*",
     "@retroboard/sync": "workspace:*",
     "@retroboard/themes": "workspace:*",
+    "@retroboard/ui": "workspace:*",
     "nuxt": "^4.6.4",
     "pinia": "^4.1.0",
     "uqr": "0.1.3",

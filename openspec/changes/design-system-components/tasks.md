@@ -7,7 +7,7 @@
 
 ## 2. Primitives
 
-- [ ] 2.1 Token layer and Button, IconButton, Toggle, Segmented, Badge in packages/ui with the catalogue page; verify axe on the catalogue for every theme in light and dark
+- [x] 2.1 Token layer and Button, IconButton, Toggle, Segmented, Badge in packages/ui with the catalogue page; verify axe on the catalogue for every theme in light and dark
 - [ ] 2.2 Select/Dropdown, Menu and Popover primitives (explicit chevron, current value, keyboard); verify e2e keyboard and axe
 
 ## 3. Migration
