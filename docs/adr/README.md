@@ -57,3 +57,4 @@ old one `superseded by ADR-NNNN`. Small clarifications go in its "More Informati
 | [0044](0044-scrum-poker-ships-in-every-build-lazy-and-marked-beta.md) | Scrum Poker ships in every build, lazy and marked beta | accepted | 2026-11-21 |
 | [0045](0045-local-attention-and-notifications-without-push.md) | Local attention and notifications without push | accepted | 2026-11-29 |
 | [0046](0046-a-board-can-host-the-estimation-rounds-of-a-phase-in-its-own-ledger.md) | A board can host the estimation rounds of a phase in its own ledger | accepted | 2026-11-21 |
+| [0047](0047-components-come-from-reka-ui-themed-by-tokens-only.md) | Components come from Reka UI, themed by tokens only | accepted | 2026-12-05 |
