@@ -92,6 +92,11 @@ describe('board file and v2 payload details', () => {
     expect(signed({ t: 'participant.self', name: 'Alex' })).not.toBeNull()
     expect(signed({ t: 'participant.self', name: 'x'.repeat(500) })).toBeNull()
     expect(signed({ t: 'participant.self', name: 'Alex', key })).toBeNull()
+    expect(signed({ t: 'participant.kind', kind: 'agent' })).not.toBeNull()
+    expect(signed({ t: 'participant.kind', kind: 'human' })).not.toBeNull()
+    expect(signed({ t: 'participant.kind', kind: 'robot' })).toBeNull()
+    expect(signed({ t: 'participant.kind' })).toBeNull()
+    expect(signed({ t: 'participant.kind', kind: 'agent', key })).toBeNull()
     expect(signed({ t: 'participant.rename', key })).toBeNull()
   })
 
@@ -211,6 +216,18 @@ describe('peer-to-peer frames', () => {
     const snap = { v: 1, fold: 1, room: env.room, id: '01JABCDEFGHJKMNPQRSTVWXYZ1', cut: { at: 1, id: env.id }, genesis, ids: [env.id], ledger, author: key, sig }
     expect(parseSnapshot(snap)).not.toBeNull()
     for (const bad of [{}, { columns: [], settings: {} }, { notes: {}, settings: {} }, { notes: {}, columns: [] }]) expect(parseSnapshot({ ...snap, ledger: { ...ledger, board: bad } })).toBeNull()
+  })
+
+  it('a snapshot ledger may list the agent keys (older snapshots have none), and only keys', async () => {
+    const { parseSnapshot } = await import('../src')
+    const sig = 'A'.repeat(86)
+    const genesis = { id: env.id, at: 1, author: key, body: { t: 'genesis', roomId: env.room, facilitatorKey: key }, sig }
+    const ledger = { roomId: env.room, facilitatorKey: key, lead: key, facilitators: [key], hidden: [], removed: [], names: {}, selfNames: {}, board: { notes: {}, columns: [], settings: {} }, applied: 1, recent: {} }
+    const snap = { v: 1, fold: 1, room: env.room, id: '01JABCDEFGHJKMNPQRSTVWXYZ1', cut: { at: 1, id: env.id }, genesis, ids: [env.id], ledger, author: key, sig }
+    expect(parseSnapshot(snap)).not.toBeNull()
+    expect(parseSnapshot({ ...snap, ledger: { ...ledger, agentKeys: [key] } })).not.toBeNull()
+    expect(parseSnapshot({ ...snap, ledger: { ...ledger, agentKeys: ['x'] } })).toBeNull()
+    expect(parseSnapshot({ ...snap, ledger: { ...ledger, agentKeys: 'x' } })).toBeNull()
   })
 
   it('a snapshot is strict: fields, sizes and the shape of the ledger', async () => {

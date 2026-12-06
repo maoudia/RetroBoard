@@ -70,6 +70,8 @@ export interface BoardChannel {
   /** Encrypted boards: role changes, signed by the facilitator. Returns false when not possible. */
   /** Facilitator: set (or clear with an empty name) a participant's display name on this board. */
   sendRename?(key: string, name: string): boolean
+  /** Encrypted boards: declares whether an AI agent works through this session (signed, so every peer agrees). Returns false when not possible. */
+  sendKind?(kind: 'human' | 'agent'): boolean
   sendRole?(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.claim' | 'participant.hide' | 'participant.unhide' | 'participant.remove', key: string): boolean
   /**
    * Encrypted boards, facilitator: freezes the roster a move to a fresh link would address (the people connected now) and returns how

@@ -70,6 +70,7 @@ function onDrop() {
 
     <footer>
       <span v-if="note.author" class="by">{{ note.author }}</span>
+      <span v-if="note.agent" class="fbadge" :title="t('agent.badge.note')" :data-testid="`agent-${note.id}`"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agent.label') }}</span>
       <small v-if="note.edited" class="edited" :data-testid="`edited-${note.id}`">{{ t('note.edited') }}</small>
       <!-- Someone has this idea open in the writing zone: a light mark, not a board event (change note-edit-and-unpublish). -->
       <small v-if="live.editingNote.has(note.id)" class="being-edited" role="status" :title="t('live.editing', { names: live.editingNote.get(note.id)!.map((p) => p.name || t('common.anonymous')).join(', ') })" :data-testid="`being-edited-${note.id}`"><Icon name="lucide:pencil" aria-hidden="true" /> {{ t('note.beingEdited') }}</small>

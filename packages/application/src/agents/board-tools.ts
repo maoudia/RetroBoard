@@ -26,12 +26,15 @@ const fail = (error: string): ToolOutput => ({ ok: false, error })
 const fromResult = (r: BoardResult, data: unknown = { done: true }): ToolOutput => (r.ok ? ok(data) : fail(r.error))
 const str = (v: unknown): string | null => (typeof v === 'string' ? v.trim() || null : null)
 
+/** Who wrote it, for tool outputs: agents know which authors are human and which are agents (change agents-first-class). */
+export const kindOf = (x: { agent?: true }): 'agent' | 'human' => (x.agent ? 'agent' : 'human')
+
 function ideas(s: Snapshot, columnId?: string) {
   const cols = s.columns.filter((c) => !columnId || c.id === columnId)
   return cols.flatMap((col) => buildColumnItems(s, col.id, 'time').map((it) => it.kind === 'note'
-    ? { id: it.note.id, kind: 'idea', column: col.title, columnId: col.id, text: it.note.text, author: it.note.author, votes: it.note.votes, votedByMe: it.note.voted }
+    ? { id: it.note.id, kind: 'idea', column: col.title, columnId: col.id, text: it.note.text, author: it.note.author, authorKind: kindOf(it.note), votes: it.note.votes, votedByMe: it.note.voted }
     : { id: it.group.id, kind: 'cluster', column: col.title, columnId: col.id, text: it.title, votes: it.group.votes,
-        ideas: it.notes.map((n) => ({ id: n.id, text: n.text, author: n.author, votes: n.votes, votedByMe: n.voted })) }))
+        ideas: it.notes.map((n) => ({ id: n.id, text: n.text, author: n.author, authorKind: kindOf(n), votes: n.votes, votedByMe: n.voted })) }))
 }
 
 /** Tools for the board page. Writes to the shared board ask the human first. */
@@ -51,7 +54,7 @@ export function createBoardAgentTools(deps: BoardToolDeps): AgentTool[] {
         notice: UNTRUSTED_NOTICE, title: s.settings.title, themeId: s.settings.themeId, locked: s.settings.locked,
         voteLimit: s.settings.voteLimit, votesLeft: s.votesLeft, countsHidden: countsHidden(s.settings), votingClosed: s.settings.votingClosed,
         columns: s.columns.map((c) => ({ id: c.id, title: c.title, subtitle: c.subtitle, ideas: s.notes.filter((n) => n.columnId === c.id).length })),
-        participants: s.peers.length, actions: s.actions.length,
+        participants: s.peers.length, agentParticipants: s.peers.filter((x) => x.kind === 'agent').length, actions: s.actions.length,
         timer: { running: s.timer.running, remainingSeconds: Math.ceil(remainingMs / 1000) },
       })
     },
@@ -59,7 +62,7 @@ export function createBoardAgentTools(deps: BoardToolDeps): AgentTool[] {
 
   const listIdeas: AgentTool<{ columnId?: string }> = {
     name: 'retro_list_ideas', title: 'List ideas', readOnly: true,
-    description: 'Published ideas and clusters (grouped ideas), optionally for one column. Vote counts are null while counts are hidden.',
+    description: 'Published ideas and clusters (grouped ideas), optionally for one column. Each idea says whether its author is a human or an agent (authorKind). Vote counts are null while counts are hidden.',
     inputSchema: { type: 'object', properties: { columnId: { type: 'string', description: 'Only this column' } }, additionalProperties: false },
     run: (input) => {
       const s = need()
@@ -73,7 +76,7 @@ export function createBoardAgentTools(deps: BoardToolDeps): AgentTool[] {
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     run: () => {
       const s = need()
-      return s ? ok({ notice: UNTRUSTED_NOTICE, actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner || null, done: a.done })) }) : noBoard()
+      return s ? ok({ notice: UNTRUSTED_NOTICE, actions: s.actions.map((a) => ({ id: a.id, text: a.text, owner: a.owner || null, done: a.done, authorKind: kindOf(a) })) }) : noBoard()
     },
   }
 

@@ -29,3 +29,19 @@ Community Group; Chrome ships it through an origin trial.
 
 Local `wrangler dev` (localhost) gets no token; enable the experimental web platform features
 flag in `chrome://flags` there.
+
+## Agents are labelled (change `agents-first-class`)
+
+A participant whose browser is worked through WebMCP is shown as an agent:
+
+- The first tool call of a session signs a `participant.kind` event (`agent`); the signed log is the record,
+  so every peer agrees. Closing the session, or switching the setting off, signs `human` again.
+- Notes and actions created while the session is declared carry `agent: true` (set by the fold, from the
+  author's declaration at that moment): ideas written before or after stay as they were.
+- Participants, notes and actions show a robot badge (`agent.label`, fr and en); the board facilitator needs
+  no extra step.
+- Tool outputs say who wrote what: `authorKind` (`human` or `agent`) on ideas, cluster ideas and actions, and
+  `agentParticipants` in `retro_get_board`.
+- An older client keeps the event as an unknown body: it folds nothing from it and shows no badge.
+- Limit: the label follows the session key, not the hand. A person who clicks in a tab while the agent session
+  is declared is labelled as an agent too, until the session ends.

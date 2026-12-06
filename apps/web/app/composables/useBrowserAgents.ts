@@ -20,9 +20,11 @@ function loadPolyfill(): Promise<void> {
 }
 
 /** Registers tools while `enabled` is true and unregisters them otherwise or on unmount. */
-function useRegistration(enabled: Ref<boolean>, build: () => AgentTool[]) {
+function useRegistration(enabled: Ref<boolean>, build: () => AgentTool[], session?: { started: () => void; ended: () => void }) {
   const agent = useAgentStore()
-  const port = createWebMcpAdapter(agent.ask)
+  let used = false
+  const port = createWebMcpAdapter(agent.ask, session && (() => { used = true; session.started() }))
+  const endSession = () => { if (used) { used = false; session?.ended() } }
   const ready = ref(port.available())
   let dispose: (() => void) | null = null
   watch(enabled, async (on) => {
@@ -34,8 +36,9 @@ function useRegistration(enabled: Ref<boolean>, build: () => AgentTool[]) {
   watch(() => enabled.value && ready.value, (on) => {
     dispose?.()
     dispose = on ? port.register(build()) : null
+    if (!on) endSession()
   }, { immediate: true })
-  onBeforeUnmount(() => { dispose?.(); dispose = null; agent.answer(false) })
+  onBeforeUnmount(() => { dispose?.(); dispose = null; endSession(); agent.answer(false) })
 }
 
 /** WebMCP tools of the board page. Requires the participant setting and the board policy. */
@@ -55,7 +58,8 @@ export function useBoardAgentTools() {
       add: (columnId, text) => drafts.add(columnId, text)?.id ?? null,
       publish: (ids) => publish(ids),
     },
-  }))
+    // Whoever calls a tool is an agent working through this session: everyone sees the badge (change agents-first-class).
+  }), { started: () => { board.sendKind('agent') }, ended: () => { board.sendKind('human') } })
 }
 
 /** WebMCP tools of the landing and creation pages. Nothing is created without a human click. */

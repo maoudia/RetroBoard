@@ -14,6 +14,7 @@ export function makeNote(actor: Actor, ctx: ReduceContext, columnId: string, tex
     id, columnId, text, color: color ?? hash(id) % NOTE_COLOR_COUNT,
     author: actor.showName && actor.name ? actor.name : null,
     ownerCid: actor.cid, groupId: null, voters: [], createdAt: ctx.now + offset,
+    ...(actor.agent ? { agent: true as const } : {}),
   }
 }
 
