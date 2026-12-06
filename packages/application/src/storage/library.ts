@@ -25,6 +25,10 @@ export interface LibraryEntry {
   readonly archived: boolean
   /** This board's events are mirrored to the target and fetched eagerly. */
   readonly keepOffline: boolean
+  /** `poker` for a Scrum Poker room (change scrum-poker, task 4.2); absent for a retrospective board. */
+  readonly kind?: 'poker'
+  /** Where a poker room stands when it was left: stories still to estimate (`paused`) or every story estimated (`finished`). */
+  readonly phase?: 'paused' | 'finished'
   readonly stamp: Stamp
 }
 
@@ -138,8 +142,10 @@ export function parseLibraryRecord(value: unknown): LibraryRecord | null {
   for (const flag of ['hasPasscode', 'solo', 'archived', 'keepOffline']) if (typeof v[flag] !== 'boolean') return null
   if (v.teamId !== undefined && typeof v.teamId !== 'string') return null
   if (v.themeId !== undefined && typeof v.themeId !== 'string') return null
+  if (v.kind !== undefined && v.kind !== 'poker') return null
+  if (v.phase !== undefined && v.phase !== 'paused' && v.phase !== 'finished') return null
   return {
-    boardId: v.boardId, title: v.title, ...(v.themeId === undefined ? {} : { themeId: v.themeId }), ...(v.teamId === undefined ? {} : { teamId: v.teamId }), role: v.role, origin: v.origin, fragment: v.fragment,
+    boardId: v.boardId, title: v.title, ...(v.themeId === undefined ? {} : { themeId: v.themeId }), ...(v.teamId === undefined ? {} : { teamId: v.teamId }), ...(v.kind === undefined ? {} : { kind: v.kind }), ...(v.phase === undefined ? {} : { phase: v.phase }), role: v.role, origin: v.origin, fragment: v.fragment,
     hasPasscode: v.hasPasscode as boolean, solo: v.solo as boolean, createdAt: v.createdAt as number, lastActivityAt: v.lastActivityAt as number,
     archived: v.archived as boolean, keepOffline: v.keepOffline as boolean, stamp: { at: v.stamp.at, device: v.stamp.device },
   }

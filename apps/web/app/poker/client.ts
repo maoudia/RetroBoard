@@ -4,7 +4,7 @@
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
-import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
+import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, sessionPhase, sessionSummary, type SessionSummary, type ReplicaStorePort, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
 import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, randomBytes, roundKeyPair, seal, sealCard, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
@@ -82,6 +82,11 @@ export interface PokerView {
   readonly unreadable: number
   /** The revealed rounds that came before this one on the same item, oldest first (task 3.2). */
   readonly history: readonly RoundDigest[]
+  /** What the room estimated so far (task 4.2): its items, the total and the rounds to consensus, and where the room stands. */
+  readonly summary: SessionSummary
+  readonly phase: 'paused' | 'finished'
+  /** Rounds revealed so far: the summary has something to say once there is one. */
+  readonly played: number
 }
 
 export interface PokerClientOptions {
@@ -96,6 +101,8 @@ export interface PokerClientOptions {
   readonly WS?: typeof WebSocket
   /** Where a voter's key and own card survive a reload of the tab (sessionStorage). Optional. */
   readonly store?: Pick<Storage, 'getItem' | 'setItem'>
+  /** The sealed copy of the room kept in this browser (task 4.2): the envelopes are read again when the room is reopened, so a room the relay forgot comes back with its rounds. */
+  readonly replica?: ReplicaStorePort
   readonly onChange: (view: PokerView) => void
 }
 
@@ -154,7 +161,19 @@ export class PokerClient {
     this.me = toBase64Url(pair.publicKey)
     this.signer = { publicKey: this.me, sign: async (message) => toBase64Url(await sign(pair.privateKey, utf8(message))) }
     try { const kept = JSON.parse(store?.getItem(`retroboard:poker:card:${ring.roomId}`) ?? 'null') as { round?: string; index?: number } | null; if (kept && typeof kept.round === 'string' && Number.isInteger(kept.index)) this.mine = { round: kept.round, index: kept.index! } } catch { /* nothing kept */ }
+    await this.readLocalCopy()
     this.open()
+  }
+
+  /** The envelopes this browser kept: folded before the relay answers, and given back to it when it lacks them (see `onHistory`). */
+  private async readLocalCopy(): Promise<void> {
+    const records = await this.o.replica?.load(this.o.ring.roomId).catch(() => [])
+    if (!records) return
+    for (const r of records) {
+      let env: unknown
+      try { env = JSON.parse(r.data) } catch { continue }
+      await this.ingest(env as Envelope)
+    }
   }
 
   close(): void {
@@ -433,6 +452,7 @@ export class PokerClient {
     if (parsed?.kind !== 'known' || parsed.event.id !== head.id || parsed.event.at !== head.hlc) return
     if (!(await verifyEvent(ed25519Verifier, this.room, parsed.event as SignedEvent))) return
     this.held.set(head.id, head)
+    void this.o.replica?.append(this.o.ring.roomId, [{ id: head.id, data: JSON.stringify(env) }]).catch(() => {})
     this.clock.receive(parsed.event.at)
     this.log.insert(parsed.event as SignedEvent)
     await this.openRevealed()
@@ -483,6 +503,11 @@ export class PokerClient {
       const opened = this.opened.get(before.id)?.cards
       return before.revealKey !== null && opened ? [digestOf(i + 1, roundStatistics(before.deck, Object.values(opened.picks)), before.decided)] : []
     })
+    const summary = sessionSummary(all.map((r) => {
+      const opened = this.opened.get(r.id)?.cards
+      return { story: r.story, revote: r.revote, decided: r.decided, consensus: r.revealKey !== null && opened ? roundStatistics(r.deck, Object.values(opened.picks)).consensus : null }
+    }))
+    const phase = sessionPhase(stories.length ? stories.map((x) => x.estimate) : summary.items.map((i) => i.estimate))
     const voters = seats.filter((s) => s.voter).length
     const revealed = !!round && round.revealKey !== null
     const status: PokerStatus = this.ledger.facilitatorKey !== null && kind !== 'poker' ? 'board'
@@ -490,7 +515,7 @@ export class PokerClient {
     this.o.onChange({
       status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, autoReveal: !!poker?.autoReveal, countdown: poker?.countdown ?? 0, quick: !!poker?.quick, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
       stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, deck: poker?.deck ?? [],
-      seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history,
+      seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history, summary, phase, played: all.filter((r) => r.revealKey !== null).length,
       round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided, at: round.at, countdown: round.countdown } : null,
       stats, verdict: stats ? consensusLevel(stats) : null, outliers: far,
     })

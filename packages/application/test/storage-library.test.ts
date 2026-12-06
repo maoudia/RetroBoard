@@ -156,7 +156,13 @@ describe('parsing a stored record', () => {
     expect(parseLibraryRecord(JSON.parse(JSON.stringify(good)))).toStrictEqual(good)
     const withTheme = entry('b2', { themeId: 'slate', teamId: 't' })
     expect(parseLibraryRecord(JSON.parse(JSON.stringify(withTheme)))).toStrictEqual(withTheme)
+    const poker = entry('b4', { kind: 'poker', phase: 'finished' })
+    expect(parseLibraryRecord(JSON.parse(JSON.stringify(poker)))).toStrictEqual(poker)
+    const paused = entry('b5', { kind: 'poker', phase: 'paused' })
+    expect(parseLibraryRecord(JSON.parse(JSON.stringify(paused)))).toStrictEqual(paused)
     const bare = entry('b3')
+    expect(Object.keys(parseLibraryRecord(bare)!)).not.toContain('kind')
+    expect(Object.keys(parseLibraryRecord(bare)!)).not.toContain('phase')
     expect(parseLibraryRecord(JSON.parse(JSON.stringify(bare)))).toStrictEqual(bare)
     expect(Object.keys(parseLibraryRecord(bare)!)).not.toContain('themeId')
     expect(Object.keys(parseLibraryRecord(bare)!)).not.toContain('teamId')
@@ -168,7 +174,7 @@ describe('parsing a stored record', () => {
     const bad: unknown[] = [
       null, undefined, 'x', 1, [], {}, { ...good, boardId: '' }, { ...good, boardId: 3 }, { ...good, stamp: { at: 'x', device: 'd' } }, { ...good, stamp: null }, { ...good, stamp: { at: 1 } },
       { ...good, lastActivityAt: 'x' }, { ...good, title: 3 }, { ...good, fragment: null }, { ...good, createdAt: NaN }, { ...good, role: 'admin' }, { ...good, origin: 'cloned' },
-      { ...good, hasPasscode: 'yes' }, { ...good, themeId: 5 }, { ...good, stamp: { at: 1, device: 5 } }, { ...good, stamp: 'now' }, { ...good, stamp: { device: 'd' } }, { ...good, lastActivityAt: undefined }, { ...good, createdAt: '5' }, { ...good, boardId: undefined }, { ...good, solo: 1 }, { ...good, archived: null }, { ...good, keepOffline: undefined }, { ...good, teamId: 5 },
+      { ...good, hasPasscode: 'yes' }, { ...good, themeId: 5 }, { ...good, stamp: { at: 1, device: 5 } }, { ...good, stamp: 'now' }, { ...good, stamp: { device: 'd' } }, { ...good, lastActivityAt: undefined }, { ...good, createdAt: '5' }, { ...good, boardId: undefined }, { ...good, solo: 1 }, { ...good, archived: null }, { ...good, keepOffline: undefined }, { ...good, teamId: 5 }, { ...good, kind: 'board' }, { ...good, kind: 5 }, { ...good, phase: 'done' }, { ...good, phase: null },
     ]
     for (const b of bad) expect(parseLibraryRecord(b), JSON.stringify(b)).toBeNull()
   })
