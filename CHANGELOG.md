@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.87.0](https://github.com/maoudia/RetroBoard/compare/v1.86.0...v1.87.0) (2026-12-06)
+
+
+### Features
+
+* **ui:** select, menu and popover primitives with keyboard and axe checks ([6abde5f](https://github.com/maoudia/RetroBoard/commit/6abde5fe7958ad128862c34578c35523bce35051))
+* **ui:** token layer and the first primitives with a themed catalogue ([c328767](https://github.com/maoudia/RetroBoard/commit/c3287672b79bdc61063cfb8dd57e10a728dac1bf))
+* **web:** identity avatar never a question mark and a 'how others see me' mode with live preview ([8764a71](https://github.com/maoudia/RetroBoard/commit/8764a711f7156a27fce99367cceb8645d6049e6f))
+
 ## [1.86.0](https://github.com/maoudia/RetroBoard/compare/v1.85.0...v1.86.0) (2026-12-05)
 
 
