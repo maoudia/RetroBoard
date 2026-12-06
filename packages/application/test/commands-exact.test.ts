@@ -83,6 +83,9 @@ describe('use cases that send one command, exactly', () => {
     ['endTurn', (c) => c.endTurn(), { t: 'talk.end' }],
     ['takeFloor', (c) => c.takeFloor(), { t: 'talk.self' }],
     ['giveBackFloor', (c) => c.giveBackFloor(), { t: 'talk.done' }],
+    ['raiseHand', (c) => c.raiseHand(), { t: 'talk.raise' }],
+    ['lowerHand', (c) => c.lowerHand(), { t: 'talk.lower' }],
+    ['passMic', (c) => c.passMic(), { t: 'talk.next' }],
     ['revealDrafts', (c) => c.revealDrafts(), { t: 'drafts.reveal' }],
     ['revealDrafts with a length', (c) => c.revealDrafts(8), { t: 'drafts.reveal', seconds: 8 }],
     ['revealDrafts with zero', (c) => c.revealDrafts(0), { t: 'drafts.reveal' }],
@@ -334,6 +337,14 @@ describe('votes, exactly', () => {
 })
 
 describe('talk time and columns, exactly', () => {
+  it('raises a hand and passes the mic unless talk time is off', () => {
+    for (const op of ['raiseHand', 'passMic'] as const) {
+      expect(rig(baseView({ settings: { talkMode: 'off' } })).commands[op]()).toEqual({ ok: false, error: 'invalid' })
+      expect(rig(baseView({ settings: { talkMode: 'ring' } })).commands[op]()).toEqual({ ok: true })
+      expect(rig(null).commands[op]()).toEqual({ ok: true })
+    }
+  })
+
   it('gives the floor unless talk time is off', () => {
     expect(rig(baseView({ settings: { talkMode: 'off' } })).commands.giveFloor('Ann', null)).toEqual({ ok: false, error: 'invalid' })
     expect(rig(null).commands.giveFloor('Ann', null)).toEqual({ ok: true })
