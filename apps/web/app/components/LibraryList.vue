@@ -18,6 +18,7 @@ const toForget = ref<LibraryEntry | null>(null)
 const forgetOpen = computed({ get: () => toForget.value !== null, set: (v) => { if (!v) toForget.value = null } })
 
 const teamOf = (e: LibraryEntry) => team.teams.find((x) => x.id === (e.teamId ?? team.ws.boards[e.boardId]?.teamId))
+const to = (e: LibraryEntry) => ({ path: e.kind === 'poker' ? '/poker/room' : '/boards', hash: e.fragment })
 const open = (e: LibraryEntry) => { void library.open(e.boardId) }
 const archive = (e: LibraryEntry) => { void library.archive(e.boardId, !e.archived) }
 function forget() {
@@ -40,9 +41,11 @@ function forget() {
         <div class="main">
           <span class="dot" :style="{ background: getTheme(e.themeId).tokens.accent }" aria-hidden="true" />
           <span class="text">
-            <NuxtLink class="title" :to="{ path: '/boards', hash: e.fragment }" :data-testid="`library-open-${e.boardId}`" @click="open(e)">{{ e.title }}</NuxtLink>
+            <NuxtLink class="title" :to="to(e)" :data-testid="`library-open-${e.boardId}`" @click="open(e)">{{ e.title }}</NuxtLink>
             <span class="meta">
               <span v-if="teamOf(e)" class="chip" :data-testid="`library-team-${e.boardId}`"><span aria-hidden="true">{{ teamOf(e)!.emoji }}</span> {{ teamOf(e)!.name }}</span>
+              <span v-if="e.kind === 'poker'" class="chip" :data-testid="`library-kind-${e.boardId}`"><Icon name="lucide:spade" aria-hidden="true" /> {{ t('library.kind.poker') }}</span>
+              <span v-if="e.phase" class="chip" :data-testid="`library-phase-${e.boardId}`" :data-phase="e.phase">{{ t(e.phase === 'finished' ? 'library.phase.finished' : 'library.phase.paused') }}</span>
               <span class="chip">{{ t(e.role === 'facilitator' ? 'library.role.facilitator' : 'library.role.participant') }}</span>
               <span v-if="e.hasPasscode" class="chip"><Icon name="lucide:lock-keyhole" aria-hidden="true" /> {{ t('library.passcode') }}</span>
               <span v-if="e.solo" class="chip">{{ t('library.solo') }}</span>
@@ -51,7 +54,7 @@ function forget() {
           </span>
         </div>
         <div class="acts">
-          <NuxtLink class="btn btn-sm btn-primary" :to="{ path: '/boards', hash: e.fragment }" :aria-label="t('library.open.aria', { title: e.title })" @click="open(e)"><Icon name="lucide:arrow-right" /> <span class="lbl">{{ t('library.open') }}</span></NuxtLink>
+          <NuxtLink class="btn btn-sm btn-primary" :to="to(e)" :aria-label="t('library.open.aria', { title: e.title })" @click="open(e)"><Icon name="lucide:arrow-right" /> <span class="lbl">{{ t('library.open') }}</span></NuxtLink>
           <button class="btn btn-sm btn-ghost" type="button" :aria-label="t(e.archived ? 'library.unarchive.aria' : 'library.archive.aria', { title: e.title })" :data-testid="`library-archive-${e.boardId}`" @click="archive(e)">
             <Icon :name="e.archived ? 'lucide:archive-restore' : 'lucide:archive'" /> <span class="lbl">{{ t(e.archived ? 'library.unarchive' : 'library.archive') }}</span>
           </button>

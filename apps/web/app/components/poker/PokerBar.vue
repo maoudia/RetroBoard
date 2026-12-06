@@ -5,8 +5,8 @@
 import { pt } from '~/poker/strings'
 
 /** `status` and `state` make it the bar of a room (the round is the page's heading); without them it is the name of the page. `invite` adds the Invite tool. */
-defineProps<{ title: string; status?: string; state?: string; invite?: boolean; roles?: boolean; stories?: boolean }>()
-const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event]; stories: [event: Event] }>()
+defineProps<{ title: string; status?: string; state?: string; invite?: boolean; roles?: boolean; stories?: boolean; summary?: boolean }>()
+const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event]; stories: [event: Event]; summary: [event: Event] }>()
 </script>
 
 <template>
@@ -23,6 +23,9 @@ const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event]; storie
     </button>
     <button v-if="stories" type="button" class="icon-btn" :aria-label="pt('poker.stories.open')" :title="pt('poker.stories.open')" data-testid="poker-stories-open" @click="emit('stories', $event)">
       <Icon name="lucide:list-checks" class="ico" /><span class="label">{{ pt('poker.stories.open') }}</span>
+    </button>
+    <button v-if="summary" type="button" class="icon-btn" :aria-label="pt('poker.summary.open')" :title="pt('poker.summary.open')" data-testid="poker-summary-open" @click="emit('summary', $event)">
+      <Icon name="lucide:sigma" class="ico" /><span class="label">{{ pt('poker.summary.open') }}</span>
     </button>
     <button v-if="roles" type="button" class="icon-btn" :aria-label="pt('poker.roles.open')" :title="pt('poker.roles.open')" data-testid="poker-roles" @click="emit('roles', $event)">
       <Icon name="lucide:crown" class="ico" /><span class="label">{{ pt('poker.roles.open') }}</span>
