@@ -16,8 +16,8 @@ export interface SyncFeatures {
   readonly standalone: boolean
 }
 
-/** The paths the code can do today; groups 4 and 5 of `sync-ux` add `file` and `device`. */
-export const SHIPPED: ReadonlySet<SyncPathId> = new Set<SyncPathId>(['folder', 'onedrive'])
+/** The paths the code can do today; group 4 of `sync-ux` added `file`, group 5 adds `device`. */
+export const SHIPPED: ReadonlySet<SyncPathId> = new Set<SyncPathId>(['folder', 'file', 'onedrive'])
 
 /** Features of a scope (the window), by what exists on it. */
 export function detectFeatures(scope: object, onedrive: boolean): SyncFeatures {

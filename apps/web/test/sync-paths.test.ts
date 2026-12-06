@@ -29,10 +29,10 @@ describe('the ways to keep boards on other devices, chosen by feature (change sy
   })
 
   it('only what ships today is offered: the folder and the Microsoft account, never a path of a later group', () => {
-    expect([...SHIPPED].sort()).toEqual(['folder', 'onedrive'])
-    expect(syncPaths(BROWSERS['desktop Chromium'])).toEqual(['folder'])
-    expect(syncPaths(features({ onedrive: true }))).toEqual(['onedrive'])
-    expect(syncPaths(BROWSERS.Safari)).toEqual([])
+    expect([...SHIPPED].sort()).toEqual(['file', 'folder', 'onedrive'])
+    expect(syncPaths(BROWSERS['desktop Chromium'])).toEqual(['folder', 'file'])
+    expect(syncPaths(features({ onedrive: true }))).toEqual(['file', 'onedrive'])
+    expect(syncPaths(BROWSERS.Safari)).toEqual(['file'])
   })
 
   it('detects an installed app by the standalone display mode or the iOS flag, and the picker by its presence', () => {

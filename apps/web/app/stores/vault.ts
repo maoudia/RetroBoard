@@ -4,6 +4,7 @@ import { onedriveConfig } from '~/adapters/sync/onedrive-config'
 import type { OnedriveConfig } from '~/adapters/sync/onedrive-protocol'
 import type { FolderChoice, SetupError, SetupStep, VaultRuntime } from '~/adapters/sync/vault-runtime'
 import { folderPickerSupported } from '~/adapters/sync/folder-handle'
+import { lastBackupAt } from '~/adapters/sync/vault-file'
 import { SYNC_FLAG } from '~/utils/sync-status'
 import { safeStorage } from '~/utils/storage'
 
@@ -33,6 +34,9 @@ export const useVaultStore = defineStore('vault', () => {
   const pendingFolder = ref('')
   const choice = ref<FolderChoice | null>(null)
   const unlocked = ref(false)
+  const fileReady = ref(false)
+  const lastBackup = ref<number | null>(import.meta.client ? lastBackupAt() : null)
+  const fileDone = ref<'saved' | 'opened' | null>(null)
   const connected = computed(() => connection.value !== null)
   const folderName = computed(() => connection.value?.folderName ?? pendingFolder.value)
   /** The provider of the connection, or of the setup in progress; null before a choice. */
@@ -40,7 +44,7 @@ export const useVaultStore = defineStore('vault', () => {
 
   let runtime: Promise<VaultRuntime> | null = null
   const load = (): Promise<VaultRuntime> => (runtime ??= import('~/adapters/sync/vault-runtime').then((m) => m.createVaultRuntime({
-    state: { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice },
+    state: { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone },
     supported: () => supported.value,
     library: useLibraryStore(),
     settings: useSettingsStore(),
@@ -70,7 +74,7 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   return {
-    supported, folderSupported, onedrive, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice,
+    supported, folderSupported, onedrive, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice, fileReady, lastBackup, fileDone,
     init,
     chooseFolder: async () => (await load()).chooseFolder(),
     useFolderVault: async () => (await load()).useFolderVault(),
@@ -91,6 +95,10 @@ export const useVaultStore = defineStore('vault', () => {
     cancelSetup: () => { if (runtime) void runtime.then((r) => r.cancelSetup()) },
     connectOnedrive: async (returnTo: string) => (await load()).connectOnedrive(returnTo),
     signInAgain: async (returnTo: string) => (await load()).signInAgain(returnTo),
+    exportFile: async () => (await load()).exportFile(),
+    chooseFile: async (bytes: Uint8Array) => (await load()).chooseFile(bytes),
+    openFile: async (secret: Parameters<VaultRuntime['openFile']>[0]) => (await load()).openFile(secret),
+    cancelFile: () => { fileReady.value = false; if (runtime) void runtime.then((r) => r.cancelFile()) },
     completeSignIn: async (search: string) => { await loadProviders(); return (await load()).completeSignIn(search) },
   }
 })

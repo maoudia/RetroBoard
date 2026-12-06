@@ -16,7 +16,7 @@ const open = computed({ get: () => ui.dialog === 'sync', set: (v) => { if (!v &&
 // OneDrive is offered only where the deployment configured it: read once the sheet is on screen.
 watch(open, (v) => { if (v) void vault.loadProviders() })
 const paths = computed(() => (import.meta.client ? syncPaths(detectFeatures(window, vault.onedrive !== null)) : []))
-const onboarding = computed(() => !vault.connected && vault.step === 'idle' && !vault.choice)
+const onboarding = computed(() => !vault.connected && vault.step === 'idle' && !vault.choice && !vault.fileReady)
 const errorText = computed(() => (vault.error ? t(vault.error) : ''))
 const why = ref(false)
 </script>
@@ -31,6 +31,7 @@ const why = ref(false)
           <button v-if="p === 'folder'" class="path" type="button" :disabled="vault.busy" data-testid="sync-path-folder" @click="vault.chooseFolder()">
             <Icon name="lucide:folder-open" /><span><strong>{{ t('sync.path.folder.title') }}</strong><small>{{ t('sync.path.folder.why') }}</small></span>
           </button>
+          <SyncFile v-else-if="p === 'file'" variant="path" />
           <button v-else-if="p === 'onedrive'" class="path" type="button" :disabled="vault.busy" data-testid="sync-path-onedrive" @click="vault.connectOnedrive(signInReturnTo(route.path))">
             <Icon name="lucide:log-in" /><span><strong>{{ t('sync.path.onedrive.title') }}</strong><small>{{ t('sync.path.onedrive.why') }}</small></span>
           </button>
