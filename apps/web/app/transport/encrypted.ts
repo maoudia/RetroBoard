@@ -223,13 +223,13 @@ export class EncryptedRelayTransport implements BoardTransport {
   /** Declares how this session acts (an agent works through it, or no longer); a no-op when the signed log already says so. */
   sendKind(kind: ParticipantKind): boolean {
     if (this.closed || !this.known) return false
-    if (this.isAgentKey(this.deps.session.publicKey) === (kind === 'agent')) return true
+    if (this.kindOf(this.deps.session.publicKey).kind === (kind === 'agent' ? 'agent' : undefined)) return true
     this.enqueue(() => this.publishLocal({ t: 'participant.kind', kind }))
     return true
   }
 
-  private isAgentKey(key: string | undefined): boolean {
-    return key !== undefined && isAgentKey(this.log.ledger, key)
+  private kindOf(key: string | undefined): { kind?: 'agent' } {
+    return key && isAgentKey(this.log.ledger, key) ? { kind: 'agent' } : {}
   }
 
   sendRole(change: RoleBody['t'], key: string): boolean {
@@ -1307,11 +1307,11 @@ export class EncryptedRelayTransport implements BoardTransport {
     const mine = this.deps.session.publicKey
     const myOwn = this.identity?.showName ? this.identity.name || null : null
     const list: Peer[] = this.conns.map((c) => {
-      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...(this.isAgentKey(mine) ? { kind: 'agent' as const } : {}), ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity?.look ? { look: this.identity.look } : {}) }
+      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...this.kindOf(mine), ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity?.look ? { look: this.identity.look } : {}) }
       const p = this.presence.get(c)
-      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.look ? { look: p.look } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...(this.isAgentKey(p?.key) ? { kind: 'agent' as const } : {}), ...describe(p?.key, p?.fkey) }
+      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.look ? { look: p.look } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...this.kindOf(p?.key), ...describe(p?.key, p?.fkey) }
     })
-    if (!list.some((p) => p.me)) list.unshift({ ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), unpublish: true, ...(this.isAgentKey(mine) ? { kind: 'agent' as const } : {}) })
+    if (!list.some((p) => p.me)) list.unshift({ ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), unpublish: true, ...this.kindOf(mine) })
     return list.sort((x, y) => Number(y.me) - Number(x.me) || (x.name ?? '').localeCompare(y.name ?? ''))
   }
 
