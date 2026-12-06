@@ -137,6 +137,30 @@ describe('retro_list_ideas, actions, drafts, export', () => {
     expect(grouped.data.ideas[0]!.ideas[0]).toMatchObject({ author: 'Alice', votedByMe: false })
   })
 
+  it('says for every idea, cluster idea and action whether a human or an agent wrote it, and counts the agent participants', async () => {
+    const { h, tool } = setup()
+    h.run({ t: 'note.add', columnId: h.col(0), text: 'by hand' })
+    h.run({ t: 'note.add', columnId: h.col(0), text: 'by agent' }, { ...alice, agent: true })
+    h.run({ t: 'action.add', text: 'agent action', owner: '' }, { ...alice, agent: true })
+    h.run({ t: 'action.add', text: 'human action', owner: '' })
+    const ideas = (await tool('retro_list_ideas').run({})) as { data: { ideas: { text: string; authorKind: string }[] } }
+    expect(ideas.data.ideas.map((i) => [i.text, i.authorKind])).toEqual([['by hand', 'human'], ['by agent', 'agent']])
+    const [a, b] = Object.keys(h.state.notes)
+    h.run({ t: 'note.group', id: a!, ontoId: b! })
+    const grouped = (await tool('retro_list_ideas').run({})) as { data: { ideas: { ideas: { text: string; authorKind: string }[] }[] } }
+    expect(grouped.data.ideas[0]!.ideas.map((i) => [i.text, i.authorKind]).sort()).toEqual([['by agent', 'agent'], ['by hand', 'human']])
+    const actions = (await tool('retro_list_actions').run({})) as { data: { actions: { text: string; authorKind: string }[] } }
+    expect(actions.data.actions.map((x) => [x.text, x.authorKind])).toEqual([['agent action', 'agent'], ['human action', 'human']])
+  })
+
+  it('counts the participants that are agents on the board summary', async () => {
+    const h = harness()
+    const peers = [{ name: 'A', me: true }, { name: 'B', me: false, kind: 'agent' as const }, { name: 'C', me: false, kind: 'agent' as const }]
+    const tools = createBoardAgentTools({ view: () => buildSnapshot(h.state, { cid: alice.cid }, peers, h.now), commands: {} as never, drafts: {} as never, exportMarkdown: () => '', now: () => h.now })
+    const out = await tools.find((x) => x.name === 'retro_get_board')!.run({})
+    expect(out).toMatchObject({ ok: true, data: { participants: 3, agentParticipants: 2 } })
+  })
+
   it('lists actions with a null owner when unassigned', async () => {
     const { h, tool } = setup()
     h.run({ t: 'action.add', text: 'ship it', owner: '' })

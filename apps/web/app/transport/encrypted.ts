@@ -14,7 +14,7 @@
  */
 import { EventLog, type HistoryEntry, historyOf, type RecoveredDraft, recoveredDrafts, type LogBase, type MoveResult, type OwnCursor, type OwnFocus, type ReplicaStorePort, type RewindPlan, rewindPlan, type SignedEvent, type SignedSnapshot, type SignerPort, signEvent, signSnapshot, type VerifierPort, verifyEvent, verifySnapshot } from '@retroboard/application'
 import { deriveFileKey, fromBase64Url, fromUtf8, open, seal, toBase64Url, utf8 } from '@retroboard/crypto'
-import { buildSnapshot, canSteer, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isPrivileged, type KeyRing, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom } from '@retroboard/domain'
+import { buildSnapshot, canSteer, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom } from '@retroboard/domain'
 import { chunks, HybridClock, isFullMesh, seederOf, SeenSet } from '@retroboard/sync'
 import { BOARD_FILE_FORMAT, type BoardFile, boardFileAad, chunk, type Envelope, envelopeAad, FramePacer, HAVE_CHUNK, isRefusalCode, MAX_SNAPSHOT_CT_CHARS, PEER_ENV_CHUNK, PROTOCOL_VERSION, parseBoardFile, parseEnvelope, parseEnvelopes, parseLive, parsePeerFrame, parseRelayFrame, parseEventOrUnknown, parseSignal, parseSnapshot, parseSnapshotEnvelope, SNAP_CHUNK_CHARS, type Live, type PeerFrame, type Presence, type RelayFrame, type Signal, type SnapshotEnvelope } from '@retroboard/protocol'
 import type { BoardTransport, ConnectionStatus, Identity, TransportHandlers } from './types'
@@ -218,6 +218,18 @@ export class EncryptedRelayTransport implements BoardTransport {
     const body: EventBody = { t: 'cmd', cmd: command, name: this.identity.name || null, showName: this.identity.showName }
     this.enqueue(() => this.publishLocal(body))
     return true
+  }
+
+  /** Declares how this session acts (an agent works through it, or no longer); a no-op when the signed log already says so. */
+  sendKind(kind: ParticipantKind): boolean {
+    if (this.closed || !this.known) return false
+    if (this.isAgentKey(this.deps.session.publicKey) === (kind === 'agent')) return true
+    this.enqueue(() => this.publishLocal({ t: 'participant.kind', kind }))
+    return true
+  }
+
+  private isAgentKey(key: string | undefined): boolean {
+    return key !== undefined && isAgentKey(this.log.ledger, key)
   }
 
   sendRole(change: RoleBody['t'], key: string): boolean {
@@ -1295,11 +1307,11 @@ export class EncryptedRelayTransport implements BoardTransport {
     const mine = this.deps.session.publicKey
     const myOwn = this.identity?.showName ? this.identity.name || null : null
     const list: Peer[] = this.conns.map((c) => {
-      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity?.look ? { look: this.identity.look } : {}) }
+      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...(this.isAgentKey(mine) ? { kind: 'agent' as const } : {}), ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity?.look ? { look: this.identity.look } : {}) }
       const p = this.presence.get(c)
-      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.look ? { look: p.look } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...describe(p?.key, p?.fkey) }
+      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.look ? { look: p.look } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...(this.isAgentKey(p?.key) ? { kind: 'agent' as const } : {}), ...describe(p?.key, p?.fkey) }
     })
-    if (!list.some((p) => p.me)) list.unshift({ ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), unpublish: true })
+    if (!list.some((p) => p.me)) list.unshift({ ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), unpublish: true, ...(this.isAgentKey(mine) ? { kind: 'agent' as const } : {}) })
     return list.sort((x, y) => Number(y.me) - Number(x.me) || (x.name ?? '').localeCompare(y.name ?? ''))
   }
 

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { collectProblems, createBoard, goStep, publishNote } from './helpers'
+import { axe, collectProblems, createBoard, goStep, publishNote, settle } from './helpers'
 
 /**
  * A fake WebMCP model context (document.modelContext), shaped like the July 2026 draft.
@@ -74,6 +74,54 @@ test.describe('WebMCP browser agents', () => {
     await page.getByTestId('agent-approve').click()
     expect(await approved).toMatchObject({ ok: true, data: { published: 1 } })
     await expect(page.locator('article.note', { hasText: 'Pair on reviews' })).toHaveCount(1)
+  })
+
+  test('a session worked through an agent is badged, and so are the ideas it publishes (change agents-first-class)', async ({ page }) => {
+    await createBoard(page, { template: 'start-stop-continue' })
+    await enableAgents(page)
+    await expect.poll(() => toolNames(page)).toContain('retro_write_draft')
+    await publishNote(page, 0, 'Written by hand')
+    // Nobody is an agent until a tool is called.
+    const agentBadges = async () => {
+      await page.getByTestId('btn-participants').click()
+      await expect(page.getByTestId('peers')).toBeVisible()
+      const n = await page.getByTestId('badge-agent').count()
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('peers')).toBeHidden()
+      return n
+    }
+    expect(await agentBadges()).toBe(0)
+
+    const board = await call(page, 'retro_get_board') as { data: { columns: { id: string }[] } }
+    await expect.poll(agentBadges).toBe(1)
+    await call(page, 'retro_write_draft', { columnId: board.data.columns[1]!.id, text: 'Pair on reviews' })
+    const approved = call(page, 'retro_publish_drafts')
+    await page.getByTestId('agent-approve').click()
+    await approved
+    await expect(page.locator('article.note', { hasText: 'Pair on reviews' }).locator('[data-testid^="agent-"]')).toHaveCount(1)
+    await expect(page.locator('article.note', { hasText: 'Written by hand' }).locator('[data-testid^="agent-"]')).toHaveCount(0)
+
+    // The badges pass the accessibility audit (WCAG 2.2 AA, ADR-0022) in both schemes, on a note and in the participants list.
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme })
+      await page.getByTestId('btn-participants').click()
+      await expect(page.getByTestId('badge-agent')).toBeVisible()
+      await settle(page)
+      const found = await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(found.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+      await page.keyboard.press('Escape')
+    }
+
+    // Tool outputs tell humans from agents.
+    const ideas = await call(page, 'retro_list_ideas') as { data: { ideas: { text: string; authorKind: string }[] } }
+    expect(ideas.data.ideas.map((i) => [i.text, i.authorKind]).sort()).toEqual([['Pair on reviews', 'agent'], ['Written by hand', 'human']])
+
+    // Switching the agent off ends the session: the badge goes, the idea keeps its mark.
+    await page.getByTestId('btn-options').click()
+    await page.getByTestId('opt-browser-agents').uncheck()
+    await page.keyboard.press('Escape')
+    await expect.poll(agentBadges).toBe(0)
+    await expect(page.locator('article.note', { hasText: 'Pair on reviews' }).locator('[data-testid^="agent-"]')).toHaveCount(1)
   })
 
   test('facilitator policy removes the tools', async ({ page }) => {

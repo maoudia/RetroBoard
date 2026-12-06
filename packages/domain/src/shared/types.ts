@@ -50,6 +50,8 @@ export interface NoteRecord {
   pinned?: number
   /** Text changed after publishing (change edit-published-notes). */
   edited?: true
+  /** Written through an agent session of its author (change agents-first-class). Absent: written by a human. */
+  agent?: true
 }
 
 export type ActionStatus = 'todo' | 'doing' | 'done' | 'blocked' | 'dropped'
@@ -74,6 +76,8 @@ export interface ActionItem {
   carriedFrom: string | null
   /** Note or group the action was created from; cleared when that note or group is gone. */
   sourceNote?: string
+  /** Added through an agent session of its author (change agents-first-class). Absent: added by a human. */
+  agent?: true
   createdAt: number
 }
 
@@ -199,6 +203,8 @@ export interface Actor {
   showName: boolean
   /** Facilitator or co-facilitator: may edit any published note (change edit-published-notes). */
   moderator?: boolean
+  /** The author declared an agent session (`participant.kind`) before this command (change agents-first-class). */
+  agent?: true
 }
 
 export interface ReduceContext {
@@ -252,6 +258,8 @@ export interface SnapshotNote {
   pinned?: number
   /** Text changed after publishing. */
   edited?: true
+  /** Written through an agent session: shown with an agent badge (change agents-first-class). */
+  agent?: true
 }
 
 /** A cluster as clients see it: counts only, never voter ids. */
@@ -285,6 +293,8 @@ export interface Peer {
   hue?: number
   /** How this participant chose to appear: 'icon-name', 'name', 'icon' or 'anonymous' (absent on older clients). */
   look?: string
+  /** Acting through an agent (WebMCP) session: shown with an agent badge (change agents-first-class). Absent: a human. */
+  kind?: 'agent'
   /** This client knows `note.unpublish` (change note-edit-and-unpublish); absent on older clients, which would keep the idea on their board. */
   unpublish?: true
 }

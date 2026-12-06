@@ -29,7 +29,8 @@ export function findModelContext(): ModelContext | null {
 
 const asText = (value: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] })
 
-export function createWebMcpAdapter(askHuman: (c: Confirmation) => Promise<boolean>): BrowserAgentPort {
+/** `onCall` runs when an agent calls any tool, before the tool does: the board page declares the agent session there. */
+export function createWebMcpAdapter(askHuman: (c: Confirmation) => Promise<boolean>, onCall?: () => void): BrowserAgentPort {
   return {
     available: () => findModelContext() !== null,
     register(tools: AgentTool[]) {
@@ -44,6 +45,7 @@ export function createWebMcpAdapter(askHuman: (c: Confirmation) => Promise<boole
           inputSchema: tool.inputSchema,
           annotations: { readOnlyHint: tool.readOnly },
           execute: async (input, client) => {
+            onCall?.()
             const args = input ?? {}
             const confirmation = tool.confirm?.(args)
             if (confirmation) {

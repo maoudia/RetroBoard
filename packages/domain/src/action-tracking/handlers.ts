@@ -24,10 +24,10 @@ const room = (s: BoardState, n: number) => Object.keys(s.actions).length + n <= 
 
 /** Action tracking context: the action plan, its statuses and carry-over between retros. */
 export const actionHandlers: HandlerMap<'action.add' | 'action.update' | 'action.status' | 'action.import' | 'action.toggle' | 'action.delete'> = {
-  'action.add': (s, c, _a, ctx) => {
+  'action.add': (s, c, a, ctx) => {
     if (!room(s, 1)) return fail('limit-reached')
     if (c.sourceNote && !s.notes[c.sourceNote] && !s.groups[c.sourceNote]) return fail('not-found')
-    const item = { ...newAction(ctx, c.text, c.owner, 'todo', c.due ?? null, null), ...(c.sourceNote ? { sourceNote: c.sourceNote } : {}) }
+    const item = { ...newAction(ctx, c.text, c.owner, 'todo', c.due ?? null, null), ...(c.sourceNote ? { sourceNote: c.sourceNote } : {}), ...(a.agent ? { agent: true as const } : {}) }
     return done({ ...s, actions: { ...s.actions, [item.id]: item } }, { actions: [item.id] })
   },
 
