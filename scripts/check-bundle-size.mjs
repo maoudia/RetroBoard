@@ -68,9 +68,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-11-29 (simple-mode-ux-pass 4.1): entry 58.0 kB with the simple profile strings (retention summary, Notifications), budget 58.1.
 // 2026-12-04 (board-creation-v2): entry 58.2 kB with the stepper, quick start and cap strings, budget 58.3.
 // 2026-12-05 (profile-avatars-and-team-space 3.2, 3.3): entry 59.0 kB with the "how others see me" strings, the appearance rules and the persona avatar, budget 59.1.
-// 2026-12-05 (design-system-components 3.1): entry raised from 58.3 to 62 kB for Reka UI's switch behind every on/off control (ADR-0047,
-// which foresaw it): 61.9 kB measured, total 492.5 kB (budget unchanged).
-const BUDGET = { entryKb: 62, totalKb: 500 }
+// 2026-12-05 (design-system-components 3.1): entry raised from 59.1 to 62.7 kB for Reka UI's switch behind every on/off control (ADR-0047,
+// which foresaw it): 62.6 kB measured on top of main, total 495.6 kB (budget unchanged).
+const BUDGET = { entryKb: 62.7, totalKb: 500 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
