@@ -186,6 +186,10 @@ const redundant = (kind: PhaseKind, capability: Capability, on: boolean): boolea
   return on ? inPreset === CAPABILITY_COMMANDS[capability].length : inPreset === 0
 }
 
+/** Is the capability on for participants in this phase: the stored value, else the preset (freeze is off unless stored). */
+export const capabilityOn = (phase: Pick<Phase, 'kind' | 'policy'>, capability: Capability): boolean =>
+  phase.policy?.[capability] ?? presetCapability(phase.kind, capability)
+
 /** The policy without the values that equal the preset, or undefined when nothing differs. */
 export function normalizePolicy(kind: PhaseKind, policy: PhasePolicy): PhasePolicy | undefined {
   const out: PhasePolicy = {}
