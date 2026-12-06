@@ -4,7 +4,7 @@ import { createBoard, phoneLayout } from './helpers'
 /** Change ui-coherence-pass: one button shape, centred labels, centred ring. Measured in the browser. */
 const MEASURE = () => {
   const rows: { name: string; dx: number; dy: number; pill: boolean }[] = []
-  for (const el of document.querySelectorAll<HTMLElement>('.btn, .mini-btn, .icon-btn')) {
+  for (const el of document.querySelectorAll<HTMLElement>('.btn, .mini-btn, .ui-ibtn, .icon-btn')) {
     const r = el.getBoundingClientRect()
     const cs = getComputedStyle(el)
     if (r.width < 4 || r.height < 4 || cs.visibility === 'hidden' || cs.display === 'none') continue
@@ -20,7 +20,7 @@ const MEASURE = () => {
 }
 
 test.describe('buttons', () => {
-  test('every .btn, .mini-btn and .icon-btn is a pill with its label centred (home, creation, board)', async ({ page, isMobile }) => {
+  test('every .btn, .mini-btn, .ui-ibtn and .icon-btn is a pill with its label centred (home, creation, board)', async ({ page, isMobile }) => {
     test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'measured on desktop; the phone layout has its own e2e')
     // The toolbar folds its labels once its width is known: measure until the layout has settled.
     const check = async (where: string) => {

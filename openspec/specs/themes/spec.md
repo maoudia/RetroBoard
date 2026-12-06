@@ -133,3 +133,17 @@ A celebration SHALL use class-based animations or a bounded particle canvas, SHA
 #### Scenario: CSP guard
 - **WHEN** every celebration plays during the end-to-end guard test
 - **THEN** no CSP violation and no console error are reported
+
+### Requirement: Themes are token sets
+A theme SHALL only define design tokens; every component SHALL take its look from the tokens and the shared primitives.
+
+#### Scenario: New theme
+- **WHEN** a contributor adds a theme file
+- **THEN** every screen follows it without component changes
+
+### Requirement: Explicit dropdowns
+Every dropdown SHALL show its current value and an open indicator, and SHALL be operable with the keyboard.
+
+#### Scenario: Closed select
+- **WHEN** a participant looks at the language select
+- **THEN** they see the current language and a chevron

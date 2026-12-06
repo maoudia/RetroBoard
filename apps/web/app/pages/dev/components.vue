@@ -6,7 +6,10 @@
 import Badge from '@retroboard/ui/Badge.vue'
 import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
+import Menu from '@retroboard/ui/Menu.vue'
+import Popover from '@retroboard/ui/Popover.vue'
 import Segmented from '@retroboard/ui/Segmented.vue'
+import Select from '@retroboard/ui/Select.vue'
 import Toggle from '@retroboard/ui/Toggle.vue'
 import { getTheme, THEMES, type ThemeVariant } from '@retroboard/themes'
 
@@ -16,6 +19,10 @@ const off = ref(false)
 const choice = ref('a')
 const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma' }]
 const pressed = ref(false)
+const lang = ref('fr')
+const langs = [{ value: 'fr', label: 'Francais' }, { value: 'en', label: 'English' }]
+const picked = ref('none')
+const actions = [{ id: 'edit', label: 'Edit' }, { id: 'archive', label: 'Archive', disabled: true }, { id: 'delete', label: 'Delete', danger: true }]
 
 onMounted(() => {
   const theme = getTheme(String(route.query.theme ?? ''))
@@ -49,6 +56,15 @@ onMounted(() => {
     <section aria-labelledby="c-seg">
       <h2 id="c-seg">Segmented</h2>
       <Segmented v-model="choice" label="Choice" :options="options" />
+    </section>
+    <section aria-labelledby="c-sel">
+      <h2 id="c-sel">Select, menu, popover</h2>
+      <div class="row">
+        <Select v-model="lang" label="Language" :options="langs" />
+        <Menu label="Note actions" :items="actions" @select="picked = $event"><Button>Actions</Button></Menu>
+        <Popover label="About"><template #trigger><Button variant="ghost">About</Button></template>A short explanation in a floating panel.</Popover>
+        <Badge data-testid="picked">{{ picked }}</Badge>
+      </div>
     </section>
     <section aria-labelledby="c-badge">
       <h2 id="c-badge">Badges</h2>

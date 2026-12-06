@@ -40,10 +40,7 @@ onMounted(() => input.value?.focus())
       <option value="">{{ t('filter.anyAuthor') }}</option>
       <option v-for="a in authors" :key="a" :value="a">{{ a }}</option>
     </select>
-    <label class="chip">
-      <input type="checkbox" :checked="ui.filter.voted" data-testid="filter-voted" @change="ui.filter = { ...ui.filter, voted: ($event.target as HTMLInputElement).checked }" />
-      <Icon name="lucide:thumbs-up" /> {{ t('filter.voted') }}
-    </label>
+    <ToggleSwitch :model-value="ui.filter.voted" icon="lucide:thumbs-up" data-testid="filter-voted" :label="t('filter.voted')" @update:model-value="ui.filter = { ...ui.filter, voted: $event }" />
     <span class="count muted" role="status" data-testid="filter-count">{{ active ? t('filter.count', { n: shown, total: notes.length }) : '' }}</span>
     <button class="mini-btn" type="button" :aria-label="t('filter.close')" data-testid="filter-close" @click="close"><Icon name="lucide:x" /></button>
   </section>
