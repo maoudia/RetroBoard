@@ -83,6 +83,9 @@ export type Command =
   | { t: 'talk.end' }
   | { t: 'talk.self' }
   | { t: 'talk.done' }
+  | { t: 'talk.raise' }
+  | { t: 'talk.lower' }
+  | { t: 'talk.next' }
   | { t: 'agenda.set'; phases: { kind: PhaseKindName; minutes: number; policy?: Partial<Record<'write' | 'publish' | 'group' | 'vote' | 'actions' | 'freeze', boolean>> }[]; rules?: boolean; autoPublish?: boolean; chain?: boolean }
   | { t: 'agenda.options'; rules?: boolean; autoPublish?: boolean; chain?: boolean }
   | { t: 'agenda.advance'; from: number }

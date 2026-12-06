@@ -306,7 +306,7 @@ describe('emptying and closing, exactly', () => {
     const state = withAgenda({ ...h.state, timer: { running: true, endsAt: 99, remaining: 1, length: 600_000 }, reveal: { endsAt: 5 }, roti: { x: 3 } }, { current: 1, startedAt: 7, pausedAt: 8 })
     const out = ok(run(state, { t: 'board.reset' }))
     expect(out.state).toMatchObject({ notes: {}, groups: {}, actions: {}, reveal: null, roti: {}, timer: { running: false, endsAt: 0, remaining: 600_000, length: 600_000 }, agenda: { current: -1, startedAt: 0, pausedAt: null } })
-    expect(out.state.talk).toEqual({ active: null, totals: {} })
+    expect(out.state.talk).toEqual({ active: null, totals: {}, queue: [] })
     expect(out.dirty).toEqual({ ...META, wipe: true })
     expect(ok(run(h.state, { t: 'board.reset' })).state.agenda).toBeNull()
   })

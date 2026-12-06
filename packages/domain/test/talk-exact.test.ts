@@ -19,7 +19,7 @@ describe('the clock of a turn, exactly', () => {
 })
 
 describe('talk shares, exactly', () => {
-  const totals = (entries: [string, string | null, number][]): TalkState => ({ active: null, totals: Object.fromEntries(entries.map(([id, label, ms]) => [id, { label, ms }])) })
+  const totals = (entries: [string, string | null, number][]): TalkState => ({ active: null, totals: Object.fromEntries(entries.map(([id, label, ms]) => [id, { label, ms }])), queue: [] })
 
   it('shares the time by label, anonymous speakers together, with the share of the total', () => {
     const talk = totals([['a', 'Ana', 30_000], ['b', null, 10_000], ['c', null, 20_000], ['d', 'Ana', 10_000]])
@@ -51,15 +51,15 @@ describe('talk shares, exactly', () => {
   })
 
   it('counts the turn in progress up to now', () => {
-    const talk: TalkState = { active: { speaker: 'x', label: 'Ana', startedAt: 1_000, budgetMs: 1 }, totals: { x: { label: 'Ana', ms: 5_000 } } }
+    const talk: TalkState = { active: { speaker: 'x', label: 'Ana', startedAt: 1_000, budgetMs: 1 }, totals: { x: { label: 'Ana', ms: 5_000 } }, queue: [] }
     expect(talkShares(talk, 4_000)).toEqual([{ label: 'Ana', ms: 8_000, share: 1 }])
   })
 
   it('ends a turn by adding its time to the speaker, keeping the label they had, and does nothing without a turn', () => {
     const idle = emptyTalk()
     expect(endTurn(idle, 9_999)).toBe(idle)
-    const talk: TalkState = { active: { speaker: 'x', label: null, startedAt: 1_000, budgetMs: 1 }, totals: { x: { label: 'Ana', ms: 5_000 } } }
-    expect(endTurn(talk, 3_000)).toEqual({ active: null, totals: { x: { label: 'Ana', ms: 7_000 } } })
+    const talk: TalkState = { active: { speaker: 'x', label: null, startedAt: 1_000, budgetMs: 1 }, totals: { x: { label: 'Ana', ms: 5_000 } }, queue: [] }
+    expect(endTurn(talk, 3_000)).toEqual({ active: null, totals: { x: { label: 'Ana', ms: 7_000 } }, queue: [] })
     expect(endTurn({ ...talk, active: { ...talk.active!, startedAt: 9_000 } }, 3_000).totals.x!.ms).toBe(5_000)
   })
 })
@@ -86,7 +86,7 @@ describe('taking and giving the floor, exactly', () => {
     h.run({ t: 'talk.assign', speaker: 'speakerKey1', label: 'Ana' })
     h.tick(5_000)
     expect(h.run({ t: 'talk.end' })).toMatchObject({ ok: true, dirty: { ...CLEAN, meta: true } })
-    expect(h.state.talk).toEqual({ active: null, totals: { speakerKey1: { label: 'Ana', ms: 5_000 } } })
+    expect(h.state.talk).toEqual({ active: null, totals: { speakerKey1: { label: 'Ana', ms: 5_000 } }, queue: [] })
   })
 
   it('lets a participant take the floor only when the facilitator allows it, once, under their name only when shown', () => {
@@ -111,6 +111,6 @@ describe('taking and giving the floor, exactly', () => {
     expect(h.run({ t: 'talk.done' }, bob)).toEqual({ ok: false, error: 'forbidden' })
     h.tick(3_000)
     expect(h.run({ t: 'talk.done' }, alice)).toMatchObject({ ok: true, dirty: { ...CLEAN, meta: true } })
-    expect(h.state.talk).toEqual({ active: null, totals: { [alice.cid]: { label: 'Alice', ms: 3_000 } } })
+    expect(h.state.talk).toEqual({ active: null, totals: { [alice.cid]: { label: 'Alice', ms: 3_000 } }, queue: [] })
   })
 })

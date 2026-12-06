@@ -51,11 +51,11 @@ describe('talk time', () => {
   it('shares aggregate anonymous speakers and include the running turn', () => {
     const shares = talkShares({
       active: { speaker: 'x', label: null, startedAt: 0, budgetMs: MIN },
-      totals: { a: { label: 'Ana', ms: 2 * MIN }, b: { label: null, ms: MIN } },
+      totals: { a: { label: 'Ana', ms: 2 * MIN }, b: { label: null, ms: MIN } }, queue: [],
     }, MIN)
     expect(shares).toEqual([{ label: 'Ana', ms: 2 * MIN, share: 0.5 }, { label: null, ms: 2 * MIN, share: 0.5 }])
-    expect(talkShares({ active: null, totals: {} }, 0)).toEqual([])
-    expect(endTurn({ active: null, totals: {} }, 5)).toEqual({ active: null, totals: {} })
+    expect(talkShares({ active: null, totals: {}, queue: [] }, 0)).toEqual([])
+    expect(endTurn({ active: null, totals: {}, queue: [] }, 5)).toEqual({ active: null, totals: {}, queue: [] })
   })
 
   it('assigning is for facilitators; taking or giving back one own turn ignores phase rules', () => {
@@ -72,6 +72,6 @@ describe('talk time', () => {
     h.run({ t: 'talk.assign', speaker: BOB, label: 'Bob' })
     expect(buildSnapshot(h.state, { cid: alice.cid }, [], h.now).talk.active?.speaker).toBe(BOB)
     h.run({ t: 'board.reset' })
-    expect(h.state.talk).toEqual({ active: null, totals: {} })
+    expect(h.state.talk).toEqual({ active: null, totals: {}, queue: [] })
   })
 })

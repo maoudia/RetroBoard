@@ -337,4 +337,6 @@ export interface TalkState {
   active: TalkTurn | null
   /** Total time spoken per speaker, finished turns only. */
   totals: Record<string, { label: string | null; ms: number }>
+  /** Raised hands, oldest first. The label is null for a participant who does not show their name. */
+  queue: { speaker: string; label: string | null; at: number }[]
 }
