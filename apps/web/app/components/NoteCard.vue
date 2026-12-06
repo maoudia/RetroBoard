@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import type { SnapshotNote } from '@retroboard/domain'
 const { t } = useT()
 
@@ -79,7 +80,7 @@ function onDrop() {
       <button v-if="fromHere" class="abadge" type="button" :aria-label="t('actions.countLabel', { n: fromHere })" :data-testid="`action-badge-${note.id}`" @click.stop="ui.openActionsFor(note.id)">
         <Icon name="lucide:list-checks" aria-hidden="true" /> {{ t('actions.count', { n: fromHere }) }}
       </button>
-      <button v-if="ui.presenter" class="mini-btn" type="button" :aria-label="t('presenter.spotlight.open')" :title="t('presenter.spotlight.open')" :data-testid="`note-spotlight-${note.id}`" @click.stop="ui.spotlightNoteId = note.id"><Icon name="lucide:expand" /></button>
+      <IconButton v-if="ui.presenter" size="sm" :label="t('presenter.spotlight.open')" :data-testid="`note-spotlight-${note.id}`" @click.stop="ui.spotlightNoteId = note.id"><Icon name="lucide:expand" /></IconButton>
       <LiveMarkers :peers="live.onNote.get(note.id)" :testid="`live-note-${note.id}`" />
       <!-- Notes inside a votable cluster are voted through the cluster. -->
       <VoteControl v-if="note.votable && board.votingEnabled" :id="note.id" kind="note" :votes="note.votes" :ups="note.ups" :downs="note.downs" :my-choice="note.myChoice" :my-votes="note.myVotes" :label="note.text" />
