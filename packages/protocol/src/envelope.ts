@@ -7,7 +7,7 @@
  * Relay messages carry envelopes and connection ids, never board content.
  */
 import * as v from 'valibot'
-import { CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE } from '@retroboard/domain'
+import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE } from '@retroboard/domain'
 import { POKER_COMMAND_TAGS, PokerCommandSchema } from './poker'
 import { CommandSchema } from './v1'
 
@@ -77,6 +77,8 @@ const EventBodySchema = v.variant('t', [
   v.strictObject({ t: v.literal('participant.rename'), key: Key, name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
   v.strictObject({ t: v.literal('participant.self'), name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
   v.strictObject({ t: v.literal('poker'), cmd: PokerCommandSchema }),
+  v.strictObject({ t: v.literal('agent.invite'), key: Key, name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.displayName)), scopes: v.pipe(v.array(v.picklist(AGENT_SCOPES)), v.minLength(1), v.maxLength(AGENT_SCOPES.length)), maxIdeas: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(AGENT_MAX_IDEAS_LIMIT)), exp: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+  v.strictObject({ t: v.literal('agent.revoke'), key: Key }),
 ])
 
 /** Plaintext inside a `pub` envelope. */

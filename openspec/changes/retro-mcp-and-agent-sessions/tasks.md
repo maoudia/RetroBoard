@@ -2,7 +2,7 @@
 
 ## 1. Domain
 
-- [ ] 1.1 Agent invitation token, scopes, quotas, expiry and revocation in the fold; verify unit tests (expired, over quota, revoked, out of scope)
+- [x] 1.1 Agent invitation token, scopes, quotas, expiry and revocation in the fold; verify unit tests (expired, over quota, revoked, out of scope)
 
 ## 2. Web
 

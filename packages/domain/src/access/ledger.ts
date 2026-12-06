@@ -19,6 +19,7 @@ import { LIMITS } from '../shared/limits'
 import type { BoardState, ErrorCode } from '../shared/types'
 import { emptyPoker, POKER_OPEN_TO_ALL, POKER_PRIVILEGED, type PokerCommand, type PokerState, reducePoker } from '../estimation/poker'
 import { KEY_RE, ROOM_ID_RE } from './keyring'
+import { type AgentGrant, type AgentInviteBody, type AgentRevokeBody, checkAgentCommand, validAgentInvite } from './agents'
 
 /**
  * Version of the fold rules. A signed snapshot carries the ledger a fold produced: a joiner only trusts one made with its own
@@ -52,7 +53,7 @@ export interface SelfNameBody { readonly t: 'participant.self'; readonly name: s
 export type DelegateBody = RoleBody
 /** A command of the estimation context: only a poker room folds it, only a board folds a `cmd`. */
 export interface PokerBody { readonly t: 'poker'; readonly cmd: PokerCommand }
-export type EventBody = GenesisBody | CommandBody | RoleBody | RenameBody | SelfNameBody | PokerBody
+export type EventBody = GenesisBody | CommandBody | RoleBody | RenameBody | SelfNameBody | PokerBody | AgentInviteBody | AgentRevokeBody
 
 export interface VerifiedEvent {
   /** Globally unique, sortable (ULID). Seeds deterministic ids created by this event. */
@@ -85,6 +86,8 @@ export interface Ledger {
   readonly kind?: RoomKind
   /** The state of a poker room (kind `poker`); the `board` of such a ledger stays empty. */
   readonly poker?: PokerState
+  /** Agent invitations by the agent's key (change retro-mcp-and-agent-sessions). Absent until the first one. */
+  readonly agents?: Readonly<Record<string, AgentGrant>>
   /** Set by a genesis that names a cap on participants (change board-creation-v2). */
   readonly maxParticipants?: number
   readonly applied: number
@@ -92,7 +95,7 @@ export interface Ledger {
   readonly recent: Readonly<Record<string, readonly number[]>>
 }
 
-export type IgnoreReason = 'no-genesis' | 'bad-genesis' | 'duplicate-genesis' | 'not-facilitator' | 'rate-limited' | 'hidden' | 'closed' | ErrorCode
+export type IgnoreReason = 'no-genesis' | 'bad-genesis' | 'duplicate-genesis' | 'not-facilitator' | 'rate-limited' | 'hidden' | 'closed' | 'agent-revoked' | 'agent-expired' | 'agent-scope' | 'agent-quota' | ErrorCode
 
 export type FoldResult =
   | { readonly ok: true; readonly ledger: Ledger }
@@ -130,7 +133,7 @@ const holdsSealedBallot = (cmd: Command): boolean => {
 const setsOpenFacilitation = (cmd: Command): boolean => (cmd as { openFacilitation?: boolean }).openFacilitation !== undefined
 
 /** Role changes: only the current facilitator or the genesis key, never a co-facilitator. */
-const isRoleChange = (body: Exclude<EventBody, { t: 'genesis' }>): body is RoleBody | RenameBody => body.t !== 'cmd' && body.t !== 'participant.self' && body.t !== 'poker'
+const isRoleChange = (body: Exclude<EventBody, { t: 'genesis' }>): body is RoleBody | RenameBody | AgentInviteBody | AgentRevokeBody => body.t !== 'cmd' && body.t !== 'participant.self' && body.t !== 'poker'
 
 /**
  * Who steers: on a board every facilitator and co-facilitator. In a poker room the `lead` and the people it delegated to; the creator's own key, once it handed the
@@ -196,12 +199,21 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
   }
   if (ledger.facilitatorKey === null) return ignore(ledger, 'no-genesis')
   if (ledger.hidden.includes(author)) return ignore(ledger, 'hidden')
+  // An invited agent does what its grant allows until it expires, runs out of quota or is revoked, and nothing else.
+  const grant = ledger.agents?.[author]
+  if (grant) {
+    // Stryker disable next-line ConditionalExpression: a body that is not a command has no `cmd`, and the check refuses an absent command the same way
+    const refusal = checkAgentCommand(grant, body.t === 'cmd' ? body.cmd : null, event.at)
+    if (refusal) return ignore(ledger, refusal)
+  }
   // A room folds the content of its own kind and nothing else: a board command in a poker room, or a poker command on a board, is ignored by every replica.
   if ((body.t === 'poker') !== (ledger.kind === 'poker') && (body.t === 'poker' || body.t === 'cmd')) return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
   if (ledger.board.settings.destroyed) return ignore(ledger, 'closed')
   if (isRoleChange(body)) {
-    if (author !== ledger.lead && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
+    // Agent invitations are steered by any facilitator, role changes only by the lead or the root key.
+    const agentBody = body.t === 'agent.invite' || body.t === 'agent.revoke'
+    if (agentBody ? !ledger.facilitators.includes(author) : author !== ledger.lead && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
     if (!KEY_RE.test(body.key)) return ignore(ledger, 'invalid')
     // A takeover is the facilitator link at work: signed by the capability key, never by a co-facilitator's session key.
     if (body.t === 'role.claim' && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
@@ -223,6 +235,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
   const without = (list: readonly string[], key: string) => list.filter((k) => k !== key)
   switch (body.t) {
     case 'role.delegate':
+      if (ledger.agents?.[body.key]) return ignore(ledger, 'forbidden')
       if (ledger.facilitators.includes(body.key)) return applied(ledger, {})
       return applied(ledger, { facilitators: [...ledger.facilitators, body.key] })
     case 'role.revoke':
@@ -231,10 +244,20 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       return applied(ledger, { facilitators: without(ledger.facilitators, body.key) })
     case 'role.claim':
     case 'role.handover':
-      if (ledger.hidden.includes(body.key)) return ignore(ledger, 'forbidden')
+      if (ledger.hidden.includes(body.key) || ledger.agents?.[body.key]) return ignore(ledger, 'forbidden')
       // In a poker room the role moves: the moderator who handed it over, or who lost it to a takeover, is a voter again (the creator's key never steers while it is not the lead).
       // Stryker disable next-line ConditionalExpression: `lead !== null` always holds after the genesis, so forcing it true is the same room
       return applied(ledger, { lead: body.key, facilitators: (() => { const kept = ledger.kind === 'poker' && ledger.lead !== null && ledger.lead !== ledger.facilitatorKey ? without(ledger.facilitators, ledger.lead) : ledger.facilitators; return kept.includes(body.key) ? kept : [...kept, body.key] })() })
+    case 'agent.invite': {
+      // One grant per key, for good: a revoked or expired agent needs a fresh key. Facilitators are never agents.
+      if (ledger.agents?.[body.key] || ledger.facilitators.includes(body.key) || !validAgentInvite(body, event.at)) return ignore(ledger, 'invalid')
+      return applied(ledger, { agents: { ...ledger.agents, [body.key]: { name: body.name.trim(), scopes: body.scopes, maxIdeas: body.maxIdeas, exp: body.exp, used: 0 } } })
+    }
+    case 'agent.revoke': {
+      const target = ledger.agents?.[body.key]
+      if (!target) return ignore(ledger, 'not-found')
+      return applied(ledger, { agents: { ...ledger.agents, [body.key]: { ...target, revoked: true as const } } })
+    }
     case 'participant.hide':
       if (ledger.facilitators.includes(body.key)) return ignore(ledger, 'forbidden')
       return applied(ledger, { hidden: ledger.hidden.includes(body.key) ? ledger.hidden : [...ledger.hidden, body.key] })
@@ -267,7 +290,11 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     }
     case 'cmd': {
       const out = reduce(ledger.board, body.cmd, { cid: author, name: body.name, showName: body.showName, ...(roleOf(ledger, author) !== 'participant' ? { moderator: true } : {}) }, { now: event.at, newId: idsFrom(event.id) })
-      return out.ok ? applied(ledger, { board: out.state }) : ignore(ledger, out.error)
+      if (!out.ok) return ignore(ledger, out.error)
+      // The quota counts the ideas the board really took.
+      const added = Object.keys(out.state.notes).filter((id) => !(id in ledger.board.notes)).length
+      const mine = ledger.agents?.[author]
+      return applied(ledger, { board: out.state, ...(mine && added ? { agents: { ...ledger.agents, [author]: { ...mine, used: mine.used + added } } } : {}) })
     }
   }
 }
