@@ -71,7 +71,8 @@ export const MOVE_SETTLE_MS = 2_500
 const toError = (reason: IgnoreReason): ErrorCode =>
   reason === 'rate-limited' ? 'limit-reached'
     : reason === 'hidden' || reason === 'closed' ? 'forbidden'
-    : reason === 'not-facilitator' || reason === 'no-genesis' || reason === 'bad-genesis' || reason === 'duplicate-genesis' ? 'forbidden' : reason
+    : reason === 'not-facilitator' || reason === 'no-genesis' || reason === 'bad-genesis' || reason === 'duplicate-genesis' ? 'forbidden'
+    : reason === 'agent-revoked' || reason === 'agent-expired' || reason === 'agent-scope' || reason === 'agent-quota' ? 'forbidden' : reason
 
 /** An event sealed for a room: the same bytes of the event, a header and a key of that room. */
 async function sealEventFor(e: SignedEvent, room: string, contentKey: Uint8Array): Promise<Envelope> {

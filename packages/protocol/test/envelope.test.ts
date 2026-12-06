@@ -95,6 +95,20 @@ describe('board file and v2 payload details', () => {
     expect(signed({ t: 'participant.rename', key })).toBeNull()
   })
 
+  it('accepts an agent invitation and its revocation, and rejects malformed ones', () => {
+    const signed = (body: unknown) => parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body })
+    const invite = { t: 'agent.invite', key, name: 'CI bot', scopes: ['idea'], maxIdeas: 5, exp: 1_700_000_000_000 }
+    expect(signed(invite)).not.toBeNull()
+    expect(signed({ ...invite, maxIdeas: 0, scopes: ['read', 'idea', 'feedback', 'vote', 'action'] })).not.toBeNull()
+    expect(signed({ ...invite, maxIdeas: 100 })).not.toBeNull()
+    for (const bad of [{ key: 'bad' }, { name: '' }, { name: '   ' }, { name: 'x'.repeat(25) }, { scopes: [] }, { scopes: ['admin'] }, { scopes: ['read', 'idea', 'feedback', 'vote', 'action', 'read'] }, { maxIdeas: -1 }, { maxIdeas: 101 }, { maxIdeas: 1.5 }, { exp: -1 }, { exp: 1.5 }, { extra: 1 }]) {
+      expect(signed({ ...invite, ...bad })).toBeNull()
+    }
+    expect(signed({ t: 'agent.revoke', key })).not.toBeNull()
+    expect(signed({ t: 'agent.revoke', key: 'bad' })).toBeNull()
+    expect(signed({ t: 'agent.revoke', key, name: 'x' })).toBeNull()
+  })
+
   it('rejects unknown role events, a wrong signature length and bad relay frames', async () => {
     const { parseRelayFrame, parseSignedEvent, MAX_FRAME_BYTES, RELAY_BUFFER, RELAY_BUFFER_BYTES, MAX_ENVELOPES_PER_MESSAGE } = await import('../src')
     expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body: { t: 'role.owner', key } })).toBeNull()
