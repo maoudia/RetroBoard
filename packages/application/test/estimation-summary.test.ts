@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sessionSummary, type SummaryRound } from '../src'
+import { sessionPhase, sessionSummary, type SummaryRound } from '../src'
 
 const r = (over: Partial<SummaryRound> = {}): SummaryRound => ({ revote: false, decided: null, consensus: 1, ...over })
 
@@ -11,12 +11,17 @@ describe('session summary', () => {
   it('makes one item of a round and the re-votes after it, and numbers the items from 1', () => {
     const s = sessionSummary([r({ consensus: 0.5 }), r({ revote: true, decided: '5' }), r({ decided: '8' })])
     expect(s.items).toEqual([
-      { index: 1, rounds: 2, estimate: '5', roundsToConsensus: 2 },
-      { index: 2, rounds: 1, estimate: '8', roundsToConsensus: 1 },
+      { index: 1, story: null, rounds: 2, estimate: '5', roundsToConsensus: 2 },
+      { index: 2, story: null, rounds: 1, estimate: '8', roundsToConsensus: 1 },
     ])
     expect(s.rounds).toBe(3)
     expect(s.estimated).toBe(2)
     expect(s.total).toBe(13)
+  })
+
+  it('names an item after the story of its first round', () => {
+    const s = sessionSummary([r({ story: 'a' }), r({ revote: true, story: 'a' }), r({ story: 'b' }), r()])
+    expect(s.items.map((i) => i.story)).toEqual(['a', 'b', null])
   })
 
   it('a first round that is marked as a re-vote still opens an item', () => {
@@ -38,5 +43,15 @@ describe('session summary', () => {
     const s = sessionSummary(['½', '3', '?', '☕', 'XL'].map((decided) => r({ decided })))
     expect(s.total).toBe(3.5)
     expect(s.estimated).toBe(5)
+  })
+})
+
+describe('where a session stands', () => {
+  it('is finished once every item has an estimate and paused before, when one is missing or there is nothing yet', () => {
+    expect(sessionPhase(['5', '8'])).toBe('finished')
+    expect(sessionPhase(['5'])).toBe('finished')
+    expect(sessionPhase(['5', null])).toBe('paused')
+    expect(sessionPhase([null])).toBe('paused')
+    expect(sessionPhase([])).toBe('paused')
   })
 })

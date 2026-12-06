@@ -13,6 +13,8 @@ import PokerLock from '~/components/poker/PokerLock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
+import { pokerLibraryEntry } from '~/poker/library'
+import PokerSummary from '~/components/poker/PokerSummary.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
@@ -48,6 +50,7 @@ const wrongCode = ref(false)
 const needsCode = computed(() => !!ring.value?.passcode && joined.value && passcode.value === null)
 const rolesOpen = ref(false)
 const storiesOpen = ref(false)
+const summaryOpen = ref(false)
 const importOpen = ref(false)
 
 onMounted(() => {
@@ -97,14 +100,31 @@ async function startClient() {
   const store = (() => { try { return sessionStorage } catch { return undefined } })()
   const kept = (() => { try { return JSON.parse(store?.getItem(`retroboard:poker:deck:${ring.value.roomId}`) ?? 'null') as unknown } catch { return null } })()
   client = new PokerClient({
-    ring: ring.value, name: who, deck: isValidDeck(kept) ? kept : undefined, passcode: passcode.value ?? undefined, socketBase: base, store,
+    ring: ring.value, name: who, deck: isValidDeck(kept) ? kept : undefined, passcode: passcode.value ?? undefined, replica: $ports.replica ?? undefined, socketBase: base, store,
     onChange: (v) => {
       view.value = v
+      if (v.status === 'live') void listRoom(v)
       // A wrong remembered or typed passcode is forgotten, so the prompt is not skipped for ever.
       if (v.status === 'locked' && ring.value) { wrongCode.value = true; passcode.value = null; void $ports.vault.delete(ring.value.roomId); client?.close() }
     },
   })
   await client.start()
+}
+
+/** The room is listed in the library (a created one on its own), with where it stands; written again when that, or the rounds played, changes. */
+let listed = ''
+async function listRoom(v: PokerView) {
+  const key = `${v.phase}:${v.summary.rounds}`
+  if (key === listed) return
+  listed = key
+  try {
+    const library = useLibraryStore()
+    const entry = pokerLibraryEntry({
+      hash: location.hash, title: pt('poker.library.title', { date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }) }), phase: v.phase, now: Date.now(),
+      known: ring.value ? library.get(ring.value.roomId) : undefined, saveJoined: useSettingsStore().s.saveJoinedBoards,
+    })
+    if (entry) await library.save(entry)
+  } catch { /* a browser without a library keeps the room unlisted */ }
 }
 
 async function unlock(code: string) {
@@ -182,7 +202,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 <template>
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
     <template v-if="live && view">
-      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories @invite="openInvite" @roles="rolesOpen = true" @stories="storiesOpen = true" />
+      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories :summary="view.played > 0" @invite="openInvite" @roles="rolesOpen = true" @stories="storiesOpen = true" @summary="summaryOpen = true" />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">{{ announcement }}</div>
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
@@ -237,6 +257,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
       <InviteSheet v-model:open="inviteOpen" :url="shareUrl" :passcode="view.steerer ? passcode : null" />
+      <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" />
       <PokerStories
         v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" @import-jira="storiesOpen = false; importOpen = true"
         @add="client?.addStory($event)" @paste="client?.importStories($event)" @select="client?.selectStory($event); storiesOpen = false" @edit="(id, t, k) => client?.editStory(id, t, k)"

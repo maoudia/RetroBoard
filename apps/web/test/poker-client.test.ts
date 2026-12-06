@@ -250,6 +250,52 @@ describe('two clients through a relay', () => {
     second.c.close()
   })
 
+  it('keeps a sealed copy of the room in the browser: a room the relay forgot comes back with its stories, its rounds and its summary', async () => {
+    const roomKey = b64(16); const roomId = b64(16)
+    const invite = parseInvite(formatInvite({ roomId, roomKey, facilitatorSecret: b64(16) }, 'facilitator'))
+    if (invite?.kind !== 'encrypted') throw new Error('bad invite')
+    const slots = new Map<string, string>()
+    const store = { getItem: (k: string) => slots.get(k) ?? null, setItem: (k: string, v: string) => { slots.set(k, v) } }
+    const kept = new Map<string, { id: string; data: string }>()
+    const replica = {
+      load: async () => [...kept.values()], append: async (_: string, records: readonly { id: string; data: string }[]) => { for (const r of records) kept.set(r.id, r) },
+      purge: async () => [], delete: async () => {},
+    }
+    const open = async (WS: typeof WebSocket, withReplica = true) => {
+      let view: PokerView | null = null
+      const c = new PokerClient({ ring: invite.ring, name: 'Ann', deck: FIB, socketBase: 'ws://relay.test', WS, store, ...(withReplica ? { replica } : {}), onChange: (v) => { view = v } })
+      await c.start()
+      await vi.waitFor(() => expect((view as PokerView | null)?.status).toBe('live'))
+      return { c, view: () => view! }
+    }
+    const first = await open(relay().WS)
+    first.c.addStory('Pay by card')
+    await vi.waitFor(() => expect(first.view().stories).toHaveLength(1))
+    first.c.vote(FIB.indexOf('8'))
+    await vi.waitFor(() => expect(first.view().round?.voted).toBe(1))
+    first.c.reveal()
+    await vi.waitFor(() => expect(first.view().stats).not.toBeNull())
+    first.c.decide('8')
+    await vi.waitFor(() => expect(first.view().round?.decided).toBe('8'))
+    expect(first.view().played).toBe(1)
+    expect(first.view().phase).toBe('finished')
+    expect(first.view().summary).toMatchObject({ estimated: 1, total: 8, rounds: 1 })
+    first.c.close()
+    expect(kept.size).toBeGreaterThan(3)
+
+    // The relay forgot the room: the copy of this browser brings it back, and without one the room starts again.
+    const again = await open(relay().WS)
+    expect(again.view().stories.map((x) => x.title)).toEqual(['Pay by card'])
+    expect(again.view().summary).toMatchObject({ estimated: 1, total: 8 })
+    expect(again.view().round?.decided).toBe('8')
+    again.c.close()
+    const bare = await open(relay().WS, false)
+    expect(bare.view().stories).toEqual([])
+    expect(bare.view().played).toBe(0)
+    expect(bare.view().phase).toBe('paused')
+    bare.c.close()
+  })
+
   it('seats a 21st person as a watcher who cannot vote, and keeps the cards of the voters', async () => {
     const roomKey = b64(16); const roomId = b64(16)
     const mod = formatInvite({ roomId, roomKey, facilitatorSecret: b64(16) }, 'facilitator')
