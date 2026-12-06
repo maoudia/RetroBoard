@@ -172,6 +172,9 @@ export function createBoardCommands(deps: BoardCommandDeps) {
       return send({ t: 'talk.self' })
     },
     giveBackFloor: () => send({ t: 'talk.done' }),
+    raiseHand: () => (deps.view()?.settings.talkMode === 'off' ? err('invalid') : send({ t: 'talk.raise' })),
+    lowerHand: () => send({ t: 'talk.lower' }),
+    passMic: () => (deps.view()?.settings.talkMode === 'off' ? err('invalid') : send({ t: 'talk.next' })),
     revealDrafts: (seconds?: number) => send({ t: 'drafts.reveal', ...(seconds ? { seconds } : {}) }),
     setRoti: (score: number) => send({ t: 'roti.set', score }),
     postChat: (text: string) => send({ t: 'chat.post', text }),

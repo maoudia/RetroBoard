@@ -13,7 +13,7 @@ export const TALK_BUDGET_MIN_S = 15
 export const TALK_BUDGET_MAX_S = 15 * 60
 export const DEFAULT_TALK_BUDGET_MS = 2 * 60_000
 
-export const emptyTalk = (): TalkState => ({ active: null, totals: {} })
+export const emptyTalk = (): TalkState => ({ active: null, totals: {}, queue: [] })
 
 /** Ends the active turn (if any) and adds its time to the speaker's total. */
 export function endTurn(talk: TalkState, now: number): TalkState {
@@ -21,12 +21,14 @@ export function endTurn(talk: TalkState, now: number): TalkState {
   if (!a) return talk
   const prev = talk.totals[a.speaker]
   const ms = (prev?.ms ?? 0) + Math.max(0, now - a.startedAt)
-  return { active: null, totals: { ...talk.totals, [a.speaker]: { label: a.label ?? prev?.label ?? null, ms } } }
+  return { ...talk, active: null, totals: { ...talk.totals, [a.speaker]: { label: a.label ?? prev?.label ?? null, ms } } }
 }
 
 function startTurn(s: BoardState, speaker: string, label: string | null, now: number): BoardState {
   const talk = endTurn(s.talk, now)
-  return { ...s, talk: { ...talk, active: { speaker, label, startedAt: now, budgetMs: s.settings.talkBudgetMs } } }
+  // Whoever gets the floor leaves the queue.
+  const queue = talk.queue.filter((q) => q.speaker !== speaker)
+  return { ...s, talk: { ...talk, queue, active: { speaker, label, startedAt: now, budgetMs: s.settings.talkBudgetMs } } }
 }
 
 /** Where the active turn stands at `now` (for the ring and the popups). */
@@ -46,7 +48,7 @@ export function talkShares(talk: TalkState, now: number): { label: string | null
     .sort((a, b) => b.ms - a.ms || (a.label === null ? 1 : b.label === null ? -1 : a.label.localeCompare(b.label)))
 }
 
-type TalkCommand = 'talk.assign' | 'talk.end' | 'talk.self' | 'talk.done'
+type TalkCommand = 'talk.assign' | 'talk.end' | 'talk.self' | 'talk.done' | 'talk.raise' | 'talk.lower' | 'talk.next'
 
 export const talkHandlers: HandlerMap<TalkCommand> = {
   // Facilitator: give the floor to someone (privileged in the ledger).
@@ -60,6 +62,26 @@ export const talkHandlers: HandlerMap<TalkCommand> = {
     if (s.settings.talkMode === 'off' || !s.settings.talkSelfStart) return fail('forbidden')
     if (s.talk.active?.speaker === a.cid) return done(s, {})
     return done(startTurn(s, a.cid, a.showName ? a.name : null, ctx.now), { meta: true })
+  },
+  // Participant: raise a hand (idempotent), queued by time of arrival at the reducer.
+  'talk.raise': (s, _c, a, ctx) => {
+    if (s.settings.talkMode === 'off') return fail('invalid')
+    if (s.talk.active?.speaker === a.cid) return done(s, {})
+    if (s.talk.queue.some((q) => q.speaker === a.cid)) return done(s, {})
+    const entry = { speaker: a.cid, label: a.showName ? a.name : null, at: ctx.now }
+    return done({ ...s, talk: { ...s.talk, queue: [...s.talk.queue, entry] } }, { meta: true })
+  },
+  // Participant: lower one's own hand.
+  'talk.lower': (s, _c, a) => {
+    if (!s.talk.queue.some((q) => q.speaker === a.cid)) return done(s, {})
+    return done({ ...s, talk: { ...s.talk, queue: s.talk.queue.filter((q) => q.speaker !== a.cid) } }, { meta: true })
+  },
+  // Facilitator: pass the mic to the first raised hand (privileged in the ledger).
+  'talk.next': (s, _c, _a, ctx) => {
+    if (s.settings.talkMode === 'off') return fail('invalid')
+    const first = s.talk.queue[0]
+    if (!first) return done(s, {})
+    return done(startTurn(s, first.speaker, first.label, ctx.now), { meta: true })
   },
   'talk.done': (s, _c, a, ctx) => {
     if (!s.talk.active) return done(s, {})

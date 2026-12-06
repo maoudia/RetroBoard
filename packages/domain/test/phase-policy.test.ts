@@ -80,7 +80,7 @@ describe('phase policy', () => {
     const h = harness()
     h.run({ t: 'agenda.set', phases: [{ kind: 'rank', minutes: 5, policy: { freeze: true } }], rules: true })
     h.run({ t: 'agenda.start' })
-    for (const c of ['chat.post', 'talk.self', 'talk.done', 'presenter.set'] as CommandType[]) expect(allowedInPhase(h.state.agenda, c)).toBe(true)
+    for (const c of ['chat.post', 'talk.self', 'talk.done', 'talk.raise', 'talk.lower', 'presenter.set'] as CommandType[]) expect(allowedInPhase(h.state.agenda, c)).toBe(true)
   })
 })
 
