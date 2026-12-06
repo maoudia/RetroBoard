@@ -67,4 +67,31 @@ describe('talk time raise-hand queue', () => {
     expect(isPrivileged({ t: 'cmd', cmd: { t: 'talk.raise' } } as never)).toBe(false)
     expect(isPrivileged({ t: 'cmd', cmd: { t: 'talk.lower' } } as never)).toBe(false)
   })
+
+  it('reports exactly what changed: the board meta on a change, nothing on a no-op', () => {
+    const CLEAN = { meta: false, notes: [], groups: [], actions: [], wipe: false }
+    const h = board()
+    expect(h.run({ t: 'talk.raise' }, bob)).toMatchObject({ ok: true, dirty: { ...CLEAN, meta: true } })
+    expect(h.run({ t: 'talk.raise' }, bob)).toMatchObject({ ok: true, dirty: CLEAN })
+    expect(h.run({ t: 'talk.lower' }, alice)).toMatchObject({ ok: true, dirty: CLEAN })
+    expect(h.run({ t: 'talk.lower' }, bob)).toMatchObject({ ok: true, dirty: { ...CLEAN, meta: true } })
+    expect(h.run({ t: 'talk.next' })).toMatchObject({ ok: true, dirty: CLEAN })
+    h.run({ t: 'talk.raise' }, bob)
+    expect(h.run({ t: 'talk.next' })).toMatchObject({ ok: true, dirty: { ...CLEAN, meta: true } })
+    h.run({ t: 'talk.end' })
+    expect(h.state.talk.queue).toEqual([])
+  })
+
+  it('stores the shown name and the arrival time of a hand', () => {
+    const h = board()
+    h.run({ t: 'talk.raise' }, { ...bob, showName: true })
+    expect(h.state.talk.queue).toEqual([{ speaker: bob.cid, label: bob.name, at: h.now }])
+  })
+
+  it('does not queue the current speaker', () => {
+    const h = board()
+    h.run({ t: 'talk.assign', speaker: bob.cid, label: null })
+    h.run({ t: 'talk.raise' }, bob)
+    expect(h.state.talk.queue).toEqual([])
+  })
 })
