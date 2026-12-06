@@ -128,7 +128,7 @@ const flush = () => new Promise((r) => setTimeout(r, 20))
 describe('Node adapter: requests the parser never produces', () => {
   it('joins repeated header lines, skips an absent value, and defaults the host, the method and the path', async () => {
     const { spied } = await serve({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '1', CLIENT_IP_HEADER: 'X-Forwarded-For', TRUSTED_PROXIES: '1' } })
-    const get = async (req: ReturnType<typeof fakeReq>) => { const { res, out } = fakeRes(); spied.listener(req, res); await flush(); return out }
+    const get = async (req: ReturnType<typeof fakeReq>) => { const { res, out } = fakeRes(); spied.listener(req, res); await until(() => out.ended); return out }
     const html = { accept: 'text/html' }
     // Two header lines: the client is the last hop. Same last hop, second page: limited. Another last hop: not.
     const via = (hops: string[]) => fakeReq({ url: '/', headers: { host: 'retroboard.example', ...html, 'x-forwarded-for': hops } })
