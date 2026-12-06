@@ -10,17 +10,11 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; transfer: [key: stri
 
 <template>
   <BaseDialog :open="open" :title="pt('poker.roles.title')" width="360px" @update:open="emit('update:open', $event)">
-    <label class="every">
-      <input type="checkbox" :checked="everyone" data-testid="poker-everyone" @change="emit('everyone', ($event.target as HTMLInputElement).checked)">
-      {{ pt('poker.roles.everyone') }}
-    </label>
+    <ToggleSwitch plain :model-value="everyone" data-testid="poker-everyone" :label="pt('poker.roles.everyone')" @update:model-value="emit('everyone', $event)" />
     <p class="hint">{{ pt('poker.roles.everyoneHint') }}</p>
     <fieldset class="rhythm" data-testid="poker-rhythm">
       <legend>{{ pt('poker.rhythm.title') }}</legend>
-      <label class="every">
-        <input type="checkbox" :checked="autoReveal" data-testid="poker-auto-reveal" @change="emit('rhythm', { autoReveal: ($event.target as HTMLInputElement).checked })">
-        {{ pt('poker.rhythm.autoReveal') }}
-      </label>
+      <ToggleSwitch plain :model-value="autoReveal" data-testid="poker-auto-reveal" :label="pt('poker.rhythm.autoReveal')" @update:model-value="emit('rhythm', { autoReveal: $event })" />
       <p class="hint">{{ pt('poker.rhythm.autoRevealHint') }}</p>
       <label class="every">
         {{ pt('poker.rhythm.countdown') }}
@@ -29,10 +23,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; transfer: [key: stri
         </select>
       </label>
       <p class="hint">{{ pt('poker.rhythm.countdownHint') }}</p>
-      <label class="every">
-        <input type="checkbox" :checked="quick" data-testid="poker-quick" @change="emit('rhythm', { quick: ($event.target as HTMLInputElement).checked })">
-        {{ pt('poker.rhythm.quick') }}
-      </label>
+      <ToggleSwitch plain :model-value="quick" data-testid="poker-quick" :label="pt('poker.rhythm.quick')" @update:model-value="emit('rhythm', { quick: $event })" />
       <p class="hint">{{ pt('poker.rhythm.quickHint') }}</p>
     </fieldset>
     <ul v-if="seats.length" class="pass" data-testid="poker-pass-list">

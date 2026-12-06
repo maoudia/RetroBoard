@@ -136,10 +136,7 @@ const label = (s: ImportedStory) => s.title || s.key || ''
           <p v-if="result.errors.length > PREVIEW_ROWS" class="hint">{{ pt('poker.import.more', { n: result.errors.length - PREVIEW_ROWS }) }}</p>
         </section>
 
-        <label v-if="proposal" class="check" data-testid="poker-import-deck">
-          <input v-model="useDeck" type="checkbox" data-testid="poker-import-deck-use">
-          <span>{{ pt('poker.import.deck', { deck: deckName, cards: proposal.cards.join(' ') }) }}</span>
-        </label>
+        <ToggleSwitch v-if="proposal" v-model="useDeck" plain row-testid="poker-import-deck" data-testid="poker-import-deck-use" :label="pt('poker.import.deck', { deck: deckName, cards: proposal.cards.join(' ') })" />
       </template>
 
       <div class="row">

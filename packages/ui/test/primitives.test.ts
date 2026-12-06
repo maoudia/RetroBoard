@@ -18,7 +18,7 @@ describe('packages/ui', () => {
       const css = styles(s)
       expect(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], `${n}: hex colour`).toEqual([])
       const sizes = [...css.matchAll(/font-size: *([^;}]+)/g)].map((m) => m[1]!.trim())
-      expect(sizes.filter((v) => !/^var\(--fs-(xs|sm|md|lg|xl|2xl|3xl)\)$/.test(v)), `${n}: font size`).toEqual([])
+      expect(sizes.filter((v) => !/^(var\(--fs-(xs|sm|md|lg|xl|2xl|3xl)\)|inherit)$/.test(v)), `${n}: font size`).toEqual([])
     }
   })
 
