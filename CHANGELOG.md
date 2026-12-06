@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.88.0](https://github.com/maoudia/RetroBoard/compare/v1.87.0...v1.88.0) (2026-12-06)
+
+
+### Features
+
+* **sync:** sealed vault file (.rbv) to save and open, share sheet or download ([2094715](https://github.com/maoudia/RetroBoard/commit/2094715b7f87ccde1c073482cb673ca43d4138ae))
+
 ## [1.87.0](https://github.com/maoudia/RetroBoard/compare/v1.86.0...v1.87.0) (2026-12-06)
 
 
