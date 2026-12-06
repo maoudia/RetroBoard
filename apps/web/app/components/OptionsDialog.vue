@@ -2,6 +2,7 @@
 import type { SettingsPatch } from '@retroboard/application'
 import { DISPLAY_SCALES, LIMITS, NOTE_TEXT_MIN } from '@retroboard/domain'
 import { errorLabel } from '~/utils/labels'
+import { customPhaseIds, hasCustomPlan } from '~/utils/phase-plan'
 const { t } = useT()
 
 const ui = useUiStore()
@@ -33,6 +34,9 @@ function setStyle(v: 'dots' | 'updown') {
   const r = board.commands.updateSettings({ voteStyle: v })
   if (r && !r.ok && r.error !== 'offline') push(r.error === 'not-empty' ? t('options.voteStyle.locked') : errorLabel(r.error as never), 'warn')
 }
+/** Simple mode applies the recommended plan; a plan customised in advanced mode stays in force and says so (change phase-controls). */
+const customPlan = computed(() => hasCustomPlan(board.snapshot?.agenda?.phases ?? []))
+const resetPlan = () => { for (const id of customPhaseIds(board.snapshot?.agenda?.phases ?? [])) board.commands.resetPhasePolicy(id) }
 const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.value.title) set({ title: title.value }) }
 </script>
 
@@ -53,6 +57,10 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
           <ThemePicker :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
         </div>
         <ToggleSwitch v-if="board.snapshot?.agenda" plain :label="t('agenda.progressBar')" :hint="t('agenda.progressBar.hint')" :model-value="s.progressBar !== false" data-testid="opt-progress-bar" @update:model-value="(on: boolean) => set({ progressBar: on })" />
+        <p v-if="!advanced && customPlan" class="line muted" data-testid="opt-custom-plan">
+          <span>{{ t('phases.customPlan') }}</span>
+          <button type="button" class="btn btn-sm" data-testid="opt-custom-plan-reset" @click="resetPlan"><Icon name="lucide:rotate-ccw" /> {{ t('phases.resetAll') }}</button>
+        </p>
       </section>
 
       <section class="grp" data-testid="opt-group-votes">
@@ -170,6 +178,8 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
           <ToggleSwitch plain :label="t('talk.selfStart')" :hint="t('talk.selfStart.hint')" :model-value="s.talkSelfStart" data-testid="opt-talk-self" @update:model-value="(on: boolean) => set({ talkSelfStart: on })" />
         </template>
       </section>
+
+      <PhasePlan v-if="advanced && board.snapshot?.agenda" />
 
       <!-- Destructive actions come last and start folded; each still asks for confirmation. -->
       <section class="grp danger-zone">

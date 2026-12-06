@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { harness } from '@retroboard/testkit'
-import { allowedInPhase, CAPABILITIES, CAPABILITY_COMMANDS, type CommandType, normalizePolicy, PRIVILEGED_COMMANDS, PHASE_KINDS, PHASE_PRESETS, phaseAllows, type PhaseKind, presetCapability } from '../src'
+import { allowedInPhase, capabilityOn, CAPABILITIES, CAPABILITY_COMMANDS, type CommandType, normalizePolicy, PRIVILEGED_COMMANDS, PHASE_KINDS, PHASE_PRESETS, phaseAllows, type PhaseKind, presetCapability } from '../src'
 
 const COMMANDS: CommandType[] = [...new Set([...Object.values(PHASE_PRESETS).flat(), 'chat.post', 'timer.start', 'note.group', 'vote.add', 'action.add'])] as CommandType[]
 
@@ -165,5 +165,16 @@ describe('note.unpublish follows the write capability (change note-edit-and-unpu
     expect(phaseAllows({ kind: 'write', policy: { freeze: true } }, 'note.unpublish')).toBe(false)
     expect(phaseAllows({ kind: 'group', policy: { write: true } }, 'note.unpublish')).toBe(true)
     expect(phaseAllows('group', 'note.unpublish')).toBe(false)
+  })
+})
+
+describe('capabilityOn', () => {
+  it('reads the preset without a policy, and the stored value over it', () => {
+    expect(capabilityOn({ kind: 'vote' }, 'vote')).toBe(true)
+    expect(capabilityOn({ kind: 'write' }, 'vote')).toBe(false)
+    expect(capabilityOn({ kind: 'write' }, 'freeze')).toBe(false)
+    expect(capabilityOn({ kind: 'group', policy: { write: true } }, 'write')).toBe(true)
+    expect(capabilityOn({ kind: 'vote', policy: { vote: false } }, 'vote')).toBe(false)
+    expect(capabilityOn({ kind: 'rank', policy: { freeze: true } }, 'freeze')).toBe(true)
   })
 })
