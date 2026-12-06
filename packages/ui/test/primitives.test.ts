@@ -49,4 +49,11 @@ describe('packages/ui', () => {
     expect(icon).toMatch(/:aria-label="label"/)
     for (const { n, s } of sources.filter((x) => x.n.endsWith('.vue') && x.n !== 'Badge.vue' && x.n !== 'Menu.vue')) expect(s, n).toMatch(/:focus-visible/)
   })
+
+  it('flips the switch at once like a native checkbox, then follows the owner of the value', () => {
+    const toggle = sources.find((x) => x.n === 'Toggle.vue')!.s
+    expect(toggle).toMatch(/const on = ref\(props\.modelValue \?\? false\)/)
+    expect(toggle).toMatch(/watch\(\(\) => props\.modelValue,/)
+    expect(toggle).toMatch(/function flip\(v: boolean\) \{ on\.value = v; emit\('update:modelValue', v\) \}/)
+  })
 })

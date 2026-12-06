@@ -4,17 +4,22 @@
  * Attributes (data-testid, id, aria-*) land on the switch itself, so tests and assistive technologies talk to it.
  * `plain`: in a settings list the row layout is the list's (no padding, no hover). `rowClass` and `rowTestid` address the row.
  */
+import { ref, watch } from 'vue'
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 defineOptions({ inheritAttrs: false })
-defineProps<{ label: string; hint?: string; disabled?: boolean; plain?: boolean; rowClass?: string; rowTestid?: string }>()
-const model = defineModel<boolean>({ default: false })
+const props = defineProps<{ modelValue?: boolean; label: string; hint?: string; disabled?: boolean; plain?: boolean; rowClass?: string; rowTestid?: string }>()
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+// The switch flips at once, like a native checkbox, even when the owner of the value (a synced setting) confirms a moment later; it follows the prop again as soon as that changes.
+const on = ref(props.modelValue ?? false)
+watch(() => props.modelValue, (v) => { on.value = v ?? false })
+function flip(v: boolean) { on.value = v; emit('update:modelValue', v) }
 </script>
 
 <template>
   <label class="ui-tgl" :class="[rowClass, { off: disabled, plain }]" :data-testid="rowTestid">
     <span v-if="$slots.icon" class="ui-tgl-ico" aria-hidden="true"><slot name="icon" /></span>
     <span class="ui-tgl-text"><strong>{{ label }}</strong><small v-if="hint">{{ hint }}</small></span>
-    <SwitchRoot v-bind="$attrs" v-model="model" class="ui-sw" :disabled="disabled"><SwitchThumb class="ui-sw-thumb" /></SwitchRoot>
+    <SwitchRoot v-bind="$attrs" :model-value="on" class="ui-sw" :disabled="disabled" @update:model-value="flip"><SwitchThumb class="ui-sw-thumb" /></SwitchRoot>
   </label>
 </template>
 
