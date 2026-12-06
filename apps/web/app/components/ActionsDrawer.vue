@@ -136,7 +136,7 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
             </select>
             <span class="txt">
               {{ a.text }}
-              <small v-if="a.agent" class="muted from" :title="t('agent.badge.action')" :data-testid="`agent-${a.id}`"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agent.label') }}</small>
+              <small v-if="a.agent" class="muted from" :title="t('agent.badge')" :data-testid="`agent-${a.id}`"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agent.label') }}</small>
               <button v-if="a.sourceNote && jumper.sourceText(a.sourceNote) !== null" class="srclink" type="button" :data-testid="`action-from-${a.id}`" @click="jumper.jump(a.sourceNote)">
                 <Icon name="lucide:sticky-note" aria-hidden="true" /> {{ t('actions.fromLink', { text: clip(jumper.sourceText(a.sourceNote) ?? '') }) }}
               </button>
