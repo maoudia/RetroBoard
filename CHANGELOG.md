@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.90.0](https://github.com/maoudia/RetroBoard/compare/v1.89.0...v1.90.0) (2026-12-07)
+
+
+### Features
+
+* **domain:** agent invitations with scopes, quota, expiry and revocation in the fold ([d5eb6f3](https://github.com/maoudia/RetroBoard/commit/d5eb6f35bef6c0d287e647e5065eb1bc2a124cc4))
+* **web:** per-phase capability switches in the creation agenda editor, saved with the team agenda (phase-controls 3.2) ([4be9fb8](https://github.com/maoudia/RetroBoard/commit/4be9fb80a3b161071f91e36e2996315c76d67087))
+
 ## [1.89.0](https://github.com/maoudia/RetroBoard/compare/v1.88.0...v1.89.0) (2026-12-07)
 
 
