@@ -71,7 +71,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-05 (design-system-components 3.1): entry raised from 59.1 to 62.9 kB for Reka UI's switch behind every on/off control (ADR-0047,
 // which foresaw it): 62.8 kB measured on top of main, total 502.2 kB (budget 500 -> 503).
 // 2026-12-07 (retro-mcp-and-agent-sessions 1.1): total 503.1 kB with the agent grant fold and its two event schemas, budget 503 -> 503.3.
-const BUDGET = { entryKb: 62.9, totalKb: 503.3 }
+// 2026-12-07 (agents-first-class 1): entry 63.0 and total 503.6 kB with the agent kind (signed declaration, peer kind, WebMCP session hook, badges), budget entry 62.9 -> 63.1, total 503.3 -> 503.7.
+const BUDGET = { entryKb: 63.1, totalKb: 503.7 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
