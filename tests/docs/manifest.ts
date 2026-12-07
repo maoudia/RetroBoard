@@ -101,6 +101,14 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
   },
   {
+    id: 'phases',
+    title: t('Phases et règles', 'Phases and rules'),
+    intro: t('Ce que les participants peuvent faire à chaque phase, et comment l’ajuster.', 'What participants can do in each phase, and how to adjust it.'),
+    steps: [
+      { id: 'plan', caption: t('En mode avancé, la section « Étapes en détail » des options donne à chaque phase ses interrupteurs : écrire, publier, regrouper, voter, actions, geler.', 'In advanced mode, the "Phases in detail" section of the options gives each phase its switches: write, publish, group, vote, actions, freeze.'), ops: [{ press: 'Escape' }, { click: 'btn-options' }], anchors: ['opt-phases'], shoot: 'opt-phases' },
+    ],
+  },
+  {
     id: 'people',
     title: t('Les participants et le chat', 'Participants and chat'),
     intro: t('Qui est là, qui écrit, et un chat pour se parler sans quitter le board.', 'Who is here, who is typing, and a chat to talk without leaving the board.'),

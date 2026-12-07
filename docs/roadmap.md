@@ -100,7 +100,7 @@ Team workspaces, carried-over actions, undo history, exports, UI polish. Gate: a
 * `phase-transition-guidance` ([proposal](../openspec/changes/phase-transition-guidance/proposal.md))
 * `simple-mode-ux-pass` ([proposal](../openspec/changes/simple-mode-ux-pass/proposal.md))
 * `join-code-drop-fallback` ([proposal](../openspec/changes/join-code-drop-fallback/proposal.md))
-* `phase-controls` ([proposal](../openspec/changes/phase-controls/proposal.md)), per-phase capability switches in advanced mode and the lock on post-its (owner notes 2026-11-20)
+* `phase-controls` ([proposal](../openspec/changes/archive/2026-12-07-phase-controls/proposal.md)), per-phase capability switches in advanced mode and the lock on post-its (owner notes 2026-11-20)
 * `creation-team-first` ([proposal](../openspec/changes/creation-team-first/proposal.md)), team and project at the top of board creation, in both modes
 * `cursors-off-for-now` ([proposal](../openspec/changes/cursors-off-for-now/proposal.md)), shared pointers paused behind a flag
 * `publish-announcements` ([proposal](../openspec/changes/publish-announcements/proposal.md)), "Alex published 4 ideas to Wish List"

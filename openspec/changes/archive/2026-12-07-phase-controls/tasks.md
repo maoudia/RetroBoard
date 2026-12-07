@@ -17,4 +17,4 @@
 
 ## 4. Guide
 
-- [ ] 4.1 Guide chapter "Phases and rules" (fr and en), manifest updated, `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
+- [x] 4.1 Guide chapter "Phases and rules" (fr and en), manifest updated, `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
