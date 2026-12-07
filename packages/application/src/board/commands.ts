@@ -225,7 +225,7 @@ export function createBoardCommands(deps: BoardCommandDeps) {
     setActionDone: (id: string, done: boolean) => send({ t: 'action.toggle', id, done }),
     deleteAction: (id: string) => send({ t: 'action.delete', id }),
 
-    setAgenda: (phases: { kind: PhaseKindName; minutes: number }[], opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean } = {}) =>
+    setAgenda: (phases: { kind: PhaseKindName; minutes: number; policy?: PhasePolicy }[], opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean } = {}) =>
       send({ t: 'agenda.set', phases: phases.slice(0, LIMITS.maxPhases), ...opts }),
     agendaOptions: (opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean }) => send({ t: 'agenda.options', ...opts }),
     setPhasePolicy: (phase: string, policy: PhasePolicy) => send({ t: 'agenda.policy', phase, policy }),

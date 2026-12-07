@@ -279,6 +279,7 @@ export const en: Record<keyof typeof fr, string> = {
   'calendar.reminder': 'Your retro starts in 5 minutes.',
   'agenda.rules': 'Phase rules',
   'agenda.rules.hint': 'Recommended: each phase opens only what it is about.',
+  'agenda.policy.summary': 'Rules of {phase}',
   'phases.title': 'Phases in detail',
   'phases.intro': 'What participants can do in each phase. The recommended setting of each phase applies until you change something.',
   'phases.cap.write': 'Write ideas',

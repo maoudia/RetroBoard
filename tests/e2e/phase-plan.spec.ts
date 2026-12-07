@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, closeCompose, composeField, createBoard, join, setMode } from './helpers'
+import { axe, closeCompose, composeField, createBoard, goStep, join, setMode } from './helpers'
 
 // Change phase-controls (group 3.1): the advanced "Phases" section of the board options.
 const shareLink = async (page: Page) => {
@@ -43,13 +43,13 @@ test('advanced mode: publish during Vote, freeze, reset to recommended; simple m
 
   // Publish on in Vote (the composer follows it): Bob can write, the phase says it is custom.
   const phase = row(page, 'vote')
-  await phase.locator('input[data-testid$="-publish"]').check()
+  await phase.locator('[data-testid$="-publish"]').check()
   await expect(phase.getByTestId('phase-custom')).toBeVisible()
   await expect(area).toBeEnabled()
   expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
 
   // Freeze on in Vote: nothing for Bob again.
-  await phase.locator('input[data-testid$="-freeze"]').check()
+  await phase.locator('[data-testid$="-freeze"]').check()
   await expect(area).toBeDisabled()
 
   // Reset the phase: the preset applies and the custom marker goes.
@@ -58,7 +58,7 @@ test('advanced mode: publish during Vote, freeze, reset to recommended; simple m
   await expect(area).toBeDisabled()
 
   // A custom plan stays in force in simple mode, with a line to reset it.
-  await phase.locator('input[data-testid$="-publish"]').check()
+  await phase.locator('[data-testid$="-publish"]').check()
   await setMode(dialog, 'simple')
   await expect(page.getByRole('dialog').getByTestId('opt-custom-plan')).toBeVisible()
   await page.getByRole('dialog').getByTestId('opt-custom-plan-reset').click()
@@ -68,4 +68,35 @@ test('advanced mode: publish during Vote, freeze, reset to recommended; simple m
   await expect(mine).toBeEnabled()
   await closeCompose(page)
   await bob.ctx.close()
+})
+
+test('the creation agenda editor carries a custom plan to the board, and the team reuses it', async ({ page }) => {
+  await createBoard(page, {
+    template: 'start-stop-continue', title: 'Plan', name: 'Alice', autoAgenda: false,
+    onFormat: async (p) => {
+      // Phase 4 is Vote: publish on there, saved with the agenda.
+      const pol = p.getByTestId('agenda-policy-4')
+      await pol.locator('summary').click()
+      await pol.locator('[data-testid$="-publish"]').check()
+      await expect(pol.getByTestId('agenda-policy-reset-4')).toBeVisible()
+      // A switch set back to the preset leaves no custom plan.
+      await pol.locator('[data-testid$="-publish"]').uncheck()
+      await expect(pol.getByTestId('agenda-policy-reset-4')).toHaveCount(0)
+      await pol.locator('[data-testid$="-publish"]').check()
+    },
+  })
+  await page.getByTestId('btn-options').click()
+  await expect(row(page, 'vote').getByTestId('phase-custom')).toBeVisible()
+  await expect(row(page, 'group').getByTestId('phase-custom')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // The team's next board starts with the same plan.
+  await page.goto('/new')
+  await goStep(page, 'format')
+  const pol = page.getByTestId('agenda-policy-4')
+  await expect(pol.getByText('Personnalisé')).toBeVisible() // the badge stays on the folded summary
+  await pol.locator('summary').click()
+  await expect(pol.getByTestId('agenda-policy-reset-4')).toBeVisible()
+  await pol.getByTestId('agenda-policy-reset-4').click()
+  await expect(pol.getByTestId('agenda-policy-reset-4')).toHaveCount(0)
 })

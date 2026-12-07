@@ -278,6 +278,7 @@ export const fr = {
   'calendar.reminder': 'Ta rétro commence dans 5 minutes.',
   'agenda.rules': 'Règles des étapes',
   'agenda.rules.hint': 'Recommandé : chaque étape n\'ouvre que ce dont elle parle.',
+  'agenda.policy.summary': 'Règles de {phase}',
   'phases.title': 'Étapes en détail',
   'phases.intro': "Ce que les participants peuvent faire dans chaque étape. Le réglage recommandé de chaque étape s'applique tant que vous ne changez rien.",
   'phases.cap.write': 'Écrire des idées',

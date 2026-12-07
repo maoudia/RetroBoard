@@ -13,7 +13,7 @@
 ## 3. Advanced control
 
 - [x] 3.1 Board options "Phases" section in advanced mode: one row per phase, one switch per capability, "Reset to recommended" per phase and for the board, a plain-language summary of the running phase, a warning when a custom plan leaves a capability off in every phase; verify e2e (turn write on during Group, freeze during Rank, reset), axe, phone to TV layouts and the pseudo-locale overflow check
-- [ ] 3.2 The same switches in the creation agenda editor (`AgendaEditor.vue`), saved with a team's agenda; verify e2e of creating a board with a custom plan and of a team reusing it
+- [x] 3.2 The same switches in the creation agenda editor (`AgendaEditor.vue`), saved with a team's agenda; verify e2e of creating a board with a custom plan and of a team reusing it
 
 ## 4. Guide
 
