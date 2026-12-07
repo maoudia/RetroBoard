@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { alice, bob, harness } from '@retroboard/testkit'
-import { buildSnapshot, type Command, emptyLedger, type EventBody, foldAll, foldEvent, isPrivileged, type Ledger, LIMITS, type VerifiedEvent } from '../src'
+import { buildSnapshot, isAgentKey, type Command, emptyLedger, type EventBody, foldAll, foldEvent, isPrivileged, type Ledger, LIMITS, type VerifiedEvent } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const key = (c: string) => c.repeat(42) + 'A'
@@ -59,6 +59,25 @@ describe('participant kind (change agents-first-class)', () => {
     l = foldAll(l, [kind(ALICE, 'human'), cmd(ALICE, { t: 'note.add', columnId: l.board.columns[0]!.id, text: 'human again' })])
     expect(by('agent idea').agent).toBe(true)
     expect(Object.values(l.board.notes).find((n) => n.text === 'human again')!.agent).toBeUndefined()
+  })
+})
+
+describe('who counts as an agent', () => {
+  it('an invited agent and a declared session do, nobody else', () => {
+    let l = started()
+    expect(isAgentKey(l, ALICE)).toBe(false)
+    l = foldAll(l, [kind(ALICE, 'agent'), ev(FAC, { t: 'agent.invite', key: BOB, name: 'Bot', scopes: ['idea'], maxIdeas: 1, exp: 9_999_999 })])
+    expect(isAgentKey(l, ALICE)).toBe(true)
+    expect(isAgentKey(l, BOB)).toBe(true)
+    expect(isAgentKey(l, FAC)).toBe(false)
+    expect(isAgentKey(foldAll(l, [kind(ALICE, 'human')]), ALICE)).toBe(false)
+  })
+
+  it('the ideas of an invited agent carry the mark', () => {
+    let l = started()
+    l = foldAll(l, [ev(FAC, { t: 'agent.invite', key: BOB, name: 'Bot', scopes: ['idea'], maxIdeas: 2, exp: 9_999_999 })])
+    l = foldAll(l, [cmd(BOB, { t: 'note.add', columnId: l.board.columns[0]!.id, text: 'from the bot' })])
+    expect(Object.values(l.board.notes)[0]!.agent).toBe(true)
   })
 })
 
