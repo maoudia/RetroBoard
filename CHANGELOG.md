@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.89.0](https://github.com/maoudia/RetroBoard/compare/v1.88.0...v1.89.0) (2026-12-07)
+
+
+### Features
+
+* **domain:** raise-hand queue and pass the mic (talk-time-v2 2.1) ([e5b672e](https://github.com/maoudia/RetroBoard/commit/e5b672e55283cae989f7878c9b0bbd2d27c2c06d))
+* **web:** every on/off control is the rounded Toggle switch from packages/ui ([84ea95b](https://github.com/maoudia/RetroBoard/commit/84ea95b6e59cab1342dca2f8150069bbd1ff8687))
+
+
+### Bug Fixes
+
+* **ui:** the switch flips at once like a checkbox and follows its owner ([27a2449](https://github.com/maoudia/RetroBoard/commit/27a24496130f26115e272b53c5aaf94320f41a3a))
+
 ## [1.88.0](https://github.com/maoudia/RetroBoard/compare/v1.87.0...v1.88.0) (2026-12-06)
 
 
