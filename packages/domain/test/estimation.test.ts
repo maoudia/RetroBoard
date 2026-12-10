@@ -712,3 +712,31 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
     expect(foldEvent(play([join(BOB)]), poker(BOB, { t: 'settings.update', jiraSite: 'https://acme.atlassian.net' })).ok).toBe(false)
   })
 })
+
+describe('the look of a deck (change poker-deck-studio, S10)', () => {
+  const style = (author: string, cmd: { look: string; name?: unknown }) => poker(author, { t: 'deck.style', ...cmd } as PokerCommand)
+
+  it('is plain with no name until the moderator says otherwise', () => {
+    expect(emptyPoker()).toMatchObject({ look: 'plain', deckName: null })
+    expect(state(play([start('r1')])).rounds[0]!.look).toBe('plain')
+  })
+
+  it('applies from the next round and is frozen in each round, the same on every replica', () => {
+    const events = [style(FAC, { look: 'spiral', name: '  Backend\n sizes ' }), start('r1'), style(FAC, { look: 'tee' }), start('r2')]
+    const l = play(events)
+    expect(state(l)).toMatchObject({ look: 'tee', deckName: null })
+    expect(state(l).rounds.map((r) => r.look)).toEqual(['spiral', 'tee'])
+    expect(state(play(events.slice(0, 1))).deckName).toBe('Backend sizes')
+    expect(play(events)).toEqual(l)
+  })
+
+  it('is the moderator\'s alone, even when everyone moderates', () => {
+    const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
+    expect(foldEvent(l, style(ALICE, { look: 'tee' }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+  })
+
+  it('refuses an unknown look and a name that is not a short line', () => {
+    for (const cmd of [{ look: 'stars' }, { look: 'tee', name: '' }, { look: 'tee', name: 'x'.repeat(25) }, { look: 'tee', name: 'a\u0000b' }, { look: 'tee', name: 5 }]) expect(foldEvent(room(), style(FAC, cmd)).ok, JSON.stringify(cmd)).toBe(false)
+    expect(state(play([style(FAC, { look: 'tee', name: 'x'.repeat(24) })])).deckName).toHaveLength(24)
+  })
+})
