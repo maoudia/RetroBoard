@@ -70,11 +70,11 @@ describe('the strings', () => {
     expect(unused).toEqual([])
   })
 
-  it('name the coffee card and the question mark for a screen reader, and any other card by its label', () => {
+  it('name the special cards for a screen reader, and any other card by its label', () => {
     currentLocale.value = 'en'
-    expect([cardLabel('\u2615'), cardLabel('?'), cardLabel('13')]).toEqual(['Coffee break', 'No idea', 'Card 13'])
+    expect(['\u2615', '?', '~pass', '~split', '~known', '13'].map(cardLabel)).toEqual(['Break (retired)', 'Need more information', 'Pass', 'Split it', 'Already known', 'Card 13'])
     currentLocale.value = 'fr'
-    expect(cardLabel('\u2615')).toBe('Pause café')
+    expect(cardLabel('\u2615')).toBe('Pause (ancienne carte)')
   })
 })
 

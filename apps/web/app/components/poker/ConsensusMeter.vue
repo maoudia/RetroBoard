@@ -4,8 +4,8 @@
 import type { ConsensusLevel } from '@retroboard/application'
 import { pt } from '~/poker/strings'
 
-const props = defineProps<{ level: ConsensusLevel; /** Whole percent, 0 to 100. */ share: number }>()
-const words = computed(() => pt(`poker.verdict.${props.level}`))
+const props = defineProps<{ level: ConsensusLevel; /** Whole percent, 0 to 100. */ share: number; /** The verdict of the special cards, said instead of the agreement when they carry the round. */ headline?: string | null }>()
+const words = computed(() => props.headline || pt(`poker.verdict.${props.level}`))
 const shareText = computed(() => pt('poker.results.share', { share: props.share }))
 </script>
 

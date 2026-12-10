@@ -4,9 +4,9 @@
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
-import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, sessionPhase, sessionSummary, type SessionSummary, type ReplicaStorePort, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
+import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, sessionPhase, sessionSummary, type SessionSummary, type ReplicaStorePort, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent, SPECIAL_CARDS, type SpecialId, specialVerdict, type SpecialVerdict } from '@retroboard/application'
 import { deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, openCardPq, randomBytes, roundHybridKeyPair, roundKeyPair, roundSeedPq, seal, sealCard, sealCardPq, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
-import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput } from '@retroboard/domain'
+import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput, type DeckLook } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { HybridClock, ulid } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
@@ -35,14 +35,18 @@ export interface StoryView {
   /** Rounds played on it (a re-vote is a round). */
   readonly rounds: number
 }
+export interface DeckStyle { readonly look: DeckLook; readonly name?: string }
 export interface RoundView {
   readonly n: number; readonly revealed: boolean; readonly revote: boolean; readonly voted: number; readonly voters: number; readonly deck: readonly string[]
   /** The estimate the moderator kept for this round ("Use 5"), shown to everybody; null until then. */
   readonly decided: string | null
+  /** How the cards of the round are drawn. */
+  readonly look: DeckLook
   /** Time the round opened (hybrid clock, milliseconds) and the seconds it lasts before the reveal; 0 is no countdown (task 3.3). */
   readonly at: number
   readonly countdown: number
 }
+export interface SpecialPlay { readonly id: SpecialId; readonly names: readonly string[] }
 export interface PokerView {
   readonly status: PokerStatus
   /** May open a round and decide: the moderator, or anybody while the room lets everyone moderate. */
@@ -78,6 +82,10 @@ export interface PokerView {
   readonly verdict: ConsensusLevel | null
   /** The lowest and the highest card that are not the most chosen, with who played them; null before the reveal. */
   readonly outliers: Outliers | null
+  /** What the special cards of the revealed round say when they carry it (poker-deck-studio S4); null before the reveal. */
+  readonly special: SpecialVerdict | null
+  /** Who played each special card of the revealed round, in the fixed order of the cards; empty before the reveal. */
+  readonly signals: readonly SpecialPlay[]
   /** Voters whose card did not open (a wrong key): a new round repairs it. */
   readonly unreadable: number
   /** The revealed rounds that came before this one on the same item, oldest first (task 3.2). */
@@ -94,6 +102,8 @@ export interface PokerClientOptions {
   readonly name: string
   /** Cards of the room, chosen on the start page: written by the moderator before the first round. */
   readonly deck?: readonly string[]
+  /** How they are drawn and what the deck is called, written with them (change poker-deck-studio, S10). */
+  readonly style?: DeckStyle
   /** The passcode of a protected room: the content key depends on it. A wrong one shows as the `locked` status. */
   readonly passcode?: string
   /** Base of the socket URL (`ws://host`), without path. */
@@ -434,7 +444,11 @@ export class PokerClient {
     if (!this.seat && !this.sent.has('seat')) { this.sent.add('seat'); await this.send_({ t: 'seat.join', name: this.o.name }) }
     await this.restartAfterTransfer()
     if (!this.secret || this.me !== this.ledger.lead || poker.rounds.length > 0) return
-    if (this.o.deck && !this.sent.has('settings')) { this.sent.add('settings'); await this.send_({ t: 'settings.update', deck: [...this.o.deck] }) }
+    if (this.o.deck && !this.sent.has('settings')) {
+      this.sent.add('settings')
+      await this.send_({ t: 'settings.update', deck: [...this.o.deck] })
+      if (this.o.style) await this.send_({ t: 'deck.style', ...this.o.style })
+    }
     if (!this.sent.has('round')) { this.sent.add('round'); await this.send_(await this.roundStart('r1', false)) }
   }
 
@@ -534,8 +548,9 @@ export class PokerClient {
       status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, autoReveal: !!poker?.autoReveal, countdown: poker?.countdown ?? 0, quick: !!poker?.quick, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
       stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, deck: poker?.deck ?? [],
       seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history, summary, phase, played: all.filter((r) => r.revealKey !== null).length,
-      round: round ? { n: poker!.rounds.length, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided, at: round.at, countdown: round.countdown } : null,
-      stats, verdict: stats ? consensusLevel(stats) : null, outliers: far,
+      round: round ? { n: poker!.rounds.length, look: round.look, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided, at: round.at, countdown: round.countdown } : null,
+      stats, verdict: stats ? consensusLevel(stats) : null, outliers: far, special: stats ? specialVerdict(stats) : null,
+      signals: stats ? SPECIAL_CARDS.flatMap(({ token, id }) => { const names = played.filter((p) => p.card === token).map((p) => p.seat.name); return names.length ? [{ id, names }] : [] }) : [],
     })
     this.autopilot()
   }

@@ -102,10 +102,10 @@ The moderator SHALL write the look and the name of the deck with a command of it
 - **THEN** every such round is drawn with the plain look
 
 ### Requirement: Each theme has its own card skin
-Every theme SHALL have a card skin that restyles the face and the back of every card: the edge, the corner, the back pattern, a tint of the face and the stroke of the pictures, made only from theme tokens. A theme with no skin SHALL fail the tests. In the nine themes, in light and dark, a card's edge and an empty slot's edge SHALL have a contrast of at least 3:1, a label 4.5:1, and the two tones of a back SHALL be told apart at 3:1.
+Every theme of the themes package SHALL have a card skin that restyles the face and the back of every card: the edge, the corner, the back pattern, a tint of the face and the stroke of the pictures, made only from theme tokens. A theme with no skin SHALL fail the tests. In every theme, in light and dark, a card's edge and an empty slot's edge SHALL have a contrast of at least 3:1, a label 4.5:1, and the two tones of a back SHALL be told apart at 3:1.
 
-#### Scenario: Nine themes, nine cards
-- **WHEN** the same card back is shown in each of the nine themes
+#### Scenario: One card per theme
+- **WHEN** the same card back is shown in each theme
 - **THEN** no two backs use the same pattern and corner and edge combination, and each uses only that theme's tokens
 
 #### Scenario: A new theme
@@ -115,10 +115,6 @@ Every theme SHALL have a card skin that restyles the face and the back of every 
 #### Scenario: Contrast
 - **WHEN** the contrast spec runs the hand, a seat and a card back in each theme in light and dark
 - **THEN** no label is under 4.5:1 and no edge, slot edge or back tone pair is under 3:1
-
-#### Scenario: A hue wins on the back
-- **WHEN** the moderator has picked a card hue
-- **THEN** the back keeps the pattern of the theme's skin and takes the hue as its colour
 
 ### Requirement: The deck gallery
 The start page SHALL show the chosen deck as a large fan of five real cards with its name, one line of purpose and its count, and every deck as a small fan of three cards that can be tapped to choose it. The tiles SHALL be a radio group named by the deck's name, count and range, the chosen tile SHALL be shown by a ring, a check and a lifted fan, and Fibonacci SHALL be chosen by default so that creating a room takes one press.

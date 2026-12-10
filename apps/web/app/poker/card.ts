@@ -11,9 +11,9 @@ export function valueTier(value: string): ValueTier {
   return n <= 2 ? 'xl' : n === 3 ? 'lg' : n === 4 ? 'md' : 'sm'
 }
 
-/** The deck is one wrapping grid up to this many cards and one row that scrolls sideways beyond it (K4). */
+/** The hand is one wrapping grid up to this many scale cards (special cards come after them) and one row that scrolls sideways beyond it (K4). */
 export const WRAP_MAX = 14
 
-/** Whether a deck is too long to wrap in a hand: a custom deck of 15 to 24 cards. */
+/** Whether a deck is too long to wrap in a hand: a custom deck of 15 to 24 cards of a scale. */
 export const scrolls = (cards: number): boolean => cards > WRAP_MAX
 

@@ -2,7 +2,7 @@
 // Scrum Poker room (change scrum-poker, ADR-0042, beta; look and layout from change poker-design-v2): one tab creates it, others join by the link,
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
-import { secondsLeft } from '@retroboard/application'
+import { presetOf, presetOfId, secondsLeft } from '@retroboard/application'
 import { formatInvite, type KeyRing, parseInvite, participantRing } from '@retroboard/domain'
 import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
@@ -19,6 +19,7 @@ import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
 import PokerTable from '~/components/poker/PokerTable.vue'
+import { CARD_STYLE } from '~/poker/card-style'
 import { PokerClient, type PokerView } from '~/poker/client'
 import { useMedia } from '~/poker/media'
 import { announceOf, clockOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
@@ -99,8 +100,11 @@ async function startClient() {
   const base = useRuntimeConfig().public.wsUrl || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
   const store = (() => { try { return sessionStorage } catch { return undefined } })()
   const kept = (() => { try { return JSON.parse(store?.getItem(`retroboard:poker:deck:${ring.value.roomId}`) ?? 'null') as unknown } catch { return null } })()
+  const deck = isValidDeck(kept) ? kept : undefined
+  // A family of the gallery brings its look with it.
+  const preset = deck ? presetOf(deck) : null
   client = new PokerClient({
-    ring: ring.value, name: who, deck: isValidDeck(kept) ? kept : undefined, passcode: passcode.value ?? undefined, replica: $ports.replica ?? undefined, socketBase: base, store,
+    ring: ring.value, name: who, deck, style: preset ? { look: presetOfId(preset).look } : undefined, passcode: passcode.value ?? undefined, replica: $ports.replica ?? undefined, socketBase: base, store,
     onChange: (v) => {
       view.value = v
       if (v.status === 'live') void listRoom(v)
@@ -156,6 +160,8 @@ watch(view, (now, before) => {
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
 const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
+// Every card of the room (the hand, the seats, the distribution) wears the look of the round on the table.
+provide(CARD_STYLE, computed(() => ({ look: round.value?.look ?? 'plain', deck: round.value?.deck ?? [] })))
 const live = computed(() => !!view.value && view.value.status !== 'board' && view.value.status !== 'locked')
 /** The countdown of the open round: the clock ticks here, on this device, from the time the round opened (task 3.3). */
 const now = ref(Date.now())
@@ -172,7 +178,7 @@ const hint = computed(() => { const line = view.value ? hintOf(view.value, say) 
 const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
 watch(dock, (d) => { if (d === 'revealed') rise.value = true })
 /** After the reveal the filled button is the likely next step: Next round when the room agrees, Vote again when it does not (K9). */
-const primary = computed(() => primaryOf(view.value?.verdict ?? null))
+const primary = computed(() => primaryOf(view.value?.verdict ?? null, view.value?.special ?? null))
 /** The list has a story after the selected one: the moderator's next step is that story. */
 const hasNextStory = computed(() => { const list = view.value?.stories ?? []; const at = list.findIndex((x) => x.current); return at !== -1 && at < list.length - 1 })
 /** The key of the story on the table, as a link to its issue when the room has a Jira site. */
@@ -225,7 +231,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           <p v-if="hint && dock !== 'revealed' && !beside" class="hint" data-testid="poker-hint">{{ hint }}</p>
         </section>
         <PokerResults
-          v-if="view.stats" :stats="view.stats" :verdict="view.verdict" :outliers="view.outliers" :unreadable="view.unreadable" :decided="round?.decided ?? null" :moderator="view.moderator" :history="view.history"
+          v-if="view.stats" :stats="view.stats" :verdict="view.verdict" :outliers="view.outliers" :special="view.special" :signals="view.signals" :unreadable="view.unreadable" :decided="round?.decided ?? null" :moderator="view.moderator" :history="view.history"
           @use="client?.decide($event)"
         />
         <aside v-else-if="beside" class="panel" :aria-label="pt('poker.results.title')" data-testid="poker-panel">
