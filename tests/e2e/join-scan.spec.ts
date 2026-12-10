@@ -45,7 +45,7 @@ test.describe('scan a QR code to join (change short-links-and-join)', () => {
     const results = await axe(bob).include('dialog[open]').analyze()
     expect(results.violations).toEqual([])
     await bob.evaluate(() => { (window as unknown as { __release: boolean }).__release = true })
-    await bob.waitForURL(/\/boards\/?#c=/)
+    await bob.waitForURL(/\/boards\/?#q=/)
     await enterName(bob, 'Bob')
     await expect(bob.getByTestId('board')).toBeVisible()
     // The camera is released once the board opens: every track of the preview has ended.

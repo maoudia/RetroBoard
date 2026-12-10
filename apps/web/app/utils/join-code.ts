@@ -1,4 +1,4 @@
-import { fromBase64Url, fromUtf8, hkdf, open, randomBytes, seal, toBase64Url, utf8 } from '@retroboard/crypto'
+import { fromBase64Url, fromUtf8, hkdf, open, randomBytes, seal, sha384, toBase64Url, utf8 } from '@retroboard/crypto'
 import { envelopeAad, type Envelope, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { ulid } from '~/transport/ulid'
 
@@ -61,11 +61,28 @@ export async function committedNumber(publicKey: Uint8Array, challenge: Uint8Arr
   return digits(await sha256(concatBytes(utf8(`rb-join-sas|${nonce}|`), challenge, publicKey)))
 }
 
+/**
+ * The same commitment for a hybrid key bundle (change post-quantum-encryption): SHA-384 over the whole bundle, so the safety number commits to
+ * the ML-KEM half as well as to the X25519 half. A post-quantum board accepts only this one.
+ */
+export async function commitBundle(bundle: Uint8Array, nonce: string): Promise<string> {
+  return toBase64Url(await sha384(utf8(`rb-join-commit-pq|${nonce}|`), bundle))
+}
+
+/** The number both screens show for a hybrid key: it binds the bundle, the holder's fresh challenge and the request nonce. */
+export async function committedNumberPq(bundle: Uint8Array, challenge: Uint8Array, nonce: string): Promise<string> {
+  return digits(await sha384(utf8(`rb-join-sas-pq|${nonce}|`), challenge, bundle))
+}
+
 export type JoinMsg =
-  /** Committed knock: `c` is `commitKey(pub, n)`; the key follows in `reveal` once the holder answered with a `challenge`. */
-  | { t: 'knock2'; n: string; c: string; name: string }
-  | { t: 'challenge'; n: string; h: string }
-  | { t: 'reveal'; n: string; pub: string }
+  /**
+   * Committed knock: `c` is `commitKey(pub, n)`; the key follows in `reveal` once the holder answered with a `challenge`. `cq` is the commitment
+   * to the hybrid bundle of a client that has one (`commitBundle`): a post-quantum board lists only knocks that carry it.
+   */
+  | { t: 'knock2'; n: string; c: string; name: string; cq?: string }
+  /** `pq`: the holder's board is post-quantum, the number and the hand-off use the hybrid bundle. Absent from older holders and old boards. */
+  | { t: 'challenge'; n: string; h: string; pq?: true }
+  | { t: 'reveal'; n: string; pub: string; bundle?: string }
   | { t: 'let'; n: string; ct: string }
   | { t: 'deny'; n: string }
 
@@ -75,6 +92,8 @@ export async function sealJoinMsg(code: string, room: string, msg: JoinMsg): Pro
   return { ...head, ct: toBase64Url(ct) }
 }
 
+/** A hybrid bundle in base64url (1,602 bytes); the cap of a `reveal` that carries one. */
+const BUNDLE_CHARS = 2136
 const isStr = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max
 
 export async function openJoinMsg(code: string, env: Envelope): Promise<JoinMsg | null> {
@@ -84,9 +103,9 @@ export async function openJoinMsg(code: string, env: Envelope): Promise<JoinMsg 
   try {
     const m = JSON.parse(fromUtf8(pt)) as Record<string, unknown>
     if (!isStr(m.n, 40)) return null
-    if (m.t === 'knock2' && isStr(m.c, 64) && isStr(m.name, 40)) return { t: 'knock2', n: m.n, c: m.c, name: m.name }
-    if (m.t === 'challenge' && isStr(m.h, 64)) return { t: 'challenge', n: m.n, h: m.h }
-    if (m.t === 'reveal' && isStr(m.pub, 64)) return { t: 'reveal', n: m.n, pub: m.pub }
+    if (m.t === 'knock2' && isStr(m.c, 64) && isStr(m.name, 40) && (m.cq === undefined || isStr(m.cq, 64))) return { t: 'knock2', n: m.n, c: m.c, name: m.name, ...(m.cq === undefined ? {} : { cq: m.cq as string }) }
+    if (m.t === 'challenge' && isStr(m.h, 64)) return { t: 'challenge', n: m.n, h: m.h, ...(m.pq === true ? { pq: true as const } : {}) }
+    if (m.t === 'reveal' && isStr(m.pub, 64) && (m.bundle === undefined || isStr(m.bundle, BUNDLE_CHARS))) return { t: 'reveal', n: m.n, pub: m.pub, ...(m.bundle === undefined ? {} : { bundle: m.bundle as string }) }
     if (m.t === 'let' && isStr(m.ct, 4096)) return { t: 'let', n: m.n, ct: m.ct }
     if (m.t === 'deny') return { t: 'deny', n: m.n }
   } catch { /* not ours */ }

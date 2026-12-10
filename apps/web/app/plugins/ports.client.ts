@@ -1,5 +1,5 @@
 import type { ChannelFactory, ClipboardPort, FilePort, NotifierPort, ReplicaStorePort } from '@retroboard/application'
-import { deriveContentKey, fromBase64Url } from '@retroboard/crypto'
+import { deriveRingContentKey } from '~/utils/content-key'
 import type { KeyRing } from '@retroboard/domain'
 import { createIdbReplicaStore, openReplicaDb } from '~/adapters/replica-idb'
 import { withJournal } from '~/adapters/replica-journal'
@@ -65,10 +65,10 @@ export default defineNuxtPlugin(() => {
     encryptedChannelFactory: (ring, passcode, opts) => (roomId, handlers) => new EncryptedRelayTransport(
       buildWs2Url(config.public.wsUrl as string, roomId, window.location, ring.maxParticipants), ring, handlers,
       (async () => ({
-        contentKey: await deriveContentKey(fromBase64Url(ring.roomKey)!, ring.roomId, ring.passcode ? passcode : undefined),
+        contentKey: await deriveRingContentKey(ring, passcode),
         session: await createSessionSigner(),
-        agreement: await createSessionAgreement(),
-        contentKeyFor: (next: KeyRing) => deriveContentKey(fromBase64Url(next.roomKey)!, next.roomId, next.passcode ? passcode : undefined),
+        agreement: await createSessionAgreement(undefined, ring.pq === true),
+        contentKeyFor: (next: KeyRing) => deriveRingContentKey(next, passcode),
         facilitator: ring.facilitatorSecret ? await signerFor(ring.facilitatorSecret) : null,
         verifier: ed25519Verifier,
         replica: replicaFor() ?? undefined,

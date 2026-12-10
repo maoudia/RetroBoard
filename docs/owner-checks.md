@@ -46,3 +46,12 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 
 - [ ] `sync-ux` 4.2: Real-device check of the sealed vault file (`.rbv`). On an iPhone: open Preferences > Sync on a device that holds a vault, press "Save a vault file", see the share sheet, save it to Files and send it by AirDrop to a Mac; on the second device press "A file I save myself" (or "Open a vault file"), pick the file, type the password and see the library and a board. Then the same on Android Chrome with the share sheet (a mail app and Drive) and on a desktop browser that has no share sheet (the file downloads). Also see that a file whose name was changed by a mail client still opens, and that choosing a non-`.rbv` file shows the plain refusal. The automated tests stub the share sheet both ways; only real devices prove the system sheet, AirDrop and the file picker of iOS. Record what you saw here.
   Change: `openspec/changes/sync-ux/`.
+
+## post-quantum-encryption
+
+- [ ] `post-quantum-encryption` 6.4: Decide whether to commission an independent review of the hybrid combiner (`packages/crypto/src/kem.ts`, ADR-0048) and of `@noble/post-quantum` 0.7.1 (no independent audit of that version was found when it was pinned; the security page says so). Blocking for the signature group and for device pairing. Record the outcome on the security page and in `docs/security/post-quantum.md`.
+  Change: `openspec/changes/post-quantum-encryption/`.
+- [ ] `post-quantum-encryption` 1.2: Run `quality/pq-benchmark.mjs` bundle in the browser of a real mid-range phone (the throttled Chromium numbers in `quality/pq-benchmark.json` are a stand-in), add a `phone` entry to the file, and compare it with the thresholds (one hand-off under 250 ms, a session key under 100 ms).
+  Change: `openspec/changes/post-quantum-encryption/`.
+- [ ] `post-quantum-encryption` 6.1: After the release, read the key-exchange group the connection to the production site negotiates (Chrome DevTools, Security tab, or `curl -v --curves X25519MLKEM768`) and confirm it is the hybrid one on a current Chrome, Firefox and Safari.
+  Change: `openspec/changes/post-quantum-encryption/`.

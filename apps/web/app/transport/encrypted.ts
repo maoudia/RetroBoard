@@ -13,7 +13,7 @@
  * Every peer runs the same fold, so all replicas converge without a server reducer.
  */
 import { EventLog, type HistoryEntry, historyOf, type RecoveredDraft, recoveredDrafts, type LogBase, type MoveResult, type OwnCursor, type OwnFocus, type ReplicaStorePort, type RewindPlan, rewindPlan, type SignedEvent, type SignedSnapshot, type SignerPort, signEvent, signSnapshot, type VerifierPort, verifyEvent, verifySnapshot } from '@retroboard/application'
-import { deriveFileKey, fromBase64Url, fromUtf8, open, seal, toBase64Url, utf8 } from '@retroboard/crypto'
+import { deriveFileKey, deriveFileKeyPq, fromBase64Url, fromUtf8, open, seal, toBase64Url, utf8 } from '@retroboard/crypto'
 import { buildSnapshot, canSteer, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom } from '@retroboard/domain'
 import { chunks, HybridClock, isFullMesh, seederOf, SeenSet } from '@retroboard/sync'
 import { BOARD_FILE_FORMAT, type BoardFile, boardFileAad, chunk, type Envelope, envelopeAad, FramePacer, HAVE_CHUNK, isRefusalCode, MAX_SNAPSHOT_CT_CHARS, PEER_ENV_CHUNK, PROTOCOL_VERSION, parseBoardFile, parseEnvelope, parseEnvelopes, parseLive, parsePeerFrame, parseRelayFrame, parseEventOrUnknown, parseSignal, parseSnapshot, parseSnapshotEnvelope, SNAP_CHUNK_CHARS, type Live, type PeerFrame, type Presence, type RelayFrame, type Signal, type SnapshotEnvelope } from '@retroboard/protocol'
@@ -278,7 +278,7 @@ export class EncryptedRelayTransport implements BoardTransport {
   }
 
   private recipientsOf(removing: string | null) {
-    return moveRecipients(this.log.ledger, this.presence, this.moveRoster ?? new Set(this.conns), { conn: this.conn, key: this.deps.session.publicKey }, removing)
+    return moveRecipients(this.log.ledger, this.presence, this.moveRoster ?? new Set(this.conns), { conn: this.conn, key: this.deps.session.publicKey }, removing, this.ring.pq === true)
   }
 
   beginMove(removing: string | null): number {
@@ -335,7 +335,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     const agreement = this.deps.agreement
     if (this.closed || this.moving || !agreement || !this.known) return
     const leads = (key: string) => key === this.log.ledger.lead || key === this.log.ledger.facilitatorKey
-    const opened = await openMoved(agreement, this.deps.verifier, this.ring.roomId, signingRoom(this.ring), leads, ct)
+    const opened = await openMoved(agreement, this.deps.verifier, this.ring.roomId, signingRoom(this.ring), leads, ct, this.ring.pq === true)
     if (!opened || this.moving) return
     this.moving = true
     await this.keepCopy(opened.ring)
@@ -380,7 +380,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     // A log that starts from a snapshot does not hold the history a file needs: rebuild the full one first.
     if (this.log.base && !(await this.fillLog())) return null
     const envs = await Promise.all(this.log.all().map((e) => this.sealEvent(e)))
-    const key = await deriveFileKey(this.deps.contentKey, this.ring.roomId)
+    const key = await (this.ring.pq ? deriveFileKeyPq : deriveFileKey)(this.deps.contentKey, this.ring.roomId)
     const ct = await seal(key, utf8(JSON.stringify(envs)), utf8(boardFileAad(this.ring.roomId)))
     const file: BoardFile = { format: BOARD_FILE_FORMAT, room: this.ring.roomId, ct: toBase64Url(ct) }
     return JSON.stringify(file)
@@ -396,7 +396,7 @@ export class EncryptedRelayTransport implements BoardTransport {
       try { raw = JSON.parse(text) } catch { return resolve(null) }
       const file = parseBoardFile(raw)
       if (!this.deps || !file || file.room !== this.ring.roomId) return resolve(null)
-      const key = await deriveFileKey(this.deps.contentKey, this.ring.roomId)
+      const key = await (this.ring.pq ? deriveFileKeyPq : deriveFileKey)(this.deps.contentKey, this.ring.roomId)
       const ct = fromBase64Url(file.ct)
       const pt = ct && await open(key, ct, utf8(boardFileAad(file.room)))
       if (!pt) return resolve(null)
@@ -790,7 +790,8 @@ export class EncryptedRelayTransport implements BoardTransport {
     const p: Presence = {
       t: 'presence', conn: this.conn, name: this.identity.showName ? this.identity.name || null : null, showName: this.identity.showName, ...(this.identity.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity.look ? { look: this.identity.look } : {}), key: this.deps.session.publicKey,
       ...(this.deps.facilitator ? { fkey: this.deps.facilitator.publicKey } : {}), ...(this.log.size > 0 ? { ready: true } : {}),
-      ...(this.deps.agreement ? { xkey: this.deps.agreement.publicKey } : {}), unpublish: true,
+      // A post-quantum board announces the hybrid key (id and bundle) and no X25519 key: nothing is ever handed to the classical half alone.
+      ...(this.deps.agreement ? (this.ring.pq && this.deps.agreement.hybrid ? { kid: this.deps.agreement.hybrid.keyId, bundle: this.deps.agreement.hybrid.bundle } : this.ring.pq ? {} : { xkey: this.deps.agreement.publicKey }) : {}), unpublish: true,
     }
     await this.sendEph(p)
   }

@@ -1,6 +1,6 @@
 /** Room key schedule (change e2e-encrypted-rooms, design "Key derivation"). */
 import { type Bytes, concat, utf8 } from './bytes'
-import { hkdf, pbkdf2 } from './primitives'
+import { hkdf, hkdf384, pbkdf2 } from './primitives'
 
 /**
  * contentKey = HKDF(ikm = roomKey, salt = roomId, info = "rb/content/v1" || stretch)
@@ -20,3 +20,16 @@ export const deriveFacilitatorSeed = (secret: Uint8Array): Promise<Bytes> => hkd
 /** Board file key: bound to the content key (so to the passcode too) and to the room. */
 export const deriveFileKey = (contentKey: Uint8Array, roomId: string): Promise<Bytes> =>
   hkdf(contentKey, utf8(roomId), utf8('rb/file/v1'))
+
+/**
+ * Content key of a post-quantum board (a `q=` link): HKDF-SHA-384 over the 256-bit room key, under a label of its own so that no key of a
+ * `q` board is ever equal to a key of the old syntax. The passcode stretch is mixed in the same way as for the old key.
+ */
+export async function deriveContentKeyPq(roomKey: Uint8Array, roomId: string, passcode?: string, iterations?: number): Promise<Bytes> {
+  const stretch = passcode ? await pbkdf2(utf8(passcode.normalize('NFKC')), utf8(roomId), iterations) : new Uint8Array()
+  return hkdf384(roomKey, utf8(roomId), concat(utf8('rb/content/v2'), stretch))
+}
+
+/** Board file key of a post-quantum board: bound to the content key and to the room, under SHA-384. */
+export const deriveFileKeyPq = (contentKey: Uint8Array, roomId: string): Promise<Bytes> =>
+  hkdf384(contentKey, utf8(roomId), utf8('rb/file/v2'))

@@ -4,6 +4,9 @@ import { ballotsOf, votability } from './policy'
 
 /** Shape of a sealed ballot on the wire: base64url of ephemeral key, nonce, padded vote and tag (about 135 characters). */
 export const SEALED_RE = /^[A-Za-z0-9_-]{120,400}$/
+/** A ballot of a post-quantum board: the hybrid blob of a 40-byte record is 1,670 bytes, 2,227 characters (change post-quantum-encryption). */
+export const SEALED_PQ_RE = /^[A-Za-z0-9_-]{2227}$/
+export const isSealed = (text: string): boolean => SEALED_RE.test(text) || SEALED_PQ_RE.test(text)
 /** Items one reveal may carry: keeps the event within the message budget (LIMITS.maxMessageBytes). */
 export const MAX_REVEAL_ITEMS = 150
 /** The only voter a revealed vote has: after the reveal nobody can tell who voted. */

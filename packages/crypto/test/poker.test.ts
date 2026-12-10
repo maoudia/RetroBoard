@@ -84,3 +84,31 @@ describe('a ballot that is not a card', () => {
     expect(await openCard(b64(new Uint8Array(33)), b64(keys.publicKey), room, voter, sealed)).toBeNull()
   })
 })
+
+describe('hybrid round key and sealed card (change post-quantum-encryption)', () => {
+  const secret = Uint8Array.from({ length: 32 }, (_, i) => 200 - i)
+  const room = 'room-abcdefghijklmnopqrs'
+  it('seals a card to the round bundle and the published seed opens it, for that round only', async () => {
+    const { roundHybridKeyPair, roundSeedPq, sealCardPq, openCardPq, toBase64Url } = await import('../src')
+    const r1 = await roundHybridKeyPair(secret, room, 'round-1')
+    const sealed = await sealCardPq(toBase64Url(r1.bundle), room, 'voter-1', 5)
+    expect(sealed).toHaveLength(2227)
+    const seed1 = toBase64Url(await roundSeedPq(secret, room, 'round-1'))
+    expect(seed1).toHaveLength(43)
+    expect(await openCardPq(seed1, room, 'voter-1', sealed)).toBe(5)
+    expect(await openCardPq(toBase64Url(await roundSeedPq(secret, room, 'round-2')), room, 'voter-1', sealed)).toBeNull()
+    expect(await openCardPq(seed1, room, 'voter-2', sealed)).toBeNull()
+    expect(await openCardPq(seed1, 'room-other', 'voter-1', sealed)).toBeNull()
+  })
+  it('refuses an invalid card index, a malformed bundle, a short seed and a malformed ballot', async () => {
+    const { roundHybridKeyPair, sealCardPq, openCardPq, toBase64Url } = await import('../src')
+    const r = await roundHybridKeyPair(secret, room, 'round-1')
+    const bundle = toBase64Url(r.bundle)
+    await expect(sealCardPq(bundle, room, 'v', -1)).rejects.toThrow('invalid card')
+    await expect(sealCardPq(bundle, room, 'v', 100)).rejects.toThrow('invalid card')
+    await expect(sealCardPq('not*a*bundle', room, 'v', 1)).rejects.toThrow('invalid card')
+    const sealed = await sealCardPq(bundle, room, 'v', 1)
+    expect(await openCardPq('short', room, 'v', sealed)).toBeNull()
+    expect(await openCardPq(toBase64Url(secret), room, 'v', 'not*base64')).toBeNull()
+  })
+})

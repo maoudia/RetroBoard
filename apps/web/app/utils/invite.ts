@@ -10,8 +10,11 @@ export const isRetiredLink = (hash: string): boolean => {
   return /^[A-Za-z0-9_-]{22,64}$/.test(raw)
 }
 
-/** A new encrypted room: 128-bit id, 128-bit room key and facilitator secret, so the link stays short (ADR-0029). */
-export const newKeyRing = (): KeyRing => ({ roomId: randomId(16), roomKey: randomId(16), facilitatorSecret: randomId(16) })
+/**
+ * A new post-quantum room (change post-quantum-encryption): a 128-bit room id and 256-bit room key and facilitator secret, in a `q=` link.
+ * Boards made before it keep the 128-bit keys of ADR-0029 and their links; nothing makes a new board of the old kind.
+ */
+export const newKeyRing = (): KeyRing => ({ roomId: randomId(16), roomKey: randomId(32), facilitatorSecret: randomId(32), pq: true })
 
 export const boardHash = (invite: Invite, role: 'participant' | 'facilitator' = 'participant'): string =>
   `#${invite.kind === 'legacy' ? invite.roomId : formatInvite(invite.ring, role === 'facilitator' && invite.ring.facilitatorSecret ? 'facilitator' : 'participant')}`

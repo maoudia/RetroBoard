@@ -6,6 +6,7 @@ import { pseudolocalize } from './pseudo'
 export type Locale = 'fr' | 'en'
 export { en } from './en'
 export { fr } from './fr'
+export { SECURITY, type SecurityKey } from './security'
 export { PSEUDO_LANG, pseudolocalize, wantsPseudo } from './pseudo'
 
 /** Display order everywhere: English first, then French, then future languages. */

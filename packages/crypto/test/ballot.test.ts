@@ -79,3 +79,34 @@ describe('sealed ballot', () => {
     expect(await openBallot(keys, ctx, await forge(new Uint8Array(BALLOT_PLAINTEXT_BYTES).fill(0xff)))).toBeNull()
   })
 })
+
+describe('hybrid sealed ballot (change post-quantum-encryption)', () => {
+  const seed = Uint8Array.from({ length: 32 }, (_, i) => i + 1)
+  const ctx = { room: 'room-abcdefghijklmnopqrs', voter: 'voter-key-1' }
+  it('seals one vote to the hybrid ballot key and only its holder opens it, on any device that has the seed', async () => {
+    const { ballotHybridKeyPair, sealBallotPq, openBallotPq } = await import('../src')
+    const pair = await ballotHybridKeyPair(seed)
+    const sealed = await sealBallotPq(pair.bundle, ctx, { kind: 'note', id: 'note-123456' })
+    expect(sealed).toHaveLength(2227)
+    expect(await openBallotPq(await ballotHybridKeyPair(seed), ctx, sealed)).toEqual({ kind: 'note', id: 'note-123456' })
+  })
+  it('does not open for another voter, another room, another key or a changed byte', async () => {
+    const { ballotHybridKeyPair, sealBallotPq, openBallotPq, toBase64Url, fromBase64Url } = await import('../src')
+    const pair = await ballotHybridKeyPair(seed)
+    const other = await ballotHybridKeyPair(Uint8Array.from(seed, (v) => v ^ 255))
+    const sealed = await sealBallotPq(pair.bundle, ctx, { kind: 'cluster', id: 'cluster-77' })
+    expect(await openBallotPq(pair, { ...ctx, voter: 'someone-else' }, sealed)).toBeNull()
+    expect(await openBallotPq(pair, { ...ctx, room: 'room-zzzzzzzzzzzzzzzzzzz' }, sealed)).toBeNull()
+    expect(await openBallotPq(other, ctx, sealed)).toBeNull()
+    const bytes = fromBase64Url(sealed)!; bytes[1650] = bytes[1650]! ^ 1
+    expect(await openBallotPq(pair, ctx, toBase64Url(bytes))).toBeNull()
+    expect(await openBallotPq(pair, ctx, 'not*base64')).toBeNull()
+  })
+  it('refuses an id that is not a note or cluster id, and a ballot sealed to an X25519 key is not a hybrid one', async () => {
+    const { ballotHybridKeyPair, sealBallotPq, openBallotPq, sealBallot, ballotKeyPair } = await import('../src')
+    const pair = await ballotHybridKeyPair(seed)
+    await expect(sealBallotPq(pair.bundle, ctx, { kind: 'note', id: 'bad id!' })).rejects.toThrow('invalid ballot id')
+    const old = await ballotKeyPair(seed)
+    expect(await openBallotPq(pair, ctx, await sealBallot(old.publicKey, ctx, { kind: 'note', id: 'note-123456' }))).toBeNull()
+  })
+})

@@ -9,7 +9,7 @@ import { lowContrast, settle } from './helpers'
  * played by three tabs of one browser (the seat lives in the tab's session storage, so each tab is a person).
  */
 const EDGES = '.pcard'
-const participantLink = (page: Page) => page.url().replace(/(#c=[A-Za-z0-9_-]{44})[A-Za-z0-9_-]+$/, '$1')
+const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+$/, '$1')
 const live = async (page: Page, name: string) => {
   await page.getByTestId('poker-name').fill(name)
   await page.getByTestId('poker-name-join').click()

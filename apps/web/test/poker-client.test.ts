@@ -110,6 +110,42 @@ function relay(initial: unknown[] = []) {
   return { WS: FakeSocket as unknown as typeof WebSocket, frames, sockets }
 }
 
+describe('two clients in a post-quantum room (change post-quantum-encryption)', () => {
+  it('seal their cards to a hybrid round key and open them together at the reveal, with the room on a q link', async () => {
+    const ring = { roomId: b64(16), roomKey: b64(32), facilitatorSecret: b64(32), pq: true as const }
+    const moderatorFragment = formatInvite(ring, 'facilitator')
+    expect(moderatorFragment.startsWith('q=')).toBe(true)
+    const voterFragment = formatInvite(participantRing((parseInvite(moderatorFragment) as { ring: Parameters<typeof participantRing>[0] }).ring), 'participant')
+    expect(voterFragment).not.toContain(ring.facilitatorSecret)
+    const { WS, frames } = relay()
+    const views: Record<string, PokerView | null> = { ann: null, bob: null }
+    const make = (who: 'ann' | 'bob', fragment: string) => {
+      const invite = parseInvite(fragment)
+      if (invite?.kind !== 'encrypted') throw new Error('bad invite')
+      expect(invite.ring.pq).toBe(true)
+      return new PokerClient({ ring: invite.ring, name: who === 'ann' ? 'Ann' : 'Bob', deck: who === 'ann' ? presetCards('fibonacci') : undefined, socketBase: 'ws://relay.test', WS, onChange: (v) => { views[who] = v } })
+    }
+    const ann = make('ann', moderatorFragment); const bob = make('bob', voterFragment)
+    await ann.start(); await bob.start()
+    await vi.waitFor(() => { expect(views.ann?.seats).toHaveLength(2); expect(views.bob?.round?.n).toBe(1) })
+    bob.vote(FIB.indexOf('13')); ann.vote(FIB.indexOf('5'))
+    await vi.waitFor(() => { expect(views.ann?.round?.voted).toBe(2); expect(views.bob?.round?.voted).toBe(2) })
+    for (const v of Object.values(views)) expect(v!.seats.map((s) => s.card)).toEqual([null, null])
+    bob.reveal()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(views.ann?.round?.revealed).toBe(false)
+    ann.reveal()
+    await vi.waitFor(() => { expect(views.ann?.round?.revealed).toBe(true); expect(views.bob?.round?.revealed).toBe(true) })
+    for (const v of Object.values(views)) expect(Object.fromEntries(v!.seats.map((s) => [s.name, s.card]))).toEqual({ Ann: '5', Bob: '13' })
+    // A second round has a key of its own, and every envelope that reached the relay is under the message limit.
+    ann.nextRound(true)
+    await vi.waitFor(() => { expect(views.bob?.round).toMatchObject({ n: 2, revealed: false }) })
+    ann.close(); bob.close()
+    for (const f of frames.filter((x) => x !== 'ping')) for (const e of (JSON.parse(f) as { envs: { ct: string }[] }).envs) expect(e.ct.length).toBeLessThan(21_846)
+    expect(frames.join('')).not.toMatch(/poker|round|vote|reveal|genesis/)
+  })
+})
+
 describe('two clients through a relay', () => {
   it('create a room, join by the link, seal their cards and open them together at the reveal, with the statistics', async () => {
     const roomKey = b64(16); const facilitatorSecret = b64(16); const roomId = b64(16)

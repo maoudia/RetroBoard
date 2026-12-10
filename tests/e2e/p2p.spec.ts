@@ -1,7 +1,7 @@
 import { type Browser, expect, test } from '@playwright/test'
 import { boardFileAad, envelopeAad, PROTOCOL_VERSION } from '../../packages/protocol/src'
 import { signEvent } from '../../packages/application/src'
-import { deriveContentKey, deriveFileKey, fromBase64Url, seal, signingKeyPair, sign, toBase64Url, utf8 } from '../../packages/crypto/src'
+import { deriveContentKeyPq, deriveFileKeyPq, fromBase64Url, seal, signingKeyPair, sign, toBase64Url, utf8 } from '../../packages/crypto/src'
 import { createBoard, enterName, noteByText, publishNote, replicaEnvelopes } from './helpers'
 
 async function shareUrl(page: import('@playwright/test').Page) {
@@ -90,9 +90,9 @@ test('three participants: everyone links to everyone and sees every note', async
 /** A board file of `count` chat lines by ten participants, clocked just ahead of now (a rate limit would ignore a burst of one author). */
 async function longHistoryFile(boardUrl: string, count: number): Promise<string> {
   const hash = new URL(boardUrl).hash
-  const compact = /^#c=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{22})/.exec(hash)!
+  const compact = /^#q=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{43})/.exec(hash)!
   const [room, roomKey] = [compact[1]!, compact[2]!]
-  const contentKey = await deriveContentKey(fromBase64Url(roomKey)!, room)
+  const contentKey = await deriveContentKeyPq(fromBase64Url(roomKey)!, room)
   const authors = await Promise.all(Array.from({ length: 10 }, async () => {
     const pair = await signingKeyPair()
     return { publicKey: toBase64Url(pair.publicKey), sign: async (m: string) => toBase64Url(await sign(pair.privateKey, utf8(m))) }
@@ -104,7 +104,7 @@ async function longHistoryFile(boardUrl: string, count: number): Promise<string>
     const head = { v: PROTOCOL_VERSION, room, id, hlc: event.at } as const
     return { ...head, ct: toBase64Url(await seal(contentKey, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
   }))
-  const ct = await seal(await deriveFileKey(contentKey, room), utf8(JSON.stringify(envs)), utf8(boardFileAad(room)))
+  const ct = await seal(await deriveFileKeyPq(contentKey, room), utf8(JSON.stringify(envs)), utf8(boardFileAad(room)))
   return JSON.stringify({ format: 'retro/1', room, ct: toBase64Url(ct) })
 }
 

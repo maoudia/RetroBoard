@@ -24,7 +24,7 @@ const noViolation = async (page: Page, where: string) => {
   }
 }
 /** The participant link of a room, from the moderator's address (the first 44 characters of the key part): the room page never prints it. */
-const participantLink = (page: Page) => page.url().replace(/(#c=[A-Za-z0-9_-]{44})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
+const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
 /** The columns of the distribution, in the order of the page: the card and its count (both text on the page). */
 const columns = (page: Page) => page.getByTestId('poker-distribution-item').evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.getAttribute('data-votes')]))
 const cardsOf = (page: Page) => page.getByTestId('poker-deck-cards').locator('li')
@@ -95,7 +95,7 @@ test('the start page: the button is 48 px and fixed at the foot of a phone, 56 p
   await page.getByTestId('poker-deck-fibonacci').check({ force: true })
   // One press: the room opens and asks for a name; the deck is the Fibonacci deck.
   await action.click()
-  await expect(page).toHaveURL(/\/poker\/room#c=/)
+  await expect(page).toHaveURL(/\/poker\/room#q=/)
   await page.getByTestId('poker-name').fill('Ann')
   await page.getByTestId('poker-name-join').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
@@ -195,7 +195,7 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
   await a!.goto('/poker')
   await typeDeck(a!, '1, 2, 4, 8, ?')
   await a!.getByTestId('poker-start-action').click()
-  await expect(a!).toHaveURL(/\/poker\/room#c=/)
+  await expect(a!).toHaveURL(/\/poker\/room#q=/)
   await a!.getByTestId('poker-name').fill('Ann')
   await a!.getByTestId('poker-name-join').click()
   await expect(a!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
@@ -205,8 +205,8 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
   // The link to share is the participant link: it never carries the moderator secret (the room page does not print it: the invite sheet
   // holds it, and a test below presses Copy to read it from the clipboard).
   const link = participantLink(a!)
-  expect(link).toMatch(/\/poker\/room#c=[A-Za-z0-9_-]{44}$/)
-  expect(a!.url().split('#c=')[1]!.length).toBe(66)
+  expect(link).toMatch(/\/poker\/room#q=[A-Za-z0-9_-]{65}$/)
+  expect(a!.url().split('#q=')[1]!.length).toBe(108)
 
   for (const [page, name] of [[b!, 'Bob'], [c!, 'Cy']] as const) {
     await page.goto(link)
@@ -290,7 +290,7 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
   }
 
   // The room id and the keys stayed in the fragment: no request carried them.
-  const roomPart = link.split('#c=')[1]!.slice(0, 22)
+  const roomPart = link.split('#q=')[1]!.slice(0, 22)
   expect(requests.filter((u) => u.includes(roomPart))).toEqual([])
   expect(errors).toEqual([])
   await Promise.all(contexts.map((ctx) => ctx.close()))
@@ -391,7 +391,7 @@ test('a participant is told who steers, and a poker link pasted in the landing f
   await b!.goto('/')
   await b!.getByTestId('join-input').fill(link)
   await b!.getByTestId('join-go').click()
-  await expect(b!).toHaveURL(/\/poker\/room#c=/)
+  await expect(b!).toHaveURL(/\/poker\/room#q=/)
   await b!.getByTestId('poker-name').fill('Bob')
   await b!.getByTestId('poker-name-join').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
@@ -407,7 +407,7 @@ test('a participant is told who steers, and a poker link pasted in the landing f
   // The same link opened as a board (an old bookmark, a pasted /boards address) is handed to the room page.
   const hash = link.slice(link.indexOf('#'))
   await b!.goto(`/boards${hash}`)
-  await expect(b!).toHaveURL(/\/poker\/room#c=/)
+  await expect(b!).toHaveURL(/\/poker\/room#q=/)
   await expect(b!.getByTestId('poker-room')).toBeVisible()
   await Promise.all(contexts.map((ctx) => ctx.close()))
 })
@@ -870,8 +870,8 @@ test('the invite sheet: the QR code of the participant link, Copy without showin
   if (browserName === 'chromium') await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
   await soloRoom(page)
   const link = participantLink(page)
-  const key = link.split('#c=')[1]!
-  const secret = page.url().split('#c=')[1]!.slice(44)
+  const key = link.split('#q=')[1]!
+  const secret = page.url().split('#q=')[1]!.slice(65)
   // Closed: no element, no value and no attribute of the page holds any part of the link or of the key.
   const printed = () => page.evaluate((part) => document.documentElement.outerHTML.includes(part) || [...document.querySelectorAll('input, textarea')].some((e) => (e as HTMLInputElement).value.includes(part)), key.slice(0, 22))
   expect(await printed()).toBe(false)
@@ -1504,7 +1504,7 @@ test('a room is joined by a short code: the knock shows the same safety number, 
   const mine = (await b!.getByTestId('join-number').textContent())!.trim()
   await expect(a!.getByTestId('poker-knock-number')).toHaveText(mine)
   await a!.getByTestId('poker-knock-admit').click()
-  await b!.waitForURL(/\/poker\/room#c=/)
+  await b!.waitForURL(/\/poker\/room#q=/)
   await b!.getByTestId('poker-name').fill('Bob')
   await b!.getByTestId('poker-name-join').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')

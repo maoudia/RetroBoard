@@ -43,6 +43,7 @@
   <a href="https://developers.cloudflare.com/durable-objects/"><img alt="Hosted on Cloudflare Workers" src="https://img.shields.io/badge/hosted-Cloudflare%20Workers%20%2B%20Durable%20Objects-F38020?labelColor=1d1d1f&style=flat-square&logo=cloudflare&logoColor=white"></a>
   <a href="https://github.com/maoudia/RetroBoard/blob/main/docs/self-hosting.md"><img alt="Self-hosted on Node" src="https://img.shields.io/badge/self--hosted-Node%20container%20%C2%B7%20no%20Cloudflare-5FA04E?labelColor=1d1d1f&style=flat-square&logo=nodedotjs&logoColor=white"></a>
   <a href="https://github.com/maoudia/RetroBoard/blob/main/docs/adr/0004-end-to-end-encryption-with-keys-in-the-link.md"><img alt="End-to-end encrypted" src="https://img.shields.io/badge/boards-end--to--end%20encrypted-0a7a3d?labelColor=1d1d1f&style=flat-square&logo=letsencrypt&logoColor=white"></a>
+  <a href="https://github.com/maoudia/RetroBoard/blob/main/docs/security/post-quantum.md"><img alt="Post-quantum encrypted boards" src="https://img.shields.io/badge/boards-post--quantum%20encrypted-0a7a3d?labelColor=1d1d1f&style=flat-square"></a>
   <a href="https://www.conventionalcommits.org"><img alt="Conventional Commits" src="https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?labelColor=1d1d1f&style=flat-square&logo=conventionalcommits&logoColor=white"></a>
 </p>
 
@@ -68,7 +69,7 @@ Private drafts, votes, groups, a shared agenda with timer, presenter mode, chat,
 | | |
 |---|---|
 | Real time | Every note, vote, move and column change reaches everyone: board events travel peer to peer (WebRTC) with the relay as fallback, over an encrypted WebSocket. |
-| End-to-end encryption | The key is in the link after `#`; events are signed (Ed25519) and sealed (AES-GCM). An optional passcode adds a second factor. Nothing is stored on a server. |
+| End-to-end encryption | The key is in the link after `#`; events are signed (Ed25519) and sealed (AES-GCM). New boards are post-quantum encrypted: 256-bit keys and a hybrid X25519 + ML-KEM-1024 key exchange for every hand-off and sealed vote (signatures stay classical for now; [claims register](docs/security/post-quantum.md)). An optional passcode adds a second factor. Nothing is stored on a server. |
 | Private drafts | Notes stay in your browser until you publish them, with a "flight" animation and a few seconds to undo a publication. |
 | Groups, undo | Drag a note onto another to stack it (title, dissolve, ungroup); undo, redo and a facilitator history with restore. |
 | Votes | Per-person and per-item limits, votable notes or clusters, optional secret voting (counts stay hidden until the facilitator closes voting), ranking and results charts. |

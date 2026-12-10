@@ -1,0 +1,43 @@
+# Post-quantum claims register
+
+Every sentence in the product, the site, the guide and the README that says "post-quantum" or "post-quantique" is backed here by the code and the test that make it true (OpenSpec change `post-quantum-encryption`, ADR-0048). `scripts/quality/test/pq-claims.test.ts` fails when a file says it and is not listed under "Where the claim appears", and when the home page or the shield render it without the build flag `POST_QUANTUM_SHIPPED` (`packages/crypto/src/suite.ts`).
+
+## What is claimed, and what is not
+
+**Claimed (group 1):** on a board or poker room made since this release (a `q=` link), confidentiality rests only on 256-bit symmetric keys and on hybrid key establishment (X25519 together with ML-KEM-1024). A recording of the relay traffic, of a join hand-off, of a move hand-off, of a sealed vote or of a sealed poker card made today cannot be opened by a future quantum computer unless it breaks both X25519 and ML-KEM-1024 and AES-256.
+
+**Not claimed:** authenticity (signatures are Ed25519 until the signature group), the sync vault and `.rbv` files (group 3), exports (group 4), boards made before this release (they keep 128-bit keys; group 5 offers a move), and the transport (TLS and WebRTC are negotiated by the browser; board content does not depend on them).
+
+## Claims and their proof
+
+| Claim | Code | Test |
+| --- | --- | --- |
+| New boards and poker rooms have 256-bit secrets in a `q=` link | `apps/web/app/utils/invite.ts` (`newKeyRing`), `packages/domain/src/access/keyring.ts` | `packages/domain/test/keyring.test.ts`, `apps/web/test/invite-link.test.ts` |
+| Board content is AES-256-GCM under a key derived with HKDF-SHA-384 from that 256-bit key | `packages/crypto/src/room.ts` (`deriveContentKeyPq`), `apps/web/app/utils/content-key.ts` | `apps/web/test/room-move-flow-pq.test.ts` ("encrypts under the SHA-384 content key and under no other") |
+| The board link handed to a joiner is sealed with the hybrid KEM, and a `q` board refuses a classical knock | `apps/web/app/utils/join-flow.ts`, `packages/crypto/src/kem.ts` | `apps/web/test/join-flow-pq.test.ts` |
+| The new link of a move is sealed to a hybrid key and signed; a classical hand-off or a downgrading link is refused | `apps/web/app/transport/room-move.ts` | `apps/web/test/room-move-pq.test.ts`, `apps/web/test/room-move-flow-pq.test.ts` |
+| Sealed votes and poker cards of a `q` board are sealed to a hybrid key | `packages/crypto/src/ballot.ts`, `packages/crypto/src/poker.ts`, `apps/web/app/poker/client.ts` | `packages/crypto/test/ballot.test.ts`, `packages/crypto/test/poker.test.ts`, `apps/web/test/poker-client.test.ts` |
+| The hybrid construction needs both halves, opens nothing when any byte changes, and matches an independent implementation | `packages/crypto/src/kem.ts` | `packages/crypto/test/kem.test.ts` (OpenSSL cross-check in both directions, known answer, every field flipped) |
+| No silent downgrade: an unknown suite is refused, a hybrid failure never retries classically, a peer with only an X25519 key receives nothing on a `q` board | `packages/crypto/src/suite.ts`, `apps/web/app/transport/room-move.ts`, `apps/web/app/utils/join-flow.ts` | `kem.test.ts`, `room-move-pq.test.ts`, `join-flow-pq.test.ts` |
+| Boards made before this release open as before and never show the post-quantum state | `packages/domain/src/access/keyring.ts`, `apps/web/app/components/EncryptionBadge.vue` | `keyring.test.ts`, `invite-link.test.ts`, `scripts/quality/test/pq-claims.test.ts` |
+| The relay sees only ciphertext and the same envelope fields as before | `packages/protocol/src/envelope.ts` (envelope unchanged) | `apps/web/test/poker-client.test.ts` (frames carry five fields) |
+
+## The library
+
+`@noble/post-quantum` 0.7.1, MIT, pure JavaScript, pinned. **No independent audit of this version was found when it was pinned.** The risk is limited by the hybrid construction, by a boot-time known-answer test of the ML-KEM backend produced with OpenSSL (`mlKemSelfTest`), by the two-way cross-check above, and by the exact pin. An independent review of the combiner and the library is requested (`docs/owner-checks.md`).
+
+## Where the claim appears
+
+The words appear only in these files (the guard test reads this list):
+
+- `apps/web/app/components/EncryptionBadge.vue`
+- `apps/web/app/components/SecurityPage.vue`
+- `apps/web/app/pages/index.vue`
+- `packages/i18n/src/en.ts`
+- `packages/i18n/src/fr.ts`
+- `packages/i18n/src/security.ts`
+- `README.md`
+- `docs/user-guide/en/invite.md`
+- `docs/user-guide/fr/invite.md`
+- `docs/user-guide/en/index.md`
+- `docs/user-guide/fr/index.md`

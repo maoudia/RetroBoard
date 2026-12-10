@@ -21,8 +21,8 @@ test('the bug link from a board carries the environment and no board data', asyn
   const decoded = decodeURIComponent(href.replace(/\+/g, ' '))
   expect(decoded).toMatch(/RetroBoard \d+\.\d+\.\d+, \w+ \d+, (phone|tablet|desktop|tv), (fr|en)/)
   const hash = new URL(page.url()).hash
-  // The compact link (ADR-0029): room id, room key and facilitator secret, none of which may reach the report.
-  expect(hash).toMatch(/^#c=[A-Za-z0-9_-]{66}$/)
-  for (const part of [hash.slice(3, 25), hash.slice(25, 47), hash.slice(47)]) expect(href).not.toContain(part)
-  expect(href).not.toContain('#c=')
+  // The post-quantum link: room id, room key and facilitator secret, none of which may reach the report.
+  expect(hash).toMatch(/^#q=[A-Za-z0-9_-]{108}$/)
+  for (const part of [hash.slice(3, 25), hash.slice(25, 68), hash.slice(68)]) expect(href).not.toContain(part)
+  expect(href).not.toContain('#q=')
 })

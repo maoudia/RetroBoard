@@ -294,10 +294,11 @@ test('no CSP violation or console error across the main flows', async ({ page })
 test('share links use /boards and a link in the previous /board format still opens the board (change short-links-and-join)', async ({ page, browser }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   const url = await page.getByTestId('share-url').inputValue()
-  expect(url).toMatch(/\/boards#c=[A-Za-z0-9_-]{44}$/)
+  // A post-quantum link (change post-quantum-encryption): room id (22) and a 256-bit room key (43).
+  expect(url).toMatch(/\/boards#q=[A-Za-z0-9_-]{65}$/)
   await page.keyboard.press('Escape')
 
-  // Boards made before the compact form keep their long link: a 256-bit link in the previous syntax still opens (simple-advanced-mode.spec).
+  // The previous /board path still reaches the board (the older compact and long syntaxes are covered by post-quantum.spec and simple-advanced-mode.spec).
   const old = url.replace('/boards#', '/board#')
   const ctx = await browser.newContext()
   const bob = await ctx.newPage()

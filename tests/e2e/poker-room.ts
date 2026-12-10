@@ -3,7 +3,7 @@ import { type Browser, type BrowserContext, expect, type Page, test } from '@pla
 /** Shared set-up of the poker specs that need a room of several people on one real relay (change scrum-poker). */
 export const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** The participant link of a room, from the moderator's address: the room page never prints it. */
-export const participantLink = (page: Page) => page.url().replace(/(#c=[A-Za-z0-9_-]{44})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
+export const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
 
 /** The first person creates the room (the Fibonacci deck, or `start` to prepare the start page first); the others join by the link. */
 export async function room(browser: Browser, names: readonly string[], start?: (page: Page) => Promise<void>) {

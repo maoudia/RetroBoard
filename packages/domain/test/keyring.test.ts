@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInvite, isFacilitatorRing, KEY_RE, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
+import { formatInvite, isFacilitatorRing, isSealKey, KEY_RE, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const roomKey = 'k'.repeat(42) + 'A'
@@ -201,5 +201,65 @@ describe('participant cap in the link (change board-creation-v2)', () => {
   it.each(['&m=', '&m=1', '&m=31', '&m=abc', '&m=012', '&m=2.5', '&m=-3', '&m=100', '&m=5&m=6'])('rejects the malformed cap fragment %j', (tail) => {
     expect(parseInvite(`r=${roomId}&k=${roomKey}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
     expect(parseInvite(`c=${roomId}${'k'.repeat(22)}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
+  })
+})
+
+describe('post-quantum links (change post-quantum-encryption)', () => {
+  const room = 'Ab3dEfGhIjKlMnOpQrStUv'
+  const key = 'k'.repeat(42) + 'A'
+  const secret = 'f'.repeat(42) + 'Q'
+  const pq: KeyRing = { roomId: room, roomKey: key, facilitatorSecret: secret, pq: true }
+
+  it('is positional with 256-bit secrets: 65 characters for a participant, 108 for a facilitator', () => {
+    const participant = formatInvite(pq)
+    expect(participant).toBe(`q=${room}${key}`)
+    expect(participant).toHaveLength(2 + 65)
+    expect(formatInvite(pq, 'facilitator')).toBe(`q=${room}${key}${secret}`)
+    expect(formatInvite(pq, 'facilitator')).toHaveLength(2 + 108)
+    expect(participant).not.toContain(secret)
+  })
+  it('round-trips for both roles with every parameter', () => {
+    const ring: KeyRing = { ...pq, passcode: true, maxParticipants: 12, signRoomId: 'Zz3dEfGhIjKlMnOpQrStUv' }
+    for (const role of ['participant', 'facilitator'] as const) {
+      const link = formatInvite(ring, role)
+      const parsed = parseInvite(`#${link}`)
+      expect(parsed).toEqual({ kind: 'encrypted', ring: role === 'participant' ? participantRing(ring) : ring })
+    }
+    expect(parseInvite(formatInvite(pq))).toEqual({ kind: 'encrypted', ring: { roomId: room, roomKey: key, pq: true } })
+  })
+  it('keeps the post-quantum flag through participantRing and movedRing', () => {
+    expect(participantRing(pq).pq).toBe(true)
+    const moved = movedRing(pq, { roomId: 'Yy3dEfGhIjKlMnOpQrStUv', roomKey: 'm'.repeat(42) + 'B' })
+    expect(moved.pq).toBe(true)
+    expect(formatInvite(moved).startsWith('q=')).toBe(true)
+    expect(movedRing(full, { roomId: 'Yy3dEfGhIjKlMnOpQrStUv', roomKey: 'm'.repeat(42) + 'B' }).pq).toBeUndefined()
+  })
+  it('refuses to format a ring whose parts are not 22 + 43 (+ 43) characters', () => {
+    expect(() => formatInvite({ ...pq, roomKey: 'k'.repeat(22) })).toThrow('invalid key ring')
+    expect(() => formatInvite({ ...pq, roomId: 'a'.repeat(30) })).toThrow('invalid key ring')
+    expect(() => formatInvite({ ...pq, facilitatorSecret: 's'.repeat(22) }, 'facilitator')).toThrow('invalid key ring')
+  })
+  it('refuses a malformed, mixed or repeated post-quantum link and never reads it as another syntax', () => {
+    expect(parseInvite(`q=${room}${key.slice(1)}`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}${'f'.repeat(10)}`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}&c=${room}${'k'.repeat(22)}`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}&r=${room}`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}&q=${room}${key}`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}&p=2`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}&m=1`)).toBeNull()
+    expect(parseInvite(`q=${room}${key}&d=bad`)).toBeNull()
+    expect(parseInvite(`q=${room}${'*'.repeat(43)}`)).toBeNull()
+  })
+  it('old links keep their meaning and carry no post-quantum flag', () => {
+    expect((parseInvite(`c=${room}${'k'.repeat(22)}`) as { ring: KeyRing }).ring.pq).toBeUndefined()
+    expect((parseInvite(`r=${room}&k=${key}`) as { ring: KeyRing }).ring.pq).toBeUndefined()
+  })
+})
+
+describe('the keys something can be sealed to', () => {
+  it('are a 43-character key or a hybrid bundle of exactly 2136 base64url characters, and nothing around either', () => {
+    expect(isSealKey('k'.repeat(43))).toBe(true)
+    expect(isSealKey('b'.repeat(2136))).toBe(true)
+    for (const bad of ['b'.repeat(2135), 'b'.repeat(2137), `!${'b'.repeat(2136)}`, `${'b'.repeat(2136)}!`]) expect(isSealKey(bad), bad.slice(0, 3)).toBe(false)
   })
 })

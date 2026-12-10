@@ -25,6 +25,18 @@ export async function hkdf(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, 
   return new Uint8Array(bits)
 }
 
+/** HKDF-SHA-384 (RFC 5869): the key schedule of the post-quantum suite (change post-quantum-encryption). */
+export async function hkdf384(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length = KEY_BYTES): Promise<Bytes> {
+  const key = await subtle().importKey('raw', ikm as Bytes, 'HKDF', false, ['deriveBits'])
+  const bits = await subtle().deriveBits({ name: 'HKDF', hash: 'SHA-384', salt: salt as Bytes, info: info as Bytes }, key, length * 8)
+  return new Uint8Array(bits)
+}
+
+/** SHA-384 (FIPS 180-4): transcripts, key ids and header hashes of the post-quantum suite. */
+export async function sha384(...parts: Uint8Array[]): Promise<Bytes> {
+  return new Uint8Array(await subtle().digest('SHA-384', concat(...parts)))
+}
+
 /** PBKDF2-HMAC-SHA-256 (RFC 8018), used to stretch a room passcode. */
 export async function pbkdf2(secret: Uint8Array, salt: Uint8Array, iterations = PBKDF2_ITERATIONS, length = KEY_BYTES): Promise<Bytes> {
   const key = await subtle().importKey('raw', secret as Bytes, 'PBKDF2', false, ['deriveBits'])

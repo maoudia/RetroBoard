@@ -12,6 +12,11 @@
  *                the key are all a joiner has before it connects, so the relay learns the cap from its own link.
  *   moved board: &d=<signing room id> (ADR-0035): the room id event signatures are bound to, when the
  *                board moved to a fresh room. Long syntax only.
+ * Post-quantum form (change post-quantum-encryption), for boards whose secrets are 256 bits (43 characters):
+ *   participant: #q=<roomId 22><roomKey 43>
+ *   facilitator: #q=<roomId 22><roomKey 43><facilitatorSecret 43>
+ *   with the same optional &p=1, &m=<n> and &d=<signing room id> as the other syntaxes. A `q` board is a post-quantum board: its content
+ *   key is HKDF-SHA-384 under its own label and every hand-off to a participant is sealed to a hybrid key.
  * Compact form (ADR-0029), for boards whose secrets are 128 bits (22 characters):
  *   participant: #c=<roomId 22><roomKey 22>
  *   facilitator: #c=<roomId 22><roomKey 22><facilitatorSecret 22>
@@ -26,6 +31,10 @@ export const ROOM_ID_RE = /^[A-Za-z0-9_-]{22,64}$/
 export const KEY_RE = /^[A-Za-z0-9_-]{43}$/
 /** 16 bytes in base64url without padding: the room key and facilitator secret of boards made since ADR-0029. */
 export const SECRET128_RE = /^[A-Za-z0-9_-]{22}$/
+/** A hybrid key bundle (1,602 bytes) in base64url: what a post-quantum board carries where an old board carries a 43-character key. */
+export const BUNDLE_RE = /^[A-Za-z0-9_-]{2136}$/
+/** A key as the wire and the fold accept it where a key is sealed to: a 32-byte key, or a hybrid bundle on a post-quantum board. */
+export const isSealKey = (s: string): boolean => KEY_RE.test(s) || BUNDLE_RE.test(s)
 const isSecret = (s: string): boolean => KEY_RE.test(s) || SECRET128_RE.test(s)
 const COMPACT_RE = /^[A-Za-z0-9_-]+$/
 
@@ -44,6 +53,11 @@ export interface KeyRing {
    * signing domain of its first room, so its events keep their signatures and authors.
    */
   readonly signRoomId?: string
+  /**
+   * True for a post-quantum board (a `q=` link, change post-quantum-encryption): 256-bit secrets, content key under HKDF-SHA-384, hybrid
+   * hand-offs only. Absent for every board made before it, which keeps its keys and its syntax.
+   */
+  readonly pq?: true
 }
 
 /** The room id events of this ring are signed for and verified against. */
@@ -56,7 +70,7 @@ export type Invite =
 export const isFacilitatorRing = (ring: KeyRing): boolean => ring.facilitatorSecret !== undefined
 
 /** The ring a participant receives: same room and key, never the facilitator secret. */
-export const participantRing = ({ roomId, roomKey, passcode, signRoomId, maxParticipants }: KeyRing): KeyRing => ({ roomId, roomKey, ...(passcode ? { passcode } : {}), ...(maxParticipants !== undefined ? { maxParticipants } : {}), ...(signRoomId ? { signRoomId } : {}) })
+export const participantRing = ({ roomId, roomKey, passcode, signRoomId, maxParticipants, pq }: KeyRing): KeyRing => ({ roomId, roomKey, ...(pq ? { pq } : {}), ...(passcode ? { passcode } : {}), ...(maxParticipants !== undefined ? { maxParticipants } : {}), ...(signRoomId ? { signRoomId } : {}) })
 
 /**
  * The ring of a board moved to a fresh room (ADR-0035): the new room and key, the facilitator secret and passcode flag of the old
@@ -68,6 +82,7 @@ export const movedRing = (from: KeyRing, next: { roomId: string; roomKey: string
   ...(from.passcode ? { passcode: from.passcode } : {}),
   ...(from.maxParticipants !== undefined ? { maxParticipants: from.maxParticipants } : {}),
   signRoomId: signingRoom(from),
+  ...(from.pq ? { pq: true as const } : {}),
 })
 
 // Stryker disable next-line StringLiteral: any role other than 'facilitator' means participant, so the default's text never matters
@@ -79,6 +94,11 @@ export function formatInvite(ring: KeyRing, role: 'participant' | 'facilitator' 
   if (ring.maxParticipants !== undefined && !isParticipantCap(ring.maxParticipants)) throw new Error('invalid key ring')
   const tail = `${ring.signRoomId !== undefined ? `&d=${ring.signRoomId}` : ''}${ring.passcode ? '&p=1' : ''}${ring.maxParticipants !== undefined ? `&m=${ring.maxParticipants}` : ''}`
   const secret = withSecret ? ring.facilitatorSecret! : ''
+  // A post-quantum board has its own positional syntax: 22 + 43 (+ 43) characters, the length of the value tells the role.
+  if (ring.pq) {
+    if (ring.roomId.length !== 22 || !KEY_RE.test(ring.roomKey) || (withSecret && !KEY_RE.test(secret))) throw new Error('invalid key ring')
+    return `q=${ring.roomId}${ring.roomKey}${secret}${tail}`
+  }
   // Compact when every part has its fixed size (and nothing needs a label); anything else keeps the long, labelled form.
   if (ring.signRoomId === undefined && ring.roomId.length === 22 && SECRET128_RE.test(ring.roomKey) && (!withSecret || SECRET128_RE.test(secret))) return `c=${ring.roomId}${ring.roomKey}${secret}${tail}`
   return `r=${ring.roomId}&k=${ring.roomKey}${withSecret ? `&f=${secret}` : ''}${tail}`
@@ -112,6 +132,14 @@ export function parseInvite(fragment: string, isLegacyRoom: (id: string) => bool
   const d = fields.get('d')
   if (d !== undefined && !ROOM_ID_RE.test(d)) return null
   const domain = d !== undefined ? { signRoomId: d } : {}
+
+  const post = fields.get('q')
+  if (post !== undefined) {
+    for (const name of fields.keys()) if (!['q', 'p', 'm', 'd'].includes(name)) return null
+    if (!COMPACT_RE.test(post) || (post.length !== 65 && post.length !== 108)) return null
+    const facilitatorSecret = post.slice(65)
+    return { kind: 'encrypted', ring: { roomId: post.slice(0, 22), roomKey: post.slice(22, 65), ...(facilitatorSecret ? { facilitatorSecret } : {}), pq: true, ...passcode, ...cap, ...domain } }
+  }
 
   const compact = fields.get('c')
   if (compact !== undefined) {

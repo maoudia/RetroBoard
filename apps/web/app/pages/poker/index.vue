@@ -37,7 +37,9 @@ const { $ports } = useNuxtApp()
 async function start() {
   if (!deck.value.ok) return
   const part = () => toBase64Url(randomBytes(16))
-  const ring = { roomId: part(), roomKey: part(), facilitatorSecret: part(), ...(protect.value && passcode.value ? { passcode: true } : {}) }
+  const long = () => toBase64Url(randomBytes(32))
+  // A new poker room has 256-bit secrets in a `q=` link and hybrid round keys for the sealed cards.
+  const ring = { roomId: part(), roomKey: long(), facilitatorSecret: long(), pq: true as const, ...(protect.value && passcode.value ? { passcode: true } : {}) }
   // The room page reads the passcode from the sealed device vault, never from a hand-off in the clear.
   if (ring.passcode) { try { await $ports.vault.set(ring.roomId, passcode.value) } catch { /* the room page will ask for it */ } }
   // The deck waits in this tab for the room page: the moderator writes it into the room before the first round.

@@ -20,8 +20,8 @@ test('the relay only sees ciphertext; the key never leaves the fragment', async 
 
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const hash = new URL(page.url()).hash
-  // New boards use the compact link (ADR-0029): room id, room key and facilitator secret, 22 characters each.
-  const compact = /^#c=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{22})$/.exec(hash)
+  // New boards use the post-quantum link: a 22-character room id, a 256-bit room key and a 256-bit facilitator secret (43 characters each).
+  const compact = /^#q=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{43})([A-Za-z0-9_-]{43})$/.exec(hash)
   const key = compact?.[2]
   const secret = compact?.[3]
   expect(key && secret).toBeTruthy()
