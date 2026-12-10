@@ -511,6 +511,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <ActionsDrawer />
       <ShareDialog :passcode="passcode" @convert="enter" />
       <RankingDialog />
+      <LazyAgentsDialog v-if="ui.dialog === 'agents'" />
       <ExportDialog />
       <ActionsReviewDialog />
       <OptionsDialog />

@@ -17,7 +17,7 @@ export interface BoardCommandDeps {
   onHistory?(size: number, redoSize: number): void
 }
 
-export interface SettingsPatch { title?: string; voteLimit?: number; maxVotesPerItem?: number; actionMode?: 'checkbox' | 'workflow'; votable?: 'notes' | 'clusters' | 'both'; secretVoting?: boolean; voteStyle?: VoteStyle; sealedBallot?: boolean; ballotKey?: string; votingEnabled?: boolean; locked?: boolean; browserAgentsAllowed?: boolean; openFacilitation?: boolean; themeId?: string; talkMode?: 'off' | 'ring' | 'popup'; talkBudgetSec?: number; talkSelfStart?: boolean; noteMaxLength?: number; announceArrivals?: boolean; announcePublish?: boolean; hideWritingOnReturn?: boolean; progressBar?: boolean; noteSize?: 'small' | 'normal' | 'large'; noteText?: 'small' | 'normal' | 'large' }
+export interface SettingsPatch { title?: string; voteLimit?: number; maxVotesPerItem?: number; actionMode?: 'checkbox' | 'workflow'; votable?: 'notes' | 'clusters' | 'both'; secretVoting?: boolean; voteStyle?: VoteStyle; sealedBallot?: boolean; ballotKey?: string; votingEnabled?: boolean; locked?: boolean; browserAgentsAllowed?: boolean; agentVotes?: boolean; openFacilitation?: boolean; themeId?: string; talkMode?: 'off' | 'ring' | 'popup'; talkBudgetSec?: number; talkSelfStart?: boolean; noteMaxLength?: number; announceArrivals?: boolean; announcePublish?: boolean; hideWritingOnReturn?: boolean; progressBar?: boolean; noteSize?: 'small' | 'normal' | 'large'; noteText?: 'small' | 'normal' | 'large' }
 export interface ColumnInput { title: string; subtitle?: string; icon?: Extract<Command, { t: 'column.add' }>['icon']; color?: number; votable?: boolean }
 
 /**
@@ -63,6 +63,7 @@ export function createBoardCommands(deps: BoardCommandDeps) {
     groupNotes: (id: string, ontoId: string) => (id === ontoId ? ok() : tracked({ t: 'note.group', id, ontoId }, true)),
     ungroupNote: (id: string) => tracked({ t: 'note.ungroup', id }, true),
     freeze: (id: string) => send({ t: 'note.freeze', id }),
+    approve: (id: string) => send({ t: 'note.approve', id }),
     pin: (id: string) => send({ t: 'note.pin', id }),
     unpin: (id: string) => send({ t: 'note.unpin', id }),
     unfreeze: (id: string) => send({ t: 'note.unfreeze', id }),

@@ -143,6 +143,7 @@ onBeforeUnmount(() => host.stop())
       <li><Icon name="lucide:lock" /> {{ t(encrypted ? 'share.note.memory' : 'share.note.erase') }}</li>
       <li><Icon name="lucide:eye-off" /> {{ t('share.note.drafts') }}</li>
     </ul>
+    <button v-if="encrypted && board.access.role !== 'participant'" class="btn" type="button" data-testid="share-agents" @click="ui.open('agents')"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.open') }}</button>
     <section v-if="facilitatorUrl && oneFacilitator" class="fac card" data-testid="share-facilitator-card">
       <h3>{{ t('share.facilitator.card') }}</h3>
       <p class="muted small"><Icon name="lucide:triangle-alert" aria-hidden="true" /> {{ t('share.facilitator.warn') }}</p>

@@ -309,6 +309,18 @@ export interface Peer {
   unpublish?: true
 }
 
+/** An agent invitation as the facilitators see it (change agent-feedback-and-timeboxed-sessions). */
+export interface AgentSession {
+  key: string
+  name: string
+  scopes: readonly string[]
+  maxIdeas: number
+  used: number
+  /** Epoch ms the session ends. */
+  exp: number
+  revoked?: true
+}
+
 export interface Snapshot {
   t: 'snapshot'
   /** Server clock, to compensate client clock skew for the timer. */
@@ -334,6 +346,8 @@ export interface Snapshot {
   presenting?: { name: string | null; mine: boolean; at: number } | null
   peers: Peer[]
   votesLeft: number
+  /** Encrypted boards, facilitators only: the agent invitations. Absent when there is none. */
+  agents?: AgentSession[]
   /** Encrypted boards: my role and whether I may steer. Absent on legacy boards (everyone steers). */
   access?: { role: 'facilitator' | 'co-facilitator' | 'participant'; canSteer: boolean; bypassesPhase: boolean; canManageRoles: boolean; /** This tab is the lead facilitator (one-facilitator boards). */ isLead: boolean; /** The facilitator removed this session: it leaves the board. */ removed?: boolean }
 }
