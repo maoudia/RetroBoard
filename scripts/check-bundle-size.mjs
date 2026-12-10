@@ -76,7 +76,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // the `q=` link and the protocol and the fold accept a hybrid key and a sealed vote of 2,227 characters (entry 63.4 kB measured, 63.0 before). The hybrid key
 // exchange (ML-KEM-1024 from @noble/post-quantum, loaded on first use, none of it in the entry chunk), the SHA-384 key schedule, the security page and its
 // strings are lazy chunks counted in the total (517.5 kB measured, 503.6 before). A board of the old syntax requests no ML-KEM code.
-const BUDGET = { entryKb: 63.5, totalKb: 517.8 }
+// 2026-12-10 (design-system-components 3.2): the IconButton primitive behind the column, note and composer icon controls adds about 0.3 kB, budget 517.8 -> 518.1.
+const BUDGET = { entryKb: 63.5, totalKb: 518.1 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
