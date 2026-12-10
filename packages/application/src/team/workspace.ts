@@ -3,7 +3,7 @@
  * Pure functions over a plain value; the web adapter persists it on the device. No server, no board content
  * beyond the action texts the person chose to save.
  */
-import type { PhaseInput } from '@retroboard/domain'
+import { DECK_LOOKS, DECK_NAME_MAX, type DeckLook, isValidDeck, type PhaseInput } from '@retroboard/domain'
 
 /** What a team's next board starts with: the last format, theme, agenda and title it was created with. */
 export interface TeamDefaults {
@@ -11,9 +11,13 @@ export interface TeamDefaults {
   themeId?: string
   agenda?: { phases: PhaseInput[]; rules: boolean; autoPublish: boolean; autoStart?: boolean; chain?: boolean }
   title?: string
+  /** The deck a poker room of the team starts with: the id of a saved deck or of a family (change poker-deck-studio). */
+  pokerDeck?: string
   at?: number
 }
-export interface Team { id: string; name: string; emoji: string; color: string; defaults?: TeamDefaults }
+/** A poker deck a team keeps on this device (change poker-deck-studio, S8). */
+export interface SavedDeck { id: string; name: string; look: DeckLook; cards: string[]; at: number }
+export interface Team { id: string; name: string; emoji: string; color: string; defaults?: TeamDefaults; decks?: SavedDeck[] }
 export interface SavedAction { text: string; owner: string; status: string; due?: string }
 /** What a saved retro keeps for trends (change results-trends): the people on the board and its few recurring words. */
 export interface RetroStats { participants: number; keywords: string[] }
@@ -39,6 +43,7 @@ export interface Workspace {
 export const EMPTY_WORKSPACE: Workspace = { teams: [], lastTeamId: null, retros: [], boards: {}, owners: [] }
 export const MAX_RETROS_PER_TEAM = 12
 const MAX_OWNERS = 40
+export const MAX_DECKS = 12
 
 export const TEAM_COLORS = ['#e8590c', '#2f9e44', '#1c7ed6', '#9c36b5', '#e03131', '#0c8599'] as const
 export const TEAM_EMOJIS = ['🚀', '🛠️', '🌱', '🎯', '🧪', '🧭'] as const
@@ -60,7 +65,42 @@ export const switchTeam = (ws: Workspace, teamId: string): Workspace => (ws.team
 
 /** Remembers how the team created its latest board, so the next one starts the same way. */
 export function setDefaults(ws: Workspace, teamId: string, defaults: TeamDefaults): Workspace {
-  return { ...ws, teams: ws.teams.map((t) => (t.id === teamId ? { ...t, defaults } : t)) }
+  // The default deck is chosen on the poker pages: creating a board, which knows nothing of it, keeps it.
+  return { ...ws, teams: ws.teams.map((t) => (t.id === teamId ? { ...t, defaults: { ...(t.defaults?.pokerDeck !== undefined ? { pokerDeck: t.defaults.pokerDeck } : {}), ...defaults } } : t)) }
+}
+
+/** The decks of a team that are decks: a record that came through a file or a sync is read as carefully as an event. */
+export function decksOf(ws: Workspace, teamId: string): SavedDeck[] {
+  const list = ws.teams.find((t) => t.id === teamId)?.decks
+  return (Array.isArray(list) ? list : []).filter((d) => !!d && typeof d.id === 'string' && typeof d.name === 'string' && DECK_LOOKS.includes(d.look) && isValidDeck(d.cards)).slice(0, MAX_DECKS)
+}
+
+const withDecks = (ws: Workspace, teamId: string, change: (team: Team) => Team): Workspace => ({ ...ws, teams: ws.teams.map((t) => (t.id === teamId ? change(t) : t)) })
+
+/**
+ * Saves a deck to a team: a new one is added at the end, one with a known id is replaced in its place. Null when the team is unknown, the cards are
+ * no deck, or the team already holds all the decks it can.
+ */
+export function saveDeck(ws: Workspace, teamId: string, deck: SavedDeck): Workspace | null {
+  if (!ws.teams.some((t) => t.id === teamId) || !isValidDeck(deck.cards) || !DECK_LOOKS.includes(deck.look)) return null
+  const held = decksOf(ws, teamId)
+  const known = held.some((d) => d.id === deck.id)
+  if (!known && held.length >= MAX_DECKS) return null
+  const clean: SavedDeck = { id: deck.id, name: [...deck.name.trim()].slice(0, DECK_NAME_MAX).join(''), look: deck.look, cards: [...deck.cards], at: deck.at }
+  return withDecks(ws, teamId, (t) => ({ ...t, decks: known ? held.map((d) => (d.id === deck.id ? clean : d)) : [...held, clean] }))
+}
+
+/** Removes a saved deck; a team whose default it was has no default left. */
+export function removeDeck(ws: Workspace, teamId: string, id: string): Workspace {
+  return withDecks(ws, teamId, (t) => {
+    const { pokerDeck, ...defaults } = t.defaults ?? {}
+    return { ...t, decks: decksOf(ws, teamId).filter((d) => d.id !== id), ...(pokerDeck === id ? { defaults } : {}) }
+  })
+}
+
+/** The deck the team's next room starts with: a saved deck or a family. */
+export function setDefaultDeck(ws: Workspace, teamId: string, id: string): Workspace {
+  return withDecks(ws, teamId, (t) => ({ ...t, defaults: { ...t.defaults, pokerDeck: id } }))
 }
 
 export function assignBoard(ws: Workspace, boardId: string, teamId: string, project: string | null): Workspace {
