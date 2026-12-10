@@ -72,7 +72,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // which foresaw it): 62.8 kB measured on top of main, total 502.2 kB (budget 500 -> 503).
 // 2026-12-07 (retro-mcp-and-agent-sessions 1.1): total 503.1 kB with the agent grant fold and its two event schemas, budget 503 -> 503.3.
 // 2026-12-07 (agents-first-class 1): entry 63.0 and total 503.6 kB with the agent kind (signed declaration, peer kind, WebMCP session hook, badges), budget entry 62.9 -> 63.1, total 503.3 -> 503.7.
-const BUDGET = { entryKb: 63.1, totalKb: 503.7 }
+// 2026-12-10 (design-system-components 3.2): total 503.9 kB with the IconButton primitive behind the column, note and composer icon controls, budget 503.7 -> 504.
+const BUDGET = { entryKb: 63.1, totalKb: 504 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
