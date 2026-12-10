@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.91.0](https://github.com/maoudia/RetroBoard/compare/v1.90.0...v1.91.0) (2026-12-10)
+
+
+### Features
+
+* **agents:** label agent participants, ideas and actions, and mark authors in tool outputs ([3d4982d](https://github.com/maoudia/RetroBoard/commit/3d4982df74b0f351290e2cdb2eaeaad32120d177))
+* **crypto:** post-quantum key establishment and 256-bit links for new boards ([1d44abb](https://github.com/maoudia/RetroBoard/commit/1d44abb78df6a215be32a345a51b36988cbf85dd))
+
+
+### Performance
+
+* **web:** fold the agent badge titles into one string ([5b7774c](https://github.com/maoudia/RetroBoard/commit/5b7774ce0c331472eb9f228351112e89a038cd9a))
+
 ## [1.90.0](https://github.com/maoudia/RetroBoard/compare/v1.89.0...v1.90.0) (2026-12-07)
 
 
