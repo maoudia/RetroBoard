@@ -465,7 +465,7 @@ jobs:
           for f in "retroboard-$VERSION-static.tar.gz" "retroboard-$VERSION-static.spdx.json"; do
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
             # Detached signature for readers that do not know the bundle (the same signature, read from the bundle).
-            jq -er '.messageSignature.messageSignature // .base64Signature' "$f.sigstore.json" > "$f.sig"
+            jq -er '.messageSignature.signature // .base64Signature' "$f.sigstore.json" > "$f.sig"
             test -s "$f.sig"
           done
       - name: Attest the build provenance
