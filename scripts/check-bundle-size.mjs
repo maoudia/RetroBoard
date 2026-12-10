@@ -72,7 +72,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // which foresaw it): 62.8 kB measured on top of main, total 502.2 kB (budget 500 -> 503).
 // 2026-12-07 (retro-mcp-and-agent-sessions 1.1): total 503.1 kB with the agent grant fold and its two event schemas, budget 503 -> 503.3.
 // 2026-12-07 (agents-first-class 1): entry 63.0 and total 503.6 kB with the agent kind (signed declaration, peer kind, WebMCP session hook, badges), budget entry 62.9 -> 63.1, total 503.3 -> 503.7.
-const BUDGET = { entryKb: 63.1, totalKb: 503.7 }
+// 2026-12-10 (scrum-poker 4.2): total 505.2 kB measured, about +1.5 kB of lazy poker chunks for the session summary and the library entry strings;
+// total raised from 503.7 to 505.5 kB, to confirm by the owner. The entry stays at 62.9 kB.
+const BUDGET = { entryKb: 63.1, totalKb: 505.5 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
