@@ -24,6 +24,7 @@
 <p>RetroBoard est une rétrospective en temps réel, sans compte: un lien, et l&#39;équipe est dans le board. Ce guide suit le déroulé d&#39;une rétro, de la création du board à son export.</p>
 <p>Les captures viennent de l&#39;application elle-même, sur un board de démonstration avec des noms et des idées inventés. Le bouton en haut de chaque page change la langue et le thème clair ou sombre.</p>
 <p><strong>Tout reste privé.</strong> Le board est chiffré de bout en bout: la clé est dans le lien après le <code>#</code> et n&#39;arrive jamais sur nos serveurs. Rien n&#39;est stocké côté serveur, le board vit dans les navigateurs des participants.</p>
+<p><strong>Chiffrement post-quantique.</strong> Les nouveaux boards utilisent des clés de 256 bits, et quand le lien d&#39;un board est remis à quelqu&#39;un (rejoindre par code, passer à un nouveau lien) ou qu&#39;un vote est scellé, un échange de clés hybride le protège : X25519 avec ML-KEM-1024, pour qu&#39;un enregistrement fait aujourd&#39;hui ne puisse pas être ouvert par un futur ordinateur quantique. Les signatures restent classiques pour l&#39;instant. Le bouclier d&#39;un board créé depuis cette version indique « Chiffrement post-quantique » ; les boards créés avant continuent de fonctionner avec leurs clés d&#39;avant. La page de sécurité liste précisément ce qui est couvert.</p>
 <section class="video" aria-labelledby="video-h">
 <h2 id="video-h">Vidéo de démonstration</h2>
 <p class="muted">Un tour de 1 minute, sous-titré.</p>

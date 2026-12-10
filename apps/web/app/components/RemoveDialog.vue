@@ -31,7 +31,7 @@ async function removeAndMove() {
   busy.value = true
   ui.moving = true
   try {
-    const ring = movedRing(invite.ring, { roomId: randomId(16), roomKey: randomId(16) })
+    const ring = movedRing(invite.ring, { roomId: randomId(16), roomKey: randomId(invite.ring.pq ? 32 : 16) })
     drafts.copyTo(ring.roomId)
     const code = await $ports.vault.get(invite.ring.roomId)
     if (code !== null) await $ports.vault.set(ring.roomId, code)

@@ -5,11 +5,12 @@
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
 import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent } from '@retroboard/application'
-import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, randomBytes, roundKeyPair, seal, sealCard, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
+import { deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, openCardPq, randomBytes, roundHybridKeyPair, roundKeyPair, roundSeedPq, seal, sealCard, sealCardPq, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { HybridClock } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
+import { deriveRingContentKey } from '~/utils/content-key'
 import { ulid } from '~/transport/ulid'
 
 export type PokerStatus = 'connecting' | 'live' | 'offline' | 'full' | 'board' | 'locked'
@@ -135,7 +136,7 @@ export class PokerClient {
 
   async start(): Promise<void> {
     const { ring, store } = this.o
-    this.contentKey = await deriveContentKey(fromBase64Url(ring.roomKey)!, ring.roomId, ring.passcode ? this.o.passcode : undefined)
+    this.contentKey = await deriveRingContentKey(ring, this.o.passcode)
     // The moderator holds the facilitator link: its key is the genesis key and the round keys come from the same secret on any device.
     // A voter keeps a key of its own for the life of the tab.
     let seed: Uint8Array
@@ -178,14 +179,14 @@ export class PokerClient {
     this.mine = { round: round.id, index }
     try { this.o.store?.setItem(`retroboard:poker:card:${this.o.ring.roomId}`, JSON.stringify(this.mine)) } catch { /* kept in memory only */ }
     this.emit()
-    this.enqueue(async () => this.send_({ t: 'vote.seal', round: round.id, sealed: await sealCard(round.pub, this.o.ring.roomId, this.me, index) }))
+    this.enqueue(async () => this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, index) }))
   }
 
   /** The device that opened the round shows every card at once, by publishing the private half of the round key. */
   reveal(): void {
     const round = this.round
     if (!round || round.revealKey !== null || !this.roundSecret || round.opener !== this.me) return
-    this.enqueue(async () => this.send_({ t: 'round.reveal', round: round.id, key: toBase64Url((await roundKeyPair(this.roundSecret!, this.o.ring.roomId, round.id)).privateKey) }))
+    this.enqueue(async () => this.send_({ t: 'round.reveal', round: round.id, key: await this.revealKey_(round.id) }))
   }
 
   /** Moderator: keeps a card of the deck as the estimate of the revealed round, once. The ledger refuses a second one and every other replica ignores a non-moderator. */
@@ -271,8 +272,26 @@ export class PokerClient {
 
   private storyId(): string { return toBase64Url(randomBytes(9)) }
 
+  /** A card sealed to the round key: hybrid (X25519 and ML-KEM-1024) in a post-quantum room, X25519 in an older one. Never mixed: the room decides. */
+  private sealCard_(roundPub: string, index: number): Promise<string> {
+    return this.o.ring.pq ? sealCardPq(roundPub, this.o.ring.roomId, this.me, index) : sealCard(roundPub, this.o.ring.roomId, this.me, index)
+  }
+
+  /** What the reveal publishes: the 32-byte seed of the hybrid round key, or the private half of the X25519 round key. */
+  private async revealKey_(round: string): Promise<string> {
+    return this.o.ring.pq
+      ? toBase64Url(await roundSeedPq(this.roundSecret!, this.o.ring.roomId, round))
+      : toBase64Url((await roundKeyPair(this.roundSecret!, this.o.ring.roomId, round)).privateKey)
+  }
+
+  private openCard_(revealKey: string, roundPub: string, voter: string, sealed: string): Promise<number | null> {
+    return this.o.ring.pq ? openCardPq(revealKey, this.o.ring.roomId, voter, sealed) : openCard(revealKey, roundPub, this.o.ring.roomId, voter, sealed)
+  }
+
   private async roundStart(id: string, revote: boolean): Promise<PokerCommand> {
-    const pub = toBase64Url((await roundKeyPair(this.roundSecret!, this.o.ring.roomId, id)).publicKey)
+    const pub = this.o.ring.pq
+      ? toBase64Url((await roundHybridKeyPair(this.roundSecret!, this.o.ring.roomId, id)).bundle)
+      : toBase64Url((await roundKeyPair(this.roundSecret!, this.o.ring.roomId, id)).publicKey)
     return revote ? { t: 'round.start', round: id, pub, revote } : { t: 'round.start', round: id, pub }
   }
 
@@ -417,7 +436,7 @@ export class PokerClient {
     const kept = this.mine
     if (!round || !kept || kept.round !== round.id || round.revealKey !== null || !this.seat?.voter || this.me in round.ballots || kept.index >= round.deck.length || this.sent.has(`vote:${round.id}`)) return
     this.sent.add(`vote:${round.id}`)
-    await this.send_({ t: 'vote.seal', round: round.id, sealed: await sealCard(round.pub, this.o.ring.roomId, this.me, kept.index) })
+    await this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, kept.index) })
   }
 
   private async ingest(env: Envelope): Promise<void> {
@@ -444,7 +463,7 @@ export class PokerClient {
   private async openRevealed(): Promise<void> {
     for (const round of this.ledger.poker?.rounds ?? []) {
       if (round.revealKey === null || this.opened.get(round.id)?.key === round.revealKey) continue
-      const cards = await openRound(round, (r, voter, sealed) => openCard(r.revealKey!, r.pub, this.o.ring.roomId, voter, sealed))
+      const cards = await openRound(round, (r, voter, sealed) => this.openCard_(r.revealKey!, r.pub, voter, sealed))
       this.opened.set(round.id, { key: round.revealKey, cards })
     }
   }

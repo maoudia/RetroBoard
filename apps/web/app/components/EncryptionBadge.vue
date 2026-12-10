@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { inviteFromHash } from '~/utils/invite'
-const { t } = useT()
+const { t, locale } = useT()
+const securityHref = computed(() => (locale.value === 'en' ? '/en/security' : '/security'))
 
 /**
  * Encryption state as an icon instead of a sentence (change feedback-wave-4): a shield when the board is end-to-end
@@ -10,8 +12,11 @@ const route = useRoute()
 const invite = computed(() => (import.meta.client ? inviteFromHash(route.hash) : null))
 const encrypted = computed(() => invite.value?.kind === 'encrypted')
 const passcode = computed(() => invite.value?.kind === 'encrypted' && !!invite.value.ring.passcode)
-const state = computed<'locked' | 'link' | 'open'>(() => (!encrypted.value ? 'open' : passcode.value ? 'locked' : 'link'))
-const icon = computed(() => ({ locked: 'lucide:shield-check', link: 'lucide:shield', open: 'lucide:shield-off' })[state.value])
+/** A `q=` link is a post-quantum board; only the link syntax says so, and a board of an older syntax never shows this state. */
+const pq = computed(() => POST_QUANTUM_SHIPPED && invite.value?.kind === 'encrypted' && invite.value.ring.pq === true)
+const state = computed<'pq' | 'locked' | 'link' | 'open'>(() => (!encrypted.value ? 'open' : pq.value ? 'pq' : passcode.value ? 'locked' : 'link'))
+const icon = computed(() => ({ pq: 'lucide:atom', locked: 'lucide:shield-check', link: 'lucide:shield', open: 'lucide:shield-off' })[state.value])
+const long = computed(() => t(`crypto.${state.value}.long`) + (state.value === 'pq' && passcode.value ? t('crypto.pq.passcode') : ''))
 </script>
 
 <template>
@@ -21,12 +26,12 @@ const icon = computed(() => ({ locked: 'lucide:shield-check', link: 'lucide:shie
         <Icon :name="icon" />
       </button>
     </template>
-    <p class="expl" data-testid="encryption-explain"><strong>{{ t(`crypto.${state}.short`) }}</strong><span>{{ t(`crypto.${state}.long`) }}</span></p>
+    <p class="expl" data-testid="encryption-explain"><strong>{{ t(`crypto.${state}.short`) }}</strong><span>{{ long }}</span><a v-if="state === 'pq'" :href="securityHref" data-testid="encryption-security-link">{{ t('landing.pq.more') }}</a></p>
   </Dropdown>
 </template>
 
 <style scoped>
-.shield[data-state="locked"] { color: var(--success); }
+.shield[data-state="locked"], .shield[data-state="pq"] { color: var(--success); }
 .shield[data-state="link"] { color: var(--text); }
 .shield[data-state="open"] { color: var(--danger); }
 .expl { display: grid; gap: .3rem; margin: 0; padding: .5rem .75rem; font-size: var(--fs-sm); line-height: 1.4; }

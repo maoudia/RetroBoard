@@ -1,6 +1,6 @@
 /** Wire format of RetroBoard v1 (plaintext commands): valibot schemas for every message that crosses the network. */
 import * as v from 'valibot'
-import { CHAT_TEXT_MAX, COLUMN_ICONS, type Command, KEY_RE, LIMITS, MAX_REVEAL_ITEMS, NOTE_COLOR_EXTENDED, NOTE_TEXT_MIN, SEALED_RE, TALK_BUDGET_MAX_S, TALK_BUDGET_MIN_S } from '@retroboard/domain'
+import { CHAT_TEXT_MAX, COLUMN_ICONS, type Command, isSealed, isSealKey, LIMITS, MAX_REVEAL_ITEMS, NOTE_COLOR_EXTENDED, NOTE_TEXT_MIN, TALK_BUDGET_MAX_S, TALK_BUDGET_MIN_S } from '@retroboard/domain'
 
 const Id = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{4,32}$/))
 const Text = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.noteText))
@@ -20,8 +20,8 @@ const DueDate = v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/), v.check((d) =
 const PhasePolicyShape = v.strictObject({ write: v.optional(v.boolean()), publish: v.optional(v.boolean()), group: v.optional(v.boolean()), vote: v.optional(v.boolean()), actions: v.optional(v.boolean()), freeze: v.optional(v.boolean()) })
 
 /** A sealed ballot: base64url of ephemeral key, nonce, padded vote and tag (about 135 characters). */
-const Sealed = v.pipe(v.string(), v.regex(SEALED_RE))
-const BallotKey = v.pipe(v.string(), v.regex(KEY_RE))
+const Sealed = v.pipe(v.string(), v.check(isSealed))
+const BallotKey = v.pipe(v.string(), v.check(isSealKey))
 
 const NewNote = v.object({ columnId: Id, text: Text, color: v.optional(Color) })
 

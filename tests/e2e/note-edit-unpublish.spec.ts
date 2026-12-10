@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import { envelopeAad, PROTOCOL_VERSION, parseLive } from '../../packages/protocol/src'
-import { deriveContentKey, fromBase64Url, open, seal, toBase64Url, utf8 } from '../../packages/crypto/src'
+import { deriveContentKeyPq, fromBase64Url, open, seal, toBase64Url, utf8 } from '../../packages/crypto/src'
 import { addDraft, axe, column, columnId, createBoard, join, noteByText, publishNote, settle } from './helpers'
 
 /**
@@ -362,8 +362,8 @@ test.describe('unpublish', () => {
     await createBoard(a, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
     const url = await a.getByTestId('share-url').inputValue()
     await a.keyboard.press('Escape')
-    const compact = /^#c=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{22})/.exec(new URL(url).hash)!
-    contentKey = await deriveContentKey(fromBase64Url(compact[2]!)!, compact[1]!)
+    const compact = /^#q=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{43})/.exec(new URL(url).hash)!
+    contentKey = await deriveContentKeyPq(fromBase64Url(compact[2]!)!, compact[1]!)
     await publishNote(a, 0, 'My idea')
     const id = await idOf(a, 'My idea')
     // Alone: the item is there.

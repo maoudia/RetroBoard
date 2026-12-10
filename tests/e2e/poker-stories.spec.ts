@@ -6,7 +6,7 @@ import { axe, settle } from './helpers'
  * estimate, reorders, edits and removes; a participant reads the list; a round is bound to its story and "Next story" moves on, keeping the estimate.
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const participantLink = (page: Page) => page.url().replace(/(#c=[A-Za-z0-9_-]{44})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
+const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
 const rows = (page: Page) => page.getByTestId('poker-story')
 const titles = (page: Page) => rows(page).locator('.name').allTextContents()
 

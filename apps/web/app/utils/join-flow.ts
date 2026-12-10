@@ -1,5 +1,5 @@
-import { agreementKeyPair, fromBase64Url, fromUtf8, openFrom, randomBytes, sealTo, toBase64Url, utf8 } from '@retroboard/crypto'
-import { commitKey, committedNumber, type JoinMsg, JOIN_TTL_MS, newJoinCode, normalizeJoinCode } from './join-code'
+import { agreementKeyPair, fromBase64Url, fromUtf8, type HybridKeyPair, hybridKeyPair, openFrom, openHybrid, parseBundle, randomBytes, randomKey, sealHybrid, sealTo, toBase64Url, utf8 } from '@retroboard/crypto'
+import { commitBundle, commitKey, committedNumber, committedNumberPq, type JoinMsg, JOIN_TTL_MS, newJoinCode, normalizeJoinCode } from './join-code'
 
 /**
  * The two sides of the join code (change short-links-and-join), free of Nuxt so they are unit tested:
@@ -14,10 +14,13 @@ export interface ChannelHandlers { onMessage(m: JoinMsg): void; onOpen?(): void;
 export type OpenChannel = (code: string, handlers: ChannelHandlers) => Promise<JoinChannel>
 
 /** A request whose key was committed before the holder's challenge (change join-code-drop-fallback: nothing else is listed). */
-export interface Knock { n: string; name: string; pub: string; number: string }
+/** `pq`: the key is a hybrid bundle (a post-quantum board), the link is sealed to it with the hybrid KEM. */
+export interface Knock { n: string; name: string; pub: string; number: string; pq?: true }
 /** `imitation`: two requests showed the same safety number, so both were refused (someone tried to pass for another person). */
 export interface HostState { code: string | null; expiresAt: number; knocks: Knock[]; connected: boolean; imitation: boolean }
 
+/** Role of the board-link hand-off in the hybrid seal (binds the blob to this use). */
+export const HANDOFF_PURPOSE = 'rb/join/handoff'
 export const MAX_KNOCKS = 5
 export const JOINER_WAIT_MS = 90_000
 /** A joiner tells the person to update the app when the holder does not answer its committed knock within this time (an older holder). */
@@ -36,7 +39,9 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
   // Safety numbers seen twice for this code: nobody gets in with them, whatever the name or the nonce.
   const imitated = new Set<string>()
   // Committed knocks waiting for their key: nonce -> commitment, name and the challenge sent back.
-  const commits = new Map<string, { c: string; name: string; h: Uint8Array }>()
+  const commits = new Map<string, { c: string; cq?: string; name: string; h: Uint8Array }>()
+  // The board of the current code is post-quantum: only a knock that commits to a hybrid bundle is answered (the floor of a `q` board).
+  let pqBoard = false
 
   /** A key pair is cheap to search for until its number matches another person's: two identical numbers are an imitation. */
   function addKnock(k: Knock) {
@@ -68,6 +73,7 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
   async function start(link: () => string) {
     stop()
     const c = newCode()
+    pqBoard = /#q=/.test(link())
     state.code = c
     state.expiresAt = now() + ttlMs
     timer = setTimeout(stop, ttlMs)
@@ -78,15 +84,31 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
         if (m.t === 'knock2') {
           if (state.knocks.length + pending.size + commits.size >= MAX_KNOCKS || pending.has(m.n) || commits.has(m.n) || state.knocks.some((k) => k.n === m.n)) return
           // The holder's value is chosen after the commitment, so a key cannot be searched for a number.
+          // A post-quantum board never answers a knock that carries no commitment to a hybrid bundle: the person is told to update the app.
+          if (pqBoard && !m.cq) return
           const h = randomBytes(16)
-          commits.set(m.n, { c: m.c, name: m.name, h })
-          channel?.send({ t: 'challenge', n: m.n, h: toBase64Url(h) })
+          commits.set(m.n, { c: m.c, ...(m.cq ? { cq: m.cq } : {}), name: m.name, h })
+          channel?.send({ t: 'challenge', n: m.n, h: toBase64Url(h), ...(pqBoard ? { pq: true as const } : {}) })
           return
         }
         if (m.t === 'reveal') {
           const held = commits.get(m.n)
+          if (!held) return
+          if (pqBoard) {
+            // The safety number commits to the whole bundle (SHA-384), so a relay that swaps the ML-KEM half changes it or fails the commitment.
+            const bundle = m.bundle ? fromBase64Url(m.bundle) : null
+            if (!bundle || !held.cq || !parseBundle(bundle)) return
+            commits.delete(m.n)
+            pending.add(m.n)
+            void (async () => {
+              const [ok, number] = await Promise.all([commitBundle(bundle, m.n).then((x) => x === held.cq), committedNumberPq(bundle, held.h, m.n)])
+              if (!pending.delete(m.n) || state.code !== c || !ok) return
+              addKnock({ n: m.n, name: held.name, pub: m.bundle!, number, pq: true })
+            })()
+            return
+          }
           const pub = fromBase64Url(m.pub)
-          if (!held || !pub || pub.length !== 32) return
+          if (!pub || pub.length !== 32) return
           commits.delete(m.n)
           pending.add(m.n)
           void (async () => {
@@ -107,7 +129,8 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
   async function admit(k: Knock) {
     const pub = fromBase64Url(k.pub)
     if (!pub || !channel) return
-    const ct = await sealTo(pub, utf8(linkOf()), utf8(k.n))
+    // A hybrid knock is sealed to its bundle with no fallback: a failure leaves the person waiting, never sends the link under X25519 alone.
+    const ct = k.pq ? await sealHybrid(pub, utf8(linkOf()), utf8(k.n), HANDOFF_PURPOSE) : await sealTo(pub, utf8(linkOf()), utf8(k.n))
     channel.send({ t: 'let', n: k.n, ct: toBase64Url(ct) })
     state.knocks = state.knocks.filter((x) => x.n !== k.n)
   }
@@ -137,11 +160,14 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
     reset()
     ui.state = 'connecting'
     const me = await agreementKeyPair()
+    // A hybrid key for post-quantum boards. If the post-quantum code cannot load, the knock is the classical one and a post-quantum holder ignores it.
+    const hy: HybridKeyPair | null = await hybridKeyPair(randomKey()).catch(() => null)
     const n = toBase64Url(crypto.getRandomValues(new Uint8Array(12)))
     return await new Promise<string | null>((resolve) => {
       let done = false
       let ch: JoinChannel | null = null
       let unanswered: ReturnType<typeof setTimeout> | undefined
+      let pqMode = false
       const finish = (link: string | null, next: JoinState) => { if (done) return; done = true; clearTimeout(timer); clearTimeout(unanswered); ch?.close(); ui.state = next; resolve(link) }
       const pub = toBase64Url(me.publicKey)
       const name = displayName.slice(0, 40)
@@ -152,9 +178,9 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
       void openChannel(code, {
         onOpen: () => {
           ui.state = 'waiting'
-          void commitKey(me.publicKey, n).then((c) => {
+          void Promise.all([commitKey(me.publicKey, n), hy ? commitBundle(hy.bundle, n) : Promise.resolve(undefined)]).then(([c, cq]) => {
             if (done) return
-            ch?.send({ t: 'knock2', n, c, name })
+            ch?.send({ t: 'knock2', n, c, name, ...(cq ? { cq } : {}) })
             unanswered = setTimeout(noAnswer, COMMIT_WAIT_MS)
           })
         },
@@ -168,13 +194,16 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
             if (!h || h.length !== 16 || ui.number) return
             clearTimeout(unanswered)
             ui.state = 'waiting'
-            ch?.send({ t: 'reveal', n, pub })
-            void committedNumber(me.publicKey, h, n).then((number) => { if (!done) ui.number = number })
+            // The holder says its board is post-quantum: the number and the hand-off use the hybrid bundle.
+            pqMode = m.pq === true && hy !== null
+            ch?.send({ t: 'reveal', n, pub, ...(hy ? { bundle: toBase64Url(hy.bundle) } : {}) })
+            void (pqMode ? committedNumberPq(hy!.bundle, h, n) : committedNumber(me.publicKey, h, n)).then((number) => { if (!done) ui.number = number })
             return
           }
           if (m.t !== 'let') return
           const ct = fromBase64Url(m.ct)
-          void (ct ? openFrom(me, ct, utf8(n)) : Promise.resolve(null)).then((pt) => {
+          // A post-quantum holder's hand-off opens only with the hybrid key; a classical blob in that mode is refused, not tried.
+          void (ct ? (pqMode ? openHybrid(hy!, ct, utf8(n), HANDOFF_PURPOSE) : openFrom(me, ct, utf8(n))) : Promise.resolve(null)).then((pt) => {
             const link = pt ? fromUtf8(pt) : ''
             // Only a link to this site's board page or poker room page is followed.
             const own = link.startsWith(origin) ? link.slice(origin.length) : link

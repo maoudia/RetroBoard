@@ -7,9 +7,9 @@
  * never sees a card, only who has voted. The pure fold cannot check that the published key matches the round key (no crypto in the
  * domain); the application read model flags a wrong key and a new round repairs it.
  */
-import { KEY_RE } from '../access/keyring'
+import { isSealKey, KEY_RE } from '../access/keyring'
 import { LIMITS } from '../shared/limits'
-import { SEALED_RE } from '../voting/sealed'
+import { isSealed } from '../voting/sealed'
 
 /** Voters per room (ADR-0042, finding 3): the 21st seat is an observer. The relay allows 30 connections, observers share the other 10. */
 export const VOTER_CAP = 20
@@ -282,13 +282,13 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
     }
     case 'round.start': {
       if (cmd.revote !== undefined && typeof cmd.revote !== 'boolean') return no
-      if (!ROUND_ID_RE.test(cmd.round) || !KEY_RE.test(cmd.pub) || s.rounds.length >= MAX_ROUNDS || s.rounds.some((r) => r.id === cmd.round)) return no
+      if (!ROUND_ID_RE.test(cmd.round) || !isSealKey(cmd.pub) || s.rounds.length >= MAX_ROUNDS || s.rounds.some((r) => r.id === cmd.round)) return no
       return yes({ ...s, rounds: [...s.rounds, { id: cmd.round, story: s.story, opener: actor.key, pub: cmd.pub, revote: cmd.revote === true && s.rounds.length > 0, deck: s.deck, at: actor.at, countdown: s.countdown, ballots: {}, revealKey: null, decided: null }] })
     }
     case 'vote.seal': {
       // Nothing counts after the reveal, for an older round, from an observer or from a stranger.
       const round = current(s)
-      if (!round || round.revealKey !== null || cmd.round !== round.id || !SEALED_RE.test(cmd.sealed)) return no
+      if (!round || round.revealKey !== null || cmd.round !== round.id || !isSealed(cmd.sealed)) return no
       if (!s.seats.some((seat) => seat.key === actor.key && seat.voter)) return no
       return yes(replaceCurrent(s, { ...round, ballots: { ...round.ballots, [actor.key]: cmd.sealed } }))
     }

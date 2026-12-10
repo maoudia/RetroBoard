@@ -11,7 +11,8 @@
  * Time is driven by `World.run(ms)` on vitest fake timers (setTimeout, setInterval, Date).
  */
 import { type EventBody, type ReplicaRecord, type ReplicaStorePort, signEvent } from '@retroboard/application'
-import { deriveContentKey, fromBase64Url, randomKey, seal, toBase64Url, utf8 } from '@retroboard/crypto'
+import { deriveRingContentKey } from '../app/utils/content-key'
+import { randomKey, seal, toBase64Url, utf8 } from '@retroboard/crypto'
 import { type Command, type KeyRing, LIMITS, type Snapshot } from '@retroboard/domain'
 import { type Budgets, CLOSE_RATE_LIMIT, CLOSE_TOO_LARGE, checkFrame, type Envelope, EnvelopeBuffer, envelopeAad, PROTOCOL_VERSION, type RelayFrame } from '@retroboard/protocol'
 import { vi } from 'vitest'
@@ -380,10 +381,12 @@ export class World {
   signRoomId: string | undefined
   /** The participant cap of the invitation (change board-creation-v2); this fake relay does not enforce it, the peers do. */
   maxParticipants: number | undefined
+  /** A post-quantum board (a `q=` link): content key under SHA-384, hybrid hand-offs (change post-quantum-encryption). */
+  pq = false
 
   /** `ring`: the room is the one a board moved to; its keys and signing room are used as they are. */
   constructor(ring?: KeyRing) {
-    if (ring) { this.roomId = ring.roomId; this.roomKey = ring.roomKey; this.signRoomId = ring.signRoomId; if (ring.facilitatorSecret) this.facilitatorSecret = ring.facilitatorSecret }
+    if (ring) { this.roomId = ring.roomId; this.roomKey = ring.roomKey; this.signRoomId = ring.signRoomId; this.pq = ring.pq === true; if (ring.facilitatorSecret) this.facilitatorSecret = ring.facilitatorSecret }
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     vi.setSystemTime(new Date('2026-10-25T10:00:00Z'))
   }
@@ -411,10 +414,10 @@ export class World {
     } as unknown as typeof WebSocket
     const seedStore = { get: () => seed.value, set: (v: string) => { seed.value = v } }
     const deps: Promise<EncryptedDeps> = (async () => ({
-      contentKey: await deriveContentKey(fromBase64Url(this.roomKey)!, this.roomId),
+      contentKey: await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) }),
       session: await createSessionSigner(seedStore),
-      agreement: peer.agreement = await createSessionAgreement(seedStore),
-      contentKeyFor: (next: KeyRing) => deriveContentKey(fromBase64Url(next.roomKey)!, next.roomId),
+      agreement: peer.agreement = await createSessionAgreement(seedStore, this.pq),
+      contentKeyFor: (next: KeyRing) => deriveRingContentKey(next),
       facilitator: opts.facilitator ? await signerFor(this.facilitatorSecret) : null,
       verifier: { verify: (k, sig, m) => { peer.verifies++; return ed25519Verifier.verify(k, sig, m) } },
       replica,
@@ -428,7 +431,7 @@ export class World {
     }))() as Promise<EncryptedDeps>
     peer.transport = new EncryptedRelayTransport(
       `ws://fake/ws2?room=${this.roomId}`,
-      { roomId: this.roomId, roomKey: this.roomKey, ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}), ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}) },
+      { roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}), ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}), ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}) },
       {
         onRoomFull: (full) => { peer.roomFull = full },
         onSnapshot: (s) => { peer.snapshot = s },
@@ -454,7 +457,7 @@ export class World {
    * every connected tab, as the author's own links and the relay would.
    */
   async publishFromNewerVersion(): Promise<void> {
-    const key = await deriveContentKey(fromBase64Url(this.roomKey)!, this.roomId)
+    const key = await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) })
     let seed: string | null = null
     const author = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
     const body = { t: 'cmd', cmd: { t: 'future.command', value: 1 }, name: null, showName: false } as unknown as EventBody
@@ -470,7 +473,7 @@ export class World {
    * (about 3 KB once sealed). Every event is a valid command, signed and sealed.
    */
   async fillReplica(replica: MemoryReplica, count: number, size: 'small' | 'bulky', columnId: string): Promise<void> {
-    const key = await deriveContentKey(fromBase64Url(this.roomKey)!, this.roomId)
+    const key = await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) })
     let seed: string | null = null
     const author = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
     const at = Date.now()
@@ -495,7 +498,7 @@ export class World {
    * all count for the fold (a rate limit would ignore a burst). Returns the clock of the last one.
    */
   async fillChat(replica: MemoryReplica, count: number, from: number, everyMs = 250): Promise<number> {
-    const key = await deriveContentKey(fromBase64Url(this.roomKey)!, this.roomId)
+    const key = await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) })
     let seed: string | null = null
     const author = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
     for (let start = 0; start < count; start += 200) {

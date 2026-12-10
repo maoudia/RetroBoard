@@ -7,7 +7,7 @@
  * Relay messages carry envelopes and connection ids, never board content.
  */
 import * as v from 'valibot'
-import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE } from '@retroboard/domain'
+import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, BUNDLE_RE, CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE } from '@retroboard/domain'
 import { POKER_COMMAND_TAGS, PokerCommandSchema } from './poker'
 import { CommandSchema } from './v1'
 
@@ -209,6 +209,9 @@ export const PresenceSchema = v.object({
   ready: v.optional(v.boolean()),
   /** X25519 public key of this session (sealed hand-offs of a move to a fresh link are addressed to it). A hint only. */
   xkey: v.optional(Key),
+  /** Hybrid key id (SHA-384 of the bundle) and the bundle itself, base64url, announced by a session of a post-quantum board (change post-quantum-encryption). A hint: the bundle is checked against the id before anything is sealed to it. */
+  kid: v.optional(Key),
+  bundle: v.optional(v.pipe(v.string(), v.regex(BUNDLE_RE))),
   /** This client knows `note.unpublish`: the menu offers it only when everyone present announces it (rolling update). A hint only. */
   unpublish: v.optional(v.literal(true)),
 })
@@ -250,7 +253,8 @@ export const MovedSchema = v.strictObject({
   t: v.literal('room.moved'),
   conn: ConnId,
   to: ConnId,
-  ct: v.pipe(v.string(), v.regex(B64URL_RE), v.maxLength(2_000)),
+  /** 2,000 for an X25519 hand-off; a hybrid one (post-quantum board) adds a 1,568-byte ML-KEM ciphertext, so 3,200. */
+  ct: v.pipe(v.string(), v.regex(B64URL_RE), v.maxLength(3_200)),
 })
 export type Moved = v.InferOutput<typeof MovedSchema>
 

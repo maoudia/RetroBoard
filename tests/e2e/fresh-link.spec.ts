@@ -36,7 +36,7 @@ test.describe('move the team to a fresh link (facilitator-moderation)', () => {
     await page.getByTestId('remove-move').click()
 
     // Alice's tab opens the new room: another link that names the signing room of the first, the same notes, still the facilitator.
-    await expect(page).toHaveURL(/#r=.+&k=.+&f=.+&d=/, { timeout: 20_000 })
+    await expect(page).toHaveURL(/#q=[A-Za-z0-9_-]{108}&d=/, { timeout: 20_000 })
     expect(hashOf(page)).not.toBe(new URL(oldUrl).hash)
     await expect(page.getByTestId('board')).toBeVisible()
     await expect(noteByText(page, 'Before the move')).toBeVisible()
@@ -44,8 +44,9 @@ test.describe('move the team to a fresh link (facilitator-moderation)', () => {
     await expect(page.getByTestId('btn-share')).toBeVisible()
 
     // Bob is sent the participant link and lands on the same board, without the facilitator secret.
-    await expect(bob.page).toHaveURL(/#r=.+&k=.+&d=/, { timeout: 20_000 })
-    expect(hashOf(bob.page)).not.toContain('&f=')
+    await expect(bob.page).toHaveURL(/#q=[A-Za-z0-9_-]{65}&d=/, { timeout: 20_000 })
+    // 65 characters of room id and key: no facilitator secret.
+    expect(hashOf(bob.page)).toMatch(/^#q=[A-Za-z0-9_-]{65}&d=/)
     await expect(bob.page.getByTestId('board')).toBeVisible()
     await expect(noteByText(bob.page, 'Before the move')).toBeVisible()
     await expect(noteByText(bob.page, 'Bob idea')).toBeVisible()

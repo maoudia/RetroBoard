@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import '@fontsource-variable/inter/index.css'
+import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { THEMES } from '@retroboard/themes'
 import { inviteFromHash } from '~/utils/invite'
 import { normalizeJoinCode } from '~/utils/join-code'
 const { t, locale } = useT()
 /** The source repository: RetroBoard is built in public, every user may read it. */
 const REPO = 'https://github.com/maoudia/retroboard'
+/** The post-quantum claim is rendered only by a build that ships the suite (the claims register, docs/security/post-quantum.md). */
+const pq = POST_QUANTUM_SHIPPED
+const securityHref = computed(() => (locale.value === 'en' ? '/en/security' : '/security'))
 const guideHref = computed(() => `/guide/${locale.value}/`)
 const whatsNewHref = computed(() => (locale.value === 'en' ? '/en/whats-new' : '/whats-new'))
 
@@ -108,6 +112,7 @@ onMounted(() => {
           <button class="ghost" type="button" data-testid="solo" @click="solo">{{ t('landing.trySolo') }}</button>
           <NuxtLink to="/poker" class="ghost" data-testid="hero-poker"><Icon name="lucide:spade" /> {{ t('poker.entry') }} <BetaTag /></NuxtLink>
         </div>
+        <a v-if="pq" class="pq-badge" :href="securityHref" data-reveal data-d="3" data-testid="hero-pq-badge"><Icon name="lucide:atom" /> {{ t('landing.pq.badge') }}</a>
         <a class="guide-pill" :href="guideHref" data-reveal data-d="3" data-testid="landing-guide"><Icon name="lucide:book-open" /> {{ t('landing.guide') }} <Icon name="lucide:arrow-right" /></a>
         <form class="join" data-reveal data-d="4" data-testid="join-form" @submit.prevent="join">
           <label class="sr" for="join-input">{{ t('landing.join.label') }}</label>
@@ -184,6 +189,18 @@ onMounted(() => {
         </div>
       </section>
 
+      <section v-if="pq" id="quantum" class="sec" data-testid="landing-pq">
+        <h2 data-reveal>{{ t('landing.pq.h') }}</h2>
+        <p class="lead" data-reveal data-d="1">{{ t('landing.pq.lead') }}</p>
+        <ul class="open-grid">
+          <li class="card" data-reveal><Icon name="lucide:key-round" /><h3>{{ t('landing.pq.kem.h') }}</h3><p>{{ t('landing.pq.kem.p') }}</p></li>
+          <li class="card" data-reveal data-d="1"><Icon name="lucide:lock-keyhole" /><h3>{{ t('landing.pq.key.h') }}</h3><p>{{ t('landing.pq.key.p') }}</p></li>
+          <li class="card" data-reveal data-d="2"><Icon name="lucide:eye-off" /><h3>{{ t('landing.pq.relay.h') }}</h3><p>{{ t('landing.pq.relay.p') }}</p></li>
+          <li class="card" data-reveal data-d="3"><Icon name="lucide:scale" /><h3>{{ t('landing.pq.limits.h') }}</h3><p>{{ t('landing.pq.limits.p') }}</p></li>
+        </ul>
+        <p class="pq-more" data-reveal><a :href="securityHref" data-testid="pq-more">{{ t('landing.pq.more') }} <Icon name="lucide:arrow-right" /></a></p>
+      </section>
+
       <section id="themes" class="sec alt">
         <h2 data-reveal>{{ t('landing.themes.h') }}</h2>
         <p class="lead" data-reveal data-d="1">{{ t('landing.themes.lead') }}</p>
@@ -248,6 +265,7 @@ onMounted(() => {
       <span>{{ t('landing.footer') }}</span>
       <a :href="guideHref" data-testid="link-guide">{{ t('guide.open') }}</a>
       <a :href="whatsNewHref" data-testid="link-whats-new">{{ t('landing.whatsNew') }}</a>
+      <a :href="securityHref" data-testid="link-security">{{ t('security.nav') }}</a>
       <NuxtLink to="/check" data-testid="link-check">{{ t('landing.check') }}</NuxtLink>
       <a href="https://github.com/maoudia/retroboard" rel="noopener" target="_blank">GitHub</a>
       <a href="https://github.com/maoudia/retroboard/issues/new/choose" rel="noopener" target="_blank" data-testid="link-feedback">{{ t('feedback.bug') }}</a>
@@ -284,6 +302,9 @@ body:has(.lp) { background: #fbfbfd !important; color: #1d1d1f; }
 .right { display: flex; align-items: center; gap: .8rem; }
 .cta { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .85rem 1.6rem; border-radius: 999px; background: var(--blue); color: #fff; font-size: var(--fs-md); font-weight: 600; text-decoration: none; transition: background .2s, transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; box-shadow: 0 10px 24px -10px rgb(0 113 227 / .6); }
 .guide-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--fill); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: background .15s, transform .15s; }
+.pq-badge { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: var(--fill); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: background .15s, transform .15s; }
+.pq-badge:hover { background: #fff; transform: translateY(-1px); }
+.pq-more { margin-top: 2rem; } .pq-more a { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); font-weight: 600; }
 .guide-pill:hover { background: #fff; transform: translateY(-1px); }
 .cta:hover { background: var(--blue-d); transform: translateY(-2px) scale(1.02); } .cta:active { transform: scale(.98); }
 .cta.sm { padding: .45rem 1rem; font-size: var(--fs-sm); box-shadow: none; white-space: nowrap; flex: none; } .cta.big { padding: 1rem 2rem; font-size: var(--fs-lg); }

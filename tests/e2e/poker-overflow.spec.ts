@@ -10,7 +10,7 @@ import { overflowing } from './helpers'
 const WIDTHS = [360, 390, 768, 1440] as const
 const LANGS = [{ id: 'fr', locale: 'fr-FR', query: '' }, { id: 'en', locale: 'en-US', query: '' }, { id: 'pseudo', locale: 'fr-FR', query: '?lang=pseudo' }] as const
 const longName = (i: number) => `Maximilienne-Alexandra ${String(i).padStart(2, '0')}`.slice(0, 24)
-const participantLink = (page: Page) => page.url().replace(/(#c=[A-Za-z0-9_-]{44})[A-Za-z0-9_-]+$/, '$1')
+const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+$/, '$1')
 
 /** What `overflowing` does not know about the poker pages: a label on two lines, a hint on three, a seat name that escapes its seat. */
 async function crowded(page: Page): Promise<string[]> {

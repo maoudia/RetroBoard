@@ -1,7 +1,7 @@
 import { agendaRunning, closePhase, extendPhase, MIN, newAgenda, normalizePolicy, phaseClock, withoutOverride } from './agenda'
 import { DEFAULT_COLUMN_ICON } from '../shared/icons'
 import { getTemplate, localizeTemplate } from '../catalogue/templates'
-import { KEY_RE } from '../access/keyring'
+import { isSealKey } from '../access/keyring'
 import { LIMITS, NOTE_TEXT_MIN } from '../shared/limits'
 import { type BoardSettings, type BoardState, DISPLAY_SCALES, type ErrorCode } from '../shared/types'
 import { clean, done, fail, type HandlerMap, noteCount } from '../shared/outcome'
@@ -41,7 +41,7 @@ function withVoteStyle(s: BoardState, style: BoardSettings['voteStyle'], setting
 function withSealedBallot(s: BoardState, c: { sealedBallot?: boolean; ballotKey?: string }, settings: BoardSettings): BoardSettings | ErrorCode {
   const on = c.sealedBallot ?? !!s.settings.sealedBallot
   const key = on ? (c.ballotKey ?? s.settings.ballotKey) : undefined
-  if (on && !(key && KEY_RE.test(key))) return 'invalid'
+  if (on && !(key && isSealKey(key))) return 'invalid'
   // The key is kept only while the mode is on, so the same key is the same mode: nothing changes.
   if (key === s.settings.ballotKey) return settings
   if (hasVotes(s)) return 'not-empty'

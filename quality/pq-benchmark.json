@@ -1,0 +1,182 @@
+{
+  "comment": "Median milliseconds per operation. node = this machine; chromium, chromiumx4, chromiumx6 = headless Chromium with the CPU throttled 1x, 4x, 6x (a mid-range phone stand-in; measure a real phone and add a \"phone\" entry). gzipKb = size of each algorithm bundled alone. Regenerate with: node quality/pq-benchmark.mjs --write",
+  "date": "2026-12-07",
+  "library": "@noble/post-quantum 0.7.1",
+  "thresholds": {
+    "handoffMsAt6x": 250,
+    "sessionKeyMsAt4x": 100
+  },
+  "check": {
+    "handoffAt6x": {
+      "ms": 13.7,
+      "limit": 250,
+      "ok": true
+    },
+    "sessionKeyAt4x": {
+      "ms": 1.9,
+      "limit": 100,
+      "ok": true
+    }
+  },
+  "gzipKb": {
+    "mlkem1024": 7.2,
+    "mldsa65": 9,
+    "mldsa87": 9
+  },
+  "node": {
+    "x25519": {
+      "keygen": 0.35,
+      "shared": 1.23
+    },
+    "ed25519": {
+      "sign": 0.43,
+      "verify": 1.05
+    },
+    "mlkem1024": {
+      "keygen": 0.52,
+      "encaps": 0.54,
+      "decaps": 0.45
+    },
+    "mlkem768": {
+      "keygen": 0.18,
+      "encaps": 0.31,
+      "decaps": 0.27
+    },
+    "mldsa44": {
+      "keygen": 1.25,
+      "sign": 9.61,
+      "verify": 1.8
+    },
+    "mldsa65": {
+      "keygen": 2.12,
+      "sign": 15.77,
+      "verify": 2.73
+    },
+    "mldsa87": {
+      "keygen": 3.69,
+      "sign": 19.68,
+      "verify": 3.79
+    },
+    "derived": {
+      "handoffMs": 4.67,
+      "sessionKeyMs": 0.87
+    }
+  },
+  "chromium": {
+    "x25519": {
+      "keygen": 0.1,
+      "shared": 0.3
+    },
+    "ed25519": {
+      "sign": 0.2,
+      "verify": 0.3
+    },
+    "mlkem1024": {
+      "keygen": 0.4,
+      "encaps": 0.4,
+      "decaps": 0.4
+    },
+    "mlkem768": {
+      "keygen": 0.2,
+      "encaps": 0.3,
+      "decaps": 0.3
+    },
+    "mldsa44": {
+      "keygen": 0.7,
+      "sign": 3.4,
+      "verify": 0.8
+    },
+    "mldsa65": {
+      "keygen": 1,
+      "sign": 3.6,
+      "verify": 1.1
+    },
+    "mldsa87": {
+      "keygen": 1.5,
+      "sign": 4.4,
+      "verify": 1.7
+    },
+    "derived": {
+      "handoffMs": 2,
+      "sessionKeyMs": 0.5
+    }
+  },
+  "chromiumx4": {
+    "x25519": {
+      "keygen": 0.3,
+      "shared": 0.9
+    },
+    "ed25519": {
+      "sign": 1,
+      "verify": 1.4
+    },
+    "mlkem1024": {
+      "keygen": 1.6,
+      "encaps": 2,
+      "decaps": 2
+    },
+    "mlkem768": {
+      "keygen": 0.9,
+      "encaps": 0.8,
+      "decaps": 1.4
+    },
+    "mldsa44": {
+      "keygen": 2.5,
+      "sign": 11.3,
+      "verify": 3.6
+    },
+    "mldsa65": {
+      "keygen": 4.5,
+      "sign": 21.6,
+      "verify": 4.9
+    },
+    "mldsa87": {
+      "keygen": 6.7,
+      "sign": 17.7,
+      "verify": 7.6
+    },
+    "derived": {
+      "handoffMs": 8,
+      "sessionKeyMs": 1.9
+    }
+  },
+  "chromiumx6": {
+    "x25519": {
+      "keygen": 0.8,
+      "shared": 1.8
+    },
+    "ed25519": {
+      "sign": 1.3,
+      "verify": 2
+    },
+    "mlkem1024": {
+      "keygen": 2.8,
+      "encaps": 3.1,
+      "decaps": 2.6
+    },
+    "mlkem768": {
+      "keygen": 1.3,
+      "encaps": 1.8,
+      "decaps": 1.7
+    },
+    "mldsa44": {
+      "keygen": 4.5,
+      "sign": 15.8,
+      "verify": 5.5
+    },
+    "mldsa65": {
+      "keygen": 7.3,
+      "sign": 42.2,
+      "verify": 7.6
+    },
+    "mldsa87": {
+      "keygen": 11.8,
+      "sign": 32.7,
+      "verify": 12.5
+    },
+    "derived": {
+      "handoffMs": 13.7,
+      "sessionKeyMs": 3.6
+    }
+  }
+}

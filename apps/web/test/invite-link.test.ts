@@ -4,17 +4,27 @@ import { boardHash, hashFromScan, inviteFromHash, newKeyRing, participantLink } 
 describe('board links', () => {
   const invite = { kind: 'encrypted' as const, ring: newKeyRing() }
 
-  it('uses the /boards path, a compact fragment and never carries the facilitator secret', () => {
+  it('uses the /boards path, a post-quantum fragment and never carries the facilitator secret', () => {
     const link = participantLink(invite, 'https://retroboard.maoudia.com')
-    expect(link.startsWith('https://retroboard.maoudia.com/boards#c=')).toBe(true)
-    expect(link.split('#')[1]).toHaveLength(46)
+    expect(link.startsWith('https://retroboard.maoudia.com/boards#q=')).toBe(true)
+    expect(link.split('#')[1]).toHaveLength(67)
     expect(link).not.toContain(invite.ring.facilitatorSecret)
   })
 
-  it('makes 128-bit secrets, and reads the compact link back for both roles', () => {
-    expect(invite.ring.roomKey).toHaveLength(22)
-    expect(invite.ring.facilitatorSecret).toHaveLength(22)
+  it('makes 256-bit secrets, and reads the post-quantum link back for both roles', () => {
+    expect(invite.ring.roomId).toHaveLength(22)
+    expect(invite.ring.roomKey).toHaveLength(43)
+    expect(invite.ring.facilitatorSecret).toHaveLength(43)
+    expect(invite.ring.pq).toBe(true)
     expect(inviteFromHash(boardHash(invite, 'facilitator'))).toEqual(invite)
+  })
+
+  it('still reads a link of an earlier version: compact, 128-bit, never post-quantum', () => {
+    const old = { kind: 'encrypted' as const, ring: { roomId: 'Ab3dEfGhIjKlMnOpQrStUv', roomKey: 'k'.repeat(22), facilitatorSecret: 'f'.repeat(22) } }
+    expect(boardHash(old, 'facilitator').startsWith('#c=')).toBe(true)
+    expect(inviteFromHash(boardHash(old, 'facilitator'))).toEqual(old)
+    expect(inviteFromHash('#r=Ab3dEfGhIjKlMnOpQrStUv&k=' + 'k'.repeat(43))).toMatchObject({ ring: { roomKey: 'k'.repeat(43) } })
+    expect((inviteFromHash(boardHash(old)) as { ring: { pq?: true } }).ring.pq).toBeUndefined()
   })
 
   it('reads the board from the hash alone, so the path of an older link does not matter', () => {

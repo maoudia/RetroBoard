@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { envelopeAad, PROTOCOL_VERSION } from '../../packages/protocol/src'
 import { signEvent } from '../../packages/application/src'
-import { deriveContentKey, fromBase64Url, seal, signingKeyPair, sign, toBase64Url, utf8 } from '../../packages/crypto/src'
+import { deriveContentKeyPq, fromBase64Url, seal, signingKeyPair, sign, toBase64Url, utf8 } from '../../packages/crypto/src'
 import type { EventBody } from '../../packages/domain/src'
 import { axe, createBoard, enterName, noteByText, publishNote, settle } from './helpers'
 
@@ -19,9 +19,9 @@ async function shareUrl(page: Page) {
 
 /** A correctly sealed and signed `env` frame whose command no version of this build knows. */
 async function newerVersionFrame(boardUrl: string, n = 0): Promise<string> {
-  const compact = /^#c=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{22})/.exec(new URL(boardUrl).hash)!
+  const compact = /^#q=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{43})/.exec(new URL(boardUrl).hash)!
   const [room, roomKey] = [compact[1]!, compact[2]!]
-  const contentKey = await deriveContentKey(fromBase64Url(roomKey)!, room)
+  const contentKey = await deriveContentKeyPq(fromBase64Url(roomKey)!, room)
   const pair = await signingKeyPair()
   const author = { publicKey: toBase64Url(pair.publicKey), sign: async (m: string) => toBase64Url(await sign(pair.privateKey, utf8(m))) }
   const body = { t: 'cmd', cmd: { t: 'future.command', value: 1 }, name: null, showName: false } as unknown as EventBody
