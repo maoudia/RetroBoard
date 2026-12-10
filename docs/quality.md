@@ -200,6 +200,32 @@ Findings:
 Decision for task 2.2: nothing in this spike saves 20% of a job on its own. Revisit when a native Vue checker is stable
 or when the typecheck step grows; the e2e shards (task 2.1) and the mutation shards are where the minutes are.
 
+### E2E and toolchain adoption (tasks 2.1 and 2.2, measured 2026-12-10)
+
+Rule of the change: adopt only what removes at least 20% of a job without dropping a check. Measured on the last 10
+successful Quality runs on `main` (median of the Chromium gate jobs):
+
+| Idea | Measure | Decision |
+|---|---|---|
+| One build artifact for the matrix | `pnpm generate` is 13 s and `pnpm install` 13 s of a 700 to 1000 s job (about 2% each); an artifact also needs an upload and a download per job | not adopted (under 20%) |
+| Chromium sharding | already in place (`1/2` and `2/2`); the shards are unbalanced (965 s against 626 s), balancing them would save about 170 s of the longest job (about 18%), and a third shard renames the required contexts `Playwright (chromium 1/2)` and `2/2`, which the ruleset of `main` pins and `release.yml` copies by name | not adopted (under 20%, and a rename would drop a required check) |
+| Affected-spec selection on pull requests | the core specs are the required gate; selecting them by changed files would let a pull request skip a spec whose dependency the selection missed | not adopted (it would weaken a required check) |
+| tsc 7 for the packages, Oxlint | see the spike above: at most about 11% of the Checks job | not adopted; `vue-tsc` stays (an error in a `.vue` file is missed by tsc 7) |
+
+The error set is unchanged because no tool was replaced.
+
+### Release path and nightly, verified 2026-12-10 (tasks 3.1 to 3.3)
+
+- Release (3.1): the 10 latest successful `release.yml` runs have a release job of 0.1 to 0.6 min (target under 10), with
+  no approval click; the dispatched checks and their copied statuses are the ones described in Release path.
+- Quality on main (3.2): the gate is the unit job and the core e2e shards, 11.6 to 17.2 min (median), against a median of
+  about 25 min before (17 to 48); mutation and the rest of the suite run in Quality reports after it.
+- Nightly (3.3): the matrix lists WebKit first, then Firefox, as adopted on 2026-11-13. The baseline of 30.4 min is no
+  longer comparable: the nightlies of 2026-12-01 to 2026-12-09 took 60 to 76 min and were all red, with jobs of 20 to 45
+  min (against 9 to 19) and up to 36 min in the queue, on a plan shared with the pull request runs. The ordering is not the
+  cause (the jobs themselves doubled and fail with the suite's own retries); the failing specs are a separate matter for
+  the nightly streak (`pnpm nightly:streak`).
+
 ## Mutation ratchet
 
 The floors in `quality/mutation-baseline.json` are 100 for every package (change `mutation-score-100`): a mutant that
