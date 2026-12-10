@@ -15,7 +15,7 @@ function mergedVotes(s: BoardState, onto: Group, from: Group): Group {
   return { ...rest, voters, ...(downVoters.length ? { downVoters } : {}) }
 }
 
-type IdeationCommand = 'note.add' | 'note.addMany' | 'note.edit' | 'note.delete' | 'note.unpublish' | 'note.move' | 'note.color'
+type IdeationCommand = 'note.add' | 'note.addMany' | 'note.edit' | 'note.delete' | 'note.unpublish' | 'note.move' | 'note.color' | 'note.approve'
   | 'note.group' | 'note.ungroup' | 'group.rename' | 'group.recolor' | 'group.dissolve' | 'group.merge' | 'group.move'
   | 'column.add' | 'column.hide' | 'column.show' | 'column.update' | 'column.delete' | 'column.move'
 
@@ -71,7 +71,17 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
     if (s.settings.locked && !a.moderator) return fail('locked')
     if (tooLong(s, c.text)) return fail('invalid')
     if (n.text === c.text) return done(s, {})
-    return done({ ...s, notes: { ...s.notes, [n.id]: { ...n, text: c.text, edited: true } } }, { notes: [n.id] })
+    // An invited agent that rewrites an approved idea sends it back to the facilitator.
+    return done({ ...s, notes: { ...s.notes, [n.id]: { ...n, text: c.text, edited: true, ...(a.invited ? { pending: true as const } : {}) } } }, { notes: [n.id] })
+  },
+
+  /** Facilitators only (see PRIVILEGED_COMMANDS): an agent's idea becomes visible to everyone. */
+  'note.approve': (s, c) => {
+    const n = s.notes[c.id]
+    if (!n) return fail('not-found')
+    if (!n.pending) return done(s, {})
+    const { pending: _waiting, ...approved } = n
+    return done({ ...s, notes: { ...s.notes, [n.id]: approved } }, { notes: [n.id] })
   },
 
   'note.delete': (s, c, a) => {
@@ -119,6 +129,8 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
   },
 
   'note.group': (s, c, _a, ctx) => {
+    // A pending idea is not clustered: the others do not have it.
+    if (s.notes[c.id]?.pending || s.notes[c.ontoId]?.pending) return fail('forbidden')
     if (s.settings.locked) return fail('locked')
     const a = s.notes[c.id]
     const b = s.notes[c.ontoId]

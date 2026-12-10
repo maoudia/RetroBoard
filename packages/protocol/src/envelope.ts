@@ -80,6 +80,7 @@ const EventBodySchema = v.variant('t', [
   v.strictObject({ t: v.literal('poker'), cmd: PokerCommandSchema }),
   v.strictObject({ t: v.literal('agent.invite'), key: Key, name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.displayName)), scopes: v.pipe(v.array(v.picklist(AGENT_SCOPES)), v.minLength(1), v.maxLength(AGENT_SCOPES.length)), maxIdeas: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(AGENT_MAX_IDEAS_LIMIT)), exp: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
   v.strictObject({ t: v.literal('agent.revoke'), key: Key }),
+  v.strictObject({ t: v.literal('agent.extend'), key: Key, exp: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
 ])
 
 /** Plaintext inside a `pub` envelope. */

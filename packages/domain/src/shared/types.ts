@@ -52,6 +52,8 @@ export interface NoteRecord {
   edited?: true
   /** Written through an agent session of its author (change agents-first-class). Absent: written by a human. */
   agent?: true
+  /** An invited agent's idea waiting for a facilitator: others do not see it (change agent-feedback-and-timeboxed-sessions). */
+  pending?: true
 }
 
 export type ActionStatus = 'todo' | 'doing' | 'done' | 'blocked' | 'dropped'
@@ -118,6 +120,8 @@ export interface BoardSettings {
   /** Voting feature on or off for the whole board (chosen at creation); absent means on. */
   votingEnabled?: boolean
   locked: boolean
+  /** May ideas written by agents be voted on (change retro-mcp-and-agent-sessions)? Absent: no. */
+  agentVotes?: boolean
   /** Facilitator policy: may participants let AI agents in their browser use this board (WebMCP)? */
   browserAgentsAllowed: boolean
   /** Action status: a checkbox, or the workflow To do, In progress, Done, Blocked, Dropped. */
@@ -205,6 +209,8 @@ export interface Actor {
   moderator?: boolean
   /** The author declared an agent session (`participant.kind`) before this command (change agents-first-class). */
   agent?: true
+  /** The author is an agent invited by a facilitator: what it writes waits for approval (change agent-feedback-and-timeboxed-sessions). */
+  invited?: true
 }
 
 export interface ReduceContext {
@@ -260,6 +266,8 @@ export interface SnapshotNote {
   edited?: true
   /** Written through an agent session: shown with an agent badge (change agents-first-class). */
   agent?: true
+  /** Waiting for a facilitator's approval; only the facilitators and its author receive it. */
+  pending?: true
 }
 
 /** A cluster as clients see it: counts only, never voter ids. */

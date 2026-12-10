@@ -24,6 +24,8 @@ export interface AgentInviteBody {
   readonly exp: number
 }
 export interface AgentRevokeBody { readonly t: 'agent.revoke'; readonly key: string }
+/** A new end for an agent's session, signed by a facilitator (change agent-feedback-and-timeboxed-sessions). */
+export interface AgentExtendBody { readonly t: 'agent.extend'; readonly key: string; readonly exp: number }
 
 export interface AgentGrant {
   readonly name: string

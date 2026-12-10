@@ -110,6 +110,7 @@ export const facilitationHandlers: HandlerMap<FacilitationCommand> = {
       secretVoting: c.secretVoting ?? s.settings.secretVoting,
       ...(c.votingEnabled !== undefined ? { votingEnabled: c.votingEnabled } : {}),
       locked: c.locked ?? s.settings.locked,
+      ...(c.agentVotes !== undefined ? { agentVotes: c.agentVotes } : {}),
       browserAgentsAllowed: c.browserAgentsAllowed ?? s.settings.browserAgentsAllowed,
       openFacilitation: c.openFacilitation ?? s.settings.openFacilitation,
       actionMode: c.actionMode ?? s.settings.actionMode,

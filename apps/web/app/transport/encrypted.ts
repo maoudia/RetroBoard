@@ -1338,7 +1338,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     const role = this.myRole()
     const lead = ledger.lead === this.deps.session.publicKey || (!!this.deps.facilitator && (ledger.lead === this.deps.facilitator.publicKey || ledger.facilitatorKey === this.deps.facilitator.publicKey))
     const access = { role, canSteer: role !== 'participant' || canSteer(ledger, this.deps.session.publicKey), bypassesPhase: role !== 'participant', canManageRoles: lead, isLead: ledger.lead === this.deps.session.publicKey, removed: ledger.removed.includes(this.deps.session.publicKey) }
-    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), access })
+    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey, moderator: canSteer(ledger, this.actorKey) }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), access })
   }
 
   private open(): void {

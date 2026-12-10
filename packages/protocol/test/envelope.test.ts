@@ -110,6 +110,9 @@ describe('board file and v2 payload details', () => {
       expect(signed({ ...invite, ...bad })).toBeNull()
     }
     expect(signed({ t: 'agent.revoke', key })).not.toBeNull()
+    expect(signed({ t: 'agent.extend', key, exp: 5 })).not.toBeNull()
+    expect(signed({ t: 'agent.extend', key, exp: 0 })).not.toBeNull()
+    for (const bad of [{ key: 'bad' }, { exp: -1 }, { exp: 1.5 }, { extra: 1 }]) expect(signed({ t: 'agent.extend', key, exp: 5, ...bad })).toBeNull()
     expect(signed({ t: 'agent.revoke', key: 'bad' })).toBeNull()
     expect(signed({ t: 'agent.revoke', key, name: 'x' })).toBeNull()
   })
