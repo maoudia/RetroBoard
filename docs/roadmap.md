@@ -87,7 +87,7 @@ Team workspaces, carried-over actions, undo history, exports, UI polish. Gate: a
 * `talk-time-v2` ([proposal](../openspec/changes/talk-time-v2/proposal.md))
 * `up-down-votes` ([proposal](../openspec/changes/up-down-votes/proposal.md))
 * `calendar-agenda-import` ([proposal](../openspec/changes/calendar-agenda-import/proposal.md))
-* `design-system-components` ([proposal](../openspec/changes/design-system-components/proposal.md))
+* `design-system-components` ([proposal](../openspec/changes/archive/2026-12-05-design-system-components/proposal.md)), delivered and archived
 * `ci-toolchain-speed` ([proposal](../openspec/changes/ci-toolchain-speed/proposal.md))
 * `scorecard-hardening` ([proposal](../openspec/changes/archive/2026-11-29-scorecard-hardening/proposal.md))
 * `code-health-for-agents` (change to open: `openspec-propose`; its formatting commit conflicts with every open pull request: the week after the launch)
