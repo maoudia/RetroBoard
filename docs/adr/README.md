@@ -59,3 +59,4 @@ old one `superseded by ADR-NNNN`. Small clarifications go in its "More Informati
 | [0046](0046-a-board-can-host-the-estimation-rounds-of-a-phase-in-its-own-ledger.md) | A board can host the estimation rounds of a phase in its own ledger | accepted | 2026-11-21 |
 | [0047](0047-components-come-from-reka-ui-themed-by-tokens-only.md) | Components come from Reka UI, themed by tokens only | accepted | 2026-12-05 |
 | [0048](0048-post-quantum-hybrid-key-establishment-and-256-bit-links.md) | Post-quantum hybrid key establishment and 256-bit links for new boards | accepted | 2026-12-07 |
+| [0049](0049-gravatar-is-opt-in-and-fetched-by-a-worker-with-its-own-poli.md) | Gravatar is opt-in and fetched by a worker with its own policy | accepted | 2026-12-10 |

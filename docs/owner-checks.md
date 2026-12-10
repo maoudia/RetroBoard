@@ -55,3 +55,7 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
   Change: `openspec/changes/post-quantum-encryption/`.
 - [ ] `post-quantum-encryption` 6.1: After the release, read the key-exchange group the connection to the production site negotiates (Chrome DevTools, Security tab, or `curl -v --curves X25519MLKEM768`) and confirm it is the hybrid one on a current Chrome, Firefox and Safari.
   Change: `openspec/changes/post-quantum-encryption/`.
+
+## Gravatar picture (change profile-avatars-and-team-space, 1.4)
+
+- [ ] Turn Gravatar on in the profile with a real account: the picture appears in the toolbar, and `gravatar.com` is the only third-party host in the network panel. Waived for this release by the captain; not run.

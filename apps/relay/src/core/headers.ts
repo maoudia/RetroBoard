@@ -56,6 +56,8 @@ export const SYNC_WORKER_ORIGINS: Readonly<Record<string, readonly string[]>> = 
     'https://*.up.1drv.com',
     'https://*.files.1drv.com',
   ],
+  // Not a sync provider: the opt-in avatar picture (change profile-avatars-and-team-space, ADR for Gravatar).
+  '/sync/gravatar.js': ['https://gravatar.com', 'https://*.gravatar.com'],
 }
 
 /** The policy of a provider worker script, or null for any other path. `extraConnect` is the fake provider origin of the e2e harness. */

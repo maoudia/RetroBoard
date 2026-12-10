@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERSONA_ICONS, faceOf, hueBg, nameHue, peerHue, personaOf } from '../app/utils/avatar'
+import { PERSONA_ICONS, faceOf, hueBg, nameHue, parsePersona, peerHue, personaOf } from '../app/utils/avatar'
 
 describe('peer avatar colour', () => {
   it('uses the hue the participant chose, whatever the name', () => {
@@ -39,6 +39,18 @@ describe('avatar face (change profile-avatars-and-team-space, 3.2)', () => {
     expect(new Set(icons).size).toBe(AVATAR_HUES.length)
     expect(personaOf(32)).toBe(personaOf(32))
     for (let h = 0; h < 360; h++) expect(PERSONA_ICONS.map((i) => `lucide:${i}`)).toContain(personaOf(h))
+  })
+  it('offers at least 24 personas, and a chosen one wins over the initial', () => {
+    expect(new Set(PERSONA_ICONS).size).toBe(PERSONA_ICONS.length)
+    expect(PERSONA_ICONS.length).toBeGreaterThanOrEqual(24)
+    expect(faceOf('Ana', 8, 'rocket')).toEqual({ kind: 'icon', icon: 'lucide:rocket' })
+    expect(faceOf('Ana', 8, '')).toEqual({ kind: 'initial', text: 'A' })
+    expect(faceOf('Ana', 8, 'unknown-from-a-newer-client')).toEqual({ kind: 'initial', text: 'A' })
+    expect(parsePersona('rocket')).toBe('rocket')
+    expect(parsePersona(7)).toBe('')
+  })
+  it('never moves the default of the eight swatches when personas are added', () => {
+    for (let h = 0; h < 360; h++) expect(PERSONA_ICONS.slice(0, 16).map((i) => `lucide:${i}`)).toContain(personaOf(h))
   })
   it('keeps the dark ink readable on every swatch (WCAG AA, 4.5:1)', () => {
     const lum = (h: number, s: number, l: number) => {

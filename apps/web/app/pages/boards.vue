@@ -48,7 +48,7 @@ function closeLocal(silent = false) {
 /** Another participant uses a newer version of the application: their events are kept, a reload makes this tab read them. */
 function reloadPage() { window.location.reload() }
 /** A new avatar colour reaches the others at once (the profile is broadcast on connect and whenever it changes). */
-watch(() => identity.identity.hue, (h, old) => { if (old !== undefined && h !== old && board.ready) board.updateIdentity(identity.identity) })
+watch(() => `${identity.identity.hue}/${identity.identity.persona}`, () => { if (board.ready) board.updateIdentity(identity.identity) })
 watch(() => board.lastNotice, (n) => {
   if (!n) return
   // "Bob started Group" is only news on open boards, where anyone may move the phase.

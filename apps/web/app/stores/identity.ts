@@ -1,3 +1,4 @@
+import { parsePersona } from '~/utils/avatar'
 import { safeStorage, randomId } from '~/utils/storage'
 import { type Appearance, appearanceAfterShowName, defaultAppearance, parseAppearance, presenceLook, sharesName } from '@retroboard/application'
 import type { Identity } from '~/transport'
@@ -63,9 +64,10 @@ export const useIdentityStore = defineStore('identity', () => {
   const settings = useSettingsStore()
   /** Until a mode is chosen the identity travels as before; once chosen, the mode decides what leaves this device. */
   const identity = computed<Identity>(() => {
-    if (!chosenLook.value) return { cid: cid.value, name: name.value, showName: showName.value, hue: settings.s.avatarHue }
-    const shared = presenceLook(chosenLook.value, name.value, settings.s.avatarHue)
-    return { cid: cid.value, name: name.value, showName: shared.showName, ...(shared.hue !== undefined ? { hue: shared.hue } : {}), look: shared.look }
+    const persona = parsePersona(settings.s.persona)
+    if (!chosenLook.value) return { cid: cid.value, name: name.value, showName: showName.value, hue: settings.s.avatarHue, ...(persona ? { persona } : {}) }
+    const shared = presenceLook(chosenLook.value, name.value, settings.s.avatarHue, persona)
+    return { cid: cid.value, name: name.value, showName: shared.showName, ...(shared.hue !== undefined ? { hue: shared.hue } : {}), ...(shared.persona ? { persona: shared.persona } : {}), look: shared.look }
   })
   return { cid, name, showName, named, nudgeOff, look, chosenLook, identity, setLook, load, set, stopNudging, applySynced }
 })

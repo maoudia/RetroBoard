@@ -199,6 +199,8 @@ export const PresenceSchema = v.object({
   look: v.optional(v.pipe(v.string(), v.maxLength(16))),
   /** Avatar hue chosen in the profile (display only). */
   hue: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(359))),
+  /** Persona avatar id picked in the profile (display only); unknown ids are ignored by the reader. */
+  persona: v.optional(v.pipe(v.string(), v.maxLength(16))),
   /** Session signing key, so peers can show roles. A hint only: rights come from the signed log. */
   key: v.optional(Key),
   /** Facilitator public key when this browser holds the facilitator link (public: it is in the genesis). */

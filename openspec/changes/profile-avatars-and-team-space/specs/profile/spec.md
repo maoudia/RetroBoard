@@ -15,7 +15,7 @@ The system SHALL offer at least 24 bundled persona avatars served from the site,
 - **THEN** other participants see persona 7 next to their name and no image is uploaded
 
 ### Requirement: Gravatar opt-in
-The system SHALL offer Gravatar only as an explicit opt-in that explains that a hash of the email is sent to Gravatar, and MUST NOT contact Gravatar otherwise.
+The system SHALL offer Gravatar only as an explicit opt-in that explains that a hash of the email is sent to Gravatar, and MUST NOT contact Gravatar otherwise. The picture and the hash SHALL stay on the participant's device: other participants see the persona or the initials (ADR-0049).
 
 #### Scenario: Gravatar off
 - **WHEN** a participant has not enabled Gravatar
