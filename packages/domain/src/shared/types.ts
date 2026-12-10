@@ -291,6 +291,8 @@ export interface Peer {
   conn?: string
   /** Avatar hue (0-359) the participant chose in the profile; display only, absent on older clients. */
   hue?: number
+  /** Persona avatar id the participant picked; display only, absent when it follows the colour. */
+  persona?: string
   /** How this participant chose to appear: 'icon-name', 'name', 'icon' or 'anonymous' (absent on older clients). */
   look?: string
   /** Acting through an agent (WebMCP) session: shown with an agent badge (change agents-first-class). Absent: a human. */

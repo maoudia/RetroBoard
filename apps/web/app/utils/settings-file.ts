@@ -6,8 +6,8 @@
 export const SETTINGS_FILE_FORMAT = 'retroboard-settings'
 export const SETTINGS_FILE_VERSION = 1
 
-/** Secrets of this device: never written to a settings file (it gets shared) and never read from one. */
-const DEVICE_ONLY = ['slackWebhook']
+/** Secrets of this device (the Gravatar hash is an email in disguise): never written to a settings file (it gets shared) and never read from one. */
+const DEVICE_ONLY = ['slackWebhook', 'gravatar']
 
 export interface SettingsFile { format: typeof SETTINGS_FILE_FORMAT; version: typeof SETTINGS_FILE_VERSION; exportedAt: string; settings: Record<string, unknown> }
 

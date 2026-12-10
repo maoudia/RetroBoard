@@ -46,6 +46,11 @@ const seenByOthers = computed(() => seenAs(identity.look, name.value))
 /** The colour of the avatar for others: a name-only mode shows none. */
 const previewLabel = computed(() => seenByOthers.value.name ?? (identity.look === 'icon' ? null : t('common.anonymous')))
 const set = (patch: Parameters<typeof settings.patch>[0]) => settings.patch(patch)
+const { src: picture } = useGravatar()
+function pickPersona(persona: string) {
+  set({ persona })
+  board.updateIdentity(identity.identity)
+}
 /** Chat button (change chat-floating-dock): the eight places as a 3x3 grid without its centre, and snap or free. */
 const chatKey = computed(() => placeKey(settings.s.chatPlace))
 const GRID: (PlaceKey | null)[] = ['top-left', 'top', 'top-right', 'left', null, 'right', 'bottom-left', 'bottom', 'bottom-right']
@@ -96,12 +101,14 @@ async function wipe() {
     <section class="grp">
       <h3>{{ t('profile.identity') }}</h3>
       <div class="id">
-        <AvatarBadge class="av" :name="name" :hue="settings.s.avatarHue" data-testid="profile-avatar" />
+        <AvatarBadge class="av" :name="name" :hue="settings.s.avatarHue" :persona="settings.s.persona" :src="picture" data-testid="profile-avatar" />
         <input v-model="name" class="field" :maxlength="LIMITS.displayName" :placeholder="t('name.placeholder')" :aria-label="t('name.label')" data-testid="profile-name" @change="saveIdentity" @blur="saveIdentity" />
       </div>
       <div class="hues" role="radiogroup" :aria-label="t('profile.avatarColor')">
         <button v-for="h in AVATAR_HUES" :key="h" type="button" role="radio" :aria-checked="settings.s.avatarHue === h" class="hue" :class="{ on: settings.s.avatarHue === h }" :style="{ background: `hsl(${h} 75% 78%)` }" :aria-label="t('profile.hue', { n: h })" @click="set({ avatarHue: h })" />
       </div>
+      <PersonaPicker :model-value="settings.s.persona" :hue="settings.s.avatarHue" :name="name" @update:model-value="pickPersona" />
+      <LazyGravatarField v-if="advanced" />
       <ToggleSwitch v-model="show" plain :label="t('profile.showName')" :hint="t('profile.showName.hint')" data-testid="profile-show" @update:model-value="touched = true; saveIdentity()" />
       <div class="seen" data-testid="profile-seen">
         <strong id="seen-label">{{ t('profile.seen') }}</strong>
@@ -111,7 +118,7 @@ async function wipe() {
         </div>
         <div class="preview" data-testid="look-preview" role="status">
           <span class="muted">{{ t('profile.seen.preview') }}</span>
-          <AvatarBadge v-if="seenByOthers.icon || seenByOthers.neutral" :name="identity.look === 'icon' ? null : name" :hue="settings.s.avatarHue" :neutral="seenByOthers.neutral" data-testid="look-preview-avatar" />
+          <AvatarBadge v-if="seenByOthers.icon || seenByOthers.neutral" :name="identity.look === 'icon' ? null : name" :hue="settings.s.avatarHue" :persona="seenByOthers.icon ? settings.s.persona : undefined" :neutral="seenByOthers.neutral" data-testid="look-preview-avatar" />
           <strong v-if="previewLabel" class="pname" data-testid="look-preview-name">{{ previewLabel }}</strong>
         </div>
       </div>

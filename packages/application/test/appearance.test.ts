@@ -36,6 +36,13 @@ describe('how others see me (change profile-avatars-and-team-space, 3.3)', () =>
     expect(presenceLook('anonymous', 'Ana', 175)).toStrictEqual({ name: null, showName: false, look: 'anonymous' })
   })
 
+  it('sends the persona only with the modes that show an icon', () => {
+    expect(presenceLook('icon-name', 'Ana', 175, 'rocket').persona).toBe('rocket')
+    expect(presenceLook('icon', 'Ana', 175, 'rocket').persona).toBe('rocket')
+    expect(presenceLook('name', 'Ana', 175, 'rocket').persona).toBeUndefined()
+    expect(presenceLook('anonymous', 'Ana', 175, 'rocket').persona).toBeUndefined()
+    expect('persona' in presenceLook('icon-name', 'Ana', 175)).toBe(false)
+  })
   it('shares no name when none was typed, and no hue when none exists', () => {
     expect(presenceLook('icon-name', '   ', undefined)).toStrictEqual({ name: null, showName: false, look: 'icon-name' })
     expect(presenceLook('icon', 'Ana', undefined)).toStrictEqual({ name: null, showName: false, look: 'icon' })

@@ -10,6 +10,7 @@ const identity = useIdentityStore()
 /** My own row shows my name even when I chose to stay anonymous for the others (change hotfix-ux-wave8). */
 const shown = (p: Peer) => p.name ?? (p.me && identity.name.trim() ? identity.name.trim() : null)
 /** How this person chose to appear (change profile-avatars-and-team-space, 3.3); older clients send no mode: icon and name. */
+const { src: picture } = useGravatar()
 const seen = (p: Peer) => seenAs(parseAppearance(p.look) ?? 'icon-name', shown(p))
 /** "Name only" shows no avatar; "anonymous" a neutral one; "icon only" the persona of the colour, never the initial. */
 const faceName = (p: Peer) => (parseAppearance(p.look) === 'icon' ? null : shown(p))
@@ -79,7 +80,7 @@ function role(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.
     <p v-if="board.roomCode" class="code muted" :title="t('share.roomCode.hint')" data-testid="peers-room-code">{{ t('share.roomCode') }} <strong>{{ board.roomCode }}</strong></p>
     <ul class="list" data-testid="peers">
       <li v-for="(p, i) in board.peers" :key="p.key ?? i" :data-role="p.role" :data-testid="`peer-${i}`">
-        <AvatarBadge v-if="seen(p).icon || seen(p).neutral" :name="faceName(p)" :hue="peerHue(p)" :neutral="seen(p).neutral" :data-hue="peerHue(p)" :data-look="p.look ?? 'icon-name'"><ConnDot class="cd" :state="stateOf(p)" /></AvatarBadge>
+        <AvatarBadge v-if="seen(p).icon || seen(p).neutral" :name="faceName(p)" :hue="peerHue(p)" :neutral="seen(p).neutral" :persona="p.look === 'name' ? undefined : p.persona" :src="p.me && seen(p).icon ? picture : undefined" :data-hue="peerHue(p)" :data-look="p.look ?? 'icon-name'"><ConnDot class="cd" :state="stateOf(p)" /></AvatarBadge>
         <ConnDot v-else class="cd-plain" :state="stateOf(p)" :data-look="p.look" />
         <span class="nm"><span :class="{ 'sr-only': parseAppearance(p.look) === 'icon' && !p.me }">{{ shown(p) ?? t('common.anonymous') }}</span><small v-if="p.me && !p.name && shown(p)" class="st muted" data-testid="peer-hidden-self">{{ t('participants.hiddenToOthers') }}</small><small v-if="sameName[i]" class="st muted" :data-testid="`peer-rank-${i}`">#{{ sameName[i] }}</small><small v-if="p.renamed" class="st muted" :data-testid="`peer-renamed-${i}`">{{ t('roles.renamed') }}</small><small v-if="statusLabel(p)" class="st muted" :data-testid="`peer-status-${i}`">{{ statusLabel(p) }}</small><small v-if="!p.me && stateOf(p) !== 'direct'" class="st muted" :data-testid="`peer-conn-${i}`">{{ t(`presence.${stateOf(p)}`) }}</small></span>
         <span v-if="p.role === 'facilitator' && !board.settings?.openFacilitation" class="pill role" data-testid="badge-facilitator"><Icon name="lucide:crown" /> {{ t('roles.facilitator') }}</span>

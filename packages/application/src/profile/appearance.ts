@@ -29,16 +29,18 @@ export interface PresenceLook {
   name: string | null
   showName: boolean
   hue?: number
+  persona?: string
   look: Appearance
 }
 
 /** What the presence carries: only what the mode allows (an anonymous person sends no colour either). */
-export function presenceLook(a: Appearance, name: string, hue: number | undefined): PresenceLook {
+export function presenceLook(a: Appearance, name: string, hue: number | undefined, persona = ''): PresenceLook {
   const shared = sharesName(a) ? name.trim() : ''
   return {
     name: shared || null,
     showName: shared !== '',
     ...(a !== 'anonymous' && hue !== undefined ? { hue } : {}),
+    ...(sharesIcon(a) && persona ? { persona } : {}),
     look: a,
   }
 }

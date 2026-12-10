@@ -13,6 +13,8 @@ export interface Identity {
   showName: boolean
   /** Avatar hue (0-359) from the profile, broadcast so peers show my own colour. */
   hue?: number
+  /** Persona avatar picked in the profile (an id, never an image). */
+  persona?: string
   /** How I chose to appear to others ('icon-name', 'name', 'icon', 'anonymous'), broadcast with the presence. */
   look?: string
 }

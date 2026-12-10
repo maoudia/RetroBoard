@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const web = fileURLToPath(new URL('../', import.meta.url))
 
-const WORKERS = { onedrive: `${web}app/adapters/sync/workers/onedrive.ts` }
+const WORKERS = { onedrive: `${web}app/adapters/sync/workers/onedrive.ts`, gravatar: `${web}app/adapters/sync/workers/gravatar.ts` }
 
 /** Builds every provider worker into `out` (default `public/sync`) and returns the path of each. */
 export async function buildSyncWorkers(out = `${web}public/sync`) {

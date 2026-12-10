@@ -50,7 +50,7 @@ describe('provider worker scripts (user-drive-storage, ADR-0039)', () => {
       expect([path, res.headers.get('Content-Security-Policy')]).toEqual([path, null])
     }
     expect(workerCsp('/sync/other.js')).toBeNull()
-    expect(Object.keys(SYNC_WORKER_ORIGINS)).toEqual(['/sync/onedrive.js'])
+    expect(Object.keys(SYNC_WORKER_ORIGINS)).toEqual(['/sync/onedrive.js', '/sync/gravatar.js'])
   })
 })
 

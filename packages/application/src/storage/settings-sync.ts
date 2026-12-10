@@ -7,12 +7,12 @@
 /** Preferences about the person: last write wins per key. */
 export const SYNCED_SETTINGS = [
   'locale', 'variant', 'defaultTheme', 'avatarHue', 'uiMode', 'motion', 'sound', 'ambient', 'presentGroups', 'shortcuts', 'keyHints',
-  'shareCursor', 'showCursors', 'notifyPos', 'phaseWarning', 'presenterHideMenus', 'stepperTime', 'ringTime', 'chatStatus', 'votedSort', 'saveJoinedBoards', 'celebrations', 'attentionBlink', 'announcePublish',
+  'shareCursor', 'showCursors', 'notifyPos', 'phaseWarning', 'presenterHideMenus', 'stepperTime', 'ringTime', 'chatStatus', 'votedSort', 'saveJoinedBoards', 'celebrations', 'attentionBlink', 'announcePublish', 'persona',
 ] as const
 
 /** Preferences about the device, its browser or a secret (ADR-0033): never synced. */
 export const LOCAL_ONLY_SETTINGS = [
-  'density', 'linkColumns', 'collapseButtons', 'chatSide', 'chatDock', 'chatPlace', 'retentionDays', 'systemNotify', 'notifyOffer', 'attnCats', 'attnDndUntil', 'attnPrivacy', 'browserAgents', 'p2p', 'slackWebhook',
+  'density', 'linkColumns', 'collapseButtons', 'chatSide', 'chatDock', 'chatPlace', 'retentionDays', 'systemNotify', 'notifyOffer', 'attnCats', 'attnDndUntil', 'attnPrivacy', 'browserAgents', 'p2p', 'gravatar', 'slackWebhook',
 ] as const
 
 /** The person's display choices. */
