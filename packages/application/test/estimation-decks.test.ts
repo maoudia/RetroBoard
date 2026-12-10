@@ -1,19 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { DECK_MAX, isValidDeck } from '@retroboard/domain'
-import { cardKey, DEFAULT_PRESET, isSpecialCard, matchTyped, parseCustomDeck, PRESETS, presetCards, presetOf, splitCards } from '../src'
+import { DECK_LOOKS, DECK_MAX, isValidDeck } from '@retroboard/domain'
+import { cardKey, CUP_CARD, DEFAULT_PRESET, isSpecialCard, matchTyped, parseCardList, parseCustomDeck, PRESETS, presetCards, presetOf, presetOfId, scaleOf, specialsOf, splitCards, suggestNext, validateDeck } from '../src'
 
 describe('preset decks', () => {
-  it('are the four chips of the start page, in order, each a valid deck', () => {
-    expect(PRESETS.map((p) => p.id)).toEqual(['fibonacci', 'modified', 'tshirt', 'powers'])
-    for (const p of PRESETS) expect(isValidDeck(p.cards)).toBe(true)
+  it('are the seven families of the gallery, in order, each a valid deck with its look', () => {
+    expect(PRESETS.map((p) => [p.id, p.look])).toEqual([['fibonacci', 'spiral'], ['modified', 'cairn'], ['tshirt', 'tee'], ['powers', 'doubles'], ['complexity', 'peaks'], ['time', 'hourglass'], ['confidence', 'focus']])
+    for (const p of PRESETS) {
+      expect(isValidDeck(p.cards), p.id).toBe(true)
+      expect(DECK_LOOKS).toContain(p.look)
+      expect(p.cards).toEqual([...p.scale, ...p.specials])
+      expect(scaleOf(p.cards)).toEqual(p.scale)
+      expect(specialsOf(p.cards)).toEqual(p.specials)
+    }
     expect(DEFAULT_PRESET).toBe('fibonacci')
+    expect(presetOfId('time').scale).toEqual(['1h', '2h', '4h', '1d', '2d', '3d', '1w', '2w'])
   })
 
-  it('hold the expected cards', () => {
-    expect(presetCards('fibonacci')).toEqual(['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕'])
-    expect(presetCards('modified')).toEqual(['0', '½', '1', '2', '3', '5', '8', '13', '20', '40', '100', '?', '☕'])
-    expect(presetCards('tshirt')).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL', '?'])
-    expect(presetCards('powers')).toEqual(['1', '2', '4', '8', '16', '32', '64', '?'])
+  it('hold the expected cards, and no coffee card', () => {
+    expect(presetCards('fibonacci')).toEqual(['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '~split'])
+    expect(presetCards('modified')).toEqual(['0', '½', '1', '2', '3', '5', '8', '13', '20', '40', '100', '?', '~split'])
+    expect(presetCards('tshirt')).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL', '?', '~split'])
+    expect(presetCards('powers')).toEqual(['1', '2', '4', '8', '16', '32', '64', '?', '~split'])
+    expect(presetCards('complexity')).toEqual(['1', '2', '3', '4', '5', '?', '~pass'])
+    expect(presetCards('confidence')).toEqual(['1', '2', '3', '4', '5', '~pass'])
+    for (const p of PRESETS) expect(p.cards).not.toContain(CUP_CARD)
   })
 
   it('are recognised by their cards, and a typed deck is none', () => {
@@ -25,8 +35,10 @@ describe('preset decks', () => {
   })
 
   it('know the special cards', () => {
-    expect(['?', '☕', '∞'].every(isSpecialCard)).toBe(true)
-    expect(isSpecialCard('5')).toBe(false)
+    expect(['?', '~pass', '~split', '~known', '☕', '∞'].every(isSpecialCard)).toBe(true)
+    expect(['5', '~', '~spli', 'S'].some(isSpecialCard)).toBe(false)
+    // The special cards come out in their fixed order, the retired ones after them.
+    expect(specialsOf(['☕', '~known', '1', '~pass', '?', '∞'])).toEqual(['?', '~pass', '~known', '☕', '∞'])
   })
 })
 
@@ -49,6 +61,71 @@ describe('typed deck', () => {
     ['1, 2, 1234567', 'too-long'], ['1, 2, 2', 'duplicate'], ['1, 2\u0007', 'too-long'],
   ])('refuses %j as %s', (text, error) => {
     expect(parseCustomDeck(text)).toEqual({ ok: false, error })
+  })
+})
+
+describe('the card the plus tile proposes', () => {
+  it.each([
+    [['1', '2', '3'], '4'], [['1', '2', '4', '8'], '16'], [['1', '2', '3', '5', '8'], '13'], [['5', '10', '15'], '20'], [['13', '21', '34'], '55'], [['0', '½', '1'], '1.5'],
+    [['7'], '8'], [['1', '2'], '3'], [['1', '2', '4', '9'], '14'], [['XS', '3'], '4'], [['1', '2', '3', '4', '?'], '5'],
+    // A proposal the deck already holds is passed over.
+    [['4', '1', '2', '3'], '5'],
+  ])('after %j is %s', (cards, next) => expect(suggestNext(cards)).toBe(next))
+
+  it.each([
+    [[]], [['S', 'M', 'L']], [['3', '2']], [['5', '5']], [['999999']], [['500000', '999999']], [['0', '0', '0']],
+  ])('is nothing for %j', (cards) => expect(suggestNext(cards)).toBeNull())
+
+  it('gives up rather than loop on a deck that already holds every step', () => {
+    expect(suggestNext([...Array.from({ length: 30 }, (_, i) => String(i + 4)), '1', '2', '3'])).toBeNull()
+  })
+})
+
+describe('the problems of a deck being made', () => {
+  it('has none for a deck the domain accepts, read without the spaces around a card', () => {
+    expect(validateDeck(['1', ' 2 '], ['?'])).toEqual([])
+    expect(validateDeck(['1'], ['?'])).toEqual([])
+    expect(validateDeck(Array.from({ length: DECK_MAX - 1 }, (_, i) => `c${i}`), ['?'])).toEqual([])
+  })
+
+  it('names each problem and its cards', () => {
+    expect(validateDeck([])).toEqual([{ kind: 'too-few', cards: [] }])
+    expect(validateDeck(['1'])).toEqual([{ kind: 'too-few', cards: [] }])
+    expect(validateDeck(['1', ' ', '3'])).toEqual([{ kind: 'empty', cards: [1] }])
+    expect(validateDeck(['1', 'extra-large'])).toEqual([{ kind: 'too-long', cards: [1] }])
+    expect(validateDeck(['0,5', '2'])).toEqual([{ kind: 'comma', cards: [0] }])
+    expect(validateDeck(['1', 'a\u0007'])).toEqual([{ kind: 'comma', cards: [1] }])
+    expect(validateDeck(['~split', '?', '~x', '2'])).toEqual([{ kind: 'reserved', cards: [0] }, { kind: 'reserved', cards: [1] }, { kind: 'reserved', cards: [2] }])
+    expect(validateDeck(['5', '8', '5'])).toEqual([{ kind: 'duplicate', cards: [0, 2] }])
+    expect(validateDeck(['', ''])).toEqual([{ kind: 'empty', cards: [0] }, { kind: 'empty', cards: [1] }])
+  })
+
+  it('marks the scale cards over the limit, the special cards counted', () => {
+    const many = Array.from({ length: DECK_MAX }, (_, i) => `c${i}`)
+    expect(validateDeck(many, ['?', '~pass'])).toEqual([{ kind: 'too-many', cards: [22, 23] }])
+    expect(validateDeck([...many, 'z'])).toEqual([{ kind: 'too-many', cards: [24] }])
+  })
+
+  it('is not fooled by a hostile card', () => {
+    expect(validateDeck(['x'.repeat(10_000), '2'])).toEqual([{ kind: 'too-long', cards: [0] }])
+  })
+})
+
+describe('a pasted list', () => {
+  it('splits on new lines, tabs and semicolons, and keeps a comma inside a card then', () => {
+    expect(parseCardList('1\n0,5\r\n2\n')).toEqual({ ok: true, cards: ['1', '0,5', '2'] })
+    expect(parseCardList('S\tM; L')).toEqual({ ok: true, cards: ['S', 'M', 'L'] })
+  })
+
+  it('splits on commas only when there is nothing stronger', () => {
+    expect(parseCardList('1, 2, 4, 8')).toEqual({ ok: true, cards: ['1', '2', '4', '8'] })
+    expect(parseCardList('  ')).toEqual({ ok: true, cards: [] })
+  })
+
+  it('refuses more than a deck holds, whole, with the count', () => {
+    expect(parseCardList(Array.from({ length: 30 }, (_, i) => i).join('\n'))).toEqual({ ok: false, found: 30 })
+    expect(parseCardList(Array.from({ length: DECK_MAX }, (_, i) => i).join('\n'))).toMatchObject({ ok: true })
+    expect(parseCardList('a\n'.repeat(10_000))).toEqual({ ok: false, found: 10_000 })
   })
 })
 
