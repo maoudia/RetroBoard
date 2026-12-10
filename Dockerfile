@@ -7,7 +7,7 @@
 # Build stage: install, generate the static site, bundle the Node adapter.
 # Every input is pinned by content (openspec scorecard-hardening): base images by digest, npm packages by the lockfiles
 # of docker/*. Dependabot moves the digests (docker) and the lockfiles (npm).
-FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS build
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
 ENV CI=1
 WORKDIR /src
 # Node 25 and later no longer ship corepack: install it from its lockfile, it then fetches the pnpm of package.json.
@@ -28,7 +28,7 @@ RUN pnpm exec wrangler deploy --dry-run --outdir /out/worker \
  && cp deploy/selfhost/wrangler.jsonc /out/wrangler.jsonc
 
 # Runtime stage of the fallback image: only Wrangler (which ships workerd) and the built files.
-FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS workerd
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS workerd
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="RetroBoard" \
@@ -51,7 +51,7 @@ COPY docker/runtime/package.json docker/runtime/package-lock.json /app/
 # runs: npm is used once to install Wrangler from its lockfile, then removed, and the container starts Wrangler directly.
 # ca-certificates: the slim base ships none and workerd aborts at start without a system CA bundle.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 passwd login.defs \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 passwd login.defs libc6 libc-bin \
  && rm -rf /var/lib/apt/lists/* \
  && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
@@ -64,7 +64,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
 CMD ["node_modules/.bin/wrangler", "dev", "--local", "--ip", "0.0.0.0", "--port", "8787", "--persist-to", "/tmp/state"]
 
 # Runtime stage (default): the site, the bundled adapter and `ws`, nothing else.
-FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="RetroBoard" \
@@ -87,7 +87,7 @@ COPY docker/relay/package.json docker/relay/package-lock.json /app/
 # The base image ships npm with its own dependencies (undici, ip-address...) that the scan reports and the relay never
 # runs: npm is used once to install `ws` from its lockfile (no transitive dependency), then removed, and the container starts Node directly.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 passwd login.defs \
+ && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 passwd login.defs libc6 libc-bin \
  && rm -rf /var/lib/apt/lists/* \
  && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
