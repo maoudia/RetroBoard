@@ -145,6 +145,7 @@ test('settings can be exported to a file and imported back (change export-destin
   const sound = page.getByTestId('set-sound')
   await sound.uncheck()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('settings-export').click()])
+  expect(download.suggestedFilename()).toMatch(/^retroboard-settings-\d{4}-\d{2}-\d{2}\.json$/)
   const path = await download.path()
   const { readFileSync } = await import('node:fs')
   const text = readFileSync(path!, 'utf8')
@@ -155,4 +156,25 @@ test('settings can be exported to a file and imported back (change export-destin
   // A foreign file is refused.
   await page.getByTestId('settings-import-file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') })
   await expect(page.getByText(/pas un fichier de réglages RetroBoard/)).toBeVisible()
+
+  // Protected by a passphrase: the file does not read, and imports back only with the passphrase.
+  const pass = page.getByTestId('my-data-passphrase')
+  await pass.fill('a long passphrase')
+  const [sealed] = await Promise.all([page.waitForEvent('download'), page.getByTestId('settings-export').click()])
+  expect(sealed.suggestedFilename()).toMatch(/\.json\.sealed$/)
+  const locked = readFileSync((await sealed.path())!, 'utf8')
+  expect(locked).not.toContain('"sound"')
+  const upload = { name: sealed.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(locked) }
+  await sound.check()
+  await pass.fill('another passphrase')
+  await page.getByTestId('settings-import-file').setInputFiles(upload)
+  await expect(page.getByText(/Phrase secrète incorrecte/)).toBeVisible()
+  await expect(sound).toBeChecked()
+  await pass.fill('a long passphrase')
+  await page.getByTestId('settings-import-file').setInputFiles(upload)
+  await expect(sound).not.toBeChecked()
+  // The same passphrase gives the plain file back.
+  const [opened] = await Promise.all([page.waitForEvent('download'), page.getByTestId('my-data-protected-file').setInputFiles(upload)])
+  expect(opened.suggestedFilename()).toMatch(/^retroboard-settings-\d{4}-\d{2}-\d{2}\.json$/)
+  expect(readFileSync((await opened.path())!, 'utf8')).toContain('"sound": false')
 })

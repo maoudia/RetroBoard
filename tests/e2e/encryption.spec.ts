@@ -192,6 +192,7 @@ test('board file: export, then restore into the same link after the board is gon
   await publishNote(page, 0, 'Kept in the file')
   const facilitatorLink = page.url()
   await page.getByTestId('btn-export').click()
+  await page.getByTestId('export-dest-backup').click()
   const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'export-retro')])
   const fileText = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'))
   expect(download.suggestedFilename()).toMatch(/\.retro$/)
@@ -228,6 +229,7 @@ test('board file: export, then restore into the same link after the board is gon
   // The new browser has no name yet: the name dialog sits over the board.
   await enterName(fresh, 'Alice')
   await fresh.getByTestId('btn-export').click()
+  await fresh.getByTestId('export-dest-backup').click()
   await fresh.getByTestId('import-retro-input').setInputFiles({ name: 'x.retro', mimeType: 'application/octet-stream', buffer: Buffer.from(fileText.replace(/"room":"[^"]+"/, '"room":"Zz3dEfGhIjKlMnOpQrStUv"')) })
   await expect(fresh.getByText(/does not belong|n'appartient pas/)).toBeVisible()
   await ctx.close()

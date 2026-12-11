@@ -4,12 +4,21 @@ import { escapeHtml, REPORT_CSS } from '@retroboard/exporters'
  * File preview before saving (change export-hub, task 2.3): the exact file the participant is about to
  * save, rendered for its format. Pure functions; the component only displays what they return.
  */
-export interface StagedFile { name: string, mime: string, content: string, /** Not readable text (encrypted): name and size only. */ opaque?: boolean }
+export interface StagedFile {
+  name: string
+  mime: string
+  content: string | Uint8Array
+  /** Not readable text (encrypted): name and size only. */
+  opaque?: boolean
+  /** Protected by a key or a passphrase: no passphrase is added on top, and the preview says so. */
+  encrypted?: boolean
+}
 
-export type PreviewKind = 'html' | 'markdown' | 'table' | 'json' | 'jsonl' | 'text' | 'opaque'
+export type PreviewKind = 'html' | 'markdown' | 'table' | 'json' | 'jsonl' | 'text' | 'opaque' | 'binary'
 
 export function previewKind(file: StagedFile): PreviewKind {
   if (file.opaque) return 'opaque'
+  if (typeof file.content !== 'string') return 'binary'
   const ext = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()
   if (ext === 'html') return 'html'
   if (ext === 'md') return 'markdown'
@@ -19,8 +28,8 @@ export function previewKind(file: StagedFile): PreviewKind {
   return 'text'
 }
 
-/** Bytes of the file as saved (UTF-8). */
-export const fileSize = (content: string): number => new TextEncoder().encode(content).length
+/** Bytes of the file as saved (UTF-8 for text). */
+export const fileSize = (content: string | Uint8Array): number => (typeof content === 'string' ? new TextEncoder().encode(content).length : content.length)
 
 /** "812 B", "3.4 kB", "1.2 MB" (decimal units, like the file manager). */
 export function formatSize(bytes: number): string {

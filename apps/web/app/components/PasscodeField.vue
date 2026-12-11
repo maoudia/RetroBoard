@@ -12,8 +12,7 @@ import { secureRandomInt } from '~/utils/random'
 const model = defineModel<string>({ required: true })
 defineProps<{ advanced: boolean }>()
 const { t } = useT()
-const { push } = useToasts()
-const { $ports } = useNuxtApp()
+const actions = useExportAction()
 const shown = ref(true)
 const style = ref<'readable' | 'random' | 'passphrase'>('readable')
 const random = reactive<RandomOptions>({ ...DEFAULT_RANDOM })
@@ -31,9 +30,7 @@ function generate() {
   else model.value = readablePasscode(secureRandomInt)
 }
 const planned = computed(() => style.value === 'random' ? randomBits(random) : style.value === 'passphrase' ? passphraseBits(words) : READABLE_BITS)
-async function copy() {
-  try { await $ports.clipboard.writeText(model.value); push(t('setup.passcode.copied'), 'ok') } catch { push(t('share.copyFailed'), 'warn') }
-}
+const copy = () => actions.copy({ text: model.value, done: t('setup.passcode.copied') })
 // A fresh form starts with a readable passcode (the field is empty only when the person clears it on purpose).
 onMounted(() => { if (!model.value) generate() })
 watch(style, generate)

@@ -259,7 +259,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <InviteSheet v-model:open="inviteOpen" :url="shareUrl" :passcode="view.steerer ? passcode : null" />
       <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" />
       <PokerStories
-        v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" @import-jira="storiesOpen = false; importOpen = true"
+        v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" :field="view.estimateField" @import-jira="storiesOpen = false; importOpen = true"
         @add="client?.addStory($event)" @paste="client?.importStories($event)" @select="client?.selectStory($event); storiesOpen = false" @edit="(id, t, k) => client?.editStory(id, t, k)"
         @remove="client?.removeStory($event)" @move="(id, to) => client?.moveStory(id, to)"
       />

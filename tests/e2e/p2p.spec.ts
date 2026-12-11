@@ -137,6 +137,7 @@ test('a late joiner opens a long board from the facilitator snapshot and keeps c
   const url = await shareUrl(alice)
   const file = await longHistoryFile(alice.url(), 320)
   await alice.getByTestId('btn-export').click()
+  await alice.getByTestId('export-dest-backup').click()
   await alice.getByTestId('import-retro-input').setInputFiles({ name: 'history.retro', mimeType: 'application/octet-stream', buffer: Buffer.from(file) })
   await expect.poll(() => replicaEnvelopes(alice), { timeout: 15_000 }).toBeGreaterThan(300)
   await alice.keyboard.press('Escape')

@@ -10,8 +10,10 @@ import { signInReturnTo } from '~/utils/sync-status'
  * control that switches encryption off: a vault always has a password.
  */
 const { t, locale } = useT()
+/** Profile shows the vault file under My data (change export-consolidation); the sync sheet keeps it here, where a chosen file asks for its password. */
+withDefaults(defineProps<{ vaultFile?: boolean }>(), { vaultFile: true })
 const vault = useVaultStore()
-const { $ports } = useNuxtApp()
+const exportActions = useExportAction()
 const { push } = useToasts()
 const ui = useUiStore()
 const route = useRoute()
@@ -58,10 +60,14 @@ async function start() {
   password.value = again.value = secret.value = ''
 }
 const print = () => window.print()
-function save() { if (vault.recoveryKey) $ports.file.save(t('sync.recovery.file'), `${t('sync.recovery.sheet')}\n\n${vault.recoveryKey.text}\n`, 'text/plain') }
+function save() { if (vault.recoveryKey) exportActions.save({ name: t('sync.recovery.file'), content: `${t('sync.recovery.sheet')}
+
+${vault.recoveryKey.text}
+`, mime: 'text/plain' }) }
 async function copy() {
   if (!vault.recoveryKey) return
-  try { await $ports.clipboard.writeText(vault.recoveryKey.text); push(t('sync.recovery.copied'), 'ok') } catch { /* the key stays on screen */ }
+  // A refused clipboard is said by the shared action; the key stays on screen.
+  await exportActions.copy({ text: vault.recoveryKey.text, done: t('sync.recovery.copied') })
 }
 async function reissue() { if (reissuePassword.value) { await vault.reissueRecoveryKey(reissuePassword.value); reissuePassword.value = '' } }
 async function disconnect() {
@@ -241,7 +247,7 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
       </section>
     </template>
 
-    <SyncFile v-if="(vault.step === 'idle' || vault.step === 'ready') && !vault.choice && vault.status !== 'sign-in-again'" variant="panel" />
+    <SyncFile v-if="vaultFile && (vault.step === 'idle' || vault.step === 'ready') && !vault.choice && vault.status !== 'sign-in-again'" variant="panel" />
   </section>
 </template>
 

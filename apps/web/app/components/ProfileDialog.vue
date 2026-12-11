@@ -3,10 +3,9 @@ import { LIMITS } from '@retroboard/domain'
 import { APPEARANCES, type Appearance, seenAs } from '@retroboard/application'
 import { hasChosen, showNameAfterTyping } from '~/utils/show-name'
 import { THEMES } from '@retroboard/themes'
-import { AVATAR_HUES, DEFAULTS  } from '~/stores/settings'
+import { AVATAR_HUES } from '~/stores/settings'
 import { LOCALES } from '~/i18n'
 import { DEFAULT_ZOOM, type Density, type ScreenClass, stepZoom, ZOOM_STEPS } from '~/utils/layout'
-import { buildSettingsFile, parseSettingsFile } from '~/utils/settings-file'
 import { NO_INSETS, type PlaceKey, convert, placeKey, placeOf } from '~/utils/chat-dock'
 const { t } = useT()
 
@@ -65,19 +64,6 @@ const setZoom = (z: number) => { layout.setZoom(z); settings.apply() }
 const resetLayout = () => { layout.reset(); settings.apply() }
 const copyLayout = (from: ScreenClass) => { layout.copyFrom(from); settings.apply() }
 const { $ports } = useNuxtApp()
-/** Personal settings as a file: take them to another browser (change export-destinations-v2). */
-const settingsInput = ref<HTMLInputElement | null>(null)
-const exportSettings = () => { $ports.file.save('retroboard-settings.json', buildSettingsFile({ ...settings.s }, new Date()), 'application/json'); push(t('profile.settingsFile.exported'), 'ok') }
-async function importSettings(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  const parsed = parseSettingsFile(await file.text(), DEFAULTS as unknown as Record<string, unknown>)
-  if (!parsed) { push(t('profile.settingsFile.invalid'), 'warn'); return }
-  set(parsed as Parameters<typeof settings.patch>[0])
-  push(t('profile.settingsFile.imported', { n: Object.keys(parsed).length }), 'ok')
-}
 async function wipe() {
   try { await useVaultStore().forgetConnection() } catch { /* ignore */ }
   try { Object.keys(localStorage).filter((k) => k.startsWith('retroboard:')).forEach((k) => localStorage.removeItem(k)) } catch { /* ignore */ }
@@ -247,7 +233,7 @@ async function wipe() {
           <strong>{{ t('profile.durability') }}</strong>
           <small class="muted" :data-testid="persistence.persisted ? 'durability-protected' : 'durability-volatile'">{{ persistence.persisted ? t('profile.durability.protected') : t('profile.durability.volatile') }}</small>
         </span>
-        <button v-if="!persistence.persisted && board.canUseBoardFile()" type="button" class="btn btn-sm" data-testid="durability-save" @click="ui.open('export')"><Icon name="lucide:file-lock" /> {{ t('profile.durability.save') }}</button>
+        <button v-if="!persistence.persisted && board.canUseBoardFile()" type="button" class="btn btn-sm" data-testid="durability-save" @click="ui.openExport('backup')"><Icon name="lucide:file-lock" /> {{ t('profile.durability.save') }}</button>
       </div>
       <ToggleSwitch v-if="advanced && cursorsEnabled()" plain :label="t('profile.shareCursor')" :hint="t('profile.shareCursor.hint')" :model-value="settings.s.shareCursor" data-testid="set-share-cursor" @update:model-value="(on: boolean) => set({ shareCursor: on })" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.p2p')" :hint="t('profile.p2p.hint')" :model-value="settings.s.p2p" data-testid="set-p2p" @update:model-value="(on: boolean) => set({ p2p: on })" />
@@ -270,24 +256,12 @@ async function wipe() {
 
     <section v-if="advanced" class="grp" data-testid="sync-card">
       <h3>{{ t('sync.title') }}</h3>
-      <LazySyncSettings />
+      <LazySyncSettings :vault-file="false" />
     </section>
 
-    <section v-if="advanced" class="grp" data-testid="team-section">
-      <h3>{{ t('team.share.title') }}</h3>
-      <LazyTeamShare />
-    </section>
-
-    <section v-if="advanced" class="grp" data-testid="settings-file">
-      <h3>{{ t('profile.settingsFile') }}</h3>
-      <div class="line">
-        <span><strong>{{ t('profile.settingsFile.title') }}</strong><small class="muted">{{ t('profile.settingsFile.hint') }}</small></span>
-        <span class="file-acts">
-          <button class="btn btn-sm" type="button" data-testid="settings-export" @click="exportSettings"><Icon name="lucide:download" /> {{ t('profile.settingsFile.export') }}</button>
-          <button class="btn btn-sm" type="button" data-testid="settings-import" @click="settingsInput?.click()"><Icon name="lucide:upload" /> {{ t('profile.settingsFile.import') }}</button>
-          <input ref="settingsInput" class="sr-only" type="file" accept="application/json,.json" tabindex="-1" aria-hidden="true" data-testid="settings-import-file" @change="importSettings">
-        </span>
-      </div>
+    <section v-if="advanced" class="grp" data-testid="my-data">
+      <h3>{{ t('myData.title') }}</h3>
+      <LazyMyData />
     </section>
 
     <section v-if="advanced" class="grp danger-zone">
@@ -348,7 +322,5 @@ h3 .n { text-transform: none; letter-spacing: 0; font-weight: 500; }
 /* The Erase button never shrinks (its label and red border were cut) and keeps room for its focus ring and hover lift inside the scrolling dialog body. */
 .danger-zone { padding-bottom: .5rem; }
 .ret { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
-.file-acts { display: inline-flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
-.file-acts .btn { flex: none; white-space: nowrap; }
 .danger-zone .btn { flex: none; white-space: nowrap; margin: 3px; }
 </style>

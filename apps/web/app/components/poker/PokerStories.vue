@@ -2,11 +2,12 @@
 // The story list of a poker room (change scrum-poker, task 4.1): everyone reads it, the moderator adds a story or pastes a list (one per line, tracker
 // keys recognised), picks the story to estimate, edits, removes and reorders. A story shows its estimate once the moderator kept one.
 import { MAX_STORIES, STORY_KEY_RE } from '@retroboard/domain'
-import { issueLink } from '@retroboard/exporters'
+import { issueLink, toJiraCsv, toJiraTable } from '@retroboard/exporters'
 import type { StoryView } from '~/poker/client'
 import { pt } from '~/poker/strings'
+import { fileName } from '~/utils/file-kind'
 
-const props = defineProps<{ open: boolean; stories: readonly StoryView[]; moderator: boolean; site?: string | null }>()
+const props = defineProps<{ open: boolean; stories: readonly StoryView[]; moderator: boolean; site?: string | null; field?: string | null }>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
   add: [title: string]
@@ -48,6 +49,12 @@ function save() {
 /** The issue's page on the room's Jira site, only for a valid key and a site the room holds. */
 const link = (s: StoryView) => (s.key && props.site ? issueLink(props.site, s.key) : null)
 const label = (s: StoryView) => (s.key ? `${s.key} ${s.title}` : s.title)
+
+// Copy for Jira (change jira-estimation-import, 3.1): the decided stories that carry an issue key, under the field name the room mapped.
+const decided = computed(() => props.stories.flatMap((s) => (s.key && s.estimate !== null ? [{ key: s.key, title: s.title, estimate: s.estimate }] : [])))
+const fieldName = computed(() => props.field || 'Story Points')
+const jiraClip = () => ({ ...toJiraTable(decided.value, fieldName.value), done: pt('poker.jira.copied') })
+const jiraFile = () => ({ name: fileName('poker-estimates', 'csv', new Date()), content: toJiraCsv(decided.value, fieldName.value), mime: 'text/csv' })
 </script>
 
 <template>
@@ -83,6 +90,14 @@ const label = (s: StoryView) => (s.key ? `${s.key} ${s.title}` : s.title)
       </li>
     </ol>
     <p v-else class="hint" data-testid="poker-stories-empty">{{ pt('poker.stories.empty') }}</p>
+
+    <section v-if="decided.length" class="jira" data-testid="poker-jira-copy" :aria-label="pt('poker.jira.title')">
+      <p class="hint">{{ pt('poker.jira.hint', { field: fieldName }) }}</p>
+      <div class="row wrap">
+        <ExportAction kind="copy" :label="pt('poker.jira.copy')" :build="jiraClip" data-testid="poker-jira-table" />
+        <ExportAction kind="csv" direct :label="pt('poker.jira.csv')" :build="jiraFile" data-testid="poker-jira-csv" />
+      </div>
+    </section>
 
     <template v-if="moderator">
       <p v-if="full" class="hint" data-testid="poker-stories-full">{{ pt('poker.stories.full', { max: MAX_STORIES }) }}</p>
@@ -123,6 +138,8 @@ a.key { min-block-size: 44px; display: inline-flex; align-items: center; color: 
 .edit label, .add label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; }
 .add { display: grid; gap: var(--sp-1); }
 .row { display: flex; gap: var(--sp-2); }
+.row.wrap { flex-wrap: wrap; }
+.jira { display: grid; gap: var(--sp-1); }
 .row .field { flex: 1 1 auto; min-inline-size: 0; }
 .hint { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 </style>

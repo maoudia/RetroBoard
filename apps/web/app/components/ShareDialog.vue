@@ -11,7 +11,7 @@ const emit = defineEmits<{ convert: [] }>()
 const board = useBoardStore()
 const ui = useUiStore()
 const { push } = useToasts()
-const { $ports } = useNuxtApp()
+const actions = useExportAction()
 const open = computed({ get: () => ui.dialog === 'share', set: (v) => { if (!v && ui.dialog === 'share') ui.close() } })
 const route = useRoute()
 /** A solo board has no invitation until its owner makes it shareable (change solo-board-parity). */
@@ -48,27 +48,21 @@ function handOver() {
   handTo.value = ''
 }
 async function copyFacilitator() {
-  if (!facilitatorUrl.value) return
-  try { await $ports.clipboard.writeText(facilitatorUrl.value); push(t('share.copied'), 'ok') } catch { push(t('share.copyFailed'), 'warn') }
+  if (facilitatorUrl.value) await actions.copy({ text: facilitatorUrl.value, done: t('share.copied') })
 }
 /** Simple: link, copy, native share, QR, passcode. Advanced adds chat/email templates, notes and the facilitator link (change simple-advanced-mode). */
 const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
 const canShare = computed(() => import.meta.client && typeof navigator.share === 'function')
 
-async function copy() {
-  try { await $ports.clipboard.writeText(url.value); push(t('share.copied'), 'ok') } catch { push(t('share.copyFailed'), 'warn') }
-}
+const copy = () => actions.copy({ text: url.value, done: t('share.copied') })
 const share = () => navigator.share({ title: t('share.nativeTitle'), url: url.value }).catch(() => {})
 
 const inviteInput = computed(() => ({ title: board.settings?.title ?? '', url: url.value, passcodeProtected: protectedByPasscode.value }))
 const mailto = computed(() => mailtoHref(emailInvite(inviteInput.value, td)))
-async function copyChat() {
-  try { await $ports.clipboard.writeText(chatInvite(inviteInput.value, td).body); push(t('share.messageCopied'), 'ok') } catch { push(t('share.copyFailed'), 'warn') }
-}
+const copyChat = () => actions.copy({ text: chatInvite(inviteInput.value, td).body, done: t('share.messageCopied') })
 const showCode = ref(false)
 async function copyPasscode() {
-  if (!props.passcode) return
-  try { await $ports.clipboard.writeText(props.passcode); push(t('share.passcodeCopied'), 'ok') } catch { push(t('share.copyFailed'), 'warn') }
+  if (props.passcode) await actions.copy({ text: props.passcode, done: t('share.passcodeCopied') })
 }
 const showQr = ref(false)
 // Warm the QR encoder as soon as the dialog opens, so the code is instant when expanded (change ux-irritants-wave-2).
