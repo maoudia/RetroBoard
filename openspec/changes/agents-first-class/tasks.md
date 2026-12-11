@@ -8,4 +8,4 @@
 
 ## 2. Landing
 
-- [ ] 2.1 Landing "Agent friendly" section and docs update; verify e2e
+- [x] 2.1 Landing "Agent friendly" section and docs update; verify e2e

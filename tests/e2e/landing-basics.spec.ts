@@ -122,3 +122,11 @@ for (const lang of [{ id: 'fr', q: '' }, { id: 'en', q: '?lang=x' }, { id: 'pseu
     })
   }
 }
+
+test('the landing has an "Agent friendly" section that says what exists and what does not yet (change agents-first-class, task 2.1)', async ({ page }) => {
+  await page.goto('/')
+  const section = page.getByTestId('landing-agents')
+  await expect(section.getByRole('heading', { level: 2 })).toContainText(/Pensé pour les agents|Agent friendly/)
+  await expect(section).toContainText('WebMCP')
+  await expect(section.locator('li.card')).toHaveCount(3)
+})

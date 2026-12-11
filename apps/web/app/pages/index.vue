@@ -201,6 +201,16 @@ onMounted(() => {
         <p class="pq-more" data-reveal><a :href="securityHref" data-testid="pq-more">{{ t('landing.pq.more') }} <Icon name="lucide:arrow-right" /></a></p>
       </section>
 
+      <section id="agents" class="sec" data-testid="landing-agents">
+        <h2 data-reveal>{{ t('landing.agents.h') }}</h2>
+        <p class="lead" data-reveal data-d="1">{{ t('landing.agents.lead') }}</p>
+        <ul class="open-grid">
+          <li class="card" data-reveal><Icon name="lucide:bot" /><h3>{{ t('landing.agents.webmcp.h') }}</h3><p>{{ t('landing.agents.webmcp.p') }}</p></li>
+          <li class="card" data-reveal data-d="1"><Icon name="lucide:plug" /><h3>{{ t('landing.agents.mcp.h') }}</h3><p>{{ t('landing.agents.mcp.p') }}</p></li>
+          <li class="card" data-reveal data-d="2"><Icon name="lucide:file-json" /><h3>{{ t('landing.agents.export.h') }}</h3><p>{{ t('landing.agents.export.p') }}</p></li>
+        </ul>
+      </section>
+
       <section id="themes" class="sec alt">
         <h2 data-reveal>{{ t('landing.themes.h') }}</h2>
         <p class="lead" data-reveal data-d="1">{{ t('landing.themes.lead') }}</p>

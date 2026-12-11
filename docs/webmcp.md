@@ -45,3 +45,7 @@ A participant whose browser is worked through WebMCP is shown as an agent:
 - An older client keeps the event as an unknown body: it folds nothing from it and shows no badge.
 - Limit: the label follows the session key, not the hand. A person who clicks in a tab while the agent session
   is declared is labelled as an agent too, until the session ends.
+
+## The landing says so
+
+The landing page has an "Agent friendly" section (`landing-agents`, strings `landing.agents.*`, fr and en): the robot badge, WebMCP today, the MCP server as coming (it is not shipped until `retro-mcp-and-agent-sessions` lands) and the export for agents. Update the section when the MCP server ships.
