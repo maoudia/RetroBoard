@@ -35,6 +35,7 @@ export const useVaultStore = defineStore('vault', () => {
   const choice = ref<FolderChoice | null>(null)
   const unlocked = ref(false)
   const fileReady = ref(false)
+  const stayUnlocked = ref(false)
   const lastBackup = ref<number | null>(import.meta.client ? lastBackupAt() : null)
   const fileDone = ref<'saved' | 'opened' | null>(null)
   const connected = computed(() => connection.value !== null)
@@ -44,7 +45,7 @@ export const useVaultStore = defineStore('vault', () => {
 
   let runtime: Promise<VaultRuntime> | null = null
   const load = (): Promise<VaultRuntime> => (runtime ??= import('~/adapters/sync/vault-runtime').then((m) => m.createVaultRuntime({
-    state: { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone },
+    state: { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone, stayUnlocked },
     supported: () => supported.value,
     library: useLibraryStore(),
     settings: useSettingsStore(),
@@ -74,7 +75,7 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   return {
-    supported, folderSupported, onedrive, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice, fileReady, lastBackup, fileDone,
+    supported, folderSupported, onedrive, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice, fileReady, lastBackup, fileDone, stayUnlocked,
     init,
     chooseFolder: async () => (await load()).chooseFolder(),
     useFolderVault: async () => (await load()).useFolderVault(),
@@ -100,6 +101,7 @@ export const useVaultStore = defineStore('vault', () => {
     openFile: async (secret: Parameters<VaultRuntime['openFile']>[0]) => (await load()).openFile(secret),
     pairingHost: async () => (runtime ? (await runtime).pairingHost() : null),
     adoptPaired: async (...args: Parameters<VaultRuntime['adoptPaired']>) => (await load()).adoptPaired(...args),
+    setStayUnlocked: async (on: boolean) => (await load()).setStayUnlocked(on),
     cancelFile: () => { fileReady.value = false; if (runtime) void runtime.then((r) => r.cancelFile()) },
     completeSignIn: async (search: string) => { await loadProviders(); return (await load()).completeSignIn(search) },
   }
