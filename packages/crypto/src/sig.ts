@@ -47,10 +47,12 @@ export async function mlDsaSelfTest(): Promise<boolean> {
     const backend = await dsa()
     const { publicKey, secretKey } = backend.keygen(Uint8Array.from({ length: 32 }, (_, i) => i))
     const context = utf8(SIG_CONTEXT)
+    // Stryker disable next-line StringLiteral: any message does for a sign-then-verify round trip
     const message = utf8('rb/self-test')
     const signature = backend.sign(message, secretKey, { context })
     return hex(await sha384(publicKey)) === KAT_PUBLIC_KEY_SHA384
       && backend.verify(signature, message, publicKey, { context })
+      // Stryker disable next-line StringLiteral,ObjectLiteral: any other message, or another context, fails to verify the same way
       && !backend.verify(signature, utf8('rb/self-tesT'), publicKey, { context })
   } catch {
     return false
@@ -102,6 +104,7 @@ export const signHybrid = async (keys: HybridSigningKeys, message: Uint8Array): 
 /** True only when the identity matches the keys of the proof and BOTH signatures cover the message. Never throws. */
 export async function verifyHybrid(id: string, signature: Uint8Array, proof: Uint8Array, message: Uint8Array): Promise<boolean> {
   try {
+    // Stryker disable next-line ConditionalExpression: an early exit only, a proof of another length fails the identity check or the library and returns false the same way
     if (proof.length !== PROOF_BYTES) return false
     const edPublic = proof.slice(0, ED_BYTES)
     const dsaPublic = proof.slice(ED_BYTES, ED_BYTES + DSA_PUBLIC_BYTES)

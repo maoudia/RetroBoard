@@ -104,3 +104,27 @@ describe('the known-answer self-test of ML-DSA guards every use', () => {
     await expect(proveHybrid(k, message)).rejects.toThrow('post-quantum self-test failed')
   })
 })
+
+describe('the domain strings and the self-test, exactly', () => {
+  it('the Ed25519 half signs the message under the "rb/sig/pq1" prefix and the ML-DSA seed is the HKDF of that label', async () => {
+    const keys = await hybridSigningKeys(seed)
+    const half = await signClassicHalf(keys, message)
+    expect(await verify(keys.edPublic, half, utf8(`rb/sig/pq1\n${new TextDecoder().decode(message)}`))).toBe(true)
+    expect(SIG_CONTEXT).toBe('rb/sig/pq1')
+    const real = await realBackend()
+    let seen: Uint8Array | null = null
+    useMlDsa({ ...real, keygen: (s?: Uint8Array) => { if (s) seen = s; return real.keygen(s) } } as typeof real)
+    await hybridSigningKeys(seed)
+    const { hkdf384 } = await import('../src')
+    expect(seen).toEqual(await hkdf384(seed, new Uint8Array(), utf8('rb/sig/pq1/mldsa87'), 32))
+  })
+  it('the self-test fails when the backend gives another key than the known answer, or accepts a signature of another message', async () => {
+    const real = await realBackend()
+    useMlDsa({ ...real, keygen: (s?: Uint8Array) => real.keygen(flipAt(s ?? new Uint8Array(32), 0)) } as typeof real)
+    expect(await mlDsaSelfTest()).toBe(false)
+    useMlDsa({ ...real, verify: () => true } as typeof real)
+    expect(await mlDsaSelfTest()).toBe(false)
+    useMlDsa(real)
+    expect(await mlDsaSelfTest()).toBe(true)
+  })
+})
