@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AGENT_MAX_IDEAS_LIMIT, type AgentInviteBody, type Command, emptyLedger, type EventBody, foldAll, foldEvent, type Ledger, type VerifiedEvent } from '../src'
+import { AGENT_MAX_IDEAS_LIMIT, LIMITS, type AgentInviteBody, type Command, emptyLedger, type EventBody, foldAll, foldEvent, type Ledger, type VerifiedEvent } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const key = (c: string) => c.repeat(42) + 'A'
@@ -92,6 +92,11 @@ describe('agent invitation', () => {
 })
 
 describe('agent scope, quota and expiry', () => {
+  it('rate limits an invited agent like any author (agent-sessions 1.1)', () => {
+    let l = withAgent({ scopes: ['idea'], maxIdeas: 100 })
+    for (let i = 0; i < LIMITS.foldRateMax; i++) l = foldEvent(l, add(AGENT, `i${i}`, T0 + 1_000 + i)).ledger
+    expect(foldEvent(l, add(AGENT, 'one too many', T0 + 2_000))).toMatchObject({ ok: false, reason: 'rate-limited' })
+  })
   it('adds an idea within the grant and counts it', () => {
     const l = foldAll(withAgent(), [add(AGENT, 'flaky tests')])
     expect(noteCount(l)).toBe(1)
