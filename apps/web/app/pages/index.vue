@@ -182,10 +182,6 @@ onMounted(() => {
             <div class="vis v-icon" aria-hidden="true"><Icon name="rb:export" /></div>
             <h3>{{ t('landing.f.export.h') }}</h3><p>{{ t('landing.f.export.p') }}</p>
           </article>
-          <article class="card wide" data-reveal data-d="1">
-            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:agent" /></div>
-            <h3>{{ t('landing.f.agents.h') }}</h3><p>{{ t('landing.f.agents.p') }}</p>
-          </article>
         </div>
       </section>
 
@@ -199,6 +195,15 @@ onMounted(() => {
           <li class="card" data-reveal data-d="3"><Icon name="lucide:scale" /><h3>{{ t('landing.pq.limits.h') }}</h3><p>{{ t('landing.pq.limits.p') }}</p></li>
         </ul>
         <p class="pq-more" data-reveal><a :href="securityHref" data-testid="pq-more">{{ t('landing.pq.more') }} <Icon name="lucide:arrow-right" /></a></p>
+      </section>
+
+      <section id="agents" class="sec" data-testid="landing-agents">
+        <h2 data-reveal>{{ t('landing.agents.h') }}</h2>
+        <ul class="open-grid">
+          <li class="card" data-reveal><Icon name="rb:agent" /><h3>{{ t('landing.agents.webmcp.h') }}</h3><p>{{ t('landing.agents.webmcp.p') }}</p></li>
+          <li class="card" data-reveal data-d="1"><Icon name="lucide:plug" /><h3>{{ t('landing.agents.mcp.h') }}</h3><p>{{ t('landing.agents.mcp.p') }}</p></li>
+          <li class="card" data-reveal data-d="2"><Icon name="lucide:file-json" /><h3>{{ t('landing.agents.export.h') }}</h3><p>{{ t('landing.agents.export.p') }}</p></li>
+        </ul>
       </section>
 
       <section id="themes" class="sec alt">

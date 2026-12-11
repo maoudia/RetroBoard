@@ -84,8 +84,8 @@ test('the open-code section and the feature cards are in English too, and are re
   await section.scrollIntoViewIfNeeded()
   await expect(section.getByRole('heading', { level: 2 })).toHaveText('Built in public, source available.')
   await expect(section.getByTestId('open-commercial')).toHaveText('Ask for a commercial license')
-  await expect(page.locator('#features .card')).toHaveCount(cursorsOn ? 10 : 9)
-  for (const title of ['Agenda ring', 'Vote podium', ...(cursorsOn ? ['Live cursors'] : []), 'Exports', 'AI agents']) await expect(page.locator('#features h3', { hasText: title })).toBeVisible()
+  await expect(page.locator('#features .card')).toHaveCount(cursorsOn ? 9 : 8)
+  for (const title of ['Agenda ring', 'Vote podium', ...(cursorsOn ? ['Live cursors'] : []), 'Exports']) await expect(page.locator('#features h3', { hasText: title })).toBeVisible()
   // Reduced motion: nothing waits for a scroll to appear.
   await expect(section.locator('.card').first()).toHaveCSS('opacity', '1')
   await context.close()
@@ -122,3 +122,11 @@ for (const lang of [{ id: 'fr', q: '' }, { id: 'en', q: '?lang=x' }, { id: 'pseu
     })
   }
 }
+
+test('the landing has an "Agent friendly" section that says what exists and what does not yet (change agents-first-class, task 2.1)', async ({ page }) => {
+  await page.goto('/')
+  const section = page.getByTestId('landing-agents')
+  await expect(section.getByRole('heading', { level: 2 })).toContainText(/Pensé pour les agents|Agent friendly/)
+  await expect(section).toContainText('WebMCP')
+  await expect(section.locator('li.card')).toHaveCount(3)
+})
