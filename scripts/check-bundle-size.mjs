@@ -80,7 +80,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-10 (scrum-poker 4.2): about +1.5 kB of lazy poker chunks for the session summary and the library entry strings, budget 518.1 -> 519.8,
 // to confirm by the owner. The entry budget is unchanged.
 // 2026-12-10 (batch of design-system-components 3.2 and scrum-poker 4.2 on top of post-quantum-encryption): 519.2 kB measured, entry 63.4, total 519.8 -> 519.4.
-const BUDGET = { entryKb: 63.5, totalKb: 519.4 }
+// 2026-12-11 (simple-mode-ux-pass 6.2): 520.0 kB measured with the More menu of the simple toolbar, its fr/en strings and the board switcher as its own component, total 519.4 -> 520.2.
+const BUDGET = { entryKb: 63.5, totalKb: 520.2 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
