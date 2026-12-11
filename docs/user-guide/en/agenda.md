@@ -1,6 +1,8 @@
 ## ring
 The ring at the top of the board shows the running phase and the time left. It fills up as the phase goes and changes colour when the time is over.
 
+The facilitator bot needs no AI model. A discreet notice tells everyone when one minute is left; once the phase is over, a notice returns every two minutes ("Writing is 2 min over time"), unless the personal setting for time warnings is off. When the agenda ends, the person who steers gets a wrap-up checklist (an action agreed, an owner and a due date on every open action, ROTI collected) that ticks itself from the board, with a button that opens the report.
+
 ## panel
 Clicking the ring opens the agenda panel: start the retro, move to the next phase, extend the running phase or go back. The phases (check-in, writing, grouping, voting, actions) can be adapted to your retro.
 

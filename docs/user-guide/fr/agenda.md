@@ -1,6 +1,8 @@
 ## ring
 L'anneau en haut du board montre la phase en cours et le temps restant. Il se remplit au fil de la phase et passe à une autre couleur quand le temps est dépassé.
 
+Le bot de facilitation n'a besoin d'aucun modèle d'IA. Une notification discrète prévient tout le monde quand il reste une minute ; une fois la phase terminée, elle revient toutes les deux minutes (« Écriture dépasse de 2 min »), sauf si le réglage personnel des alertes de temps est désactivé. Quand le déroulé se termine, la personne qui pilote reçoit une liste de clôture (une action décidée, un responsable et une échéance sur chaque action ouverte, ROTI recueilli) qui se coche toute seule d'après le board, avec un bouton qui ouvre le compte rendu.
+
 ## panel
 Cliquer sur l'anneau ouvre le panneau du déroulé: démarre la rétro, passe à la phase suivante, rallonge la phase en cours ou reviens en arrière. Les phases (accueil, écriture, regroupement, vote, actions) peuvent être adaptées à ta rétro.
 

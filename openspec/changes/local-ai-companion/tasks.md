@@ -2,7 +2,7 @@
 
 ## 1. Facilitator bot
 
-- [ ] 1.1 Reminder and overtime policy, wrap-up checklist, auto report trigger; verify unit tests and e2e with a short agenda
+- [x] 1.1 Reminder and overtime policy, wrap-up checklist, auto report trigger; verify unit tests and e2e with a short agenda
 
 ## 2. Providers
 

@@ -522,6 +522,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <LazyAttentionDigest v-if="digest.lines.value.length" />
       <NameConflict />
       <LazyPhaseEndPopup v-if="phaseEnd.ended.value" :key="phaseEnd.ended.value.id" :ended="phaseEnd.ended.value" @close="phaseEnd.dismiss" />
+      <LazyWrapUpPopup v-if="phaseEnd.wrapUp.value" @close="phaseEnd.dismissWrapUp" />
       <ConfirmDialog v-model:open="takeoverOpen" confirm-icon="lucide:key-round" :title="t('roles.takeover.title')" :message="t('roles.takeover.msg', { name: leadName })" :confirm-label="t('roles.takeover.ok')" @confirm="takeOver" />
       <TemplateDialog />
       <UnpublishConfirm />

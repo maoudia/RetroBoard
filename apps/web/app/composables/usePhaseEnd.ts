@@ -1,4 +1,4 @@
-import { attentionFromTimer, sampleAgenda, sampleCountdown, type TimerSample, timerEvents } from '@retroboard/application'
+import { attentionFromTimer, overtimeNudge, retroClosed, sampleAgenda, sampleCountdown, type TimerSample, timerEvents } from '@retroboard/application'
 import type { AgendaState, PhaseKind } from '@retroboard/domain'
 import { chime } from '~/utils/sound'
 import { raiseAttention } from '~/utils/attention-bus'
@@ -23,6 +23,7 @@ export function usePhaseEnd() {
   const { t } = useT()
   const announcer = useLiveAnnouncer()
   const ended = ref<PhaseEnded | null>(null)
+  const wrapUp = ref(false)
   const phaseName = (kind: PhaseKind | null) => (kind ? t(`agenda.phase.${kind}` as never) : '')
 
   function warn(kind: PhaseKind | null) {
@@ -40,12 +41,13 @@ export function usePhaseEnd() {
   }
   let seq = 0
   let agendaPrev: TimerSample | null = null
+  let agendaState: AgendaState | null = null
   let countPrev: TimerSample | null = null
   let tick: ReturnType<typeof setInterval> | undefined
 
   function step() {
     const snap = board.snapshot
-    if (!snap) { agendaPrev = null; countPrev = null; return }
+    if (!snap) { agendaPrev = null; countPrev = null; agendaState = null; return }
     const now = Date.now() + board.skew
     const agenda = (snap.agenda ?? null) as AgendaState | null
     const a = sampleAgenda(agenda, now)
@@ -55,6 +57,11 @@ export function usePhaseEnd() {
         announce({ id: ++seq, source: 'agenda', phase: agenda.phases[agenda.current]?.kind ?? null, next: agenda.phases[agenda.current + 1]?.kind ?? null })
       }
     }
+    // Facilitator bot (change local-ai-companion): a nudge for every two minutes over, the wrap-up once the retro closes.
+    const over = overtimeNudge(agendaPrev, a)
+    if (over !== null && settings.s.phaseWarning) push(t('bot.overtime', { phase: phaseName(agenda?.phases[agenda.current]?.kind ?? null), minutes: over }), 'warn', 5000)
+    if (retroClosed(agendaState, agenda) && board.access.canSteer) wrapUp.value = true
+    agendaState = agenda
     agendaPrev = a
     const c = sampleCountdown(snap.timer, now)
     for (const e of timerEvents(countPrev, c)) {
@@ -68,5 +75,5 @@ export function usePhaseEnd() {
 
   onMounted(() => { tick = setInterval(step, 500) })
   onBeforeUnmount(() => clearInterval(tick))
-  return { ended, dismiss: () => { ended.value = null } }
+  return { ended, dismiss: () => { ended.value = null }, wrapUp, dismissWrapUp: () => { wrapUp.value = false } }
 }
