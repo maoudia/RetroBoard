@@ -187,6 +187,31 @@ export async function publishNote(page: Page, colIndex: number, text: string) {
   await settle(page)
 }
 
+const FILLER = 'une idee qui prend de la place et qui revient souvent dans les retrospectives de toute equipe '
+/** 60 notes, from a few words to the longest text a new board accepts (160 characters). */
+export const sixtyNotes = Array.from({ length: 60 }, (_, i) => `Note ${i + 1} ${FILLER.repeat(1 + (i % 4)).slice(0, 8 + ((i * 37) % 140))}`.trim())
+
+/**
+ * Publishes `texts` in one go. More than a few drafts are written straight into the private draft store of this browser (what the
+ * composer does for each one: sixty clicks would take two minutes), after one real draft has created the store; a reload loads them.
+ */
+export async function publishAll(page: Page, colIndex: number, texts: string[]) {
+  if (texts.length <= 3) for (const t of texts) await addDraft(page, colIndex, t)
+  else {
+    await addDraft(page, colIndex, 'seed')
+    const id = await columnId(page, colIndex)
+    await page.evaluate(([cid, all]) => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith('retroboard:drafts:'))!
+      localStorage.setItem(key, JSON.stringify((all as string[]).map((text, i) => ({ id: `seed${i}`, columnId: cid, text, color: i % 8 }))))
+    }, [id, texts] as const)
+    await page.reload()
+    await expect(page.getByTestId('board')).toBeVisible()
+  }
+  await column(page, colIndex).locator('[data-testid^="publish-"]').click()
+  await expect(column(page, colIndex).locator('article.note')).toHaveCount(texts.length)
+  await settle(page)
+}
+
 /** Envelopes held by this browser's local replica (ciphertext): what a reload or a new page load can still read. */
 export const replicaEnvelopes = (page: Page) => page.evaluate(() => new Promise<number>((resolve) => {
   const open = indexedDB.open('retroboard-replica')
