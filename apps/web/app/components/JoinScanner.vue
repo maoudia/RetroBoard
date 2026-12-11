@@ -7,7 +7,7 @@ interface DetectorClass { new (opts: { formats: string[] }): Detector; getSuppor
 const detectorClass = () => (globalThis as { BarcodeDetector?: DetectorClass }).BarcodeDetector
 
 /** What a scanned text means here: the value to hand over, or null for a code of another kind. Defaults to a board link. */
-const props = defineProps<{ parse?: (text: string) => string | null; label?: string; hint?: string; other?: string }>()
+const props = defineProps<{ parse?: (text: string) => string | null; label?: string; hint?: string; other?: string; buttonClass?: string }>()
 const emit = defineEmits<{ found: [value: string] }>()
 const { t } = useT()
 const supported = ref(false)
@@ -69,7 +69,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <button v-if="supported" type="button" class="ghost" data-testid="join-scan" @click="open = true"><Icon name="lucide:scan-line" /> {{ props.label ?? t('landing.join.scan') }}</button>
+  <button v-if="supported" type="button" :class="props.buttonClass ?? 'ghost'" data-testid="join-scan" @click="open = true"><Icon name="lucide:scan-line" /> {{ props.label ?? t('landing.join.scan') }}</button>
   <BaseDialog v-model:open="open" :title="props.label ?? t('landing.join.scan.title')" width="440px">
     <p class="muted">{{ props.hint ?? t('landing.join.scan.hint') }}</p>
     <video v-show="state === 'scanning' || state === 'starting'" ref="video" class="preview" muted playsinline :aria-label="t('landing.join.scan.preview')" data-testid="scan-video" />

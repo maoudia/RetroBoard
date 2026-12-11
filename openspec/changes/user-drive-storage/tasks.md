@@ -67,5 +67,5 @@ Groups 1 and 2 are R2 (priority 1); groups 3 to 10 are R3. One PR per group. Gro
 
 ## 10. Device pairing
 
-- [ ] 10.1 Pairing payload (target settings, credentials, unlock key) sealed with a one-time key shown as ten words, QR rendering and scanning (reuse `JoinScanner.vue`), expiry after two minutes; verify unit tests and that the QR alone does not decrypt
-- [ ] 10.2 UI on both devices and, if cut from group 2, the printable recovery page and "Stay unlocked on this device"; verify e2e and axe
+- [x] 10.1 (replaced by `sync-ux` group 5, device pairing, ADR-0050, 2026-12-11) Pairing payload (target settings, credentials, unlock key) sealed with a one-time key shown as ten words, QR rendering and scanning (reuse `JoinScanner.vue`), expiry after two minutes; verify unit tests and that the QR alone does not decrypt
+- [x] 10.2 (replaced by `sync-ux` group 5, device pairing, ADR-0050, 2026-12-11) UI on both devices and, if cut from group 2, the printable recovery page and "Stay unlocked on this device"; verify e2e and axe
