@@ -23,7 +23,7 @@
 
 ## 5. Pairing without a platform
 
-- [ ] 5.1 Spike and ADR: does the current room protocol carry a PAKE rendezvous unchanged (envelope validation, `maxConnections`, the `sig` budget), which PAKE (CPace or SPAKE2) and which audited implementation, expiry and attempt limit; write the ADR with `pnpm adr:new`, and if a frame type is needed the protocol spec and its tests; verify `pnpm adr:check`, `packages/protocol` tests and the relay contract
+- [x] 5.1 Spike and ADR: does the current room protocol carry a PAKE rendezvous unchanged (envelope validation, `maxConnections`, the `sig` budget), which PAKE (CPace or SPAKE2) and which audited implementation, expiry and attempt limit; write the ADR with `pnpm adr:new`, and if a frame type is needed the protocol spec and its tests; verify `pnpm adr:check`, `packages/protocol` tests and the relay contract
 - [ ] 5.2 Pairing exchange: the first device shows a short secret as a QR and as words, the second enters it, both derive the key through the PAKE, the vault key and a target descriptor (never credentials) are sent sealed, 2-minute expiry, one attempt per code; `JoinScanner.vue` reused with the typed words as a first-class path; verify unit tests with published PAKE vectors, a wrong guess, an expired code and a relay that records everything (it learns nothing usable), and e2e with two contexts
 - [ ] 5.3 Optional data path over the WebRTC channel with relay fallback: exchange manifests, send the missing sealed segments both ways, resume after a drop; verify e2e with two contexts that end with the same library and an unplugged channel that resumes, and that `user-drive-storage` group 10 is marked as replaced by this group in its `tasks.md` in the same pull request
 

@@ -59,3 +59,8 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 ## Gravatar picture (change profile-avatars-and-team-space, 1.4)
 
 - [ ] Turn Gravatar on in the profile with a real account: the picture appears in the toolbar, and `gravatar.com` is the only third-party host in the network panel. Waived for this release by the captain; not run.
+
+## Device pairing (change sync-ux, group 5)
+
+- [ ] Independent review of the pairing exchange (CPace layer of `packages/crypto/src/cpace.ts` and the session of `packages/application/src/pairing/`, ADR-0050) before it is advertised. Waived for this release by the captain; not run.
+- [ ] Pair a real laptop and a real phone, once with the QR code and once with the typed words, on the same network and on mobile data. Waived for this release by the captain; not run.
