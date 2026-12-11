@@ -26,6 +26,8 @@ Sync keeps your boards and your preferences on all your devices, with no account
 
 **Stay unlocked on this device.** By default the password is asked each time you open the app again. The "Stay unlocked on this device" switch keeps the vault key in this browser, sealed so that it cannot be copied out; anyone who uses this browser profile can then open your vault. Leave it off on a shared device; turning it off locks again at the next opening.
 
+**A server or an account of yours.** Under "A server or an account of mine", the vault can also go to a private GitHub repository, a WebDAV folder, an S3 bucket, an HTTP store and, where the site offers them, Dropbox or Google Drive. You type the address and the key (or sign in), then create or open the vault with its password, as with a folder. What you type is kept sealed on this device and sent only to that place, which sees only encrypted files. A WebDAV server or an S3 bucket must allow this site (CORS); a public GitHub repository is refused; the Google sign-in lasts an hour.
+
 ## shield
 The shield at the start of the toolbar, next to the board's encryption badge, is always there. Its shape tells the state (not set up, locked, synced, syncing, offline or needing attention) and its name says it in words. Pressed, it syncs now when sync is connected, opens the password prompt when it is locked, does the one thing that fixes a problem (allow the folder, choose it again, sign in again), or, when sync is not set up, opens the sheet "Keep my boards on all my devices". Right click, or a long press on a touch screen, opens a small menu with the settings. After the first board you create, a quiet line offers the same sheet once; "Not now" is remembered on this device.
 
@@ -37,6 +39,9 @@ On the sheet, "A folder on this computer" (also "Choose a folder" in the Sync se
 
 ## onedrive
 Where the site offers it, the Sync section also shows "Sync with OneDrive". "Sign in with Microsoft" takes you to Microsoft and back to the page you were on, with the Sync section open: if your OneDrive holds no vault yet you create one (password, recovery key), and if it does you type its password. The toolbar status is the same as for a folder, with "Sign in again" when Microsoft asks you to.
+
+## server
+In the Sync section, "A server or an account of mine" lists the other places: choose one, fill its fields and press "Connect", or sign in to the service.
 
 ## file
 Under **My data** in your profile, "Save a vault file" writes the whole vault into one encrypted file (the share sheet where the browser has one, a download otherwise) and "Open a vault file" reads one made on another device. The password or the recovery key is asked, the boards are merged into this device, and the "Last file saved" line shows the age of your latest file.

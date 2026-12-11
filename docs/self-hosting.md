@@ -30,6 +30,8 @@ Environment variables, the same names as the Worker variables (`deploy/selfhost/
 | `MAINTENANCE` | unset | `1` answers pages with a 503 and the maintenance page ([runbook](runbooks/maintenance.md)) |
 | `MAX_CONNECTIONS_PER_ADDRESS`, `MAX_CONNECTS_PER_MINUTE` | `200`, `600` | Per-address cap and connect rate of the adapter; `0` turns one off. Per instance, and per proxy address when you do not forward the client address |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_CONTACT` | unset | Who runs this instance, for the legal and privacy pages (below) |
+| `DROPBOX_CLIENT_ID` | unset | The app key of your own Dropbox app ([storage-dropbox](storage-dropbox.md)). Unset: Dropbox is not offered |
+| `GDRIVE_CLIENT_ID` | unset | The client id of your own Google OAuth client ([storage-gdrive](storage-gdrive.md)). Unset: Google Drive is not offered |
 | `ONEDRIVE_CLIENT_ID` | unset | The public client id of your own Microsoft Entra registration, to offer "Sign in with Microsoft" in Preferences > Sync (below). Unset: OneDrive is not offered |
 | `PORT`, `HOST` | `8787`, `0.0.0.0` | Listening address |
 
@@ -138,6 +140,10 @@ When the pool changes (an instance added or removed) the rooms that move are dro
 ## Sync with a folder
 
 Preferences > Sync (change `user-drive-storage`) writes the person's boards and preferences, encrypted in the browser, to a folder they pick with the browser's folder picker. Nothing about it touches the server: no new route, no storage, no secret, no change to the Content-Security-Policy (the key derivation runs in a first-party worker served from the same origin). A self-hosted instance therefore needs no setting for it. It works only in Chromium browsers on a computer (the File System Access API); elsewhere the section says so and boards stay on the device. The privacy page lists it among what stays on the person's side.
+
+## Other places for the vault
+
+GitHub, WebDAV, S3-compatible and the [generic HTTP profile](storage-http.md) need no configuration of yours: people type their own details, and the browser talks to that place from a worker script with its own policy (ADR-0051). Dropbox and Google Drive need an app of your own, as OneDrive does: [storage-dropbox](storage-dropbox.md), [storage-gdrive](storage-gdrive.md). See also [storage-github](storage-github.md), [storage-webdav](storage-webdav.md) and [storage-s3](storage-s3.md).
 
 ## Sync with OneDrive
 

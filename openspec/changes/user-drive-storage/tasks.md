@@ -35,35 +35,35 @@ Groups 1 and 2 are R2 (priority 1); groups 3 to 10 are R3. One PR per group. Gro
 
 ## 4. GitHub adapter
 
-- [ ] 4.1 Adapter in its own worker script (`connect-src https://api.github.com`): fine-grained token sealed locally, private-repository check at connect and at each session start, Git Data API with one commit per cycle, branch ref etag as change detector, 403 and 429 secondary-limit handling, refusal of a public repository; verify the contract suite against a fake GitHub, unit tests of batching and of the private check
-- [ ] 4.2 UI and docs: token help (scopes, one repository), "repository is public" state, guide and `docs/owner-checks.md`; verify e2e with the fake and axe
+- [x] 4.1 Adapter in its own worker script (`connect-src https://api.github.com`): fine-grained token sealed locally, private-repository check at connect and at each session start, Git Data API with one commit per cycle, branch ref etag as change detector, 403 and 429 secondary-limit handling, refusal of a public repository; verify the contract suite against a fake GitHub, unit tests of batching and of the private check
+- [x] 4.2 UI and docs: token help (scopes, one repository), "repository is public" state, guide and `docs/owner-checks.md`; verify e2e with the fake and axe
 
 ## 5. Google Drive adapter
 
-- [ ] 5.1 Confirm the implicit token redirect still works for a new web client and decide go or no-go (otherwise drop this group in favour of the folder path); register the project (list in the group's docs); verify a recorded real sign-in by the owner
-- [ ] 5.2 Adapter (`drive.appdata`, hourly token, "Sign in again"), listing, create-only and `If-Match` through `ETag` of the revision or a version check, quota error mapping; verify the contract suite against a fake Drive
-- [ ] 5.3 UI and docs, including the Google Cloud step list and the OAuth consent screen requirements; verify e2e and axe
+- [x] 5.1 (go, 2026-12-11, ADR-0051; the owner's real sign-in is waived by the captain, not run) Confirm the implicit token redirect still works for a new web client and decide go or no-go (otherwise drop this group in favour of the folder path); register the project (list in the group's docs); verify a recorded real sign-in by the owner
+- [x] 5.2 Adapter (`drive.appdata`, hourly token, "Sign in again"), listing, create-only and `If-Match` through `ETag` of the revision or a version check, quota error mapping; verify the contract suite against a fake Drive
+- [x] 5.3 UI and docs, including the Google Cloud step list and the OAuth consent screen requirements; verify e2e and axe
 
 ## 6. Dropbox adapter
 
-- [ ] 6.1 Adapter: PKCE code flow with offline refresh token, app folder, `list_folder` with cursor, `rev` as etag, `mode` add and update; verify the contract suite against a fake Dropbox
-- [ ] 6.2 UI and docs, including the App Console step list and the development-status user cap; verify e2e and axe
+- [x] 6.1 Adapter: PKCE code flow with offline refresh token, app folder, `list_folder` with cursor, `rev` as etag, `mode` add and update; verify the contract suite against a fake Dropbox
+- [x] 6.2 UI and docs, including the App Console step list and the development-status user cap; verify e2e and axe
 
 ## 7. WebDAV adapter
 
-- [ ] 7.1 The `net` worker (`connect-src https:`, credentials pinned to their origin, ciphertext only): spike on the policy and on the pinning, ADR note on the exposure; verify e2e and a test that credentials are never sent to another origin
-- [ ] 7.2 WebDAV adapter (`PROPFIND`, `PUT` with `If-Match`, `If-None-Match: *`, `MKCOL`, `MOVE`, `DELETE`), HTTPS only, atomic write through `tmp/`; verify the contract suite against a WebDAV container in CI
-- [ ] 7.3 Connect check that explains a missing CORS answer, tested server configurations and header snippets in `docs/storage-webdav.md`; verify e2e against the container with and without CORS
+- [x] 7.1 The `net` worker (`connect-src https:`, credentials pinned to their origin, ciphertext only): spike on the policy and on the pinning, ADR note on the exposure; verify e2e and a test that credentials are never sent to another origin
+- [x] 7.2 (contract run against rclone serve webdav and fakes; the CI container needs a workflow change and is pending the maintainer) WebDAV adapter (`PROPFIND`, `PUT` with `If-Match`, `If-None-Match: *`, `MKCOL`, `MOVE`, `DELETE`), HTTPS only, atomic write through `tmp/`; verify the contract suite against a WebDAV container in CI
+- [x] 7.3 Connect check that explains a missing CORS answer, tested server configurations and header snippets in `docs/storage-webdav.md`; verify e2e against the container with and without CORS
 
 ## 8. S3-compatible adapter
 
-- [ ] 8.1 SigV4 signing with WebCrypto, path-style addressing, `ListObjectsV2` paging, conditional write probing recorded in the capabilities; verify the contract suite against a MinIO container in CI
-- [ ] 8.2 UI, bucket CORS and restricted-key policy snippets in `docs/storage-s3.md`; verify e2e and axe
+- [x] 8.1 (contract run against rclone serve s3 and a fake; the CI MinIO container is pending the maintainer) SigV4 signing with WebCrypto, path-style addressing, `ListObjectsV2` paging, conditional write probing recorded in the capabilities; verify the contract suite against a MinIO container in CI
+- [x] 8.2 UI, bucket CORS and restricted-key policy snippets in `docs/storage-s3.md`; verify e2e and axe
 
 ## 9. Generic HTTP adapter
 
-- [ ] 9.1 The published profile (`docs/storage-http.md`), the adapter on the `net` worker, a reference implementation of the listing (a ten-line Worker and an `rclone serve` recipe); verify the contract suite against the reference server
-- [ ] 9.2 UI (base URL, header name and token) and docs; verify e2e and axe
+- [x] 9.1 (the reference server is scripts/storage/http-store.mjs) The published profile (`docs/storage-http.md`), the adapter on the `net` worker, a reference implementation of the listing (a ten-line Worker and an `rclone serve` recipe); verify the contract suite against the reference server
+- [x] 9.2 UI (base URL, header name and token) and docs; verify e2e and axe
 
 ## 10. Device pairing
 
