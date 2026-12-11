@@ -52,6 +52,7 @@ async function showCode(page: Page) {
 }
 
 async function openDevicePath(page: Page) {
+  await page.goto('/')
   await openSync(page)
   await page.getByTestId('sync-open-sheet').click()
   await page.getByTestId('sync-path-device').click()
@@ -71,7 +72,6 @@ test('a typed code brings the boards to a device with no vault, and its own boar
 
   const code = await showCode(a.page)
   expect((await axe(a.page).withTags(WCAG).analyze()).violations).toEqual([])
-  await b.goto('/boards')
   await openDevicePath(b)
   await b.getByTestId('pair-input').fill('not a code')
   await b.getByTestId('pair-connect').click()
@@ -85,10 +85,10 @@ test('a typed code brings the boards to a device with no vault, and its own boar
 
   for (const page of [a.page, b]) {
     await page.goto('/boards')
-    await expect(page.getByTestId('library-list')).toContainText('Board of the laptop', { timeout: 20_000 })
-    await expect(page.getByTestId('library-list')).toContainText('Board of the phone', { timeout: 20_000 })
+    await expect(page.getByTestId('library')).toContainText('Board of the laptop', { timeout: 20_000 })
+    await expect(page.getByTestId('library')).toContainText('Board of the phone', { timeout: 20_000 })
   }
-  await b.getByTestId('library-list').getByRole('link', { name: 'Board of the laptop' }).click()
+  await b.getByTestId('library').getByRole('link', { name: 'Board of the laptop', exact: true }).click()
   await expect(noteByText(b, 'note from the laptop')).toBeVisible({ timeout: 20_000 })
   await a.ctx.close()
   await ctxB.close()
@@ -104,7 +104,6 @@ test('the QR link opens the sheet and pairs, and a wrong code pairs nothing', as
 
   const code = await showCode(a.page)
   const [channel, first, second] = code.split(' ')
-  await b.goto('/boards')
   await openDevicePath(b)
   await b.getByTestId('pair-input').fill(`${channel} ${first} ${second} ${second === 'zinc' ? 'yacht' : 'zinc'}`)
   await b.getByTestId('pair-connect').click()
@@ -130,7 +129,7 @@ test('a channel that drops resumes and ends with the whole library', async ({ br
   // No direct path in this test, so that every frame goes through the relay, which is unplugged once.
   await ctxB.addInitScript(() => { delete (window as unknown as { RTCPeerConnection?: unknown }).RTCPeerConnection })
   let sockets = 0
-  await ctxB.routeWebSocket(/\/ws2?\//, (ws) => {
+  await ctxB.routeWebSocket(/\/ws2\?/, (ws) => {
     const server = ws.connectToServer()
     const mine = ++sockets
     let frames = 0
@@ -148,7 +147,7 @@ test('a channel that drops resumes and ends with the whole library', async ({ br
   await done(a.page)
   expect(sockets).toBeGreaterThan(1)
   await b.goto('/boards')
-  await expect(b.getByTestId('library-list')).toContainText('Board of the laptop', { timeout: 20_000 })
+  await expect(b.getByTestId('library')).toContainText('Board of the laptop', { timeout: 20_000 })
   await a.ctx.close()
   await ctxB.close()
 })

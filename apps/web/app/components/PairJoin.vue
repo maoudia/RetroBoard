@@ -73,7 +73,7 @@ onBeforeUnmount(() => handle?.close())
     <p v-if="invalid" class="warn small" role="alert" data-testid="pair-invalid">{{ t('sync.pair.invalid') }}</p>
     <div class="row">
       <button class="btn btn-primary" type="submit" :disabled="busy || !text.trim()" data-testid="pair-connect"><Icon name="lucide:link" /> {{ t('sync.pair.connect') }}</button>
-      <JoinScanner :parse="fromScan" :label="t('sync.pair.scan')" :hint="t('sync.pair.scan.hint')" :other="t('sync.pair.scan.wrong')" @found="scanned" />
+      <JoinScanner button-class="btn" :parse="fromScan" :label="t('sync.pair.scan')" :hint="t('sync.pair.scan.hint')" :other="t('sync.pair.scan.wrong')" @found="scanned" />
     </div>
     <p class="state" role="status" aria-live="polite" data-testid="pair-state" :data-stage="progress?.stage">{{ state }}</p>
     <p v-if="progress?.stage === 'done' && grant" class="muted small" data-testid="pair-carry">{{ t(grant.kind === 'folder' ? 'sync.pair.carry.folder' : 'sync.pair.carry.onedrive', { name: grant.name }) }}</p>
