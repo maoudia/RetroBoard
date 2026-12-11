@@ -50,7 +50,12 @@ describe('provider worker scripts (user-drive-storage, ADR-0039)', () => {
       expect([path, res.headers.get('Content-Security-Policy')]).toEqual([path, null])
     }
     expect(workerCsp('/sync/other.js')).toBeNull()
-    expect(Object.keys(SYNC_WORKER_ORIGINS)).toEqual(['/sync/onedrive.js', '/sync/gravatar.js'])
+    expect(Object.keys(SYNC_WORKER_ORIGINS)).toEqual(['/sync/onedrive.js', '/sync/github.js', '/sync/gdrive.js', '/sync/dropbox.js', '/sync/net.js', '/sync/gravatar.js'])
+    expect(workerCsp('/sync/github.js')).toBe("default-src 'none'; connect-src https://api.github.com")
+    expect(workerCsp('/sync/gdrive.js')).toBe("default-src 'none'; connect-src https://www.googleapis.com")
+    expect(workerCsp('/sync/dropbox.js')).toBe("default-src 'none'; connect-src https://api.dropboxapi.com https://content.dropboxapi.com")
+    // The one broad policy: the servers a person types in, any HTTPS origin and nothing else.
+    expect(workerCsp('/sync/net.js')).toBe("default-src 'none'; connect-src https:")
   })
 })
 
@@ -70,7 +75,18 @@ describe('/providers.json', () => {
 
   it('points the endpoints at the fake provider only where the harness configured one', async () => {
     const res = await get('/providers.json', { ONEDRIVE_CLIENT_ID: CLIENT, FAKE_PROVIDER_ORIGINS: 'http://127.0.0.1:8788, http://other' })
-    expect(await res.json()).toEqual({ onedrive: { clientId: CLIENT, authority: 'http://127.0.0.1:8788/consumers', graph: 'http://127.0.0.1:8788/v1.0' } })
+    expect(await res.json()).toEqual({ onedrive: { clientId: CLIENT, authority: 'http://127.0.0.1:8788/consumers', graph: 'http://127.0.0.1:8788/v1.0' }, github: { api: 'http://127.0.0.1:8788' } })
+  })
+
+  it('offers Dropbox and Google Drive only with a well-formed client id of their own', async () => {
+    const google = '1234567890-abc123def.apps.googleusercontent.com'
+    expect(await (await get('/providers.json', { DROPBOX_CLIENT_ID: ' abc123def456ghi ', GDRIVE_CLIENT_ID: google })).json()).toEqual({ dropbox: { clientId: 'abc123def456ghi' }, gdrive: { clientId: google } })
+    for (const bad of ['', 'short', 'UPPERCASE1234', 'abc/../def456']) expect(await (await get('/providers.json', { DROPBOX_CLIENT_ID: bad, GDRIVE_CLIENT_ID: bad })).json()).toEqual({})
+    expect(await (await get('/providers.json', { GDRIVE_CLIENT_ID: `${google}.evil.example` })).json()).toEqual({})
+    expect(await (await get('/providers.json', { DROPBOX_CLIENT_ID: 'abc123def456ghi', GDRIVE_CLIENT_ID: google, FAKE_PROVIDER_ORIGINS: 'http://127.0.0.1:8788' })).json()).toMatchObject({
+      dropbox: { authorize: 'http://127.0.0.1:8788/dropbox/authorize', api: 'http://127.0.0.1:8788', content: 'http://127.0.0.1:8788' },
+      gdrive: { authorize: 'http://127.0.0.1:8788/google/authorize', api: 'http://127.0.0.1:8788' },
+    })
   })
 
   it('answers HEAD without a body', async () => {

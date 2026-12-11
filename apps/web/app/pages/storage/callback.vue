@@ -11,7 +11,10 @@ const ui = useUiStore()
 const failed = ref('')
 
 onMounted(async () => {
-  const outcome = await vault.completeSignIn(window.location.search)
+  // Google answers in the fragment: it is read once and taken out of the address bar.
+  const { search, hash } = window.location
+  if (hash) window.history.replaceState(window.history.state, '', window.location.pathname)
+  const outcome = await vault.completeSignIn(search, hash)
   // A silent renewal that found no Microsoft session is already on its way to the sign-in page.
   if (outcome.kind === 'redirecting') return
   failed.value = outcome.kind === 'failed' ? t(outcome.lost ? 'sync.error.signin.lost' : 'sync.error.signin') : ''

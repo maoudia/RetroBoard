@@ -1,7 +1,8 @@
 import type { AttentionReason, RecoveryKeyView, VaultDevice, VaultStatus } from '@retroboard/application'
-import type { Connection } from '~/adapters/sync/sync-state'
+import type { Connection, ProviderKind } from '~/adapters/sync/sync-state'
 import { onedriveConfig } from '~/adapters/sync/onedrive-config'
 import type { OnedriveConfig } from '~/adapters/sync/onedrive-protocol'
+import { type RemoteProviders, remoteProviders } from '~/adapters/sync/remote/providers'
 import type { FolderChoice, SetupError, SetupStep, VaultRuntime } from '~/adapters/sync/vault-runtime'
 import { folderPickerSupported } from '~/adapters/sync/folder-handle'
 import { lastBackupAt } from '~/adapters/sync/vault-file'
@@ -19,7 +20,9 @@ export const useVaultStore = defineStore('vault', () => {
   const folderSupported = import.meta.client && folderPickerSupported()
   /** What the deployment offers for OneDrive, read from `/providers.json` when the Sync section opens (or at start, for a browser that has connected). */
   const onedrive = ref<OnedriveConfig | null>(null)
-  const pendingKind = ref<'folder' | 'onedrive' | null>(null)
+  const pendingKind = ref<ProviderKind | null>(null)
+  /** The services that sign in and are offered by this deployment. */
+  const remote = ref<RemoteProviders>({ dropbox: null, gdrive: null, githubApi: null })
   const supported = computed(() => folderSupported || onedrive.value !== null)
   const connection = ref<Connection | null>(null)
   const status = ref<VaultStatus>(folderSupported ? 'off' : 'unsupported')
@@ -62,6 +65,7 @@ export const useVaultStore = defineStore('vault', () => {
     return (providers ??= fetch('/providers.json', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null), () => null)
       .then((json: unknown) => {
+        remote.value = remoteProviders(json, window.location.origin)
         onedrive.value = onedriveConfig(json, String(useRuntimeConfig().public.onedriveClientId ?? ''), window.location.origin)
         if (!connection.value && status.value === 'unsupported' && supported.value) status.value = 'off'
       }))
@@ -75,7 +79,7 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   return {
-    supported, folderSupported, onedrive, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice, fileReady, lastBackup, fileDone, stayUnlocked,
+    supported, folderSupported, onedrive, remote, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice, fileReady, lastBackup, fileDone, stayUnlocked,
     init,
     chooseFolder: async () => (await load()).chooseFolder(),
     useFolderVault: async () => (await load()).useFolderVault(),
@@ -103,6 +107,8 @@ export const useVaultStore = defineStore('vault', () => {
     adoptPaired: async (...args: Parameters<VaultRuntime['adoptPaired']>) => (await load()).adoptPaired(...args),
     setStayUnlocked: async (on: boolean) => (await load()).setStayUnlocked(on),
     cancelFile: () => { fileReady.value = false; if (runtime) void runtime.then((r) => r.cancelFile()) },
-    completeSignIn: async (search: string) => { await loadProviders(); return (await load()).completeSignIn(search) },
+    completeSignIn: async (search: string, hash = '') => { await loadProviders(); return (await load()).completeSignIn(search, hash) },
+    connectRemote: async (...args: Parameters<VaultRuntime['connectRemote']>) => (await load()).connectRemote(...args),
+    signInRemote: async (...args: Parameters<VaultRuntime['signInRemote']>) => (await load()).signInRemote(...args),
   }
 })

@@ -15,7 +15,10 @@ import { createLocalSealer } from '~/adapters/device-key'
 import { ONEDRIVE_FOLDER } from '~/adapters/sync/onedrive-config'
 import type { OnedriveConfig } from '~/adapters/sync/onedrive-protocol'
 import type { OnedriveSession, SignInOutcome } from '~/adapters/sync/onedrive-session'
-import { type Connection, type SyncStateStore, createSyncStateStore } from '~/adapters/sync/sync-state'
+import { type Connection, type ProviderKind, type SyncStateStore, createSyncStateStore } from '~/adapters/sync/sync-state'
+import { type RemoteConnection, isRemoteKind } from '~/adapters/sync/remote/protocol'
+import { type OauthProvider, type RemoteSession, type RemoteSignIn, REMOTE_STATE, createRemoteSession } from '~/adapters/sync/remote/session'
+import { remoteLabel } from '~/adapters/sync/remote/providers'
 import { createVaultKit } from '~/adapters/sync/vault-kit'
 import { type SyncReason, createVaultScheduler, type VaultScheduler } from '~/utils/vault-scheduler'
 import { keptOffline, useSyncedSettings } from '~/composables/syncedSettings'
@@ -31,7 +34,7 @@ export type SetupStep = 'idle' | 'create' | 'unlock' | 'recovery' | 'ready'
 /** A picked folder that needs the person's word before anything moves: it holds another vault, or nothing at all (change sync-ux, group 2). */
 export interface FolderChoice { readonly kind: 'other' | 'empty'; readonly folder: string }
 /** The i18n key of what went wrong in the last action, or null. */
-export type SetupError = 'sync.error.signin' | 'sync.error.signin.lost' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | FileError | null
+export type SetupError = 'sync.error.public' | 'sync.error.server' | 'sync.error.signin' | 'sync.error.signin.lost' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | FileError | null
 /** What went wrong with a vault file: not one of ours or damaged, from a newer version, too large for this device, or of another vault. */
 export type FileError = 'sync.error.file.damaged' | 'sync.error.file.newer' | 'sync.error.file.large' | 'sync.error.file.foreign'
 
@@ -63,7 +66,7 @@ export interface VaultState {
   /** What this deployment offers for OneDrive, once `/providers.json` has been read; null when nothing is configured. */
   onedrive: Ref<OnedriveConfig | null>
   /** The provider a setup in progress is for (a connection carries its own). */
-  pendingKind: Ref<'folder' | 'onedrive' | null>
+  pendingKind: Ref<ProviderKind | null>
   /** A folder picked to move the vault to, waiting for the person's answer. */
   choice: Ref<FolderChoice | null>
   /** A vault file that was read and waits for its password. */
@@ -106,6 +109,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   let stopWatch: (() => void) | null = null
   let stopKdf: (() => void) | null = null
   let session: OnedriveSession | null = null
+  let remote: RemoteSession | null = null
   let pendingFile: Uint8Array | null = null
   let synced: ReturnType<typeof useSyncedSettings> | null = null
   const openQueue: string[] = []
@@ -144,7 +148,15 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   })
 
   /** The provider of the connection, or of the setup in progress. */
-  const providerNow = (): 'folder' | 'onedrive' | null => connection.value?.kind ?? pendingKind.value
+  const providerNow = (): ProviderKind | null => connection.value?.kind ?? pendingKind.value
+  const isFolder = (): boolean => (providerNow() ?? 'folder') === 'folder'
+
+  /** The network connection of this browser (GitHub, a server, Dropbox, Google Drive). */
+  function ensureRemote(): RemoteSession | null {
+    const store = ensureState()
+    if (!store) return null
+    return (remote ??= createRemoteSession({ state: store, sealer: createLocalSealer(), navigate: (url) => window.location.assign(url) }))
+  }
 
   /** The OneDrive connection of this browser, made once its configuration is known. */
   async function ensureSession(): Promise<OnedriveSession | null> {
@@ -158,7 +170,9 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   }
 
   async function targetFor(root: DirectoryHandleLike | null, create: boolean): Promise<SyncTargetPort | null> {
-    if (providerNow() === 'onedrive') return (await ensureSession())?.target ?? null
+    const kind = providerNow()
+    if (kind === 'onedrive') return (await ensureSession())?.target ?? null
+    if (isRemoteKind(kind)) return ensureRemote()?.target ?? null
     return root ? createFolderTarget(await openVaultFolder(root, create)) : null
   }
 
@@ -184,6 +198,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       handle = (await store?.get<DirectoryHandleLike>('handle')) ?? null
     } catch { return }
     if (connection.value?.kind === 'onedrive') { await initOnedrive(); return }
+    if (isRemoteKind(connection.value?.kind)) { await initRemote(); return }
     if (!connection.value || !handle) { status.value = ctx.supported() ? 'off' : 'unsupported'; return }
     await refreshAccess()
   }
@@ -198,9 +213,17 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     if (back === 'ready') await resumeUnlocked()
   }
 
+  /** A browser that connected a server or a service before: its sealed settings come back, then the vault asks to be opened. */
+  async function initRemote() {
+    step.value = 'unlock'
+    const back = (await ensureRemote()?.restore().catch(() => 'missing' as const)) ?? 'missing'
+    status.value = back === 'ready' ? 'locked' : back === 'sign-in-again' ? 'sign-in-again' : 'off'
+    if (back === 'ready') await resumeUnlocked()
+  }
+
   async function remember() {
     safeStorage.set(SYNC_FLAG, true)
-    if (connection.value?.kind !== 'onedrive') await ensureState()?.set('handle', handle)
+    if (connection.value?.kind === 'folder') await ensureState()?.set('handle', handle)
     await ensureState()?.set('connection', { ...connection.value })
   }
 
@@ -293,6 +316,9 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     } else status.value = access === 'prompt' ? 'allow-folder' : 'folder-not-found'
   }
 
+  /** The name of the place, where a folder name is shown. */
+  const placeName = (kind: ProviderKind): string => (kind === 'folder' ? (pending?.name ?? '') : kind === 'onedrive' ? ONEDRIVE_FOLDER : pendingFolder.value)
+
   async function create(password: string) {
     const kind = providerNow()
     if (!kind || (kind === 'folder' && !pending)) return
@@ -308,7 +334,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       recoveryKey.value = result.recoveryKey
       recoveryMode.value = 'first'
       if (kind === 'folder') handle = pending
-      connection.value = { kind, vaultId: vault.info.vaultId, folderName: kind === 'onedrive' ? ONEDRIVE_FOLDER : pending!.name, acknowledged: false, connectedAt: Date.now() }
+      connection.value = { kind, vaultId: vault.info.vaultId, folderName: placeName(kind), acknowledged: false, connectedAt: Date.now() }
       await remember()
       step.value = 'recovery'
     } catch { error.value = 'sync.error.target' } finally { busy.value = false }
@@ -319,7 +345,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   /** Opens the vault with the password or the recovery key. Used by the unlock form and by the actions that ask for the password again. */
   async function open(secret: UnlockSecret): Promise<UnlockedVault | null> {
     const root = pending ?? handle
-    if (!root && providerNow() !== 'onedrive') return null
+    if (!root && isFolder()) return null
     installWorker()
     const result = await unlockVault(await kitFor(root, false), secret)
     if (!result.ok) {
@@ -341,7 +367,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       if (!connection.value) {
         const kind = providerNow() ?? 'folder'
         if (kind === 'folder') handle = pending
-        connection.value = { kind, vaultId: opened.info.vaultId, folderName: kind === 'onedrive' ? ONEDRIVE_FOLDER : (pending?.name ?? ''), acknowledged: true, connectedAt: Date.now() }
+        connection.value = { kind, vaultId: opened.info.vaultId, folderName: placeName(kind), acknowledged: true, connectedAt: Date.now() }
         await remember()
         activate()
       } else if (!connection.value.acknowledged) {
@@ -483,6 +509,8 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     // The tokens and the worker that holds the access token go first: nothing here can act on the account any more.
     try { await session?.forget() } catch { /* the worker is already gone */ }
     session = null
+    try { await remote?.forget() } catch { /* nothing kept */ }
+    remote = null
     try { await state?.clear() } catch { /* the browser refused: nothing more to forget */ }
     connection.value = null
     unlocked.value = false
@@ -512,6 +540,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   function cancelSetup() {
     if (connection.value) return
     if (pendingKind.value === 'onedrive') { void session?.forget().catch(() => undefined); session = null }
+    if (isRemoteKind(pendingKind.value)) { void remote?.forget().catch(() => undefined); remote = null }
     pending = null; pendingFolder.value = ''; pendingKind.value = null; error.value = null; step.value = 'idle'
   }
 
@@ -635,6 +664,59 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     try { await current.start(returnTo, 'connect', 'select_account') } catch { error.value = 'sync.error.signin'; busy.value = false }
   }
 
+  /** A vault is looked for in the place just connected: its password, or a new one in it. */
+  async function setupIn(kind: ProviderKind, label: string, target: SyncTargetPort) {
+    pendingKind.value = kind
+    pendingFolder.value = label
+    step.value = (await target.get('info.json')) ? 'unlock' : 'create'
+  }
+
+  /** A repository or a server a person typed in: checked, kept sealed, then set up like any other place. */
+  async function connectRemote(next: RemoteConnection): Promise<boolean> {
+    error.value = null
+    busy.value = true
+    try {
+      const current = ensureRemote()
+      if (!current) { error.value = 'sync.error.target'; return false }
+      await current.connect(next)
+      await setupIn(next.kind, remoteLabel(next), current.target)
+      return true
+    } catch (e) {
+      const failure = e as { code?: string; cause?: unknown }
+      // A refused preflight and an unreachable server look the same to a browser: the message names both.
+      error.value = failure.cause === 'public' ? 'sync.error.public' : failure.code === 'auth-expired' || failure.code === 'forbidden' ? 'sync.error.signin' : 'sync.error.server'
+      return false
+    } finally { busy.value = false }
+  }
+
+  /** "Sign in with Dropbox" or "with Google": the window leaves and comes back to `/storage/callback`. */
+  async function signInRemote(provider: OauthProvider, returnTo: string) {
+    error.value = null
+    busy.value = true
+    try { await ensureRemote()!.startSignIn(provider, returnTo) } catch { error.value = 'sync.error.signin'; busy.value = false }
+  }
+
+  async function completeRemoteSignIn(search: string, hash: string): Promise<SignInOutcome> {
+    await init()
+    const current = ensureRemote()
+    const outcome: RemoteSignIn = current ? await current.complete(search, hash) : { kind: 'failed', returnTo: '/boards' }
+    if (outcome.kind === 'failed') {
+      error.value = outcome.lost ? 'sync.error.signin.lost' : 'sync.error.signin'
+      return outcome
+    }
+    busy.value = true
+    try {
+      if (connection.value?.kind === outcome.connection.kind) {
+        // The same service signed in again: the vault asks for its password, then sync goes on.
+        step.value = unlocked.value ? 'ready' : 'unlock'
+        status.value = unlocked.value ? 'syncing' : 'locked'
+        scheduler?.resume()
+        if (unlocked.value) void scheduler?.trigger('manual')
+      } else await setupIn(outcome.connection.kind, remoteLabel(outcome.connection), current!.target)
+    } catch { error.value = 'sync.error.target'; step.value = 'idle'; pendingKind.value = null } finally { busy.value = false }
+    return { kind: 'signed-in', returnTo: outcome.returnTo, intent: 'connect' }
+  }
+
   /** The daily renewal: a silent attempt first, and the person's own sign-in when Microsoft has no session to reuse. */
   async function signInAgain(returnTo: string) {
     error.value = null
@@ -645,7 +727,10 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   }
 
   /** The page of `/storage/callback` hands over what Microsoft brought back; the setup or the renewal goes on from here. */
-  async function completeSignIn(search: string): Promise<SignInOutcome> {
+  async function completeSignIn(search: string, hash = ''): Promise<SignInOutcome> {
+    // The state says which flow the redirect ends: ours for Dropbox and Google, in the query or in the fragment.
+    const state = new URLSearchParams(search).get('state') ?? new URLSearchParams(hash.replace(/^#/, '')).get('state')
+    if (state?.startsWith(REMOTE_STATE)) return completeRemoteSignIn(search, hash)
     await init()
     const current = await ensureSession()
     if (!current) return { kind: 'failed', returnTo: '/boards' }
@@ -671,7 +756,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   return {
     init, chooseFolder, useFolderVault, createVaultHere, copyVaultHere, cancelChoice, requestAccess, create, unlock, acknowledge, reissueRecoveryKey, syncNow, fetchBoard, forgetBoardStream, disconnect, forgetConnection, cancelSetup,
-    connectOnedrive, signInAgain, completeSignIn, exportFile, chooseFile, openFile, cancelFile, pairingHost, adoptPaired, setStayUnlocked,
+    connectOnedrive, signInAgain, completeSignIn, connectRemote, signInRemote, exportFile, chooseFile, openFile, cancelFile, pairingHost, adoptPaired, setStayUnlocked,
   }
 }
 

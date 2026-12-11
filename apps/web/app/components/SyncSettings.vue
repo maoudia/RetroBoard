@@ -26,6 +26,11 @@ const onedrive = computed(() => vault.provider === 'onedrive')
 const standalone = import.meta.client && detectFeatures(window, false).standalone
 /** The page to come back to after the redirect: a path only, never a board link (its key stays out of the tab's storage). */
 const returnTo = () => signInReturnTo(route.path)
+/** A sign-in that ended: the same service again (Microsoft, or Google whose tokens last an hour). */
+function signInAgain() {
+  const provider = vault.provider === 'dropbox' ? vault.remote.dropbox : vault.provider === 'gdrive' ? vault.remote.gdrive : null
+  void (provider ? vault.signInRemote(provider, returnTo()) : vault.signInAgain(returnTo()))
+}
 
 const password = ref('')
 const again = ref('')
@@ -103,9 +108,9 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <p class="status" role="status" aria-live="polite" :data-status="vault.status" data-testid="sync-status">
           <IconSyncShield :status="vault.status" /> <span>{{ statusText }}</span>
         </p>
-        <p class="muted small">{{ t('sync.onedrive.again.hint') }}</p>
+        <p class="muted small">{{ t(onedrive ? 'sync.onedrive.again.hint' : 'sync.remote.again.hint') }}</p>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
-        <div><button class="btn btn-primary" type="button" :disabled="vault.busy" data-testid="sync-signin-again" @click="vault.signInAgain(returnTo())"><Icon name="lucide:log-in" /> {{ t('sync.onedrive.again') }}</button></div>
+        <div><button class="btn btn-primary" type="button" :disabled="vault.busy" data-testid="sync-signin-again" @click="signInAgain"><Icon name="lucide:log-in" /> {{ t('sync.onedrive.again') }}</button></div>
       </div>
 
       <!-- A picked folder that holds another vault, or nothing: nothing moves until the person says so, and two vaults are never merged. -->
@@ -144,6 +149,7 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           <div><button class="btn btn-primary" type="button" :disabled="vault.busy" data-testid="sync-onedrive-signin" @click="vault.connectOnedrive(returnTo())"><Icon name="lucide:log-in" /> {{ t('sync.onedrive.signin') }}</button></div>
         </section>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
+        <SyncRemote v-if="ui.dialog !== 'sync'" />
         <p class="muted small">{{ t('sync.limits') }}</p>
       </div>
 

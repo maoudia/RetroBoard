@@ -52,6 +52,7 @@ watch(open, (v) => { joining.value = v && ui.pairCode !== '' }, { immediate: tru
         </li>
       </ul>
 
+      <SyncRemote />
       <p v-if="errorText" class="warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
       <p class="muted small">{{ t('sync.sheet.carry') }}</p>
 
