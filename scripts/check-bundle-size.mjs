@@ -91,7 +91,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // lazy chunks; the entry carries only a few strings.
 // 2026-12-11 (user-drive-storage groups 4 to 9): total 544.4 -> 549.8 kB, measured with the six network places (the sealed session, the page proxy,
 // the two redirects, the forms and their fr/en strings). The adapters themselves run in provider workers under /sync, which are not counted here.
-const BUDGET = { entryKb: 65.0, totalKb: 549.8 }
+// 2026-12-11 (rebase on release 1.93.0): 549.9 kB measured, total 549.8 -> 550.
+const BUDGET = { entryKb: 65.0, totalKb: 550.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
