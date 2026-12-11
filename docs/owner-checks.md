@@ -64,3 +64,11 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 
 - [ ] Independent review of the pairing exchange (CPace layer of `packages/crypto/src/cpace.ts` and the session of `packages/application/src/pairing/`, ADR-0050) before it is advertised. Waived for this release by the captain; not run.
 - [ ] Pair a real laptop and a real phone, once with the QR code and once with the typed words, on the same network and on mobile data. Waived for this release by the captain; not run.
+
+## Phone sync (change sync-ux, group 6)
+
+- [ ] OneDrive sign-in in an installed iOS app: the redirect returns and the sign-in completes, or the "sign-in could not be finished" message shows. Waived for this release by the captain; not run.
+- [ ] iPhone: save a vault file through the share sheet to Files, then open it from Files on another device. Waived for this release by the captain; not run.
+- [ ] Android: share a vault file and open it from the file input. Waived for this release by the captain; not run.
+- [ ] iOS storage eviction: after seven days without opening the installed app and the Safari tab, check what is left and that a vault file restores it. Waived for this release by the captain; not run.
+- [ ] Register the Microsoft application of `docs/storage-onedrive.md` for the hosted site. Owner step, pending.
