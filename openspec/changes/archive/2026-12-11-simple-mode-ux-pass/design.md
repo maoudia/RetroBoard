@@ -99,7 +99,9 @@ Simple today: P1 to P7, P16 to P19 = **11 groups**. Proposed: P1, P2, P4, P5, P1
 
 ### Board toolbar (`AppToolbar`)
 
-Today (same in both modes, 16 buttons): share, people, undo, redo, history, actions, chat, filter, presenter, writing, export, activity, options, boards switcher, light or dark, profile. Proposed simple: share, people, actions, chat, present, export, options, undo and profile in view (9), history, redo, filter, activity, writing, boards switcher, light or dark in a **More** menu. Advanced unchanged. Gated (task 6.1).
+Today (same in both modes, 16 buttons): share, people, undo, redo, history, actions, chat, filter, presenter, writing, export, activity, options, boards switcher, light or dark, profile. Proposed simple: share, people, actions, chat, present, export, options, undo and profile in view (9), history, redo, filter, activity, writing, boards switcher, light or dark in a **More** menu. Advanced unchanged. Gated (task 6.1), shipped by the captain's decision with the check waived.
+
+As built: More is the overflow control itself and does not count in the nine. "Publish all" (only while private drafts wait) and the do-not-disturb bell (only while it is on) stay in view because they report a state to act on. Undo appears once there is something to undo or redo, as before.
 
 ## Budgets (enforced by a unit test over the catalogue)
 
@@ -108,7 +110,7 @@ Today (same in both modes, 16 buttons): share, people, undo, redo, history, acti
 | Creation page | at most 4 control groups plus Create |
 | Board options | at most 6 visible groups plus 1 collapsed disclosure |
 | Profile | at most 7 rows |
-| Toolbar | at most 9 buttons in view |
+| Toolbar | at most 9 tool buttons in view, plus More |
 
 A change that adds a simple-mode control must lower another one or raise the budget in the same pull request with the reason; the test failure names the surface and the controls.
 
@@ -170,7 +172,7 @@ The check compares the proposed simple toolbar (nine buttons in view, the rest b
 | 4 | | | | | |
 | 5 | | | | | |
 
-Decision: ship / drop (date, by whom).
+Decision: ship (2026-12-10, the captain). The check was **waived**, not run: the table above is empty on purpose and no result exists.
 
 ## Where things live
 

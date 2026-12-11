@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Simple mode is small and bounded
-Simple mode SHALL show at most four control groups plus the create action on the creation page, at most six visible groups plus one collapsed destructive disclosure in the board options, at most seven rows in the profile, and at most nine buttons in view on the board toolbar, and these budgets SHALL be enforced by an automated test.
+Simple mode SHALL show at most four control groups plus the create action on the creation page, at most six visible groups plus one collapsed destructive disclosure in the board options, at most seven rows in the profile, and at most nine tool buttons in view on the board toolbar besides the More menu, and these budgets SHALL be enforced by an automated test.
 
 #### Scenario: Creation page
 - **WHEN** a facilitator in simple mode opens the creation page
@@ -78,11 +78,15 @@ Destructive board actions SHALL be grouped last and collapsed by default in simp
 - **THEN** she sees reset votes, reset clock, reset board and delete the board, and each asks for confirmation
 
 ### Requirement: Secondary board tools in a More menu
-In simple mode the board toolbar SHALL keep share, people, actions, chat, present, export, options, undo and profile in view and SHALL move history, redo, filter, activity, writing, the boards switcher and the light or dark toggle into a More menu, provided a usability check shows it is no slower than the current toolbar; advanced mode SHALL be unchanged.
+In simple mode the board toolbar SHALL keep share, people, actions, chat, present, export, options, undo and profile in view and SHALL move history, redo, filter, activity, writing, the boards switcher and the light or dark toggle into a More menu, whose button shows the unread activity count. Controls that only appear to report a state (publish all drafts, do not disturb) SHALL stay in view. Advanced mode SHALL be unchanged.
 
 #### Scenario: More menu
 - **WHEN** a participant in simple mode opens More
 - **THEN** she finds history, redo, filter, activity, writing, boards and light or dark, each with its label
+
+#### Scenario: Keyboard
+- **WHEN** a keyboard user opens More, then History inside it, and presses Escape
+- **THEN** the history closes first and the More menu stays open
 
 #### Scenario: Advanced unchanged
 - **WHEN** the same participant switches to advanced
