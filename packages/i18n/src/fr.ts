@@ -790,6 +790,8 @@ export const fr = {
   'talk.end': 'Terminer le tour',
   'talk.started': '{name} prend la parole ({min} min)',
   'talk.timeUp': 'Temps écoulé pour {name}',
+  'talk.raise': 'Lever la main',
+  'talk.pass': 'Passer le micro',
   'report.talk': 'Temps de parole',
   'report.roti': 'ROTI (retour sur le temps investi)',
   'report.roti.average': 'Moyenne de {avg} sur 5 pour {n} note(s).',

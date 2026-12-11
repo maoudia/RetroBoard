@@ -30,9 +30,9 @@ const dynamicIcons = [
   'users', 'list-checks', 'download', 'share-2', 'settings', 'timer', 'rotate-ccw', 'play', 'pause', 'lock',
   'lock-open', 'eye', 'eye-off', 'ellipsis-vertical', 'arrow-up-down', 'x', 'check', 'trash', 'pencil',
   'palette', 'wand-sparkles', 'sparkles', 'layers', 'ungroup', 'copy', 'link', 'file-text',
-  'file-spreadsheet', 'file-json', 'send', 'user-round', 'chevron-down', 'grip-vertical', 'moon',
-  'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'plus', 'dices', 'wifi-off', 'loader',
-  'columns-3', 'message-square-plus', 'folder-output', 'list-plus', 'circle-check', 'triangle-alert', 'compass', 'monitor-x', 'pencil-off', 'chevrons-down', 'chevrons-up', 'octagon-x', 'scan-line', 'chevron-left', 'chevron-right', 'lock-open', 'chevron-up', 'minimize-2', 'unplug', 'refresh-cw', 'folder', 'square', 'maximize-2', 'move-horizontal', 'bug', 'lightbulb', 'message-circle', 'link-2-off', 'log-in',
+  'file-spreadsheet', 'file-json', 'send', 'user-round', 'chevron-down', 'moon',
+  'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'plus', 'wifi-off', 'loader',
+  'columns-3', 'list-plus', 'circle-check', 'triangle-alert', 'compass', 'monitor-x', 'pencil-off', 'chevrons-down', 'chevrons-up', 'octagon-x', 'scan-line', 'chevron-left', 'chevron-right', 'lock-open', 'chevron-up', 'minimize-2', 'unplug', 'refresh-cw', 'folder', 'square', 'maximize-2', 'move-horizontal', 'bug', 'lightbulb', 'message-circle', 'link-2-off', 'log-in',
 ].map((n) => `lucide:${n}`)
 
 export default defineNuxtConfig({

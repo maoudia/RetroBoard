@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { talkClock } from '@retroboard/domain'
+import { peerHue } from '~/utils/avatar'
 const { t } = useT()
 const board = useBoardStore()
 const { push } = useToasts()
@@ -18,9 +19,7 @@ const turn = computed(() => (mode.value === 'off' ? null : board.snapshot?.talk.
 const clock = computed(() => (turn.value ? talkClock(turn.value, now.value) : null))
 const name = computed(() => turn.value?.label ?? t('common.anonymous'))
 const mine = computed(() => !!turn.value && turn.value.speaker === board.myKey)
-const R = 16
-const C = 2 * Math.PI * R
-const dash = computed(() => (clock.value && turn.value ? C * Math.max(0, clock.value.remainingMs) / turn.value.budgetMs : C))
+const hue = computed(() => { const p = board.peers.find((x) => x.key === turn.value?.speaker); return peerHue({ hue: p?.hue, name: turn.value?.label ?? null }) })
 const mmss = (ms: number) => { const s = Math.ceil(Math.abs(ms) / 1000); return `${ms < 0 ? '+' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 // Popups: once per turn for the start, once when the budget runs out.
@@ -39,11 +38,7 @@ const end = () => (mine.value ? board.commands.giveBackFloor() : board.commands.
 
 <template>
   <div v-if="turn && clock" class="talk glass float" :class="{ over: clock.overtime }" role="status" data-testid="talk-banner" :data-overtime="clock.overtime">
-    <svg class="ring" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
-      <circle cx="20" cy="20" :r="R" class="track" />
-      <circle cx="20" cy="20" :r="R" class="left" :stroke-dasharray="`${dash} ${C}`" />
-      <text x="20" y="25" text-anchor="middle" class="ini">{{ name.slice(0, 1).toUpperCase() }}</text>
-    </svg>
+    <AvatarBadge class="av" :name="turn.label" :hue="hue" :neutral="!turn.label" :ring="clock.remainingMs / turn.budgetMs" :over="clock.overtime" />
     <span class="who"><strong>{{ t('talk.speaking', { name }) }}</strong><small class="mono" data-testid="talk-time">{{ mmss(clock.remainingMs) }}</small></span>
     <button v-if="canEnd" class="btn btn-sm" type="button" :aria-label="t(mine ? 'talk.done' : 'talk.end')" data-testid="talk-end" @click="end"><Icon name="lucide:check" /> <span class="lbl">{{ t(mine ? 'talk.done' : 'talk.end') }}</span></button>
   </div>
@@ -51,12 +46,8 @@ const end = () => (mine.value ? board.commands.giveBackFloor() : board.commands.
 
 <style scoped>
 .talk { box-sizing: border-box; max-width: calc(100vw - 2rem); position: fixed; z-index: 45; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .6rem; padding: .4rem .8rem .4rem .4rem; border-radius: 999px; border: 1px solid var(--border); box-shadow: var(--shadow-2); }
-.ring { transform: rotate(-90deg); flex: none; }
-.track { fill: var(--surface); stroke: var(--border); stroke-width: 4; }
-.left { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray .5s linear; }
-.over .left { stroke: var(--danger); }
 .over { border-color: var(--danger); }
-.ini { transform: rotate(90deg); transform-origin: 20px 20px; font-size: var(--fs-sm); font-weight: 800; fill: var(--text); }
+.av { --av: 36px; margin: 4px; }
 .who { display: grid; line-height: 1.2; min-width: 0; }
 .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .talk .btn { flex: none; }

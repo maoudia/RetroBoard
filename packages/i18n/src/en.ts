@@ -791,6 +791,8 @@ export const en: Record<keyof typeof fr, string> = {
   'talk.end': 'End the turn',
   'talk.started': '{name} takes the floor ({min} min)',
   'talk.timeUp': 'Time is up for {name}',
+  'talk.raise': 'Raise hand',
+  'talk.pass': 'Pass the mic',
   'report.talk': 'Talk time',
   'report.roti': 'ROTI (return on time invested)',
   'report.roti.average': 'Average {avg} out of 5 from {n} score(s).',
