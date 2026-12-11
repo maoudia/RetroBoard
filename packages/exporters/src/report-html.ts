@@ -31,7 +31,7 @@ h2,h3{break-after:avoid}table,ul{break-inside:auto}tr,li,.kpi{break-inside:avoid
 `
 
 /** The retro report as one self-contained HTML file (no script, no external resource). */
-export function toReportHtml(r: Report, t: ReportLabels): string {
+export function toReportHtml(r: Report, t: ReportLabels, o: { actionsOnly?: boolean } = {}): string {
   const e = escapeHtml
   const votes = (n: number) => (r.votesHidden ? '' : ` <span class="v">${e(t('report.votesN', { n }))}</span>`)
   const out: string[] = []
@@ -39,34 +39,36 @@ export function toReportHtml(r: Report, t: ReportLabels): string {
   out.push(`<title>${e(r.title)} - ${e(t('report.title'))}</title><style>${REPORT_CSS}</style></head><body>`)
   out.push(`<h1>${e(r.title)}</h1><p class="muted">${e(t('report.title'))} - ${e(r.date)}</p>`)
 
-  const m = r.metrics
-  out.push(`<h2>${e(t('report.metrics'))}</h2><div class="grid">`)
-  const kpi = (label: string, value: string) => out.push(`<div class="kpi"><b>${e(value)}</b>${e(label)}</div>`)
-  kpi(t('report.participants'), String(m.participants))
-  kpi(t('report.ideas'), String(m.ideas))
-  kpi(t('report.votes'), m.votes === null ? '-' : String(m.votes))
-  kpi(t('report.clusters'), String(m.clusters))
-  kpi(t('report.actions'), String(m.actions))
-  out.push('</div>')
-  if (r.ideasPerAuthor.length) {
-    out.push(`<p class="muted">${e(t('report.ideasPerAuthor'))}: ${r.ideasPerAuthor.map((a) => `${e(a.author ?? t('report.anonymous'))} (${a.ideas})`).join(', ')}</p>`)
-  }
-
-  out.push(`<h2>${e(t('report.podium'))}</h2>`)
-  if (r.votesHidden) out.push(`<p class="muted">${e(t('report.votesHidden'))}</p>`)
-  else if (!r.podium.length) out.push(`<p class="muted">${e(t('report.noPodium'))}</p>`)
-  else out.push(`<ol>${r.podium.map((p) => `<li>${e(p.title)}${votes(p.votes)}</li>`).join('')}</ol>`)
-
-  out.push(`<h2>${e(t('report.ideasByColumn'))}</h2>`)
-  for (const c of r.columns) {
-    out.push(`<h3>${e(c.title)} <span class="v">(${c.ideas})</span>${c.hidden ? ` <span class="v">[${e(t('report.hiddenColumn'))}]</span>` : ''}</h3>`)
-    if (!c.items.length) { out.push(`<p class="muted">${e(t('report.noIdea'))}</p>`); continue }
-    out.push('<ul>')
-    for (const it of c.items) {
-      if (it.kind === 'note') out.push(`<li>${e(it.note.text)}${e(itemMarks(it, t))}${votes(it.votes)}</li>`)
-      else out.push(`<li><b>${e(it.title)}</b>${e(itemMarks(it, t))}${votes(it.votes)}<ul>${it.notes.map((n) => `<li>${e(n.text)}</li>`).join('')}</ul></li>`)
+  if (!o.actionsOnly) {
+    const m = r.metrics
+    out.push(`<h2>${e(t('report.metrics'))}</h2><div class="grid">`)
+    const kpi = (label: string, value: string) => out.push(`<div class="kpi"><b>${e(value)}</b>${e(label)}</div>`)
+    kpi(t('report.participants'), String(m.participants))
+    kpi(t('report.ideas'), String(m.ideas))
+    kpi(t('report.votes'), m.votes === null ? '-' : String(m.votes))
+    kpi(t('report.clusters'), String(m.clusters))
+    kpi(t('report.actions'), String(m.actions))
+    out.push('</div>')
+    if (r.ideasPerAuthor.length) {
+      out.push(`<p class="muted">${e(t('report.ideasPerAuthor'))}: ${r.ideasPerAuthor.map((a) => `${e(a.author ?? t('report.anonymous'))} (${a.ideas})`).join(', ')}</p>`)
     }
-    out.push('</ul>')
+
+    out.push(`<h2>${e(t('report.podium'))}</h2>`)
+    if (r.votesHidden) out.push(`<p class="muted">${e(t('report.votesHidden'))}</p>`)
+    else if (!r.podium.length) out.push(`<p class="muted">${e(t('report.noPodium'))}</p>`)
+    else out.push(`<ol>${r.podium.map((p) => `<li>${e(p.title)}${votes(p.votes)}</li>`).join('')}</ol>`)
+
+    out.push(`<h2>${e(t('report.ideasByColumn'))}</h2>`)
+    for (const c of r.columns) {
+      out.push(`<h3>${e(c.title)} <span class="v">(${c.ideas})</span>${c.hidden ? ` <span class="v">[${e(t('report.hiddenColumn'))}]</span>` : ''}</h3>`)
+      if (!c.items.length) { out.push(`<p class="muted">${e(t('report.noIdea'))}</p>`); continue }
+      out.push('<ul>')
+      for (const it of c.items) {
+        if (it.kind === 'note') out.push(`<li>${e(it.note.text)}${e(itemMarks(it, t))}${votes(it.votes)}</li>`)
+        else out.push(`<li><b>${e(it.title)}</b>${e(itemMarks(it, t))}${votes(it.votes)}<ul>${it.notes.map((n) => `<li>${e(n.text)}</li>`).join('')}</ul></li>`)
+      }
+      out.push('</ul>')
+    }
   }
 
   out.push(`<h2>${e(t('report.actions'))}</h2>`)
@@ -84,31 +86,33 @@ export function toReportHtml(r: Report, t: ReportLabels): string {
     out.push(`<p class="muted">${e(t('report.carried', { n: r.carried.total }))} ${parts.join(', ')}</p>`)
   }
 
-  if (r.agenda) {
-    out.push(`<h2>${e(t('report.agenda'))}</h2><table><thead><tr><th>${e(t('report.phase'))}</th><th>${e(t('report.planned'))}</th><th>${e(t('report.actual'))}</th></tr></thead><tbody>`)
-    for (const p of r.agenda) out.push(`<tr><td>${e(t(`agenda.phase.${p.kind}`))}</td><td>${minutes(p.plannedMs)}</td><td>${p.actualMs === null ? '-' : minutes(p.actualMs)}</td></tr>`)
-    out.push('</tbody></table>')
-  }
-  if (r.insights.length) {
-    out.push(`<h2>${e(t('insight.title'))}</h2><ul>`)
-    for (const i of r.insights) out.push(`<li>${e(t(`insight.${i.id}`, { ...i.n, column: r.columns.find((c) => c.id === i.columnId)?.title ?? '' }))}</li>`)
-    out.push('</ul>')
-  }
-  const trendSentences = r.trends?.lines ?? []
-  if (trendSentences.length) {
-    out.push(`<h2>${e(t('trends.title'))}</h2><ul>`)
-    for (const l of trendSentences) out.push(`<li>${e(t(l.key, l.params))}</li>`)
-    out.push('</ul>')
-  }
-  if (r.talk) {
-    out.push(`<h2>${e(t('report.talk'))}</h2><ul>`)
-    for (const s of r.talk) out.push(`<li>${e(s.label ?? t('report.anonymous'))}: ${Math.round(s.share * 100)} % <span class="v">(${minutes(s.ms)})</span></li>`)
-    out.push('</ul>')
-  }
-  if (r.roti) {
-    out.push(`<h2>${e(t('report.roti'))}</h2><p>${e(t('report.roti.average', { avg: r.roti.average.toFixed(1), n: r.roti.total }))}</p><ul>`)
-    r.roti.counts.forEach((n, i) => out.push(`<li>${i + 1} / 5: ${n}</li>`))
-    out.push('</ul>')
+  if (!o.actionsOnly) {
+    if (r.agenda) {
+      out.push(`<h2>${e(t('report.agenda'))}</h2><table><thead><tr><th>${e(t('report.phase'))}</th><th>${e(t('report.planned'))}</th><th>${e(t('report.actual'))}</th></tr></thead><tbody>`)
+      for (const p of r.agenda) out.push(`<tr><td>${e(t(`agenda.phase.${p.kind}`))}</td><td>${minutes(p.plannedMs)}</td><td>${p.actualMs === null ? '-' : minutes(p.actualMs)}</td></tr>`)
+      out.push('</tbody></table>')
+    }
+    if (r.insights.length) {
+      out.push(`<h2>${e(t('insight.title'))}</h2><ul>`)
+      for (const i of r.insights) out.push(`<li>${e(t(`insight.${i.id}`, { ...i.n, column: r.columns.find((c) => c.id === i.columnId)?.title ?? '' }))}</li>`)
+      out.push('</ul>')
+    }
+    const trendSentences = r.trends?.lines ?? []
+    if (trendSentences.length) {
+      out.push(`<h2>${e(t('trends.title'))}</h2><ul>`)
+      for (const l of trendSentences) out.push(`<li>${e(t(l.key, l.params))}</li>`)
+      out.push('</ul>')
+    }
+    if (r.talk) {
+      out.push(`<h2>${e(t('report.talk'))}</h2><ul>`)
+      for (const s of r.talk) out.push(`<li>${e(s.label ?? t('report.anonymous'))}: ${Math.round(s.share * 100)} % <span class="v">(${minutes(s.ms)})</span></li>`)
+      out.push('</ul>')
+    }
+    if (r.roti) {
+      out.push(`<h2>${e(t('report.roti'))}</h2><p>${e(t('report.roti.average', { avg: r.roti.average.toFixed(1), n: r.roti.total }))}</p><ul>`)
+      r.roti.counts.forEach((n, i) => out.push(`<li>${i + 1} / 5: ${n}</li>`))
+      out.push('</ul>')
+    }
   }
   out.push(`<p class="muted">${e(t('report.footer'))}</p></body></html>`)
   return out.join('\n')
