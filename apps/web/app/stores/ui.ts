@@ -2,11 +2,12 @@ import { EMPTY_FILTER, type NoteFilter } from '@retroboard/application'
 import { safeStorage } from '~/utils/storage'
 import { legacySizes } from '~/utils/layout'
 import { closeIn, type OpenGroups, openIn, reconcile } from '~/utils/open-groups'
+export type ExportDest = 'files' | 'jira' | 'docs' | 'sheets' | 'slack' | 'agents' | 'report' | 'repo' | 'backup'
 export type ColumnSize = 'narrow' | 'normal' | 'wide' | 'full'
 export type WriteSize = 'small' | 'normal' | 'large'
 export const WRITE_SIZES: readonly WriteSize[] = ['small', 'normal', 'large']
 export const COLUMN_SIZES: readonly ColumnSize[] = ['narrow', 'normal', 'wide', 'full']
-export type DialogName = 'share' | 'options' | 'name' | 'template' | 'actions' | 'theme' | 'column' | 'profile' | 'ranking' | 'report' | 'export' | 'palette' | 'destroy' | 'help' | 'toClose' | 'sync' | null
+export type DialogName = 'share' | 'options' | 'name' | 'template' | 'actions' | 'theme' | 'column' | 'profile' | 'ranking' | 'export' | 'palette' | 'destroy' | 'help' | 'toClose' | 'sync' | null
 
 /** Purely visual state shared by components. */
 export const useUiStore = defineStore('ui', () => {
@@ -111,6 +112,9 @@ export const useUiStore = defineStore('ui', () => {
 
   const open = (name: Exclude<DialogName, null>) => { dialog.value = name }
   const close = () => { dialog.value = null }
+  /** The destination the Export dialog opens on, once; null: where it was left. */
+  const exportDest = ref<ExportDest | null>(null)
+  function openExport(dest: ExportDest) { exportDest.value = dest; dialog.value = 'export' }
   /** Note or cluster whose colour is being picked in the palette sheet. */
   const paletteTarget = ref<{ kind: 'note' | 'group'; id: string } | null>(null)
   /** Note the keyboard asked to edit (Enter on a focused note). */
@@ -142,5 +146,5 @@ export const useUiStore = defineStore('ui', () => {
   const openCompose = (columnId: string) => { composeColumn.value = columnId }
   const closeCompose = () => { composeColumn.value = null }
 
-  return { composerEdit, editInComposer, stopComposerEdit, composeColumn, openCompose, closeCompose, chromeHidden, quietScrollUntil, dialog, takeoverAsked, moving, reviewDone, presenter, spotlightNoteId, zoomNoteId, zoomGroupId, focusColumn, focusStyle, laser, walkIndex, filter, filterOpen, resetFilter, openGroupIds, lastGroupColumn, renameGroupId, openGroup, closeGroup, reconcileGroups, editingColumnId, dragNoteId, open, close, editColumn, paletteTarget, openPalette, actionFrom, openActionFrom, focusSource, openActionsFor, editNoteId, expandedColumns, toggleExpanded, autoGrouped, columnSizes, columnWidths, setColumnWidth, loadColumnSizes: loadColumnSizesAndWrite, setColumnSize, writeSize, setWriteSize, writeHeight, setWriteHeight, writeSizeOf, writeHeightOf, setColumnWriteSize, setColumnWriteHeight, setAllWriteSize, dragGroupId }
+  return { composerEdit, editInComposer, stopComposerEdit, composeColumn, openCompose, closeCompose, chromeHidden, quietScrollUntil, dialog, exportDest, openExport, takeoverAsked, moving, reviewDone, presenter, spotlightNoteId, zoomNoteId, zoomGroupId, focusColumn, focusStyle, laser, walkIndex, filter, filterOpen, resetFilter, openGroupIds, lastGroupColumn, renameGroupId, openGroup, closeGroup, reconcileGroups, editingColumnId, dragNoteId, open, close, editColumn, paletteTarget, openPalette, actionFrom, openActionFrom, focusSource, openActionsFor, editNoteId, expandedColumns, toggleExpanded, autoGrouped, columnSizes, columnWidths, setColumnWidth, loadColumnSizes: loadColumnSizesAndWrite, setColumnSize, writeSize, setWriteSize, writeHeight, setWriteHeight, writeSizeOf, writeHeightOf, setColumnWriteSize, setColumnWriteHeight, setAllWriteSize, dragGroupId }
 })

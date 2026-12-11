@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { FILE_KINDS, kindOf } from '~/utils/file-kind'
 import { fileSize, formatSize, frameDocument, parseDelimited, parseJsonLines, previewKind, type StagedFile } from '~/utils/file-preview'
+import { td } from '~/i18n'
 const { t } = useT()
 
 /**
@@ -14,21 +16,25 @@ const emit = defineEmits<{ save: [], back: [] }>()
 const ROW_CAP = 300
 const kind = computed(() => previewKind(props.file))
 const size = computed(() => formatSize(fileSize(props.file.content)))
-const srcdoc = computed(() => (kind.value === 'html' || kind.value === 'markdown' ? frameDocument(kind.value, props.file.content) : ''))
-const rows = computed(() => (kind.value === 'table' ? parseDelimited(props.file.content, props.file.name.endsWith('.tsv') ? '\t' : ',') : []))
+const format = computed(() => kindOf(props.file.name))
+const text = computed(() => (typeof props.file.content === 'string' ? props.file.content : ''))
+const srcdoc = computed(() => (kind.value === 'html' || kind.value === 'markdown' ? frameDocument(kind.value, text.value) : ''))
+const rows = computed(() => (kind.value === 'table' ? parseDelimited(text.value, props.file.name.endsWith('.tsv') ? '\t' : ',') : []))
 const json = computed(() => {
-  if (kind.value === 'jsonl') return parseJsonLines(props.file.content)
+  if (kind.value === 'jsonl') return parseJsonLines(text.value)
   if (kind.value !== 'json') return []
-  try { return [JSON.parse(props.file.content) as unknown] } catch { return [props.file.content] }
+  try { return [JSON.parse(text.value) as unknown] } catch { return [text.value] }
 })
 </script>
 
 <template>
   <section class="fp" data-testid="file-preview" :aria-label="t('exportHub.preview.title')">
     <header class="head">
-      <Icon name="lucide:file-text" />
+      <Icon :name="FILE_KINDS[format].icon" />
       <strong data-testid="file-preview-name">{{ file.name }}</strong>
+      <span class="muted" data-testid="file-preview-format">{{ td(`fileKind.${format}`) }}</span>
       <span class="muted" data-testid="file-preview-size">{{ size }}</span>
+      <span class="muted" data-testid="file-preview-encrypted">{{ file.encrypted ? t('exportAction.encrypted') : t('exportAction.plain') }}</span>
     </header>
 
     <iframe
@@ -45,7 +51,8 @@ const json = computed(() => {
       <JsonNode v-for="(v, i) in json" :key="i" :value="v" :name="kind === 'jsonl' ? String(i + 1) : ''" :depth="kind === 'jsonl' ? 1 : 0" />
     </div>
     <p v-else-if="kind === 'opaque'" class="muted" data-testid="file-preview-opaque">{{ t('exportHub.preview.opaque') }}</p>
-    <pre v-else class="scroll text" tabindex="0" role="region" :aria-label="t('exportHub.previewLabel')" data-testid="file-preview-text">{{ file.content }}</pre>
+    <p v-else-if="kind === 'binary'" class="muted" data-testid="file-preview-binary">{{ t('exportHub.preview.binary') }}</p>
+    <pre v-else class="scroll text" tabindex="0" role="region" :aria-label="t('exportHub.previewLabel')" data-testid="file-preview-text">{{ text }}</pre>
 
     <div class="acts">
       <button class="btn" type="button" data-testid="file-preview-back" @click="emit('back')"><Icon name="lucide:arrow-left" /> {{ t('exportHub.preview.back') }}</button>

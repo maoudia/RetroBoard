@@ -6,6 +6,6 @@ export interface ClipboardPort {
   /** Rich copy (headings, lists, tables keep their structure when pasted), plain text as fallback. */
   writeRich?(html: string, text: string): Promise<void>
 }
-export interface FilePort { save(filename: string, content: string, mime: string): void }
+export interface FilePort { save(filename: string, content: string | Uint8Array, mime: string): void }
 export type NotifierTone = 'info' | 'warn' | 'ok'
 export interface NotifierPort { notify(text: string, tone: NotifierTone): void }

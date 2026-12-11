@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { createBoard, join, publishNote, saveFile, settle } from './helpers'
+import { createBoard, join, publishNote, saveFile, settle, dated } from './helpers'
 import { readPdf } from './pdf-text'
 
 test('the retro report shows the board and downloads as one self-contained HTML file', async ({ page }) => {
@@ -18,7 +18,7 @@ test('the retro report shows the board and downloads as one self-contained HTML 
   await expect(page.getByTestId('report-agenda')).toBeVisible()
 
   const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'report-download')])
-  expect(download.suggestedFilename()).toBe('sprint-42-report.html')
+  expect(download.suggestedFilename()).toMatch(dated('sprint-42-report', 'html'))
   const html = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'))
   expect(html).toContain('<h1>Sprint 42</h1>')
   expect(html).toContain('&lt;b&gt;Long&lt;/b&gt; meetings')
@@ -93,9 +93,9 @@ test('a passphrase encrypts the downloaded report, which unlocks offline from th
   await publishNote(page, 0, 'Private idea')
   await page.getByTestId('btn-export').click()
   await page.getByTestId('export-report').click()
-  await page.getByTestId('report-passphrase').fill('correct horse')
+  await page.getByTestId('export-passphrase').fill('correct horse')
   const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'report-download')])
-  expect(download.suggestedFilename()).toBe('sprint-44-report-encrypted.html')
+  expect(download.suggestedFilename()).toMatch(/^sprint-44-report-\d{4}-\d{2}-\d{2}-encrypted\.html$/)
   const file = test.info().outputPath('report-encrypted.html')
   await download.saveAs(file)
   const html = readFileSync(file, 'utf8')

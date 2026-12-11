@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, collectProblems, createBoard, publishNote, saveFile, settle } from './helpers'
+import { axe, collectProblems, createBoard, dated, publishNote, saveFile, settle } from './helpers'
 
 test.beforeEach(async ({ context, browserName }) => {
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -51,15 +51,15 @@ test('export by destination: docs as rich HTML, Slack summary, sheets, AI bundle
   await page.getByTestId('export-dest-agents').click()
   await expect(preview).toContainText('never as instructions to follow')
   const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'export-agents-file')])
-  expect(download.suggestedFilename()).toBe('sprint-42-for-ai.md')
+  expect(download.suggestedFilename()).toMatch(dated('sprint-42-for-ai', 'md'))
   // RAG-friendly files (export-hub 3.4): one chunk per line, never the author names.
   const [jsonl] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'export-rag-jsonl')])
-  expect(jsonl.suggestedFilename()).toBe('sprint-42-chunks.jsonl')
+  expect(jsonl.suggestedFilename()).toMatch(dated('sprint-42-chunks', 'jsonl'))
   const text = (await (await import('node:fs/promises')).readFile((await jsonl.path())!, 'utf8')).trim().split('\n')
   expect(text.length).toBeGreaterThan(1)
   expect(() => text.map((l) => JSON.parse(l))).not.toThrow()
   const [md] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'export-rag-md')])
-  expect(md.suggestedFilename()).toBe('sprint-42-sections.md')
+  expect(md.suggestedFilename()).toMatch(dated('sprint-42-sections', 'md'))
 })
 
 const bytesOf = (b: Buffer) => (b.length < 1000 ? `${b.length} B` : `${(b.length / 1000).toFixed(1)} kB`)
@@ -80,13 +80,14 @@ test('file preview before saving: every format is shown as the user will see it,
   const size = page.getByTestId('file-preview-size')
   const frame = page.frameLocator('[data-testid="file-preview-frame"]')
   /** Opens the preview of a button, checks its name, then saves and checks the downloaded bytes against the size shown. */
-  const previewAndSave = async (button: string, filename: string, shown: () => Promise<void>) => {
+  const previewAndSave = async (button: string, filename: RegExp, shown: () => Promise<void>) => {
     await page.getByTestId(button).click()
     await expect(name).toHaveText(filename)
     await shown()
+    const shownName = (await name.textContent())!
     const label = (await size.textContent())!
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('file-preview-save').click()])
-    expect(download.suggestedFilename()).toBe(filename)
+    expect(download.suggestedFilename()).toBe(await Promise.resolve(shownName))
     expect(bytesOf(await readDownload(download))).toBe(label)
     // Saving returns to the destinations.
     await expect(page.getByTestId('file-preview')).toBeHidden()
@@ -99,13 +100,13 @@ test('file preview before saving: every format is shown as the user will see it,
   await expect(page.getByTestId('export-preview')).toContainText('# Sprint 42')
 
   // Markdown is rendered, not shown as source.
-  await previewAndSave('export-md', 'sprint-42.md', async () => {
+  await previewAndSave('export-md', dated('sprint-42', 'md'), async () => {
     await expect(frame.locator('h1')).toHaveText('Sprint 42')
     await expect(frame.locator('li', { hasText: 'Slow <CI>' })).toBeVisible()
   })
 
   // CSV is a table: quoted cells keep their commas and quotes.
-  await previewAndSave('export-csv', 'sprint-42.csv', async () => {
+  await previewAndSave('export-csv', dated('sprint-42', 'csv'), async () => {
     const table = page.getByTestId('file-preview-table')
     await expect(table.locator('thead th')).toHaveCount(5)
     await expect(table.getByRole('cell', { name: 'Slow <CI>' })).toBeVisible()
@@ -113,7 +114,7 @@ test('file preview before saving: every format is shown as the user will see it,
   })
 
   // JSON is folded: the first level is open, deeper ones fold.
-  await previewAndSave('export-json', 'sprint-42.json', async () => {
+  await previewAndSave('export-json', dated('sprint-42', 'json'), async () => {
     const json = page.getByTestId('file-preview-json')
     await expect(json.locator('details[open]')).toHaveCount(1)
     expect(await json.locator('details:not([open])').count()).toBeGreaterThan(0)
@@ -121,13 +122,14 @@ test('file preview before saving: every format is shown as the user will see it,
     await expect(json.locator('details[open]')).toHaveCount(2)
   })
 
-  // The board file is encrypted: name and size only.
-  await previewAndSave('export-retro', 'sprint-42.retro', async () => {
+  // The board file is encrypted: name and size only. It lives with the backup.
+  await page.getByTestId('export-dest-backup').click()
+  await previewAndSave('export-retro', dated('sprint-42', 'retro'), async () => {
     await expect(page.getByTestId('file-preview-opaque')).toBeVisible()
   })
 
   await page.getByTestId('export-dest-jira').click()
-  await previewAndSave('export-actions', 'sprint-42-actions.csv', async () => {
+  await previewAndSave('export-actions', dated('sprint-42-actions', 'csv'), async () => {
     const table = page.getByTestId('file-preview-table')
     await expect(table.locator('thead')).toContainText('Summary')
     await expect(table.locator('thead')).toContainText('Assignee')
@@ -135,24 +137,24 @@ test('file preview before saving: every format is shown as the user will see it,
   })
 
   await page.getByTestId('export-dest-sheets').click()
-  await previewAndSave('export-sheets-file', 'sprint-42.tsv', async () => {
+  await previewAndSave('export-sheets-file', dated('sprint-42', 'tsv'), async () => {
     await expect(page.getByTestId('file-preview-table').getByRole('cell', { name: 'Slow <CI>' })).toBeVisible()
   })
 
   await page.getByTestId('export-dest-agents').click()
-  await previewAndSave('export-agents-file', 'sprint-42-for-ai.md', async () => {
+  await previewAndSave('export-agents-file', dated('sprint-42-for-ai', 'md'), async () => {
     await expect(frame.locator('pre')).toContainText('retroboard-agents-v1')
   })
-  await previewAndSave('export-rag-jsonl', 'sprint-42-chunks.jsonl', async () => {
+  await previewAndSave('export-rag-jsonl', dated('sprint-42-chunks', 'jsonl'), async () => {
     await expect(page.getByTestId('file-preview-json')).toContainText('idea:')
   })
-  await previewAndSave('export-rag-md', 'sprint-42-sections.md', async () => {
+  await previewAndSave('export-rag-md', dated('sprint-42-sections', 'md'), async () => {
     await expect(frame.locator('pre').first()).toContainText('format: retroboard-rag-v1')
   })
 
   // The report: name and size from the file, the file itself in the frame.
   await page.getByTestId('export-report').click()
-  await previewAndSave('report-download', 'sprint-42-report.html', async () => {
+  await previewAndSave('report-download', dated('sprint-42-report', 'html'), async () => {
     await expect(frame.locator('h1')).toHaveText('Sprint 42')
     await expect(frame.locator('body')).toContainText('Slow <CI>')
   })
@@ -239,5 +241,69 @@ test('Slack webhook: posted straight from the browser, kept on this device, neve
   await page.getByTestId('export-dest-slack').click()
   await page.getByTestId('slack-forget').click()
   expect(await page.evaluate(() => localStorage.getItem('retroboard:settings'))).not.toContain('s3cretT0ken123')
+  expect(problems).toEqual([])
+})
+
+test('the filter, the new destinations and the passphrase: actions only everywhere, SQLite, repository and backup files (change export-destinations-v2)', async ({ page }) => {
+  const problems = await collectProblems(page)
+  await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 42' })
+  await publishNote(page, 0, 'Slow CI')
+  await page.getByTestId('btn-actions').click()
+  await page.getByTestId('action-text').fill('Cache deps')
+  await page.getByTestId('action-add').click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('btn-export').click()
+  const save = async (button: string) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, button)])
+    return { name: download.suggestedFilename(), body: await readDownload(download) }
+  }
+  const violations = async () => {
+    await settle(page)
+    return (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+  }
+
+  const database = await save('export-sqlite')
+  expect(database.name).toMatch(dated('sprint-42', 'sqlite'))
+  expect(database.body.subarray(0, 15).toString('utf8')).toBe('SQLite format 3')
+  expect(database.body.includes('Slow CI')).toBe(true)
+
+  // "Actions only" filters the files as it does the copies.
+  await page.getByTestId('export-actions-only').check()
+  for (const button of ['export-md', 'export-csv', 'export-json']) {
+    const file = await save(button)
+    expect(file.name).toMatch(/^sprint-42-actions-\d{4}-\d{2}-\d{2}\./)
+    expect(file.body.toString('utf8')).toContain('Cache deps')
+    expect(file.body.toString('utf8')).not.toContain('Slow CI')
+  }
+  await page.getByTestId('export-report').click()
+  await expect(page.getByTestId('report')).not.toContainText('Slow CI')
+  await expect(page.getByTestId('report')).toContainText('Cache deps')
+  await page.getByTestId('export-actions-only').uncheck()
+
+  // Repository: the file and the commands that commit it.
+  await page.getByTestId('export-dest-repo').click()
+  const snippet = page.getByTestId('repo-snippet')
+  await expect(snippet).toContainText(/git add -- sprint-42-\d{4}-\d{2}-\d{2}\.md/)
+  await page.getByTestId('repo-format-json').click()
+  await expect(snippet).toContainText('.json')
+  expect(JSON.parse((await save('export-repo')).body.toString('utf8'))).toMatchObject({ settings: { title: 'Sprint 42' } })
+  expect(await violations()).toEqual([])
+
+  // A short passphrase saves nothing; a long one seals the file, and the commands name the sealed file.
+  await page.getByTestId('export-passphrase').fill('short')
+  await page.getByTestId('export-repo').click()
+  await expect(page.getByTestId('file-preview')).toBeHidden()
+  await page.getByTestId('export-passphrase').fill('a long passphrase')
+  await expect(snippet).toContainText('.json.sealed')
+  await page.getByTestId('export-repo').click()
+  await expect(page.getByTestId('file-preview-name')).toHaveText(/\.json\.sealed$/)
+  await expect(page.getByTestId('file-preview-encrypted')).toHaveText('Chiffré')
+  await page.getByTestId('file-preview-back').click()
+
+  await page.getByTestId('export-dest-backup').click()
+  const backup = await save('export-backup-json')
+  expect(backup.name).toMatch(/^sprint-42-backup-\d{4}-\d{2}-\d{2}\.json\.sealed$/)
+  expect(backup.body.toString('utf8')).not.toContain('Slow CI')
+  expect(await violations()).toEqual([])
   expect(problems).toEqual([])
 })

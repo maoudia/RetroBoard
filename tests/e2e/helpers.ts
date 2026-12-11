@@ -279,6 +279,9 @@ export function axe(page: Page): AxeBuilder {
   return builder
 }
 
+/** A saved name, `<stem>-<date>.<ext>` (change export-consolidation); the stem and extension are regular expression sources. */
+export const dated = (stem: string, ext: string): RegExp => new RegExp(`^${stem}-\\d{4}-\\d{2}-\\d{2}\\.${ext}$`)
+
 /** Presses a file button of the export hub, then "Save" in the file preview (export-hub, task 2.3). */
 export async function saveFile(page: Page, buttonTestId: string): Promise<void> {
   await page.getByTestId(buttonTestId).click()

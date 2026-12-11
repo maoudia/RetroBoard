@@ -148,7 +148,7 @@ test('a team travels by encrypted link and by .retroteam file, without any board
   expect(link).toContain('#team=')
   for (const secret of ['Search', 'Private', 'NOTE-SECRET-42']) expect(link).not.toContain(secret)
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('team-file-export').click()])
-  expect(download.suggestedFilename()).toBe('search.retroteam')
+  expect(download.suggestedFilename()).toMatch(/^search-\d{4}-\d{2}-\d{2}\.retroteam$/)
   const path = await download.path()
   const fs = await import('node:fs/promises')
   const file = await fs.readFile(path, 'utf8')

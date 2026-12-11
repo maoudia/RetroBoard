@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { joinTeam, teamShareOf } from '@retroboard/application'
+import { fileName, slugOf } from '~/utils/file-kind'
+import type { StagedFile } from '~/utils/file-preview'
+import { unsealText } from '~/utils/sealed-file'
 import { buildTeamFile, parseTeamFile, teamLink } from '~/utils/team-share'
 
 /** Takes a team to another device: an encrypted link or a .retroteam file, and opens a file received (change team-workspaces). */
 const { t } = useT()
 const team = useTeamStore()
 const { push } = useToasts()
-const { $ports } = useNuxtApp()
+const actions = useExportAction()
+/** Set by My data: the team file is saved and opened under it. */
+const props = defineProps<{ passphrase?: string }>()
 const picked = ref(team.current?.id ?? '')
 const link = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -17,19 +22,19 @@ async function makeLink() {
   const share = target.value
   if (share) link.value = await teamLink(share, window.location.origin)
 }
-async function copy() {
-  try { await $ports.clipboard.writeText(link.value); push(t('team.share.copied'), 'ok') } catch { /* the field stays selectable */ }
-}
-function download() {
+const copy = () => actions.copy({ text: link.value, done: t('team.share.copied') })
+function teamFile(): StagedFile | null {
   const share = target.value
-  if (share) $ports.file.save(`${share.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'team'}.retroteam`, buildTeamFile(share), 'application/json')
+  return share ? { name: fileName(slugOf(share.name, 'team'), 'retroteam', new Date()), content: buildTeamFile(share), mime: 'application/json' } : null
 }
 async function importFile(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  const share = parseTeamFile(await file.text())
+  const text = await unsealText(await file.text(), props.passphrase ?? '')
+  if (text === null) { push(t('myData.protected.wrong'), 'warn'); return }
+  const share = parseTeamFile(text)
   if (!share) { push(t('team.share.invalid'), 'warn'); return }
   team.update((w) => joinTeam(w, share))
   picked.value = share.id
@@ -48,7 +53,7 @@ async function importFile(e: Event) {
         <option v-for="x in team.teams" :key="x.id" :value="x.id">{{ x.emoji }} {{ x.name }}</option>
       </select>
       <button class="btn btn-sm" type="button" data-testid="team-link-make" @click="makeLink"><Icon name="lucide:link" /> {{ t('team.share.link') }}</button>
-      <button class="btn btn-sm" type="button" data-testid="team-file-export" @click="download"><Icon name="lucide:download" /> {{ t('team.share.file') }}</button>
+      <ExportAction kind="retroteam" small direct :label="t('team.share.file')" :build="teamFile" :passphrase="passphrase" data-testid="team-file-export" />
     </div>
     <div v-if="link" class="row">
       <input class="field" readonly :value="link" :aria-label="t('team.share.link')" data-testid="team-link" @focus="($event.target as HTMLInputElement).select()" />
@@ -56,7 +61,7 @@ async function importFile(e: Event) {
     </div>
     <div class="row">
       <button class="btn btn-sm" type="button" data-testid="team-file-import" @click="fileInput?.click()"><Icon name="lucide:upload" /> {{ t('team.share.import') }}</button>
-      <input ref="fileInput" class="sr-only" type="file" accept=".retroteam,application/json" tabindex="-1" aria-hidden="true" data-testid="team-file-input" @change="importFile">
+      <input ref="fileInput" class="sr-only" type="file" accept=".retroteam,application/json,.sealed" tabindex="-1" aria-hidden="true" data-testid="team-file-input" @change="importFile">
     </div>
   </div>
 </template>

@@ -9,17 +9,18 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 // Join by short code (change short-links-and-join, task 2.1): the same side room and the same safety number as a board; whoever is in the room may show a code.
 const host = useJoinHostStore()
 const minutesLeft = computed(() => Math.max(1, Math.ceil((host.expiresAt - Date.now()) / 60_000)))
+const actions = useExportAction()
 const copied = ref(false)
 const canShare = ref(false)
 onMounted(() => { canShare.value = typeof navigator.share === 'function' })
 watch(() => props.open, (open) => { if (open) copied.value = false })
 
 async function copy() {
-  try { await navigator.clipboard.writeText(props.url); copied.value = true } catch { copied.value = false }
+  copied.value = await actions.copy({ text: props.url, done: pt('poker.invite.copied') })
 }
 const codeCopied = ref(false)
 async function copyPasscode() {
-  try { await navigator.clipboard.writeText(props.passcode ?? ''); codeCopied.value = true } catch { codeCopied.value = false }
+  codeCopied.value = await actions.copy({ text: props.passcode ?? '', done: pt('poker.passcode.copied') })
 }
 async function share() {
   try { await navigator.share({ title: pt('poker.pageTitle'), url: props.url }) } catch { /* closed without sharing */ }
