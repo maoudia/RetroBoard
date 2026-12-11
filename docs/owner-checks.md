@@ -45,7 +45,7 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 ## sync-ux
 
 - [ ] `sync-ux` 4.2: Real-device check of the sealed vault file (`.rbv`). On an iPhone: open Preferences > Sync on a device that holds a vault, press "Save a vault file", see the share sheet, save it to Files and send it by AirDrop to a Mac; on the second device press "A file I save myself" (or "Open a vault file"), pick the file, type the password and see the library and a board. Then the same on Android Chrome with the share sheet (a mail app and Drive) and on a desktop browser that has no share sheet (the file downloads). Also see that a file whose name was changed by a mail client still opens, and that choosing a non-`.rbv` file shows the plain refusal. The automated tests stub the share sheet both ways; only real devices prove the system sheet, AirDrop and the file picker of iOS. Record what you saw here.
-  Change: `openspec/changes/sync-ux/`.
+  Change: `openspec/changes/archive/2026-12-11-sync-ux/`.
 
 ## post-quantum-encryption
 
