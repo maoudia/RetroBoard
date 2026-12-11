@@ -61,6 +61,8 @@ export interface TransferOptions {
   /** This side's offer is complete: the peer has acknowledged every chunk it asked for. */
   readonly onSent?: () => void
   readonly onProgress?: (done: number, total: number) => void
+  /** Ask only for paths the sink does not have: what is already there is never overwritten (a live target). */
+  readonly onlyMissing?: boolean
 }
 
 export interface Transfer {
@@ -72,7 +74,7 @@ export interface Transfer {
 }
 
 export function createTransfer(options: TransferOptions): Transfer {
-  const { send, source, sink, onReceived, onSent, onProgress } = options
+  const { send, source, sink, onReceived, onSent, onProgress, onlyMissing = false } = options
   // The sender's side.
   let offered: [string, number][] | null = null
   let queue: string[] | null = null
@@ -138,7 +140,7 @@ export function createTransfer(options: TransferOptions): Transfer {
     const paths: string[] = []
     for (const [path, size] of seen) {
       const have = await sink.stat(path)
-      if (!have || have.size !== size) { paths.push(path); done.delete(path) }
+      if (!have || (!onlyMissing && have.size !== size)) { paths.push(path); done.delete(path) }
     }
     wanted.length = 0
     wanted.push(...paths)

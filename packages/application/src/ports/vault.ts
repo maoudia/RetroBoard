@@ -42,6 +42,8 @@ export interface UnlockedVault {
   readonly engine: VaultEnginePort
   /** A new recovery key that replaces the old one (the old key stops working). The engine writes the new wrap at the next pass. */
   newRecoveryKey(now: number): Promise<RecoveryKeyView>
+  /** The vault key, for a device pairing only (change sync-ux, group 5): it leaves this device sealed to the paired one. */
+  exportKey?(): Uint8Array
 }
 
 export type UnlockSecret = { readonly password: string } | { readonly recoveryKey: string }
@@ -60,6 +62,8 @@ export interface VaultCryptoPort {
   /** A new vault: a random master key wrapped by the password and by a fresh recovery key. */
   create(password: string, now: number): Promise<{ info: VaultInfo; recoveryKey: RecoveryKeyView; vault: UnlockedVault }>
   unlock(info: VaultInfo, secret: UnlockSecret): Promise<UnlockOutcome>
+  /** Opens the vault with the key itself, as received from a paired device. A wrong key fails when the first object is read. */
+  adopt?(info: VaultInfo, key: Uint8Array): Promise<UnlockedVault>
 }
 
 /** What the person sees of sync, as text and an announcement. */

@@ -6,7 +6,9 @@ interface Detector { detect(source: CanvasImageSource): Promise<{ rawValue: stri
 interface DetectorClass { new (opts: { formats: string[] }): Detector; getSupportedFormats(): Promise<string[]> }
 const detectorClass = () => (globalThis as { BarcodeDetector?: DetectorClass }).BarcodeDetector
 
-const emit = defineEmits<{ found: [hash: string] }>()
+/** What a scanned text means here: the value to hand over, or null for a code of another kind. Defaults to a board link. */
+const props = defineProps<{ parse?: (text: string) => string | null; label?: string; hint?: string; other?: string }>()
+const emit = defineEmits<{ found: [value: string] }>()
 const { t } = useT()
 const supported = ref(false)
 const open = ref(false)
@@ -54,7 +56,7 @@ async function start() {
     busy = true
     try {
       for (const code of await reader.detect(el)) {
-        const hash = hashFromScan(code.rawValue)
+        const hash = (props.parse ?? hashFromScan)(code.rawValue)
         if (hash) { open.value = false; emit('found', hash); return }
         notBoard.value = true
       }
@@ -67,13 +69,13 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <button v-if="supported" type="button" class="ghost" data-testid="join-scan" @click="open = true"><Icon name="lucide:scan-line" /> {{ t('landing.join.scan') }}</button>
-  <BaseDialog v-model:open="open" :title="t('landing.join.scan.title')" width="440px">
-    <p class="muted">{{ t('landing.join.scan.hint') }}</p>
+  <button v-if="supported" type="button" class="ghost" data-testid="join-scan" @click="open = true"><Icon name="lucide:scan-line" /> {{ props.label ?? t('landing.join.scan') }}</button>
+  <BaseDialog v-model:open="open" :title="props.label ?? t('landing.join.scan.title')" width="440px">
+    <p class="muted">{{ props.hint ?? t('landing.join.scan.hint') }}</p>
     <video v-show="state === 'scanning' || state === 'starting'" ref="video" class="preview" muted playsinline :aria-label="t('landing.join.scan.preview')" data-testid="scan-video" />
     <p class="muted" role="status" data-testid="scan-state" :data-state="state">
       <template v-if="state === 'starting'">{{ t('landing.join.scan.starting') }}</template>
-      <template v-else-if="state === 'scanning' && notBoard">{{ t('landing.join.scan.notBoard') }}</template>
+      <template v-else-if="state === 'scanning' && notBoard">{{ props.other ?? t('landing.join.scan.notBoard') }}</template>
       <template v-else-if="state === 'scanning'">{{ t('landing.join.scan.scanning') }}</template>
       <template v-else>{{ t(`landing.join.scan.${state}` as never) }}</template>
     </p>

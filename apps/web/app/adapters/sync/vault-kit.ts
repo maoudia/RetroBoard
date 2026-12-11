@@ -43,6 +43,7 @@ export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
     return {
       get info() { return current as unknown as VaultInfo },
       engine: port,
+      exportKey: () => master.slice(),
       async newRecoveryKey(now) {
         const next = await addRecoveryWrap(current, master, now)
         current = next.info
@@ -53,6 +54,7 @@ export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
   }
 
   return {
+    adopt: (info, key) => open(info as unknown as CryptoInfo, key.slice()),
     parseInfo: (bytes) => parseInfo<InfoDoc>(new TextDecoder().decode(bytes)) as unknown as VaultInfo | null,
     acceptablePassword,
     tooNew: (info) => (info as unknown as InfoDoc).minReader > READER_VERSION,

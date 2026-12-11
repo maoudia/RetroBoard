@@ -19,6 +19,9 @@ const paths = computed(() => (import.meta.client ? syncPaths(detectFeatures(wind
 const onboarding = computed(() => !vault.connected && vault.step === 'idle' && !vault.choice && !vault.fileReady)
 const errorText = computed(() => (vault.error ? t(vault.error) : ''))
 const why = ref(false)
+/** "Another device of mine" is open: the code form takes the place of the choice. */
+const joining = ref(false)
+watch(open, (v) => { joining.value = v && ui.pairCode !== '' }, { immediate: true })
 </script>
 
 <template>
@@ -26,10 +29,15 @@ const why = ref(false)
     <div v-if="onboarding" class="sheet" data-testid="sync-sheet">
       <p class="lead">{{ t('sync.sheet.s1') }} {{ t('sync.sheet.s2') }} {{ t('sync.sheet.s3') }}</p>
 
+      <LazyPairJoin v-if="joining" />
+
       <ul v-if="paths.length" class="paths" :aria-label="t('sync.sheet.paths')">
         <li v-for="p in paths" :key="p">
           <button v-if="p === 'folder'" class="path" type="button" :disabled="vault.busy" data-testid="sync-path-folder" @click="vault.chooseFolder()">
             <Icon name="lucide:folder-open" /><span><strong>{{ t('sync.path.folder.title') }}</strong><small>{{ t('sync.path.folder.why') }}</small></span>
+          </button>
+          <button v-else-if="p === 'device'" class="path" type="button" :aria-expanded="joining" data-testid="sync-path-device" @click="joining = !joining">
+            <Icon name="lucide:smartphone" /><span><strong>{{ t('sync.path.device.title') }}</strong><small>{{ t('sync.path.device.why') }}</small></span>
           </button>
           <SyncFile v-else-if="p === 'file'" variant="path" />
           <button v-else-if="p === 'onedrive'" class="path" type="button" :disabled="vault.busy" data-testid="sync-path-onedrive" @click="vault.connectOnedrive(signInReturnTo(route.path))">

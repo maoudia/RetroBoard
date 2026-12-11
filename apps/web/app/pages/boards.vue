@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PAIRING_HASH } from '@retroboard/application'
 import type { SetupResult } from '~/components/BoardSetupForm.vue'
 import { LIMITS, phaseClock } from '@retroboard/domain'
 import { isSolo } from '~/utils/solo'
@@ -145,7 +146,15 @@ watch(() => board.accessDenied, (denied) => {
   if (denied && invite.value?.kind === 'encrypted') void $ports.vault.delete(invite.value.ring.roomId)
 })
 
-onMounted(() => { void enter() })
+/** The QR link of "Add another device", scanned with the camera application: it is no board link, it opens the sync sheet. */
+function takePairingLink(): boolean {
+  if (!route.hash.startsWith(PAIRING_HASH)) return false
+  ui.pairCode = route.hash.slice(PAIRING_HASH.length)
+  ui.open('sync')
+  void navigateTo({ path: route.path }, { replace: true })
+  return true
+}
+onMounted(() => { if (!takePairingLink()) void enter() })
 // Phones: scrolling down a column folds the menus away, scrolling up brings them back (change mobile-board-space).
 const phone = import.meta.client ? window.matchMedia('(max-width: 600px)') : null
 const lastTop = new WeakMap<EventTarget, number>()
@@ -212,7 +221,7 @@ watch(boardEl, (el, old) => {
 })
 onBeforeUnmount(() => { boardEl.value?.removeEventListener('scroll', onBoardScroll, true); ui.chromeHidden = false })
 useBoardAgentTools()
-watch(() => route.hash, () => { passcode.value = null; void enter() })
+watch(() => route.hash, () => { if (takePairingLink()) return; passcode.value = null; void enter() })
 // Anything still waiting to be written is written before the page goes. "Until I leave" needs nothing more:
 // that copy lives in the tab (sessionStorage) and goes with it, so a reload or back still reopens the board.
 function forgetIfLeaving() { void board.flush() }

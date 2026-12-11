@@ -98,6 +98,8 @@ export const useVaultStore = defineStore('vault', () => {
     exportFile: async () => (await load()).exportFile(),
     chooseFile: async (bytes: Uint8Array) => (await load()).chooseFile(bytes),
     openFile: async (secret: Parameters<VaultRuntime['openFile']>[0]) => (await load()).openFile(secret),
+    pairingHost: async () => (runtime ? (await runtime).pairingHost() : null),
+    adoptPaired: async (...args: Parameters<VaultRuntime['adoptPaired']>) => (await load()).adoptPaired(...args),
     cancelFile: () => { fileReady.value = false; if (runtime) void runtime.then((r) => r.cancelFile()) },
     completeSignIn: async (search: string) => { await loadProviders(); return (await load()).completeSignIn(search) },
   }
