@@ -3,6 +3,8 @@
  * the engine's memory and the stamps of synced preferences. One small IndexedDB database of its own, never synced and
  * never in `localStorage`: a handle can only live in IndexedDB, and none of this is data of the person's boards.
  */
+import type { RemoteKind } from './remote/protocol'
+
 const DB = 'retroboard-sync'
 const STORE = 'state'
 
@@ -33,9 +35,11 @@ export function createSyncStateStore(factory: IDBFactory = indexedDB): SyncState
   }
 }
 
+export type ProviderKind = 'folder' | 'onedrive' | RemoteKind
+
 /** The connection record: nothing secret, nothing synced. A OneDrive connection has no handle: its sign-in lives in the sealed token store. */
 export interface Connection {
-  readonly kind: 'folder' | 'onedrive'
+  readonly kind: ProviderKind
   /** The vault found or made in the folder: choosing the folder again must lead to the same one. */
   readonly vaultId: string
   readonly folderName: string

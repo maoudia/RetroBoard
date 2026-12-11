@@ -56,6 +56,11 @@ export const SYNC_WORKER_ORIGINS: Readonly<Record<string, readonly string[]>> = 
     'https://*.up.1drv.com',
     'https://*.files.1drv.com',
   ],
+  '/sync/github.js': ['https://api.github.com'],
+  '/sync/gdrive.js': ['https://www.googleapis.com'],
+  '/sync/dropbox.js': ['https://api.dropboxapi.com', 'https://content.dropboxapi.com'],
+  // The servers a person types in (WebDAV, S3, generic HTTP): any HTTPS origin, and nothing of this site or of a key (ADR-0039).
+  '/sync/net.js': ['https:'],
   // Not a sync provider: the opt-in avatar picture (change profile-avatars-and-team-space, ADR for Gravatar).
   '/sync/gravatar.js': ['https://gravatar.com', 'https://*.gravatar.com'],
 }

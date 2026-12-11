@@ -76,7 +76,7 @@ onBeforeUnmount(() => handle?.close())
       <JoinScanner button-class="btn" :parse="fromScan" :label="t('sync.pair.scan')" :hint="t('sync.pair.scan.hint')" :other="t('sync.pair.scan.wrong')" @found="scanned" />
     </div>
     <p class="state" role="status" aria-live="polite" data-testid="pair-state" :data-stage="progress?.stage">{{ state }}</p>
-    <p v-if="progress?.stage === 'done' && grant" class="muted small" data-testid="pair-carry">{{ t(grant.kind === 'folder' ? 'sync.pair.carry.folder' : 'sync.pair.carry.onedrive', { name: grant.name }) }}</p>
+    <p v-if="progress?.stage === 'done' && grant" class="muted small" data-testid="pair-carry">{{ t(grant.kind === 'folder' ? 'sync.pair.carry.folder' : grant.kind === 'onedrive' ? 'sync.pair.carry.onedrive' : 'sync.pair.carry.place', { name: grant.name }) }}</p>
   </form>
 </template>
 

@@ -8,6 +8,8 @@ import {
   createTransfer, parseTransferMessage,
 } from '@retroboard/application'
 import { pairingCrypto } from './pairing-crypto'
+import { isRemoteKind } from '~/adapters/sync/remote/protocol'
+import type { ProviderKind } from '~/adapters/sync/sync-state'
 
 export type PairingStage = 'waiting' | 'connecting' | 'transfer' | 'done' | 'failed'
 export type PairingProblem = PairingFailure | 'no-answer' | 'lost' | 'merge'
@@ -28,7 +30,7 @@ export interface PairingChannel {
 export type OpenPairingChannel = (code: PairingCode, handlers: { onMessage: (m: PairingMessage) => void; onOpen: () => void }) => Promise<PairingChannel>
 
 /** Where the vault of the host is kept, shown to the joiner so that it can connect there too. */
-export interface PairingGrant { readonly vaultId: string; readonly key: string; readonly kind: 'folder' | 'onedrive'; readonly name: string }
+export interface PairingGrant { readonly vaultId: string; readonly key: string; readonly kind: ProviderKind; readonly name: string }
 
 /** A silence of this long means a message was lost: the last one goes again. */
 export const RESEND_MS = 3_000
@@ -45,7 +47,8 @@ export interface PairingHandle { close(): void }
 
 function parseGrant(v: Record<string, unknown>): PairingGrant | null {
   const text = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max
-  return text(v.vaultId, 64) && text(v.key, 64) && (v.kind === 'folder' || v.kind === 'onedrive') && text(v.name, 255) ? { vaultId: v.vaultId, key: v.key, kind: v.kind, name: v.name } : null
+  const kind = v.kind === 'folder' || v.kind === 'onedrive' || isRemoteKind(v.kind) ? v.kind : null
+  return text(v.vaultId, 64) && text(v.key, 64) && kind && text(v.name, 255) ? { vaultId: v.vaultId, key: v.key, kind, name: v.name } : null
 }
 
 /** The shared plumbing: the session on the channel, the transfer inside it, and the resend of whatever went unanswered. */

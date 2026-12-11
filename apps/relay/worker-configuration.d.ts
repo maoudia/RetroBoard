@@ -5,6 +5,8 @@ interface __BaseEnv_Env {
 	ASSETS: Fetcher;
 	ALLOWED_ORIGINS: "";
 	ONEDRIVE_CLIENT_ID: "";
+	DROPBOX_CLIENT_ID: "";
+	GDRIVE_CLIENT_ID: "";
 	CLIENT_IP_HEADER: "CF-Connecting-IP";
 	ORIGIN_TRIAL_TOKENS: {"retroboard.maoudia.com":"Ak2HSoz1jPkKE+Y2kmk5KEurr9LLRHMkwCfkDVTedRb9Jqmjld/eyLruTwa7yJ/uuL824HmQ8Rbn7PwigvB5dAMAAABWeyJvcmlnaW4iOiJodHRwczovL3JldHJvYm9hcmQubWFvdWRpYS5jb206NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0=","retroboard-dev.maoudia.com":"AswYY8ZvD05D8K3MZkeXvpM1+4g7eKwH0j7ZjZ9CsKPijVq02b5bbxdUoOrmWzOwigrw/XdzNTPqLTKqItuivgIAAABaeyJvcmlnaW4iOiJodHRwczovL3JldHJvYm9hcmQtZGV2Lm1hb3VkaWEuY29tOjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MDYzNjQ4MDB9","retroboard.www-maoudia-com.workers.dev":"Arv7apgclZhPs8i7ByNUr/xKCgbhxxnoIe1Dqq1wdUhdAjLox4kUV5qZ0/HZFhhhqvkmGBvQrrh8+8LQqsfspAQAAABmeyJvcmlnaW4iOiJodHRwczovL3JldHJvYm9hcmQud3d3LW1hb3VkaWEtY29tLndvcmtlcnMuZGV2OjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MDYzNjQ4MDB9"};
 	RELAY: DurableObjectNamespace<import("./src/index").RelayRoom>;
