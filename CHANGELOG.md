@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.92.0](https://github.com/maoudia/RetroBoard/compare/v1.91.1...v1.92.0) (2026-12-11)
+
+
+### Features
+
+* **web:** a simple toolbar of nine tools, the rest in a More menu (simple-mode-ux-pass 6.2) ([663d4c3](https://github.com/maoudia/RetroBoard/commit/663d4c3b118dc32cd419517fa1203a6514666b03))
+
 ## [1.91.1](https://github.com/maoudia/RetroBoard/compare/v1.91.0...v1.91.1) (2026-12-11)
 
 
