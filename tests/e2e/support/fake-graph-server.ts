@@ -91,6 +91,8 @@ const server = createServer((req, res) => {
       }
       const headers = new Headers()
       for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v)
+      // A server that answers but allows no other origin: what a WebDAV folder without CORS looks like to a browser.
+      if (url.pathname.startsWith('/nocors/')) { res.writeHead(207, { 'Content-Type': 'application/xml' }).end('<d:multistatus xmlns:d="DAV:"/>'); return }
       const back = req.method === 'GET' ? authorize(url) : null
       if (back) { res.writeHead(302, { Location: back }).end(); return }
       // `/oauth2/token` of Dropbox: any code or refresh token of this fake is good.
