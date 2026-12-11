@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.94.0](https://github.com/maoudia/RetroBoard/compare/v1.93.0...v1.94.0) (2026-12-11)
+
+
+### Features
+
+* **application:** the pairing code, handshake and segment transfer ([23bbd88](https://github.com/maoudia/RetroBoard/commit/23bbd886e13ae96f596ef6e51bf0519a2524d466))
+* **crypto:** CPace on ristretto255 for the device pairing exchange ([8763b2d](https://github.com/maoudia/RetroBoard/commit/8763b2d69f09cde86aaa102ae56a8faea332eb6d))
+* **sync:** a reference server of the generic HTTP profile, checked by the adapter contract ([06c2941](https://github.com/maoudia/RetroBoard/commit/06c2941c0dbc7642d46b0d7fdd36f805e601fe49))
+* **web:** a shared layer for network targets, and targets that commit a pass at once ([0dec4b6](https://github.com/maoudia/RetroBoard/commit/0dec4b6857f62ad9b279edf7369be0b3f4fcae56))
+* **web:** connect GitHub, WebDAV, S3, HTTP, Dropbox and Google Drive from the sync settings ([e330c38](https://github.com/maoudia/RetroBoard/commit/e330c3899ed5ae858a987312d99180bb34ec613b))
+* **web:** GitHub, Dropbox and Google Drive sync targets ([647022d](https://github.com/maoudia/RetroBoard/commit/647022da29a27f727a81adffdae1bf09a4e543d1))
+* **web:** keep the OneDrive sign-in state sealed in IndexedDB, and say so when it is lost ([a8db656](https://github.com/maoudia/RetroBoard/commit/a8db6568227188f63f6045f910a1e828fa458c6a))
+* **web:** pair two devices with a short code, with no account and no shared folder ([6d0d265](https://github.com/maoudia/RetroBoard/commit/6d0d2650b4c7cf0d7dc6ab485f14a9b098af04d0))
+* **web:** pairing screens end to end, and drive-storage group 10 replaced by it ([d17c6b6](https://github.com/maoudia/RetroBoard/commit/d17c6b6fa00bb42ea4c718afa81ec2cb53e98072))
+* **web:** stay unlocked on this device, an explicit opt-in that is off by default ([ec3defc](https://github.com/maoudia/RetroBoard/commit/ec3defc110909046a66ad8954b967c09e4554ed0))
+* **web:** tell each browser the ways it really has, and an installed app that it keeps its own storage ([c359a45](https://github.com/maoudia/RetroBoard/commit/c359a45bcec6bd7391d296e42ce0b51a31ad685f))
+* **web:** thirty-two persona avatars and an opt-in Gravatar picture shown to its owner only ([016cc32](https://github.com/maoudia/RetroBoard/commit/016cc3276932704c2b1c7d4e202fde38ceb31a5f))
+* **web:** WebDAV, S3-compatible and generic HTTP sync targets, checked against real rclone servers ([d24bd52](https://github.com/maoudia/RetroBoard/commit/d24bd527f446f2f0f5bdcb26d5b5abefc8d6b5e2))
+
+
+### Bug Fixes
+
+* **application:** never report a pairing transfer sent while its last object is still being read ([c8aad07](https://github.com/maoudia/RetroBoard/commit/c8aad0706831a27e12fe0f5c709099f7c6cd9fcc))
+* **i18n:** straight quotes in the English pairing strings ([32ccfab](https://github.com/maoudia/RetroBoard/commit/32ccfab721a56081299efa20b4b9dafeab5a522b))
+* **sync:** type the fake servers without DOM types ([37eb486](https://github.com/maoudia/RetroBoard/commit/37eb486271ea1194fc853496f7776224864d26be))
+
 ## [1.93.0](https://github.com/maoudia/RetroBoard/compare/v1.92.0...v1.93.0) (2026-12-11)
 
 
