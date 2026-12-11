@@ -39,8 +39,8 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 - [ ] `scorecard-hardening` 4.2: Re-run the `Scorecard` workflow on the new head after the steps above and write the score, the date and the checks that stay low into `docs/quality.md` ("OpenSSF Scorecard"). Expected: 9.0 or more; `Maintained` and `Contributors` stay low by design.
   Archived change: `openspec/changes/archive/2026-11-29-scorecard-hardening/`.
 
-- [ ] `simple-mode-ux-pass` 6.1: Five-person usability check of the More-menu toolbar against today's toolbar. Script, tasks, measures, decision rule and the result table are in `openspec/changes/simple-mode-ux-pass/design.md` ("Usability check protocol (task 6.1)"). Needs a throwaway build with the proposed toolbar (not merged) and five facilitators who never used RetroBoard. Record the result table in the pull request, then decide: ship (do task 6.2) or drop (remove the "Secondary board tools in a More menu" requirement from the spec delta and tick 6.2 as dropped).
-  Change: `openspec/changes/simple-mode-ux-pass/`.
+- [x] `simple-mode-ux-pass` 6.1 (waived by the captain on 2026-12-10, not run, no results; the toolbar shipped): Five-person usability check of the More-menu toolbar against today's toolbar. Script, tasks, measures, decision rule and the result table are in `openspec/changes/archive/2026-12-11-simple-mode-ux-pass/design.md` ("Usability check protocol (task 6.1)"). Needs a throwaway build with the proposed toolbar (not merged) and five facilitators who never used RetroBoard. Record the result table in the pull request, then decide: ship (do task 6.2) or drop (remove the "Secondary board tools in a More menu" requirement from the spec delta and tick 6.2 as dropped).
+  Archived change: `openspec/changes/archive/2026-12-11-simple-mode-ux-pass/`.
 
 ## sync-ux
 
