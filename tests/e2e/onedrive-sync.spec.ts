@@ -210,6 +210,20 @@ test('a renewal with no Microsoft session left goes on to the sign-in page by it
   await ctx.close()
 })
 
+test('a redirect whose sign-in is gone says so, and a replayed link changes nothing', async ({ page: p, context }) => {
+  await asAccount(context, newAccount())
+  // A link nobody here started: what an installed app sees when the redirect comes back to another window.
+  await p.goto('/storage/callback?state=stray&code=abc')
+  await expect(p.getByTestId('sync-error')).toHaveText(/pas pu aboutir|could not be finished/, { timeout: 30_000 })
+  await expect(p).toHaveURL(/\/boards$/)
+  await expect(p.getByTestId('sync-onedrive-signin')).toBeVisible()
+  // The same message on a second visit of the link, and the sign-in works from there.
+  await p.goto('/storage/callback?state=stray&code=abc')
+  await expect(p.getByTestId('sync-error')).toBeVisible({ timeout: 30_000 })
+  await signIn(p)
+  await expect(p.getByTestId('sync-create-form')).toBeVisible({ timeout: 20_000 })
+})
+
 test('throttling is waited out, not reported: a 429 with Retry-After still ends in "Synced"', async ({ page: p, context, request }) => {
   const account = newAccount()
   await asAccount(context, account)

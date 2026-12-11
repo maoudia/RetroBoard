@@ -10,26 +10,23 @@ import { PAGE, REDIRECT, loopbackWorker } from './onedrive-helpers'
 
 const CLIENT = '11111111-2222-4333-8444-555555555555'
 
-class MemoryStorage { readonly map = new Map<string, string>(); getItem(k: string) { return this.map.get(k) ?? null } setItem(k: string, v: string) { this.map.set(k, v) } removeItem(k: string) { this.map.delete(k) } }
-
 /** The whole round trip of the page without a browser: the session, its worker (in process), the fake Microsoft, and the redirects as the window would follow them. */
 function setup() {
   const clock = { now: 1_700_000_000_000 }
   const fake = createFakeGraph({ redirectUris: [REDIRECT], now: () => clock.now })
-  const storage = new MemoryStorage()
   const factory = new IDBFactory()
   const state = createSyncStateStore(factory)
   const navigations: string[] = []
   const make = () => createOnedriveSession({
     config: { clientId: fake.clientId, authority: fake.authority, graph: fake.graph, redirectUri: REDIRECT },
-    state, sealer: createLocalSealer(openReplicaDb(factory)), storage, now: () => clock.now,
+    state, sealer: createLocalSealer(openReplicaDb(factory)), now: () => clock.now,
     navigate: (url) => { navigations.push(url) },
     makeWorker: () => loopbackWorker(fake.fetchFrom(PAGE), { sleep: async () => undefined }),
   })
   /** What Microsoft does with the authorize URL the window was sent to: it answers with the redirect back. */
   const follow = async (url: string) => (await fake.fetch(url)).headers.get('Location')!
   const search = (location: string) => new URL(location).search
-  return { fake, clock, storage, state, navigations, make, follow, search }
+  return { fake, clock, state, navigations, make, follow, search }
 }
 
 describe('a OneDrive session, from the click to the stored token', () => {
@@ -48,9 +45,9 @@ describe('a OneDrive session, from the click to the stored token', () => {
     const next = t.make()
     expect(await next.restore()).toBe('ready')
     expect((await next.target.get('info.json'))?.bytes.length).toBe(1500)
-    // The redirect link cannot be used twice, and a link nobody here started is dropped.
-    expect(await next.complete(t.search(back))).toEqual({ kind: 'failed', returnTo: '/boards' })
-    expect(await next.complete('?state=stray&code=abc')).toEqual({ kind: 'failed', returnTo: '/boards' })
+    // The redirect link cannot be used twice, and a link nobody here started is dropped: the pending sign-in is gone.
+    expect(await next.complete(t.search(back))).toEqual({ kind: 'failed', returnTo: '/boards', lost: true })
+    expect(await next.complete('?state=stray&code=abc')).toEqual({ kind: 'failed', returnTo: '/boards', lost: true })
     expect(await next.complete('')).toEqual({ kind: 'ignored' })
   })
 
@@ -79,6 +76,19 @@ describe('a OneDrive session, from the click to the stored token', () => {
     t.clock.now += 24 * 3_600_000
     expect(await t.make().restore()).toBe('sign-in-again')
     expect(t.fake.requests.length).toBe(before)
+  })
+
+  it('survives the page being unloaded while the person signs in, and expires after a quarter of an hour', async () => {
+    const t = setup()
+    await t.make().start('/boards', 'connect', 'select_account')
+    const back = await t.follow(t.navigations[0]!)
+    // Another page load: nothing of the tab is left, only the database.
+    resetDeviceKeyCache()
+    expect(await t.make().complete(t.search(back))).toEqual({ kind: 'signed-in', returnTo: '/boards', intent: 'connect' })
+    await t.make().start('/boards', 'connect', 'select_account')
+    const late = await t.follow(t.navigations[1]!)
+    t.clock.now += 16 * 60_000
+    expect(await t.make().complete(t.search(late))).toEqual({ kind: 'failed', returnTo: '/boards', lost: true })
   })
 
   it('forgets everything: the worker and the sealed token', async () => {

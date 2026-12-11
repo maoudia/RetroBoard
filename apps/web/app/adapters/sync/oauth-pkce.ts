@@ -1,8 +1,9 @@
 /**
  * The page's side of the OAuth 2.0 authorization code flow with PKCE as a single-page application (change user-drive-storage):
- * the verifier and the challenge, the authorize URL, and the pending sign-in kept in `sessionStorage` under a random `state` so
- * the redirect back to `/storage/callback` can find its verifier and send the person where they were. Nothing here is secret
- * beyond one verifier that lives for one sign-in in one tab; no token ever passes through this file.
+ * the verifier and the challenge, the authorize URL, and the pending sign-in kept sealed in IndexedDB until the redirect back to
+ * `/storage/callback` finds it and sends the person where they were. IndexedDB and not the tab's `sessionStorage` (change sync-ux,
+ * group 6): a phone may unload the tab, or come back in another window of the installed app, while the person signs in. The entry
+ * is short-lived and used once; no token ever passes through this file.
  */
 import { type Bytes, randomBytes, toBase64Url } from '@retroboard/crypto'
 import { SCOPE } from '~/adapters/sync/onedrive-auth'
@@ -20,15 +21,35 @@ export interface PendingSignIn {
   readonly startedAt: number
 }
 
-export interface SessionStorageLike {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
+/** Where the one pending sign-in waits for its redirect. */
+export interface PendingStore {
+  put(pending: PendingSignIn): Promise<void>
+  /** The pending sign-in, removed by the same call: a redirect is answered once. */
+  take(): Promise<PendingSignIn | null>
+}
+
+/** The database key of the pending sign-in, and the marker of the chunk that holds this flow for the bundle budget. */
+const KEY = 'retroboard:oauth:pending'
+
+/** The pending sign-in sealed with the device key, in the small database of the connection. */
+export function createPendingStore(
+  state: { get<T>(key: string): Promise<T | undefined>; set(key: string, value: unknown): Promise<void>; delete(key: string): Promise<void> },
+  sealer: { seal(text: string): Promise<string>; open(sealed: string): Promise<string | null> },
+): PendingStore {
+  return {
+    async put(pending) { await state.set(KEY, await sealer.seal(JSON.stringify(pending))) },
+    async take() {
+      const sealed = await state.get<string>(KEY)
+      await state.delete(KEY)
+      const text = typeof sealed === 'string' ? await sealer.open(sealed) : null
+      if (text === null) return null
+      try { return JSON.parse(text) as PendingSignIn } catch { return null }
+    },
+  }
 }
 
 /** A sign-in the person abandoned must not be completed by an old link. */
 export const PENDING_MS = 15 * 60_000
-const KEY = (state: string): string => `retroboard:oauth:${state}`
 
 const sha256 = async (text: string): Promise<Bytes> => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
 
@@ -67,7 +88,7 @@ export interface StartParams {
   readonly returnTo: string
   readonly intent: SignInIntent
   readonly prompt: SignInPrompt
-  readonly storage: SessionStorageLike
+  readonly pending: PendingStore
   readonly now?: () => number
 }
 
@@ -76,7 +97,7 @@ export async function startSignIn(p: StartParams): Promise<string> {
   const state = toBase64Url(randomBytes(16))
   const verifier = newVerifier()
   const pending: PendingSignIn = { state, verifier, returnTo: p.returnTo, intent: p.intent, prompt: p.prompt, startedAt: (p.now ?? Date.now)() }
-  p.storage.setItem(KEY(state), JSON.stringify(pending))
+  await p.pending.put(pending)
   return authorizeUrl({ authority: p.authority, clientId: p.clientId, redirectUri: p.redirectUri, state, challenge: await challengeOf(verifier), prompt: p.prompt })
 }
 
@@ -98,15 +119,10 @@ export function parseCallback(search: string): CallbackResult | null {
 /** A place to come back to is a path of this site, never a link elsewhere (the storage of a tab can be written by the page only, but be sure). */
 export const safeReturn = (path: string, fallback = '/boards'): string => (/^\/(?!\/)[\w\-./?=&#%:~+@]*$/.test(path) ? path : fallback)
 
-/** The pending sign-in of this `state`, once: it is removed whether or not it is still fresh. */
-export function takePending(storage: SessionStorageLike, state: string, now = Date.now()): PendingSignIn | null {
-  const raw = storage.getItem(KEY(state))
-  storage.removeItem(KEY(state))
-  if (!raw) return null
-  try {
-    const pending = JSON.parse(raw) as PendingSignIn
-    return pending.state === state && now - pending.startedAt <= PENDING_MS ? { ...pending, returnTo: safeReturn(pending.returnTo) } : null
-  } catch { return null }
+/** The pending sign-in of this `state`, once and while it is fresh: it is removed whatever the answer. */
+export async function takePending(store: PendingStore, state: string, now = Date.now()): Promise<PendingSignIn | null> {
+  const pending = await store.take()
+  return pending && pending.state === state && now - pending.startedAt <= PENDING_MS ? { ...pending, returnTo: safeReturn(pending.returnTo) } : null
 }
 
 /** Errors that mean "ask the person instead": the silent attempt had no session to use. */
