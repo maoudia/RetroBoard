@@ -22,6 +22,7 @@ turquoise type union urgent valet valve vampire vase verdict version veto vigile
 vogue vortex voyage wagon weekend whisky yacht yoyo zigzag zinc zone
 `
 
+// Stryker disable next-line Regex: the list has single separators
 export const PAIRING_WORDS: readonly string[] = LIST.trim().split(/\s+/)
 export const PAIRING_WORD_COUNT = 3
 export const PAIRING_TTL_MS = 2 * 60_000
@@ -44,6 +45,7 @@ export const formatPairingCode = (code: PairingCode): string => `${code.channel}
 
 /** What a person typed or scanned: any case, accents, spaces or hyphens. Null when it is not a code. */
 export function parsePairingCode(text: string): PairingCode | null {
+  // Stryker disable next-line Regex: empty parts are filtered out
   const parts = text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
   const [channel, ...words] = parts
   if (!channel || !/^\d{4}$/.test(channel) || words.length !== PAIRING_WORD_COUNT) return null

@@ -42,7 +42,7 @@ export const PAIRING_BOX_CHARS = 15_000
 /** Untrusted input to a message, or null. */
 export function parsePairingMessage(v: unknown): PairingMessage | null {
   const m = v as Record<string, unknown> | null
-  if (typeof m !== 'object' || m === null) return null
+  if (!m) return null
   if (m.t === 'hello') return isStr(m.sid) && isStr(m.share) ? { t: 'hello', sid: m.sid, share: m.share } : null
   if (m.t === 'share') return isStr(m.share) && isStr(m.tag) ? { t: 'share', share: m.share, tag: m.tag } : null
   if (m.t === 'confirm') return isStr(m.tag) ? { t: 'confirm', tag: m.tag } : null
@@ -82,20 +82,20 @@ export function createPairingSession(options: PairingSessionOptions): PairingSes
   async function onHello(message: PairingMessage & { t: 'hello' }) {
     // A second hello is another attempt: it is not answered.
     if (role !== 'issuer' || state !== 'waiting') return
-    if (options.expiresAt !== undefined && now() > options.expiresAt) return fail('expired', true)
+    if (now() > (options.expiresAt ?? Infinity)) return fail('expired', true)
     state = 'confirming'
     run = await crypto.start({ secret, channel: code.channel, sid: message.sid, role })
     keys = await run.finish(message.share)
+    // Stryker disable next-line ConditionalExpression: without keys the next line fails the same way, this one says why
     if (!keys) return fail('refused', true)
     send({ t: 'share', share: run.share, tag: await keys.tag() })
   }
 
   async function handle(message: PairingMessage) {
-    if (state === 'failed') return
     if (message.t === 'hello') return onHello(message)
     if (message.t === 'fail') return fail('refused', false)
     if (message.t === 'share') {
-      if (role !== 'joiner' || state !== 'confirming' || !run || keys) return
+      if (role !== 'joiner' || state !== 'confirming' || !run) return
       const finished = await run.finish(message.share)
       if (!finished || !(await finished.check(message.tag))) return fail('wrong-code', true)
       keys = finished
@@ -104,15 +104,17 @@ export function createPairingSession(options: PairingSessionOptions): PairingSes
       return onPaired()
     }
     if (message.t === 'confirm') {
-      if (role !== 'issuer' || state !== 'confirming' || !keys) return
-      if (!(await keys.check(message.tag))) return fail('wrong-code', true)
+      if (role !== 'issuer' || state !== 'confirming') return
+      // Messages are handled in order: the hello before this one made the keys.
+      if (!(await keys!.check(message.tag))) return fail('wrong-code', true)
       state = 'paired'
       return onPaired()
     }
-    if (state !== 'paired' || !keys) return
+    // Only a paired session has anything sealed to read, and it has its keys.
+    if (state !== 'paired') return
     // A replayed or reordered message is dropped; the transfer resends what is not acknowledged.
     if (message.seq <= received) return
-    const text = await keys.open(message.seq, message.box)
+    const text = await keys!.open(message.seq, message.box)
     if (text === null) return
     received = message.seq
     let data: unknown
@@ -134,9 +136,9 @@ export function createPairingSession(options: PairingSessionOptions): PairingSes
       return queue
     },
     async send(data) {
-      if (state !== 'paired' || !keys) return
+      if (state !== 'paired') return
       const seq = sendSeq++
-      const box = await keys.seal(seq, JSON.stringify(data))
+      const box = await keys!.seal(seq, JSON.stringify(data))
       send({ t: 'sealed', seq, box })
     },
   }

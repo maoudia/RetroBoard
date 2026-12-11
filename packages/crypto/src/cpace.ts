@@ -47,13 +47,12 @@ export async function cpaceGenerator({ prs, ci, sid }: CpaceInputs): Promise<Byt
   return ristretto255_hasher.deriveToCurve!(hash).toBytes() as Bytes
 }
 
-/** A fresh scalar: 32 random bytes with the bits above the 252nd cleared (the draft's recommended sampling). */
+/** A fresh scalar: 32 random bytes with the bits above the 252nd cleared (the draft's recommended sampling). A zero scalar would give the
+ * identity, which `cpaceMultiply` refuses. */
 export function cpaceScalar(): Bytes {
-  for (;;) {
-    const s = randomBytes(32)
-    s[31]! &= 0x0f
-    if (s.some((b) => b !== 0)) return s
-  }
+  const s = randomBytes(32)
+  s[31]! &= 0x0f
+  return s
 }
 
 /** `scalar * point`, encoded; null when the point does not decode or the result is the identity (the run must abort). */
@@ -69,7 +68,7 @@ export function cpaceMultiply(scalar: Uint8Array, point: Uint8Array): Bytes | nu
 /** One side's share of a run: the secret scalar it keeps and the public share it sends. */
 export async function cpaceShare(inputs: CpaceInputs, scalar: Uint8Array = cpaceScalar()): Promise<{ scalar: Bytes; share: Bytes }> {
   const share = cpaceMultiply(scalar, await cpaceGenerator(inputs))
-  // Stryker disable next-line ConditionalExpression: the generator is not the identity and the scalar is below the group order
+  // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: the generator is not the identity and the scalar is below the group order
   if (!share) throw new Error('cpace: no share')
   return { scalar: scalar as Bytes, share }
 }
@@ -92,6 +91,7 @@ export async function cpaceKey(scalar: Uint8Array, peerShare: Uint8Array, t: Cpa
 /** The key confirmation tag a side sends over its own share (draft section 9.4). */
 export async function cpaceTag(isk: Uint8Array, sid: Uint8Array, share: Uint8Array, ad: Uint8Array): Promise<Bytes> {
   const macKey = await sha512(utf8('CPaceMac'), sid, isk)
+  // Stryker disable next-line BooleanLiteral: whether the key could be exported changes no tag
   const key = await subtle().importKey('raw', macKey, { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'])
   return new Uint8Array(await subtle().sign('HMAC', key, lvCat(share, ad)))
 }
