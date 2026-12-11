@@ -32,15 +32,14 @@ function serial(value: SqlValue): { type: number; body: ArrayLike<number> } {
   if (value === null) return { type: 0, body: [] }
   if (typeof value === 'string') { const body = utf8.encode(value); return { type: 13 + 2 * body.length, body } }
   if (value === 0 || value === 1) return { type: 8 + value, body: [] }
-  return { type: 4, body: be(value < 0 ? value + 2 ** 32 : value, 4) }
+  return { type: 4, body: be(value, 4) } // floor and mask give the two's complement of a negative
 }
 
 function record(row: readonly SqlValue[]): Uint8Array {
   const fields = row.map(serial)
   const types = fields.flatMap((f) => varint(f.type))
   // The header size counts itself.
-  let size = types.length + 1
-  if (varint(size).length > 1) size = types.length + varint(size + 1).length
+  const size = types.length + varint(types.length + 1).length
   const head = [...varint(size), ...types]
   const out = new Uint8Array(head.length + fields.reduce((n, f) => n + f.body.length, 0))
   out.set(head)
@@ -62,21 +61,17 @@ class Pages {
 /** One cell of a table leaf: the payload, with what does not fit chained on overflow pages. */
 function leafCell(pages: Pages, rowid: number, payload: Uint8Array): Uint8Array {
   const size = payload.length
-  let local = size
-  if (size > MAX_LOCAL) {
-    const k = MIN_LOCAL + ((size - MIN_LOCAL) % (PAGE - 4))
-    local = k <= MAX_LOCAL ? k : MIN_LOCAL
-  }
+  // What stays on the leaf, by the format's rule. Up to MAX_LOCAL the remainder is the size itself, so everything stays.
+  const k = MIN_LOCAL + ((size - MIN_LOCAL) % (PAGE - 4))
+  const local = k <= MAX_LOCAL ? k : MIN_LOCAL
   let next = 0
-  if (local < size) {
-    let previous: Uint8Array | null = null
-    for (let at = local; at < size; at += PAGE - 4) {
-      const { no, page } = pages.add()
-      page.set(payload.subarray(at, at + PAGE - 4), 4)
-      if (previous) previous.set(be(no, 4))
-      else next = no
-      previous = page
-    }
+  let previous: Uint8Array | null = null
+  for (let at = local; at < size; at += PAGE - 4) {
+    const { no, page } = pages.add()
+    page.set(payload.subarray(at, at + PAGE - 4), 4)
+    if (previous) previous.set(be(no, 4))
+    else next = no
+    previous = page
   }
   const head = [...varint(size), ...varint(rowid)]
   const cell = new Uint8Array(head.length + local + (next ? 4 : 0))
