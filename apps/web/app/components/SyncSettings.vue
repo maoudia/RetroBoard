@@ -215,6 +215,8 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <p class="muted small">{{ t('sync.limits') }}</p>
       </div>
 
+      <LazyPairHost v-if="vault.step === 'ready' && vault.unlocked" />
+
       <section v-if="vault.step === 'ready' && vault.devices.length" class="stack">
         <h4>{{ t('sync.devices') }}</h4>
         <ul class="devices" data-testid="sync-devices">

@@ -12,6 +12,8 @@ export type DialogName = 'share' | 'options' | 'name' | 'template' | 'actions' |
 /** Purely visual state shared by components. */
 export const useUiStore = defineStore('ui', () => {
   const dialog = ref<DialogName>(null)
+  /** A pairing code that arrived by its QR link, for the sync sheet to take. */
+  const pairCode = ref('')
   /** Columns whose clusters show their notes inline (this participant's view only). */
   const expandedColumns = ref(new Set<string>())
   const appSettings = useSettingsStore()
@@ -146,5 +148,5 @@ export const useUiStore = defineStore('ui', () => {
   const openCompose = (columnId: string) => { composeColumn.value = columnId }
   const closeCompose = () => { composeColumn.value = null }
 
-  return { composerEdit, editInComposer, stopComposerEdit, composeColumn, openCompose, closeCompose, chromeHidden, quietScrollUntil, dialog, exportDest, openExport, takeoverAsked, moving, reviewDone, presenter, spotlightNoteId, zoomNoteId, zoomGroupId, focusColumn, focusStyle, laser, walkIndex, filter, filterOpen, resetFilter, openGroupIds, lastGroupColumn, renameGroupId, openGroup, closeGroup, reconcileGroups, editingColumnId, dragNoteId, open, close, editColumn, paletteTarget, openPalette, actionFrom, openActionFrom, focusSource, openActionsFor, editNoteId, expandedColumns, toggleExpanded, autoGrouped, columnSizes, columnWidths, setColumnWidth, loadColumnSizes: loadColumnSizesAndWrite, setColumnSize, writeSize, setWriteSize, writeHeight, setWriteHeight, writeSizeOf, writeHeightOf, setColumnWriteSize, setColumnWriteHeight, setAllWriteSize, dragGroupId }
+  return { pairCode, composerEdit, editInComposer, stopComposerEdit, composeColumn, openCompose, closeCompose, chromeHidden, quietScrollUntil, dialog, exportDest, openExport, takeoverAsked, moving, reviewDone, presenter, spotlightNoteId, zoomNoteId, zoomGroupId, focusColumn, focusStyle, laser, walkIndex, filter, filterOpen, resetFilter, openGroupIds, lastGroupColumn, renameGroupId, openGroup, closeGroup, reconcileGroups, editingColumnId, dragNoteId, open, close, editColumn, paletteTarget, openPalette, actionFrom, openActionFrom, focusSource, openActionsFor, editNoteId, expandedColumns, toggleExpanded, autoGrouped, columnSizes, columnWidths, setColumnWidth, loadColumnSizes: loadColumnSizesAndWrite, setColumnSize, writeSize, setWriteSize, writeHeight, setWriteHeight, writeSizeOf, writeHeightOf, setColumnWriteSize, setColumnWriteHeight, setAllWriteSize, dragGroupId }
 })

@@ -9,6 +9,7 @@ import { type FolderAccess, SUGGESTED_SUBFOLDER, folderAccess, openVaultFolder, 
 import { classifyFolder, copyVault, inspectFolder } from '~/adapters/sync/folder-choice'
 import { createFolderTarget } from '~/adapters/sync/folder-target'
 import { type SaveOutcome, buildVaultFile, downloadBytes, lastBackupAt, openVaultFile, rememberBackup, saveVaultFile, vaultFileName } from '~/adapters/sync/vault-file'
+import { fromBase64Url, toBase64Url } from '@retroboard/crypto'
 import { createKdfWorker, installKdfWorker } from '~/adapters/sync/kdf-client'
 import { createLocalSealer } from '~/adapters/device-key'
 import { ONEDRIVE_FOLDER } from '~/adapters/sync/onedrive-config'
@@ -509,10 +510,25 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   function cancelFile() { pendingFile = null; fileReady.value = false; error.value = null }
 
   /**
-   * Opens the file with the password or the recovery key into a memory target and runs the engine's own pass against it: what the
-   * file holds is merged into the local data by the same union as any target, with no rule of its own. The boards of the library
-   * are pulled too, so they open at once. The local copy is unchanged when anything fails.
+   * Merges another copy of the vault into the local data with the engine's own pass: what it holds is united with what is here, with no
+   * rule of its own, and what this device has is written into it. The boards of the library are pulled too, so they open at once.
+   * The local copy is unchanged when anything fails. Returns the error, or null.
    */
+  async function mergeFrom(target: SyncTargetPort, unlockIt: (deps: Parameters<typeof unlockVault>[0]) => ReturnType<typeof unlockVault>): Promise<SetupError> {
+    let mem: EngineMemory | null = null
+    const deps = { target, crypto: createVaultKit({ target, local, memory: { load: async () => mem, save: async (m) => { mem = m } }, device, deviceName: deviceName(), now: Date.now }), clock: { now: Date.now } }
+    installWorker()
+    const result = await unlockIt(deps)
+    if (!result.ok) return unlockError(result.error)
+    const first = await syncVault(deps, result.vault)
+    if (first.status !== 'synced' && first.status !== 'waiting-for-file') return 'sync.error.file.damaged'
+    const boards = Object.keys(await library.read()).map(boardStream)
+    if (boards.length > 0) await syncVault(deps, result.vault, { open: boards })
+    if (connection.value && unlocked.value) void scheduler?.trigger('manual')
+    return null
+  }
+
+  /** Opens the file with the password or the recovery key into a memory target and merges it. */
   async function openFile(secret: UnlockSecret): Promise<boolean> {
     const bytes = pendingFile
     if (!bytes) return false
@@ -520,24 +536,49 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     busy.value = true
     try {
       const { target } = await openVaultFile(bytes, connection.value?.vaultId)
-      let mem: EngineMemory | null = null
-      const deps = { target, crypto: createVaultKit({ target, local, memory: { load: async () => mem, save: async (m) => { mem = m } }, device, deviceName: deviceName(), now: Date.now }), clock: { now: Date.now } }
-      installWorker()
-      const result = await unlockVault(deps, secret)
-      if (!result.ok) { error.value = result.error === 'wrong-secret' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : unlockError(result.error); return false }
-      const first = await syncVault(deps, result.vault)
-      if (first.status !== 'synced' && first.status !== 'waiting-for-file') { error.value = 'sync.error.file.damaged'; return false }
-      const boards = Object.keys(await library.read()).map(boardStream)
-      if (boards.length > 0) await syncVault(deps, result.vault, { open: boards })
+      const failed = await mergeFrom(target, (deps) => unlockVault(deps, secret))
+      if (failed) { error.value = failed === 'sync.error.wrong' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : failed; return false }
       pendingFile = null
       fileReady.value = false
       fileDone.value = 'opened'
-      if (connection.value && unlocked.value) void scheduler?.trigger('manual')
       return true
     } catch (e) {
       error.value = e instanceof VaultFileError ? fileErrorOf(e.code) : 'sync.error.target'
       return false
     } finally { busy.value = false }
+  }
+
+  // ---- device pairing (change sync-ux, group 5) ----
+
+  /** What this device gives a paired one; null unless a vault is connected and unlocked. */
+  async function pairingHost() {
+    if (!vault?.exportKey || !connection.value) return null
+    const target = await targetFor(handle, false)
+    if (!target) return null
+    return {
+      target,
+      grant: { vaultId: vault.info.vaultId, key: toBase64Url(vault.exportKey()), kind: connection.value.kind, name: connection.value.folderName },
+      /** The paired device wrote its own objects into the target: take them in. */
+      merged: () => { void scheduler?.trigger('manual') },
+    }
+  }
+
+  /** The copy a paired device received, opened with the key that came with it and merged like any other copy. */
+  async function adoptPaired(target: SyncTargetPort, key: string, vaultId: string): Promise<boolean> {
+    if (connection.value && connection.value.vaultId !== vaultId) { error.value = 'sync.error.otherVault'; return false }
+    error.value = null
+    const raw = fromBase64Url(key)
+    if (!raw) return false
+    try {
+      const failed = await mergeFrom(target, async (deps) => {
+        const got = await deps.target.get('info.json')
+        const info = got && deps.crypto.parseInfo(got.bytes)
+        if (!info || info.vaultId !== vaultId || deps.crypto.tooNew(info)) return { ok: false, error: 'unreadable' }
+        return { ok: true, vault: await deps.crypto.adopt!(info, raw) }
+      })
+      error.value = failed
+      return failed === null
+    } catch { error.value = 'sync.error.target'; return false }
   }
 
   // ---- OneDrive ----
@@ -587,7 +628,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   return {
     init, chooseFolder, useFolderVault, createVaultHere, copyVaultHere, cancelChoice, requestAccess, create, unlock, acknowledge, reissueRecoveryKey, syncNow, fetchBoard, forgetBoardStream, disconnect, forgetConnection, cancelSetup,
-    connectOnedrive, signInAgain, completeSignIn, exportFile, chooseFile, openFile, cancelFile,
+    connectOnedrive, signInAgain, completeSignIn, exportFile, chooseFile, openFile, cancelFile, pairingHost, adoptPaired,
   }
 }
 
