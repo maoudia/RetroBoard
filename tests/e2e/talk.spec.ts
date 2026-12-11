@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createBoard, join } from './helpers'
+import { axe, createBoard, join } from './helpers'
 
 async function setTalk(page: import('@playwright/test').Page, mode: 'ring' | 'popup', budget: number, self = false) {
   await page.getByTestId('btn-options').click()
@@ -60,4 +60,44 @@ test('participants take the floor themselves when allowed; the report shows the 
   await page.getByTestId('export-report').click()
   await expect(page.getByTestId('report-talk')).toContainText('Bob: 100 %')
   await bob.ctx.close()
+})
+
+test('three contexts: hands queue in order, the mic passes in order, the ring and the balance follow, axe is clean', async ({ page, browser }) => {
+  await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
+  await setTalk(page, 'ring', 2)
+  await page.getByTestId('btn-share').click()
+  const link = await page.getByTestId('share-url').inputValue()
+  await page.keyboard.press('Escape')
+  const bob = await join(browser, link, 'Bob')
+  const carol = await join(browser, link, 'Carol')
+
+  await bob.page.getByTestId('talk-raise').click()
+  await expect(page.getByTestId('talk-hands')).toContainText('Bob')
+  await carol.page.getByTestId('talk-raise').click()
+  await expect(page.getByTestId('talk-hands').locator('li')).toHaveText([/1\s*Bob/, /2\s*Carol/])
+
+  await page.getByTestId('talk-pass').click()
+  for (const p of [page, bob.page, carol.page]) await expect(p.getByTestId('talk-banner')).toContainText('Bob a la parole')
+  await expect(page.getByTestId('talk-hands').locator('li')).toHaveText([/1\s*Carol/])
+
+  // The ring is on the speaker's avatar and the facilitator sees the balance once Bob is done.
+  await page.getByTestId('btn-participants').click()
+  await expect(page.getByTestId('speaker-ring')).toHaveCount(1)
+  expect((await axe(page).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([])
+  await page.keyboard.press('Escape')
+  await bob.page.waitForTimeout(1200)
+  await bob.page.getByTestId('talk-end').click()
+  await page.getByTestId('talk-pass').click()
+  await expect(page.getByTestId('talk-banner')).toContainText('Carol a la parole')
+  await page.getByTestId('btn-participants').click()
+  await expect(page.getByTestId('talk-balance')).toContainText('Bob')
+  expect((await axe(page).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([])
+
+  // Lowering a raised hand removes it.
+  await page.keyboard.press('Escape')
+  await carol.page.getByTestId('talk-end').click()
+  await bob.page.getByTestId('talk-raise').click()
+  await bob.page.getByTestId('talk-raise').click()
+  await expect(page.getByTestId('talk-hands')).toHaveCount(0)
+  await bob.ctx.close(); await carol.ctx.close()
 })
