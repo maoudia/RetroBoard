@@ -141,17 +141,15 @@ export function createFakeDropbox(options: { origin?: string; pageSize?: number 
     if (path === '/2/files/list_folder/continue') return page(jsonBody<{ cursor: string }>(r).cursor)
     if (path === '/2/files/get_metadata') { const p = jsonBody<{ path: string }>(r).path.slice(1); return files.has(p) ? status(200, meta(p)) : conflict('path/not_found/..') }
     if (path === '/2/files/delete_v2') { const p = jsonBody<{ path: string }>(r).path.slice(1); return files.delete(p) ? status(200, {}) : conflict('path_lookup/not_found/..') }
-    const arg = JSON.parse(r.headers.get('Dropbox-API-Arg') ?? '{}') as { path: string; mode?: string | { update: string } }
+    if (path !== '/2/files/download' && path !== '/2/files/upload') return status(404)
+    const arg = JSON.parse(r.headers.get('Dropbox-API-Arg')!) as { path: string; mode?: string | { update: string } }
     const key = arg.path.slice(1)
     const file = files.get(key)
     if (path === '/2/files/download') return file ? new Response(raw(file.bytes), { headers: { 'Dropbox-API-Result': JSON.stringify(meta(key)) } }) : conflict('path/not_found/..')
-    if (path === '/2/files/upload') {
-      if (arg.mode === 'add' && file) return conflict('path/conflict/file/..')
-      if (typeof arg.mode === 'object' && file?.rev !== arg.mode.update) return conflict('path/conflict/file/..')
-      files.set(key, { bytes: r.body.slice(), rev: `rev${++version}` })
-      return status(200, meta(key))
-    }
-    return status(404)
+    if (arg.mode === 'add' && file) return conflict('path/conflict/file/..')
+    if (typeof arg.mode === 'object' && file?.rev !== arg.mode.update) return conflict('path/conflict/file/..')
+    files.set(key, { bytes: r.body.slice(), rev: `rev${++version}` })
+    return status(200, meta(key))
   }, () => new Map([...files].map(([p, f]) => [p, f.bytes]))), { api: origin, content: origin, accessToken: 'dropbox-access' })
   return fake
 }
@@ -181,7 +179,7 @@ export function createFakeGdrive(options: { origin?: string; pageSize?: number }
       return status(200, { files: all.slice(from, next).map(meta), ...(next < all.length ? { nextPageToken: String(next) } : {}) })
     }
     if (path === '/upload/drive/v3/files' && r.method === 'POST') {
-      const boundary = /boundary=(.+)$/.exec(r.headers.get('Content-Type') ?? '')![1]!
+      const boundary = /boundary=(.+)$/.exec(r.headers.get('Content-Type')!)![1]!
       const separator = '\r\n\r\n'
       const first = find(r.body, separator) + separator.length
       const middle = find(r.body, `\r\n--${boundary}`, first)
