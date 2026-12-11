@@ -12,13 +12,12 @@
  * Outbound: build event -> preview fold (local rule check) -> sign -> seal -> publish.
  * Every peer runs the same fold, so all replicas converge without a server reducer.
  */
-import { EventLog, type HistoryEntry, historyOf, type RecoveredDraft, recoveredDrafts, type LogBase, type MoveResult, type OwnCursor, type OwnFocus, type ReplicaStorePort, type RewindPlan, rewindPlan, type SignedEvent, type SignedSnapshot, type SignerPort, signEvent, signSnapshot, type VerifierPort, verifyEvent, verifySnapshot } from '@retroboard/application'
-import { deriveFileKey, deriveFileKeyPq, fromBase64Url, fromUtf8, open, seal, toBase64Url, utf8 } from '@retroboard/crypto'
-import { buildSnapshot, canSteer, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom } from '@retroboard/domain'
-import { chunks, HybridClock, isFullMesh, seederOf, SeenSet } from '@retroboard/sync'
+import { type AgentInviteRequest, EventLog, type HistoryEntry, historyOf, type RecoveredDraft, recoveredDrafts, type LogBase, type MoveResult, type OwnCursor, type OwnFocus, type ReplicaStorePort, type RewindPlan, rewindPlan, type SignedEvent, type SignedSnapshot, type SignerPort, signEvent, signSnapshot, type VerifierPort, verifyEvent, verifySnapshot } from '@retroboard/application'
+import { deriveFileKey, deriveFileKeyPq, fromBase64Url, fromUtf8, open, seal, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
+import { type AgentSession, buildSnapshot, canSteer, formatAgentInvite, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom } from '@retroboard/domain'
+import { chunks, HybridClock, isFullMesh, seederOf, SeenSet, ulid } from '@retroboard/sync'
 import { BOARD_FILE_FORMAT, type BoardFile, boardFileAad, chunk, type Envelope, envelopeAad, FramePacer, HAVE_CHUNK, isRefusalCode, MAX_SNAPSHOT_CT_CHARS, PEER_ENV_CHUNK, PROTOCOL_VERSION, parseBoardFile, parseEnvelope, parseEnvelopes, parseLive, parsePeerFrame, parseRelayFrame, parseEventOrUnknown, parseSignal, parseSnapshot, parseSnapshotEnvelope, SNAP_CHUNK_CHARS, type Live, type PeerFrame, type Presence, type RelayFrame, type Signal, type SnapshotEnvelope } from '@retroboard/protocol'
 import type { BoardTransport, ConnectionStatus, Identity, TransportHandlers } from './types'
-import { ulid } from './ulid'
 import { backoffDelay } from './backoff'
 import { moveRecipients, openMoved, sealMoved, type SessionAgreement } from './room-move'
 import { PeerMesh } from './mesh'
@@ -230,6 +229,34 @@ export class EncryptedRelayTransport implements BoardTransport {
 
   private kindOf(key: string | undefined): { kind?: 'agent' } {
     return key && isAgentKey(this.log.ledger, key) ? { kind: 'agent' } : {}
+  }
+
+  async inviteAgent(invite: AgentInviteRequest): Promise<string | null> {
+    if (this.closed || !this.known || !this.holdsFacilitatorKey()) return null
+    const pair = await signingKeyPair()
+    const key = toBase64Url(pair.publicKey)
+    const exp = this.now() + invite.minutes * 60_000
+    this.enqueue(() => this.publishLocal({ t: 'agent.invite', key, name: invite.name, scopes: invite.scopes, maxIdeas: invite.maxIdeas, exp }))
+    await this.queue
+    return this.log.ledger.agents?.[key] ? formatAgentInvite(this.ring, toBase64Url(pair.privateKey)) : null
+  }
+
+  changeAgent(key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }): boolean {
+    if (this.closed || !this.known || !this.holdsFacilitatorKey()) return false
+    this.enqueue(() => this.publishLocal(change.t === 'stop' ? { t: 'agent.revoke', key } : { t: 'agent.extend', key, exp: this.now() + change.minutes * 60_000 }))
+    return true
+  }
+
+  /** Invitations need the facilitator capability even on a board everyone facilitates. */
+  private holdsFacilitatorKey(): boolean {
+    const keys = this.log.ledger.facilitators
+    return keys.includes(this.deps.session.publicKey) || (!!this.deps.facilitator && keys.includes(this.deps.facilitator.publicKey))
+  }
+
+  /** The agent invitations, for the facilitators. */
+  private agentSessions(): { agents?: AgentSession[] } {
+    const agents = Object.entries(this.log.ledger.agents ?? {})
+    return agents.length && this.holdsFacilitatorKey() ? { agents: agents.map(([key, g]) => ({ key, ...g })) } : {}
   }
 
   sendRole(change: RoleBody['t'], key: string): boolean {
@@ -1338,7 +1365,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     const role = this.myRole()
     const lead = ledger.lead === this.deps.session.publicKey || (!!this.deps.facilitator && (ledger.lead === this.deps.facilitator.publicKey || ledger.facilitatorKey === this.deps.facilitator.publicKey))
     const access = { role, canSteer: role !== 'participant' || canSteer(ledger, this.deps.session.publicKey), bypassesPhase: role !== 'participant', canManageRoles: lead, isLead: ledger.lead === this.deps.session.publicKey, removed: ledger.removed.includes(this.deps.session.publicKey) }
-    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), access })
+    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey, moderator: roleOf(ledger, this.actorKey) !== 'participant' }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), ...this.agentSessions(), access })
   }
 
   private open(): void {

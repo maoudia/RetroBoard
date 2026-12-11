@@ -7,7 +7,7 @@ import { type PairingCode, type PairingMessage, parsePairingMessage } from '@ret
 import { fromBase64Url, fromUtf8, hkdf, open, seal, toBase64Url, utf8 } from '@retroboard/crypto'
 import { type Envelope, envelopeAad, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { buildWs2Url } from '~/transport/encrypted'
-import { ulid } from '~/transport/ulid'
+import { ulid } from '@retroboard/sync'
 import type { OpenPairingChannel, PairingChannel } from './pairing-flow'
 
 /** Between two frames on the relay: four a second, under the live budget of 60 per 10 seconds. */

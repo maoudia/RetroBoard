@@ -110,6 +110,9 @@ describe('board file and v2 payload details', () => {
       expect(signed({ ...invite, ...bad })).toBeNull()
     }
     expect(signed({ t: 'agent.revoke', key })).not.toBeNull()
+    expect(signed({ t: 'agent.extend', key, exp: 5 })).not.toBeNull()
+    expect(signed({ t: 'agent.extend', key, exp: 0 })).not.toBeNull()
+    for (const bad of [{ key: 'bad' }, { exp: -1 }, { exp: 1.5 }, { extra: 1 }]) expect(signed({ t: 'agent.extend', key, exp: 5, ...bad })).toBeNull()
     expect(signed({ t: 'agent.revoke', key: 'bad' })).toBeNull()
     expect(signed({ t: 'agent.revoke', key, name: 'x' })).toBeNull()
   })
@@ -388,5 +391,16 @@ describe('poker room events (ADR-0042)', () => {
 
   it('has no field of the envelope that names the kind', () => {
     expect(parseEnvelope({ ...env, kind: 'poker' })).toBeNull()
+  })
+})
+
+describe('note.approve on the wire', () => {
+  it('is a command with an id, and nothing else', () => {
+    expect(parseClientFrame({ t: 'note.approve', id: 'abcd' })).toBeNull()
+    const sig = 'A'.repeat(86)
+    const key = 'k'.repeat(43)
+    const id = '01J' + '0'.repeat(23)
+    expect(parseSignedEvent({ id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'note.approve', id: 'abcd' }, name: null, showName: false } })).not.toBeNull()
+    expect(parseSignedEvent({ id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'note.approve' }, name: null, showName: false } })).toBeNull()
   })
 })

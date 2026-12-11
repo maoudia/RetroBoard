@@ -52,6 +52,8 @@ export interface NoteRecord {
   edited?: true
   /** Written through an agent session of its author (change agents-first-class). Absent: written by a human. */
   agent?: true
+  /** An invited agent's idea waiting for a facilitator: others do not see it (change agent-feedback-and-timeboxed-sessions). */
+  pending?: true
 }
 
 export type ActionStatus = 'todo' | 'doing' | 'done' | 'blocked' | 'dropped'
@@ -118,6 +120,8 @@ export interface BoardSettings {
   /** Voting feature on or off for the whole board (chosen at creation); absent means on. */
   votingEnabled?: boolean
   locked: boolean
+  /** May ideas written by agents be voted on (change retro-mcp-and-agent-sessions)? Absent: no. */
+  agentVotes?: boolean
   /** Facilitator policy: may participants let AI agents in their browser use this board (WebMCP)? */
   browserAgentsAllowed: boolean
   /** Action status: a checkbox, or the workflow To do, In progress, Done, Blocked, Dropped. */
@@ -205,6 +209,8 @@ export interface Actor {
   moderator?: boolean
   /** The author declared an agent session (`participant.kind`) before this command (change agents-first-class). */
   agent?: true
+  /** The author is an agent invited by a facilitator: what it writes waits for approval (change agent-feedback-and-timeboxed-sessions). */
+  invited?: true
 }
 
 export interface ReduceContext {
@@ -260,6 +266,8 @@ export interface SnapshotNote {
   edited?: true
   /** Written through an agent session: shown with an agent badge (change agents-first-class). */
   agent?: true
+  /** Waiting for a facilitator's approval; only the facilitators and its author receive it. */
+  pending?: true
 }
 
 /** A cluster as clients see it: counts only, never voter ids. */
@@ -301,6 +309,18 @@ export interface Peer {
   unpublish?: true
 }
 
+/** An agent invitation as the facilitators see it (change agent-feedback-and-timeboxed-sessions). */
+export interface AgentSession {
+  key: string
+  name: string
+  scopes: readonly string[]
+  maxIdeas: number
+  used: number
+  /** Epoch ms the session ends. */
+  exp: number
+  revoked?: true
+}
+
 export interface Snapshot {
   t: 'snapshot'
   /** Server clock, to compensate client clock skew for the timer. */
@@ -326,6 +346,8 @@ export interface Snapshot {
   presenting?: { name: string | null; mine: boolean; at: number } | null
   peers: Peer[]
   votesLeft: number
+  /** Encrypted boards, facilitators only: the agent invitations. Absent when there is none. */
+  agents?: AgentSession[]
   /** Encrypted boards: my role and whether I may steer. Absent on legacy boards (everyone steers). */
   access?: { role: 'facilitator' | 'co-facilitator' | 'participant'; canSteer: boolean; bypassesPhase: boolean; canManageRoles: boolean; /** This tab is the lead facilitator (one-facilitator boards). */ isLead: boolean; /** The facilitator removed this session: it leaves the board. */ removed?: boolean }
 }

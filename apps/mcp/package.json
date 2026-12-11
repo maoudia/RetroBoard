@@ -1,0 +1,30 @@
+{
+  "name": "@retroboard/mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "Local MCP server that lets an AI agent take part in an end-to-end encrypted RetroBoard retro.",
+  "repository": { "type": "git", "url": "git+https://github.com/maoudia/RetroBoard.git", "directory": "apps/mcp" },
+  "engines": { "node": ">=22.12" },
+  "bin": { "retroboard-mcp": "dist/cli.js" },
+  "files": ["dist", "README.md"],
+  "publishConfig": { "access": "public", "provenance": true },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@retroboard/application": "workspace:*",
+    "@retroboard/crypto": "workspace:*",
+    "@retroboard/domain": "workspace:*",
+    "@retroboard/protocol": "workspace:*",
+    "@retroboard/sync": "workspace:*",
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.2"
+  }
+}

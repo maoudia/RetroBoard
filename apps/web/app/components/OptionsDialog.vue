@@ -114,6 +114,7 @@ const saveTitle = () => { if (title.value.trim() && title.value.trim() !== s.val
         <ToggleSwitch v-if="advanced" data-advanced plain :label="t('options.arrivals')" :hint="t('options.arrivals.hint')" :model-value="s.announceArrivals !== false" data-testid="opt-arrivals" @update:model-value="(on: boolean) => set({ announceArrivals: on })" />
         <ToggleSwitch v-if="advanced" data-advanced plain :label="t('options.publish')" :hint="t('options.publish.hint')" :model-value="s.announcePublish === true" data-testid="opt-publish" @update:model-value="(on: boolean) => set({ announcePublish: on })" />
         <ToggleSwitch v-if="advanced" plain :label="t('options.hideWriting')" :hint="t('options.hideWriting.hint')" :model-value="s.hideWritingOnReturn !== false" data-testid="opt-hide-writing" @update:model-value="(on: boolean) => set({ hideWritingOnReturn: on })" />
+        <ToggleSwitch v-if="advanced" plain :label="t('options.agentVotes')" :hint="t('options.agentVotes.hint')" :model-value="s.agentVotes === true" data-testid="opt-agent-votes" @update:model-value="(on: boolean) => set({ agentVotes: on })" />
         <ToggleSwitch v-if="advanced" plain :label="t('options.browserAgents')" :hint="t('options.browserAgents.hint')" :model-value="s.browserAgentsAllowed !== false" data-testid="opt-browser-agents" @update:model-value="(on: boolean) => set({ browserAgentsAllowed: on })" />
       </section>
 

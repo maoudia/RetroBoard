@@ -1,7 +1,7 @@
 import { isSolo } from '~/utils/solo'
 import { type ActionItem, allowedInPhase, countsHidden as hidesCounts, DEFAULT_NOTE_MAX_LENGTH, type CommandType, type ErrorCode, type KeyRing, PRIVILEGED_COMMANDS, roomWords, type Snapshot } from '@retroboard/domain'
 import type { BoardTransport, ConnectionStatus, Identity, TransportFactory } from '~/transport'
-import { type BoardNotice, buildColumnItems, createBoardCommands, everyoneKnowsUnpublish, phaseAvailability, type RecoveredDraft, type OwnCursor, type OwnFocus, type SortMode } from '@retroboard/application'
+import { type AgentInviteRequest, type BoardNotice, buildColumnItems, createBoardCommands, everyoneKnowsUnpublish, phaseAvailability, type RecoveredDraft, type OwnCursor, type OwnFocus, type SortMode } from '@retroboard/application'
 
 /**
  * View model of a board: holds the latest snapshot and exposes the board use cases.
@@ -101,6 +101,8 @@ export const useBoardStore = defineStore('board', () => {
   const recovered = (): RecoveredDraft[] => transport?.recovered?.() ?? []
   const sendRole = (change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.claim' | 'participant.hide' | 'participant.unhide' | 'participant.remove', key: string) => transport?.sendRole?.(change, key) ?? false
   const sendKind = (kind: 'human' | 'agent') => transport?.sendKind?.(kind) ?? false
+  const inviteAgent = (invite: AgentInviteRequest) => transport?.inviteAgent?.(invite) ?? Promise.resolve(null)
+  const changeAgent = (key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }) => transport?.changeAgent?.(key, change) ?? false
   const sendRename = (key: string, name: string) => transport?.sendRename?.(key, name) ?? false
   /** Facilitator: freezes who a move to a fresh link would address and returns how many can be sent the new link. */
   const beginMove = (removing: string | null) => transport?.beginMove?.(removing) ?? 0
@@ -160,7 +162,7 @@ export const useBoardStore = defineStore('board', () => {
 
   return {
     snapshot, status, lastError, lastNotice, roomId, skew, accessDenied, moved, replicaFailing, newerVersion, pokerRoom, localCopy, roomFull, roomCode, links, myKey,
-    connect, disconnect, updateIdentity, flush, startBoard, onSnapshot, commands, undoDepth, redoDepth, sendCursor, sendFocus, canUseBoardFile, exportBoardFile, importBoardFile, access, sendRole, sendKind, sendRename, beginMove, moveToFreshLink, allowed, availability, unpublishKnown, recovered,
+    connect, disconnect, updateIdentity, flush, startBoard, onSnapshot, commands, undoDepth, redoDepth, sendCursor, sendFocus, canUseBoardFile, exportBoardFile, importBoardFile, access, sendRole, sendKind, inviteAgent, changeAgent, sendRename, beginMove, moveToFreshLink, allowed, availability, unpublishKnown, recovered,
     settings, noteLimit, columns, hiddenColumns, peers, actions, timer, votesLeft, ready, locked, secretVoting, votingEnabled, votingClosed, countsHidden, noteCount, openActions, actionsBySource,
     itemsFor, noteById, groupById,
   }

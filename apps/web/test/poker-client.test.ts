@@ -10,7 +10,7 @@ import { deriveContentKey, deriveFacilitatorSeed, fromBase64Url, randomBytes, se
 import { formatInvite, parseInvite, participantRing, VOTER_CAP } from '@retroboard/domain'
 import { presetCards, signEvent } from '@retroboard/application'
 import { envelopeAad, parseClientFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
-import { ulid } from '../app/transport/ulid'
+import { ulid } from '@retroboard/sync'
 import { PokerClient, type PokerView } from '../app/poker/client'
 import { currentLocale, pseudoLocale } from '../app/i18n'
 import { cardLabel, pokerEn, pokerFr, pt } from '../app/poker/strings'

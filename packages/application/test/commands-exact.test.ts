@@ -76,6 +76,7 @@ describe('use cases that send one command, exactly', () => {
   const cases: [string, (c: ReturnType<typeof rig>['commands']) => unknown, Command][] = [
     ['freeze', (c) => c.freeze('n1'), { t: 'note.freeze', id: 'n1' }],
     ['unfreeze', (c) => c.unfreeze('n1'), { t: 'note.unfreeze', id: 'n1' }],
+    ['approve', (c) => c.approve('n1'), { t: 'note.approve', id: 'n1' }],
     ['pin', (c) => c.pin('n1'), { t: 'note.pin', id: 'n1' }],
     ['unpin', (c) => c.unpin('n1'), { t: 'note.unpin', id: 'n1' }],
     ['mergeGroups', (c) => c.mergeGroups('g1', 'g2'), { t: 'group.merge', id: 'g1', ontoId: 'g2' }],

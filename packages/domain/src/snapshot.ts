@@ -7,6 +7,8 @@ import { countsHidden } from './voting/sealed'
 
 export interface Viewer {
   cid: string
+  /** Facilitator or co-facilitator: receives the ideas waiting for approval. */
+  moderator?: boolean
 }
 
 /** Hidden columns come back when the agenda reaches the closing phase (or has ended). */
@@ -17,7 +19,8 @@ export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], 
   // Hidden counts: only until the facilitator closes voting, then everyone sees them at once.
   const secret = countsHidden(state.settings)
   const updown = isUpDown(state)
-  const all = Object.values(state.notes)
+  // An idea waiting for approval reaches the facilitators and its author only.
+  const all = Object.values(state.notes).filter((n) => !n.pending || viewer.moderator || n.ownerCid === viewer.cid)
   const notes: SnapshotNote[] = all
     .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
     .map((n) => ({
@@ -41,6 +44,7 @@ export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], 
       ...(n.pinned ? { pinned: n.pinned } : {}),
       ...(n.edited ? { edited: true as const } : {}),
       ...(n.agent ? { agent: true as const } : {}),
+      ...(n.pending ? { pending: true as const } : {}),
     }))
   const groups: SnapshotGroup[] = Object.values(state.groups).map((g) => {
     const voters = clusterVoters(state, g.id)

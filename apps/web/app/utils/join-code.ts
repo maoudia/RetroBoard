@@ -1,6 +1,6 @@
 import { fromBase64Url, fromUtf8, hkdf, open, randomBytes, seal, sha384, toBase64Url, utf8 } from '@retroboard/crypto'
 import { envelopeAad, type Envelope, PROTOCOL_VERSION } from '@retroboard/protocol'
-import { ulid } from '~/transport/ulid'
+import { ulid } from '@retroboard/sync'
 
 /**
  * Join by short code (change short-links-and-join). The code opens a small side room on the relay: the person who

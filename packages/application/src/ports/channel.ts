@@ -62,6 +62,8 @@ export interface MoveResult { hash: string; moved: number }
 export type OwnCursor = Omit<CursorFrame, 'conn'>
 export type OwnFocus = Omit<FocusFrame, 'conn'>
 
+export interface AgentInviteRequest { name: string; scopes: readonly ('read' | 'idea' | 'feedback' | 'vote' | 'action')[]; maxIdeas: number; minutes: number }
+
 /** Port to the room: the relay over WebSocket, or the in-tab relay of a solo board. */
 export interface BoardChannel {
   connect(identity: Identity): void
@@ -74,6 +76,13 @@ export interface BoardChannel {
   sendRename?(key: string, name: string): boolean
   /** Encrypted boards: declares whether an AI agent works through this session (signed, so every peer agrees). Returns false when not possible. */
   sendKind?(kind: 'human' | 'agent'): boolean
+  /**
+   * Encrypted boards, facilitators: invites an AI agent with its own key and returns the fragment of its link (the only time
+   * it exists), or null when this session cannot invite.
+   */
+  inviteAgent?(invite: AgentInviteRequest): Promise<string | null>
+  /** Encrypted boards, facilitators: ends an agent's session now (`stop`), or gives it `minutes` from now (`extend`). */
+  changeAgent?(key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }): boolean
   sendRole?(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.claim' | 'participant.hide' | 'participant.unhide' | 'participant.remove', key: string): boolean
   /**
    * Encrypted boards, facilitator: freezes the roster a move to a fresh link would address (the people connected now) and returns how

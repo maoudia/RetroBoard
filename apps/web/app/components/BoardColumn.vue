@@ -75,6 +75,12 @@ function goWrite() {
 const { over, bind } = useColumnDrop(() => props.column.id)
 
 const items = computed(() => filterItems(board.itemsFor(props.column.id, board.countsHidden && sort.value === 'votes' ? 'time' : sort.value), ui.filter))
+/** Agent ideas sit in their own lane under the others, which each person can fold (change retro-mcp-and-agent-sessions). */
+const lanes = computed(() => {
+  const agent = items.value.filter((i) => i.kind === 'note' && i.note.agent)
+  return { people: items.value.filter((i) => !(i.kind === 'note' && i.note.agent)), agent }
+})
+const agentsOpen = ref(true)
 const noteCount = computed(() => board.snapshot?.notes.filter((n) => n.columnId === props.column.id).length ?? 0)
 const openGroup = computed(() => items.value.find((i) => i.kind === 'group' && i.group.id === ui.openGroupIds[props.column.id]) as Extract<(typeof items.value)[number], { kind: 'group' }> | undefined)
 const colorIndex = computed(() => props.column.color ?? props.index % 8)
@@ -137,11 +143,21 @@ const expanded = computed(() => (ui.presenter && appSettings.s.presentGroups ? !
 
     <div class="notes">
       <TransitionGroup name="note" tag="div" class="grid" :style="display" :data-note-size="board.settings?.noteSize ?? 'normal'">
-        <template v-for="it in items" :key="it.key">
+        <template v-for="it in lanes.people" :key="it.key">
           <NoteCard v-if="it.kind === 'note'" :note="it.note" />
           <GroupCard v-else :item="it" :secret="board.countsHidden" :expanded="expanded" />
         </template>
       </TransitionGroup>
+      <section v-if="lanes.agent.length" class="agents-lane" :data-testid="`agents-lane-${column.id}`">
+        <button class="btn btn-sm" type="button" :aria-expanded="agentsOpen" :data-testid="`agents-toggle-${column.id}`" @click.stop="agentsOpen = !agentsOpen">
+          <Icon :name="agentsOpen ? 'lucide:chevron-down' : 'lucide:chevron-right'" aria-hidden="true" /> <Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.lane', { n: lanes.agent.length }) }}
+        </button>
+        <TransitionGroup v-if="agentsOpen" name="note" tag="div" class="grid" :style="display" :data-note-size="board.settings?.noteSize ?? 'normal'">
+          <template v-for="it in lanes.agent" :key="it.key">
+            <NoteCard v-if="it.kind === 'note'" :note="it.note" />
+          </template>
+        </TransitionGroup>
+      </section>
       <p v-if="!items.length" class="empty muted">{{ themeText(theme.theme).emptyColumn }}</p>
     </div>
 
@@ -196,6 +212,8 @@ h2 { font-size: var(--fs-xl); overflow: hidden; text-overflow: ellipsis; white-s
    Width, text size and spacing come from the facilitator's display, the personal zoom and the density (base.css). */
 .grid { --col-w: max(6.5rem, calc(var(--note-w) * var(--zoom) * var(--dens-w))); position: relative; display: block; column-width: var(--col-w); column-gap: var(--dens-gap); font-size: calc(1em * var(--note-fs, 1) * var(--zoom) * var(--dens-fs)); }
 .grid > :deep(*) { break-inside: avoid; margin-bottom: var(--dens-gap); }
+.agents-lane { display: grid; gap: var(--sp-2); justify-items: stretch; }
+.agents-lane > .btn { justify-self: start; }
 .empty { text-align: center; padding: 1.5rem .5rem; font-style: italic; }
 .width-seg { margin: .2rem; }
 /* Visually hidden until it takes the focus (WCAG 2.4.1): first stop after the column title. */

@@ -2,6 +2,7 @@
   "comment": "The push gate: data loss, encryption, sync, the daily flow, facilitation and accessibility (axe on every route and dialog, theme contrast, keyboard). Everything else runs nightly (pnpm e2e).",
   "specs": [
     "encryption",
+    "agents",
     "post-quantum",
     "p2p",
     "sync-field",

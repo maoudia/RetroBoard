@@ -5,7 +5,7 @@
  */
 import type { Command, CommandType } from '../shared/commands'
 import { LIMITS } from '../shared/limits'
-import { KEY_RE } from './keyring'
+import { formatInvite, type KeyRing, KEY_RE, parseInvite, participantRing } from './keyring'
 
 export const AGENT_SCOPES = ['read', 'idea', 'feedback', 'vote', 'action'] as const
 export type AgentScope = (typeof AGENT_SCOPES)[number]
@@ -24,6 +24,8 @@ export interface AgentInviteBody {
   readonly exp: number
 }
 export interface AgentRevokeBody { readonly t: 'agent.revoke'; readonly key: string }
+/** A new end for an agent's session, signed by a facilitator (change agent-feedback-and-timeboxed-sessions). */
+export interface AgentExtendBody { readonly t: 'agent.extend'; readonly key: string; readonly exp: number }
 
 export interface AgentGrant {
   readonly name: string
@@ -65,4 +67,21 @@ export function checkAgentCommand(grant: AgentGrant, cmd: Command | null, at: nu
   if (!cmd || !needed || !needed.some((s) => grant.scopes.includes(s))) return 'agent-scope'
   if (grant.used + ideasOf(cmd) > grant.maxIdeas) return 'agent-quota'
   return null
+}
+
+/**
+ * The link an agent joins with: the participants' invitation followed by `&a=`, the private seed of the agent's signing key
+ * (32 bytes, base64url). What it may do is not in the link but in the signed `agent.invite` of the board.
+ */
+export const formatAgentInvite = (ring: KeyRing, seed: string): string => `${formatInvite(participantRing(ring))}&a=${seed}`
+
+/** Reads an agent link fragment (with or without '#'). Null for anything else: links are untrusted input. */
+export function parseAgentInvite(fragment: string): { readonly ring: KeyRing; readonly seed: string } | null {
+  const at = fragment.lastIndexOf('&a=')
+  const seed = fragment.slice(at + 3)
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: with no marker, or one at 0, the parts left over never parse as a link, so the null comes from the checks below either way
+  if (at < 0 || !KEY_RE.test(seed)) return null
+  const invite = parseInvite(fragment.slice(0, at))
+  // An agent link never carries the facilitator secret: an agent that held it could steer the board.
+  return invite?.kind === 'encrypted' && !invite.ring.facilitatorSecret ? { ring: invite.ring, seed } : null
 }

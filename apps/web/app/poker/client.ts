@@ -8,10 +8,9 @@ import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, 
 import { deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, openCardPq, randomBytes, roundHybridKeyPair, roundKeyPair, roundSeedPq, seal, sealCard, sealCardPq, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
-import { HybridClock } from '@retroboard/sync'
+import { HybridClock, ulid } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
 import { deriveRingContentKey } from '~/utils/content-key'
-import { ulid } from '~/transport/ulid'
 
 export type PokerStatus = 'connecting' | 'live' | 'offline' | 'full' | 'board' | 'locked'
 export interface SeatView {

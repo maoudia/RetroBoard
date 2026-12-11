@@ -46,6 +46,7 @@ export function votability(s: BoardState, kind: VotableKind, id: string): ErrorC
   const note = s.notes[id]
   if (!note) return 'not-found'
   if (!counted(s, note)) return 'not-votable'
+  if (note.pending || (note.agent && !s.settings.agentVotes)) return 'not-votable'
   if (votable === 'clusters' && !note.groupId) return 'not-votable'
   // A note inside a cluster is voted through its cluster when clusters are votable.
   if (note.groupId && votable !== 'notes') return 'not-votable'
