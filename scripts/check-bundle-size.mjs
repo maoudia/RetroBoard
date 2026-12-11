@@ -92,7 +92,11 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-11 (user-drive-storage groups 4 to 9): total 544.4 -> 549.8 kB, measured with the six network places (the sealed session, the page proxy,
 // the two redirects, the forms and their fr/en strings). The adapters themselves run in provider workers under /sync, which are not counted here.
 // 2026-12-11 (rebase on release 1.93.0): 549.9 kB measured, total 549.8 -> 550.
-const BUDGET = { entryKb: 65.0, totalKb: 550.0 }
+// 2026-12-11 (nuxt 4.7.1): entry raised from 65.0 to 332.5 kB by decision of the owner (332.4 measured). Nuxt 4.7 and the Vite 8.4 / Rolldown 1.4
+// it requires group the up-front modules into the entry file, so this figure now covers nearly everything the first visit downloads. That
+// download barely moves: the static import graph of the landing page is 344.8 kB in 41 files before, 349.7 kB in 10 files after (gzip).
+// The total stays at 550 (539.6 measured, 549.9 before).
+const BUDGET = { entryKb: 332.5, totalKb: 550.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
