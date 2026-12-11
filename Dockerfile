@@ -7,7 +7,9 @@
 # Build stage: install, generate the static site, bundle the Node adapter.
 # Every input is pinned by content (openspec scorecard-hardening): base images by digest, npm packages by the lockfiles
 # of docker/*. Dependabot moves the digests (docker) and the lockfiles (npm).
-FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
+# Node only runs in stages on $BUILDPLATFORM: under QEMU it crashes ("Illegal instruction", release 1.91.1). What they
+# produce is platform independent, except the Wrangler packages, which npm fetches for the target platform.
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
 ENV CI=1
 WORKDIR /src
 # Node 25 and later no longer ship corepack: install it from its lockfile, it then fetches the pnpm of package.json.
@@ -26,6 +28,20 @@ RUN pnpm install --frozen-lockfile \
 FROM build AS worker-build
 RUN pnpm exec wrangler deploy --dry-run --outdir /out/worker \
  && cp deploy/selfhost/wrangler.jsonc /out/wrangler.jsonc
+
+# `ws` of the default image: plain JavaScript.
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS relay-deps
+WORKDIR /app
+COPY docker/relay/package.json docker/relay/package-lock.json /app/
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+# Wrangler of the fallback image: workerd and esbuild are native binaries, picked by --os, --cpu and --libc.
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS workerd-deps
+ARG TARGETARCH
+WORKDIR /app
+COPY docker/runtime/package.json docker/runtime/package-lock.json /app/
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --os=linux --libc=glibc \
+      --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
 
 # Runtime stage of the fallback image: only Wrangler (which ships workerd) and the built files.
 FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS workerd
@@ -46,15 +62,14 @@ WORKDIR /app
 COPY --from=build /out/public /app/public
 COPY --from=worker-build /out/worker /app/worker
 COPY --from=worker-build /out/wrangler.jsonc /app/
-COPY docker/runtime/package.json docker/runtime/package-lock.json /app/
+COPY --from=workerd-deps /app /app
 # The base image ships npm with its own dependencies (undici, ip-address...) that the scan reports and the relay never
-# runs: npm is used once to install Wrangler from its lockfile, then removed, and the container starts Wrangler directly.
+# runs: it is removed, and the container starts Wrangler directly.
 # ca-certificates: the slim base ships none and workerd aborts at start without a system CA bundle.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
  && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 passwd login.defs libc6 libc-bin \
  && rm -rf /var/lib/apt/lists/* \
- && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
- && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
  && chown -R node:node /app
 USER node
@@ -83,14 +98,13 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /out/public /app/public
 COPY --from=build /out/dist /app/dist
-COPY docker/relay/package.json docker/relay/package-lock.json /app/
+COPY --from=relay-deps /app /app
 # The base image ships npm with its own dependencies (undici, ip-address...) that the scan reports and the relay never
-# runs: npm is used once to install `ws` from its lockfile (no transitive dependency), then removed, and the container starts Node directly.
+# runs: it is removed (`ws`, no transitive dependency, comes from the relay-deps stage), and the container starts Node directly.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 passwd login.defs libc6 libc-bin \
  && rm -rf /var/lib/apt/lists/* \
- && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
- && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
  && chown -R node:node /app
 USER node

@@ -17,7 +17,7 @@ describe('container image pins (openspec scorecard-hardening)', () => {
     const froms = dockerfile.split('\n').filter((l) => /^FROM\s/.test(l))
     expect(froms.length).toBeGreaterThan(0)
     for (const line of froms) {
-      const image = line.split(/\s+/)[1] ?? ''
+      const image = line.split(/\s+/).find((word, i) => i > 0 && !word.startsWith('--')) ?? ''
       // A stage name (FROM build AS worker-build) is not an image.
       if (/^(build|worker-build)$/.test(image)) continue
       expect(image).toMatch(/@sha256:[0-9a-f]{64}$/)
@@ -27,6 +27,21 @@ describe('container image pins (openspec scorecard-hardening)', () => {
   it('uses the same base image digest on every FROM line', () => {
     const digests = new Set(dockerfile.match(/@sha256:[0-9a-f]{64}/g))
     expect(digests.size).toBe(1)
+  })
+
+  // Node crashes under QEMU (release 1.91.1, "Illegal instruction"): it only ever runs on the build platform.
+  it('never runs Node under emulation: only the stages on $BUILDPLATFORM run npm, pnpm or node', () => {
+    const native = new Set<string>()
+    for (const stage of dockerfile.split(/^(?=FROM\s)/m).filter((s) => s.startsWith('FROM'))) {
+      const [, flag, base = '', name = ''] = /^FROM\s+(--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/.exec(stage) ?? []
+      if (flag?.trim() === '--platform=$BUILDPLATFORM' || native.has(base)) {
+        native.add(name)
+        continue
+      }
+      const runs = stage.replace(/\\\n/g, ' ').split('\n').filter((l) => l.startsWith('RUN '))
+      for (const run of runs) expect(run).not.toMatch(/(^RUN|&&|;|\|)\s*(npm|npx|pnpm|corepack|node)\s/)
+    }
+    expect(native.has('build')).toBe(true)
   })
 
   it('installs packages with npm ci from a lockfile, never npm install <package>', () => {
