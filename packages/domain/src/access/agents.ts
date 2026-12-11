@@ -79,6 +79,7 @@ export const formatAgentInvite = (ring: KeyRing, seed: string): string => `${for
 export function parseAgentInvite(fragment: string): { readonly ring: KeyRing; readonly seed: string } | null {
   const at = fragment.lastIndexOf('&a=')
   const seed = fragment.slice(at + 3)
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: with no marker, or one at 0, the parts left over never parse as a link, so the null comes from the checks below either way
   if (at < 0 || !KEY_RE.test(seed)) return null
   const invite = parseInvite(fragment.slice(0, at))
   // An agent link never carries the facilitator secret: an agent that held it could steer the board.
