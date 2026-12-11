@@ -67,9 +67,8 @@ export function cpaceMultiply(scalar: Uint8Array, point: Uint8Array): Bytes | nu
 
 /** One side's share of a run: the secret scalar it keeps and the public share it sends. */
 export async function cpaceShare(inputs: CpaceInputs, scalar: Uint8Array = cpaceScalar()): Promise<{ scalar: Bytes; share: Bytes }> {
-  const share = cpaceMultiply(scalar, await cpaceGenerator(inputs))
-  // Stryker disable next-line ConditionalExpression,StringLiteral,CallExpression: the generator is not the identity and the scalar is below the group order
-  if (!share) throw new Error('cpace: no share')
+  // Never null here: the generator is not the identity, and a scalar below the group order and above zero keeps it so.
+  const share = cpaceMultiply(scalar, await cpaceGenerator(inputs))!
   return { scalar: scalar as Bytes, share }
 }
 

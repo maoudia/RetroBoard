@@ -375,3 +375,27 @@ describe('the transfer, step by step', () => {
     expect(a.sent.map((m) => m.k)).toEqual(['sent', 'sent'])
   })
 })
+
+describe('the bounds against a hostile peer', () => {
+  const MAX = 20_000
+  const pages = (n: number) => {
+    const paths = Array.from({ length: n }, (_, i) => `o${i}`)
+    return Array.from({ length: Math.ceil(n / 60) }, (_, i) => ({ slice: paths.slice(i * 60, (i + 1) * 60), last: (i + 1) * 60 >= n }))
+  }
+
+  it('asks for no more than twenty thousand objects of an offer', async () => {
+    const b = end()
+    for (const page of pages(MAX + 30)) await b.transfer.receive({ k: 'have', last: page.last, objects: page.slice.map((p) => [p, 1] as const) })
+    expect(b.sent.reduce((n, m) => n + (m.k === 'want' ? m.paths.length : 0), 0)).toBe(MAX)
+  })
+
+  it('takes no more than twenty thousand wanted paths', async () => {
+    const a = end()
+    await a.store.put('o20000', new Uint8Array([1]))
+    await a.transfer.offer()
+    a.sent.length = 0
+    for (const page of pages(MAX + 1)) await a.transfer.receive({ k: 'want', last: page.last, paths: page.slice })
+    // The one object it offered was named past the bound.
+    expect(a.sent).toEqual([{ k: 'sent' }])
+  })
+})
