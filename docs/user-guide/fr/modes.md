@@ -3,5 +3,8 @@ Le mode simple est le mode par défaut et garde ce qu'une première rétro deman
 
 À la fin de chacun de ces écrans, « Afficher toutes les options » montre tout sur place. La fenêtre reste ouverte, ta place et tes valeurs restent, et le nombre d'options ajoutées est annoncé aux technologies d'assistance. Le choix est retenu sur cet appareil.
 
+## more
+Sur le board, la barre d'outils simple garde en vue Partager, Participants, Annuler (dès qu'il y a quelque chose à annuler), Actions, Chat, Présenter, Export, Options et ton profil. **Plus** contient Rétablir, Historique, Filtrer, les zones de saisie, Activité, tes boards et clair ou sombre, chacun avec son nom; sa pastille compte l'activité non lue. Les raccourcis clavier restent actifs.
+
 ## advanced
 Le mode avancé montre tous les réglages. Le profil s'organise en Apparence, Notifications et Confidentialité, puis ta disposition, les boards récents, la synchronisation, les équipes, le fichier de réglages et le bouton d'effacement. En haut des options et du profil, un champ de recherche trouve un réglage par un mot de son nom ou de son aide, sans tenir compte de la casse ni des accents (« densite » trouve Densité); les groupes sans résultat se replient, et « Aucun réglage ne correspond » propose d'effacer la recherche. Échap efface d'abord la recherche, puis ferme la fenêtre. « Revenir au mode simple » à la fin revient sans perdre une valeur: ce que tu as réglé en avancé continue de s'appliquer.

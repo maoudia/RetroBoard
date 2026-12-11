@@ -168,6 +168,7 @@ export const CHAPTERS: readonly Chapter[] = [
     intro: t('Deux façons de voir les réglages: simple pour animer vite, avancé pour tout régler.', 'Two ways to see the settings: simple to run a retro fast, advanced to tune everything.'),
     steps: [
       { id: 'simple', caption: t('En mode simple, le profil tient en sept lignes; « Afficher toutes les options » ajoute le reste sur place.', 'In simple mode the profile is seven rows; "Show all options" adds the rest in place.'), ops: [{ press: 'Escape' }, { click: 'btn-profile' }, { click: 'mode-simple' }], anchors: ['retention-summary', 'mode-advanced'] },
+      { id: 'more', caption: t('En mode simple, la barre d’outils garde l’essentiel ; « Plus » contient le reste, chaque outil avec son nom.', 'In simple mode the toolbar keeps the essentials; "More" holds the rest, each tool with its name.'), ops: [{ press: 'Escape' }, { click: 'btn-more' }], anchors: ['more-panel'] },
       { id: 'advanced', caption: t('En mode avancé, une recherche trouve un réglage par un mot de son nom, avec ou sans accents.', 'In advanced mode a search finds a setting by a word of its name, with or without accents.'), ops: [{ press: 'Escape' }, { click: 'btn-profile' }, { click: 'mode-advanced' }], anchors: ['settings-search-input', 'profile-look', 'profile-notifications', 'profile-privacy'] },
     ],
   },
