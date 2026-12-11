@@ -72,7 +72,8 @@ export function setDefaults(ws: Workspace, teamId: string, defaults: TeamDefault
 /** The decks of a team that are decks: a record that came through a file or a sync is read as carefully as an event. */
 export function decksOf(ws: Workspace, teamId: string): SavedDeck[] {
   const list = ws.teams.find((t) => t.id === teamId)?.decks
-  return (Array.isArray(list) ? list : []).filter((d) => !!d && typeof d.id === 'string' && typeof d.name === 'string' && DECK_LOOKS.includes(d.look) && isValidDeck(d.cards)).slice(0, MAX_DECKS)
+  if (!Array.isArray(list)) return []
+  return list.filter((d) => !!d && typeof d.id === 'string' && typeof d.name === 'string' && DECK_LOOKS.includes(d.look) && isValidDeck(d.cards)).slice(0, MAX_DECKS)
 }
 
 const withDecks = (ws: Workspace, teamId: string, change: (team: Team) => Team): Workspace => ({ ...ws, teams: ws.teams.map((t) => (t.id === teamId ? change(t) : t)) })

@@ -57,6 +57,7 @@ const nothing = (ordinal: boolean): Statistics => ({ cast: 0, signals: noSignals
 export function roundStatistics(deck: readonly string[], picks: readonly number[]): Statistics {
   const cards = picks.filter((i) => Number.isInteger(i) && i >= 0 && i < deck.length)
   const ordinal = !isNumericDeck(deck)
+  // Stryker disable next-line ConditionalExpression: equivalent, an empty round folds to the same empty statistics below
   if (cards.length === 0) return nothing(ordinal)
   const tally = new Map<number, number>()
   for (const i of cards) tally.set(i, (tally.get(i) ?? 0) + 1)

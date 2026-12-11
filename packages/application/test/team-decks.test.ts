@@ -23,6 +23,15 @@ describe('team decks', () => {
     expect(saveDeck(ws, 'a', deck('d3', { name: 'again' }))).not.toBeNull()
   })
 
+  it('are read with care: at most twelve, a name trimmed, a team without a list has none', () => {
+    const ws = base()
+    const many = Array.from({ length: MAX_DECKS + 3 }, (_, i) => deck(`m${i}`))
+    const forced = { ...ws, teams: ws.teams.map((t) => (t.id === 'a' ? { ...t, decks: many } : t)) }
+    expect(decksOf(forced, 'a')).toHaveLength(MAX_DECKS)
+    expect(decksOf({ ...ws, teams: ws.teams.map((t) => ({ ...t, decks: 'nope' as unknown as SavedDeck[] })) }, 'a')).toEqual([])
+    expect(decksOf(saved(ws, deck('t', { name: '  ab  ' })), 'a')[0]!.name).toBe('ab')
+  })
+
   it('refuse what is no deck', () => {
     expect(saveDeck(base(), 'nobody', deck('x'))).toBeNull()
     expect(saveDeck(base(), 'a', deck('x', { cards: ['1'] }))).toBeNull()

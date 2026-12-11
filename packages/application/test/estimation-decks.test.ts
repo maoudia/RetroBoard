@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DECK_LOOKS, DECK_MAX, isValidDeck } from '@retroboard/domain'
-import { cardKey, CUP_CARD, DEFAULT_PRESET, isSpecialCard, matchTyped, parseCardList, parseCustomDeck, PRESETS, presetCards, presetOf, presetOfId, scaleOf, specialsOf, splitCards, suggestNext, validateDeck } from '../src'
+import { cardKey, CUP_CARD, DEFAULT_PRESET, isSpecialCard, matchTyped, parseCardList, proposeDeck, parseCustomDeck, PRESETS, presetCards, presetOf, presetOfId, scaleOf, specialsOf, splitCards, suggestNext, validateDeck } from '../src'
 
 describe('preset decks', () => {
   it('are the seven families of the gallery, in order, each a valid deck with its look', () => {
@@ -75,6 +75,24 @@ describe('the card the plus tile proposes', () => {
   it.each([
     [[]], [['S', 'M', 'L']], [['3', '2']], [['5', '5']], [['999999']], [['500000', '999999']], [['0', '0', '0']],
   ])('is nothing for %j', (cards) => expect(suggestNext(cards)).toBeNull())
+
+  it('reads only plain numbers, whole or decimal, and keeps the specials of every family', () => {
+    expect(suggestNext(['1a', '2'])).toBe('3')
+    expect(suggestNext(['1x5', '2'])).toBe('3')
+    expect(suggestNext(['1.25', '1.5'])).toBe('1.75')
+    expect(presetOf([...presetCards('fibonacci').slice(0, -1), 'X'])).toBeNull()
+    expect(suggestNext(['100000', '200000'])).toBe('300000')
+    expect(proposeDeck(['1', '2', '8'])?.kind).toBe('powers')
+    expect(suggestNext(['a1', '2'])).toBe('3')
+    expect(suggestNext(['1.5', '2.5'])).toBe('3.5')
+    expect(suggestNext(['10', '20'])).toBe('30')
+    expect(suggestNext(['0', '2', '6'])).toBe('10')
+    expect(suggestNext(['2', '2', '4'])).toBe('6')
+    expect(PRESETS.map((p) => [p.id, p.specials])).toEqual([
+      ['fibonacci', ['?', '~split']], ['modified', ['?', '~split']], ['tshirt', ['?', '~split']], ['powers', ['?', '~split']],
+      ['complexity', ['?', '~pass']], ['time', ['?', '~split']], ['confidence', ['~pass']],
+    ])
+  })
 
   it('gives up rather than loop on a deck that already holds every step', () => {
     expect(suggestNext([...Array.from({ length: 30 }, (_, i) => String(i + 4)), '1', '2', '3'])).toBeNull()

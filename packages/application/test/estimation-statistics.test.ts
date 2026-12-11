@@ -140,6 +140,12 @@ describe('the special cards of a round (change poker-deck-studio, S4)', () => {
     expect(of('5', '5', '~pass')).toMatchObject({ cast: 2, consensus: 1, unanimous: true })
   })
 
+  it('counts no signal in a round of numbers', () => {
+    expect(of('5', '8').signals).toEqual({ info: 0, pass: 0, split: 0, known: 0 })
+    expect(roundStatistics(deck, []).signals).toEqual({ info: 0, pass: 0, split: 0, known: 0 })
+    expect(of('8', '~split').signals).toEqual({ info: 0, pass: 0, split: 1, known: 0 })
+  })
+
   it('has no consensus when every card is a pass', () => {
     expect(of('~pass', '~pass')).toMatchObject({ cast: 0, consensus: 0, unanimous: false, suggestion: null, signals: { pass: 2 } })
     expect(specialVerdict(of('~pass', '~pass'))).toBeNull()

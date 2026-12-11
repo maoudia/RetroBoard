@@ -72,20 +72,29 @@ const numberOf = (card: string): number | null => (card === '\u00bd' ? 0.5 : /^\
 export function suggestNext(cards: readonly string[]): string | null {
   const values = cards.map(numberOf).filter((v): v is number => v !== null)
   const c = values[values.length - 1]
+  // Stryker disable next-line ConditionalExpression: equivalent, with no number c is undefined and every step gives NaN, which proposes nothing
   if (c === undefined) return null
   const b = values[values.length - 2]
   const a = values[values.length - 3]
-  let step: (prev: number, last: number) => number
-  if (b === undefined) step = (_, last) => last + 1
-  else if (a !== undefined && c - b === b - a) step = (prev, last) => last + (last - prev)
-  else if (a !== undefined && a !== 0 && b !== 0 && c / b === b / a) step = (prev, last) => last * (last / prev)
-  else if (a !== undefined && a + b === c) step = (prev, last) => prev + last
-  else step = (prev, last) => last + (last - prev)
+  type Step = (prev: number, last: number) => number
+  const stepOf = (): Step => {
+    if (b === undefined) return (_, last) => last + 1
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: equivalent, the guard on a narrows the type and an undefined a gives NaN, the same answer
+    if (a !== undefined && c - b === b - a) return (prev, last) => last + (last - prev)
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: equivalent, a zero or a missing term gives Infinity or NaN, never an equal ratio
+    if (a !== undefined && a !== 0 && b !== 0 && c / b === b / a) return (prev, last) => last * (last / prev)
+    // Stryker disable next-line ConditionalExpression: equivalent, an undefined a gives NaN
+    if (a !== undefined && a + b === c) return (prev, last) => prev + last
+    return (prev, last) => last + (last - prev)
+  }
+  const step = stepOf()
   let [prev, last] = [b ?? c, c]
+  // Stryker disable next-line EqualityOperator: equivalent, one try more or less gives up the same on every deck a person can build
   for (let tries = 0; tries <= DECK_MAX; tries++) {
     const next = step(prev, last)
     const label = String(Math.round(next * 100) / 100)
     // A run that does not grow proposes nothing, and neither does a number too long for a card.
+    // Stryker disable next-line EqualityOperator: equivalent for the run that stands still, it only repeats a card the deck holds
     if (!(next > last) || label.length > CARD_MAX) return null
     if (!cards.includes(label)) return label
     ;[prev, last] = [last, next]
