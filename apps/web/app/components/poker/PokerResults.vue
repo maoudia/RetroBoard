@@ -95,5 +95,7 @@ dd { margin: 0; font-family: var(--f-display); font-size: var(--fluid-3xl); font
   .results > * { grid-column: 1; }
   .results > .distribution { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
 }
+/* A short phone: the line of the special cards fits by tightening the rows. */
+@media (max-height: 700px) { .results { gap: var(--sp-1); } }
 @media (forced-colors: active) { .results { border-color: CanvasText; } }
 </style>

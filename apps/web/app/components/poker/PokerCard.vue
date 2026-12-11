@@ -94,7 +94,7 @@ const vars = computed(() => ({
 .pictured.t-lg .value { font-size: var(--fluid-lg); }
 
 /* The edge of the face, by the skin of the theme: two lines, or dashes sewn inside. */
-.edge-double.face { border-width: 4px; border-style: double; }
+.edge-double.face { box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--muted); }
 .edge-stitch.face::after { content: ''; position: absolute; inset: 2px; border: 1px dashed var(--muted); border-radius: calc(var(--r-card) * var(--k) * var(--card-corner, 1) * .6); pointer-events: none; }
 /* Chamfered corners. A clip would cut the ring of the chosen card too, so a chosen card keeps square corners. */
 .cut:not(.chosen) { clip-path: polygon(12% 0, 88% 0, 100% 8%, 100% 92%, 88% 100%, 12% 100%, 0 92%, 0 8%); }

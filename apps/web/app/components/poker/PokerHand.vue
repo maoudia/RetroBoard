@@ -59,7 +59,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); forget() }
   <section class="hand-wrap" :class="{ rise }" :aria-label="pt('poker.hand.title')">
     <fieldset ref="strip" class="hand" :class="{ row }" data-testid="poker-hand">
       <legend class="sr-only">{{ pt('poker.hand.pick') }}</legend>
-      <label v-for="(card, i) in deck" :key="card" class="pick" :class="{ apart: i === firstSpecial }" :title="isSpecialCard(card) ? cardLabel(card) : undefined" @pointerenter="point(card)" @pointerleave="point(null)" @focusin="point(card)" @focusout="point(null)">
+      <label v-for="(card, i) in deck" :key="card" class="pick" :class="{ apart: i === firstSpecial }" :title="isSpecialCard(card) ? cardLabel(card) : undefined" @pointerenter="$event.pointerType === 'mouse' && point(card)" @pointerleave="point(null)" @focusin="point(card)" @focusout="point(null)">
         <input type="radio" name="poker-card" class="sr-only" :value="i" :checked="mine === i" :aria-label="cardLabel(card)" :data-testid="`poker-card-${i}`" @change="emit('pick', i)">
         <PokerCard variant="face" :value="card" :chosen="mine === i" />
       </label>
@@ -88,8 +88,8 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); forget() }
 .apart { margin-inline-start: var(--sp-3); }
 .apart::before { content: ''; position: absolute; inset: 10% auto 10% calc(-1 * var(--sp-2) - 2px); border-inline-start: 1px solid var(--muted); }
 .hint { margin: 0; font-size: var(--fs-sm); color: var(--muted); text-align: center; }
-/* A phone has no keyboard to type on: the hint is for a device with a fine pointer. */
-@media not (pointer: fine) { .keys { display: none; } }
+/* A phone has no keyboard to type on and no hover: the hint line, and the name of a special card with it, are for a device with a fine pointer (no layout shift on a phone). */
+@media not (pointer: fine) { .hint { display: none; } }
 [data-screen="tablet"] .hand { --poker-card-w: 60px; --poker-card-k: .5; }
 [data-screen="laptop"] .hand, [data-screen="wide"] .hand, [data-screen="tv"] .hand { --poker-card-w: calc(72px * var(--type-scale)); --poker-card-k: .6; }
 @media (prefers-reduced-motion: reduce) { .pick { transition: none; } .pick:hover { transform: none; } .hand-wrap.rise { animation: none; } }
