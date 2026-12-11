@@ -39,10 +39,10 @@ const sha256 = async (s: string) => `sha256-${b64(new Uint8Array(await subtle().
  * The report encrypted with a passphrase (AES-256-GCM, key from PBKDF2) inside a self-contained HTML file.
  * The file asks for the passphrase and decrypts offline; its CSP meta allows only its own script and style by hash.
  */
-export async function toEncryptedReportHtml(r: Report, t: ReportLabels, passphrase: string, iterations = ITERATIONS): Promise<string> {
+export async function toEncryptedReportHtml(r: Report, t: ReportLabels, passphrase: string, iterations = ITERATIONS, o: { actionsOnly?: boolean } = {}): Promise<string> {
   if (!passphrase) throw new Error('A passphrase is required')
   const webcrypto = subtle()
-  const html = toReportHtml(r, t)
+  const html = toReportHtml(r, t, o)
   const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>'))
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
