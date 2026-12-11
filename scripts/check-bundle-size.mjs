@@ -89,7 +89,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-11 (sync-ux groups 5 and 6): entry 64.9 -> 65.0 and total 530.6 -> 544.4 kB, measured with device pairing (CPace on ristretto255, the
 // handshake, the transfer, the relay and direct channels, the word list, the two screens), "stay unlocked" and their fr/en strings. All of it is in
 // lazy chunks; the entry carries only a few strings.
-const BUDGET = { entryKb: 65.0, totalKb: 544.4 }
+// 2026-12-11 (user-drive-storage groups 4 to 9): total 544.4 -> 549.8 kB, measured with the six network places (the sealed session, the page proxy,
+// the two redirects, the forms and their fr/en strings). The adapters themselves run in provider workers under /sync, which are not counted here.
+const BUDGET = { entryKb: 65.0, totalKb: 549.8 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
