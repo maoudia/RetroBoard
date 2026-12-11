@@ -400,7 +400,9 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
   // ---- the pass ----
 
   async function sync(request: SyncRequest = {}): Promise<SyncReport> {
-    const mem = await load()
+    let mem = await load()
+    // A target that commits at the end can lose the whole pass: what it remembered of it must go with it.
+    const before = target.flush ? structuredClone(mem) : null
     const report: PassReport = { pushed: 0, pulled: 0, warnings: [], info: (mem.info ?? options.info) as InfoDoc, infoChanged: false }
     try {
       await infoPhase(mem, report)
@@ -412,6 +414,10 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       await pushPhase(mem, report, eager)
       // Stryker disable next-line ArrayDeclaration: a stream with no segment of this device is never compacted, whoever names it
       await compactPhase(mem, streams, request.compact ?? [])
+      await target.flush?.()
+    } catch (e) {
+      if (before) mem = before
+      throw e
     } finally {
       await options.memory.save(mem)
     }
@@ -428,6 +434,7 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     async publishInfo(info) {
       const mem = await load()
       await target.put(INFO_PATH, new TextEncoder().encode(JSON.stringify(info)), create)
+      await target.flush?.()
       mem.info = info
       mem.highestInfoTime = Math.max(mem.highestInfoTime, infoTime(info))
       delete mem.infoEtag
@@ -449,11 +456,13 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       Reflect.deleteProperty(mem.streams, name)
       mem.opened = mem.opened.filter((n) => n !== name)
       await writeManifest(mem)
+      await target.flush?.()
       await options.memory.save(mem)
     },
     async deleteVault() {
       for (const prefix of ['s/', 'm/']) for (const o of await collect(target.list(prefix))) await target.delete(o.path)
       for (const o of await collect(target.list('info'))) await target.delete(o.path)
+      await target.flush?.()
       await options.memory.save(emptyMemory())
     },
   }

@@ -67,6 +67,11 @@ export interface SyncTargetPort {
   put(path: ObjectPath, bytes: Uint8Array, opts?: PutOptions): Promise<{ etag: string }>
   delete(path: ObjectPath): Promise<void>
   stat(path: ObjectPath): Promise<ObjectInfo | null>
+  /**
+   * For a target that writes a pass as one step (a Git commit): makes the writes since the last call durable. Absent: every write
+   * is durable when it resolves. When it throws, none of them happened and the engine forgets that it made them.
+   */
+  flush?(): Promise<void>
 }
 
 export const MAX_PATH_LENGTH = 90
