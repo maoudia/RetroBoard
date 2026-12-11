@@ -723,6 +723,7 @@ export const fr = {
   'chat.msg.editing': 'Modifier ton message',
   'chat.msg.save': 'Enregistrer',
   'chat.msg.cancel': 'Annuler',
+  'chat.msg.undo': 'Annuler la suppression',
   'chat.msg.removed': 'Message supprimé',
   'chat.msg.removedMod': 'Message supprimé par un animateur',
   'chat.clear.msgN': 'Supprimer les {n} messages pour tout le monde ?',

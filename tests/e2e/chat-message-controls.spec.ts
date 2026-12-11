@@ -55,8 +55,9 @@ for (const width of [1280, 360]) {
     // The author deletes their own line: neutral tombstone for all.
     await rowOf(bob.page, 'Five more minutes?').locator('[data-testid^="chat-more-"]').click()
     await bob.page.locator('[data-testid^="chat-delete-"]').click()
+    // (the delete is held 5 s behind an Undo, change chat-message-controls task 4.1)
     for (const p of [page, bob.page, carol.page]) {
-      await expect(p.getByTestId('chat-log')).not.toContainText('Five more minutes?')
+      await expect(p.getByTestId('chat-log')).not.toContainText('Five more minutes?', { timeout: 10_000 })
       await expect(p.getByTestId('chat-log')).toContainText('Message supprimé')
     }
 
@@ -69,6 +70,42 @@ for (const width of [1280, 360]) {
     await bob.ctx.close()
     await carol.ctx.close()
   })
+}
+
+test('undo within 5 s keeps the message, and a closed tab still sends the delete (change chat-message-controls)', async ({ page, browser }) => {
+  const { bob, carol } = await room(page, browser)
+  await say(bob.page, 'Take it back')
+  await expect(rowOf(page, 'Take it back')).toBeVisible()
+  await bob.page.clock.install()
+  const del = async () => {
+    await rowOf(bob.page, 'Take it back').locator('[data-testid^="chat-more-"]').click()
+    await bob.page.locator('[data-testid^="chat-delete-"]').click()
+  }
+  // Undo after 3 s: nobody ever saw it removed, even once the 5 s have passed.
+  await del()
+  await bob.page.clock.fastForward(3000)
+  await bob.page.locator('[data-testid^="chat-undo-btn-"]').click()
+  await bob.page.clock.fastForward(6000)
+  await expect(rowOf(bob.page, 'Take it back')).toBeVisible()
+  await expect(carol.page.getByTestId('chat-log')).toContainText('Take it back')
+  // Not undone: sent when the delay passes.
+  await del()
+  await expect(carol.page.getByTestId('chat-log')).toContainText('Take it back')
+  await bob.page.clock.fastForward(5500)
+  await expect(carol.page.getByTestId('chat-log')).not.toContainText('Take it back')
+  // Closing the page inside the delay sends it at once.
+  await say(bob.page, 'Gone with the tab')
+  await expect(carol.page.getByTestId('chat-log')).toContainText('Gone with the tab')
+  await del2(bob.page)
+  await bob.page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await expect(carol.page.getByTestId('chat-log')).not.toContainText('Gone with the tab')
+  await bob.ctx.close()
+  await carol.ctx.close()
+})
+
+async function del2(p: Page) {
+  await rowOf(p, 'Gone with the tab').locator('[data-testid^="chat-more-"]').click()
+  await p.locator('[data-testid^="chat-delete-"]').click()
 }
 
 for (const scheme of ['light', 'dark'] as const) {

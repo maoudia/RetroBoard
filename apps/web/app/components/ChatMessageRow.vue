@@ -18,7 +18,19 @@ const canDelete = computed(() => props.mine || props.canModerate)
 const resting = ref(false)
 let rest: ReturnType<typeof setTimeout> | undefined
 const guard = (ok: boolean) => { if (ok) return; resting.value = true; clearTimeout(rest); rest = setTimeout(() => { resting.value = false }, 1500) }
-onBeforeUnmount(() => { clearTimeout(rest); clearTimeout(press) })
+/** An author's delete waits UNDO_MS behind an Undo button, then is sent; leaving the page or closing the chat sends it at once. */
+const UNDO_MS = 5000
+const pending = ref(false)
+let undoTimer: ReturnType<typeof setTimeout> | undefined
+function flush() {
+  clearTimeout(undoTimer)
+  if (!pending.value) return
+  pending.value = false
+  guard(board.commands.deleteChatMessage(props.id).ok)
+}
+function undo() { clearTimeout(undoTimer); pending.value = false }
+onMounted(() => window.addEventListener('pagehide', flush))
+onBeforeUnmount(() => { window.removeEventListener('pagehide', flush); flush(); clearTimeout(rest); clearTimeout(press) })
 
 async function startEdit() {
   draft.value = props.text
@@ -44,7 +56,11 @@ function onEditKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save() }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); void stopEdit() }
 }
-function remove() { guard(board.commands.deleteChatMessage(props.id).ok) }
+function remove() {
+  if (!props.mine) { guard(board.commands.deleteChatMessage(props.id).ok); return }
+  pending.value = true
+  undoTimer = setTimeout(flush, UNDO_MS)
+}
 
 /** Long press on a touch screen opens the menu. */
 let press: ReturnType<typeof setTimeout> | undefined
@@ -66,6 +82,10 @@ const up = () => clearTimeout(press)
         <button class="btn btn-sm btn-primary" type="button" :disabled="!draft.trim()" :data-testid="`chat-edit-save-${id}`" @click="save"><Icon name="lucide:check" /> {{ t('chat.msg.save') }}</button>
       </span>
     </div>
+    <p v-else-if="pending" class="tomb muted" role="status" :data-testid="`chat-undo-${id}`">
+      {{ t('chat.msg.removed') }}
+      <button class="btn btn-sm btn-ghost" type="button" :data-testid="`chat-undo-btn-${id}`" @click="undo"><Icon name="lucide:undo-2" /> {{ t('chat.msg.undo') }}</button>
+    </p>
     <template v-else>
       <p class="bub" :style="{ '--author': `hsl(${hue} 75% 78%)` }" :data-testid="`chat-msg-${id}`" :title="time" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointermove="up" @contextmenu="canDelete ? $event.preventDefault() : undefined">
         {{ text }}<small v-if="edited" class="ed" :data-testid="`chat-edited-${id}`"> ({{ t('chat.msg.edited') }})</small>
@@ -90,6 +110,7 @@ const up = () => clearTimeout(press)
 .mrow.mine { flex-direction: row-reverse; }
 .bub { border-inline-start: 4px solid var(--author, var(--border)); margin: 0; padding: .45rem .8rem; border-radius: var(--r-card) var(--r-card) var(--r-card) var(--r-xs); background: var(--surface2); border: 1px solid var(--border); font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; width: fit-content; max-width: 100%; }
 .mine .bub { border-radius: var(--r-card) var(--r-card) var(--r-xs) var(--r-card); background: var(--accent); border-color: var(--accent); border-inline-start-color: var(--author, var(--accent)); color: var(--accent-ink); }
+.tomb { margin: 0; font-size: var(--fs-sm); }
 .ed { opacity: .75; font-size: var(--fs-xs); }
 .more { opacity: 0; transition: opacity .12s; }
 .mrow:hover .more, .mrow:focus-within .more { opacity: 1; }

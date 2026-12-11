@@ -724,6 +724,7 @@ export const en: Record<keyof typeof fr, string> = {
   'chat.msg.editing': 'Edit your message',
   'chat.msg.save': 'Save',
   'chat.msg.cancel': 'Cancel',
+  'chat.msg.undo': 'Undo',
   'chat.msg.removed': 'Message removed',
   'chat.msg.removedMod': 'Message removed by a facilitator',
   'chat.clear.msgN': 'Remove all {n} messages for everyone?',

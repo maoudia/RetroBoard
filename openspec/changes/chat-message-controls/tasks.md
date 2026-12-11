@@ -17,4 +17,4 @@
 
 ## 4. Optional delight
 
-- [ ] 4.1 Undo for 5 seconds after deleting your own message (held client side, sent on expiry or `pagehide`); verify e2e with fake timers and that a closed tab still sends the delete
+- [x] 4.1 Undo for 5 seconds after deleting your own message (held client side, sent on expiry or `pagehide`); verify e2e with fake timers and that a closed tab still sends the delete
