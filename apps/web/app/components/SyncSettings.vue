@@ -77,6 +77,9 @@ async function disconnect() {
     push(t('sync.disconnect.done'), 'ok')
   }
 }
+/** Turning "stay unlocked" on states the trade-off first; turning it off needs no question. */
+const confirmStay = ref(false)
+const stay = computed({ get: () => vault.stayUnlocked, set: (on) => { if (on) confirmStay.value = true; else void vault.setStayUnlocked(false) } })
 const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || deletePassword.value !== ''))
 </script>
 
@@ -214,6 +217,11 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
         <p class="muted small">{{ t('sync.limits') }}</p>
       </div>
+
+      <section v-if="vault.step === 'ready' && vault.unlocked" class="stack" data-testid="sync-stay">
+        <ToggleSwitch v-model="stay" plain :label="t('sync.stay')" :hint="t('sync.stay.hint')" data-testid="sync-stay-switch" />
+        <ConfirmDialog v-model:open="confirmStay" :title="t('sync.stay.title')" :confirm-label="t('sync.stay.confirm')" :message="t('sync.stay.message')" confirm-icon="lucide:lock-open" @confirm="vault.setStayUnlocked(true)" />
+      </section>
 
       <LazyPairHost v-if="vault.step === 'ready' && vault.unlocked" />
 

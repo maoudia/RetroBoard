@@ -23,6 +23,10 @@ import { deviceId } from '~/utils/device-id'
 import { SYNC_FLAG } from '~/utils/sync-status'
 import { safeStorage } from '~/utils/storage'
 
+/** The vault key kept on this device, when the person turned "stay unlocked" on. */
+const STAY_KEY = 'stay-unlocked'
+interface StoredKey { readonly vaultId: string; readonly sealed: string }
+
 export type SetupStep = 'idle' | 'create' | 'unlock' | 'recovery' | 'ready'
 /** A picked folder that needs the person's word before anything moves: it holds another vault, or nothing at all (change sync-ux, group 2). */
 export interface FolderChoice { readonly kind: 'other' | 'empty'; readonly folder: string }
@@ -64,6 +68,8 @@ export interface VaultState {
   choice: Ref<FolderChoice | null>
   /** A vault file that was read and waits for its password. */
   fileReady: Ref<boolean>
+  /** "Stay unlocked on this device" is on. */
+  stayUnlocked: Ref<boolean>
   /** When a file was last saved on this device, or null. */
   lastBackup: Ref<number | null>
   /** A file saved or opened just now, for the polite message. */
@@ -89,7 +95,7 @@ export interface VaultRuntimeContext {
  */
 export function createVaultRuntime(ctx: VaultRuntimeContext) {
   const { library, settings, identity, team } = ctx
-  const { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone } = ctx.state
+  const { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone, stayUnlocked } = ctx.state
 
   let state: SyncStateStore | null = null
   let handle: DirectoryHandleLike | null = null
@@ -189,6 +195,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     step.value = 'unlock'
     const back = await current.restore().catch(() => 'sign-in-again' as const)
     status.value = back === 'ready' ? 'locked' : 'sign-in-again'
+    if (back === 'ready') await resumeUnlocked()
   }
 
   async function remember() {
@@ -199,7 +206,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   async function refreshAccess(): Promise<FolderAccess> {
     const access = handle ? await folderAccess(handle) : 'missing'
-    if (access === 'granted') { if (!unlocked.value) { status.value = 'locked'; step.value = 'unlock' } }
+    if (access === 'granted') { if (!unlocked.value) { status.value = 'locked'; step.value = 'unlock'; await resumeUnlocked() } }
     else status.value = access === 'prompt' ? 'allow-folder' : 'folder-not-found'
     return access
   }
@@ -282,7 +289,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     const access = await requestFolderAccess(handle)
     if (access === 'granted') {
       scheduler?.resume()
-      if (unlocked.value) void scheduler?.trigger('manual'); else { status.value = 'locked'; step.value = 'unlock' }
+      if (unlocked.value) void scheduler?.trigger('manual'); else { status.value = 'locked'; step.value = 'unlock'; await resumeUnlocked() }
     } else status.value = access === 'prompt' ? 'allow-folder' : 'folder-not-found'
   }
 
@@ -368,6 +375,41 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     } catch { error.value = 'sync.error.target' } finally { busy.value = false }
   }
 
+  // ---- stay unlocked on this device (change sync-ux, group 6) ----
+
+  /**
+   * The vault key kept for the next page load, only when the person asked for it: sealed with the device key, a non-extractable key
+   * of this browser's IndexedDB, so nothing readable is stored. A script running in this page could use it, which the switch says.
+   */
+  async function setStayUnlocked(on: boolean) {
+    const store = ensureState()
+    if (!store) return
+    if (!on) { await store.delete(STAY_KEY); stayUnlocked.value = false; return }
+    if (!vault?.exportKey) return
+    await store.set(STAY_KEY, { vaultId: vault.info.vaultId, sealed: await createLocalSealer().seal(toBase64Url(vault.exportKey())) } satisfies StoredKey)
+    stayUnlocked.value = true
+  }
+
+  /** After a reload: opens the connected vault with the kept key. Anything that does not fit leaves it locked, as before. */
+  async function resumeUnlocked(): Promise<void> {
+    const stored = await ensureState()?.get<StoredKey>(STAY_KEY)
+    stayUnlocked.value = stored !== undefined
+    if (!stored || stored.vaultId !== connection.value?.vaultId) return
+    try {
+      const text = await createLocalSealer().open(stored.sealed)
+      const key = text === null ? null : fromBase64Url(text)
+      if (!key) return
+      installWorker()
+      const { target, crypto: kit } = await kitFor(handle, false)
+      const got = await target.get('info.json')
+      const info = got && kit.parseInfo(got.bytes)
+      if (!info || info.vaultId !== stored.vaultId || kit.tooNew(info)) return
+      vault = await kit.adopt!(info, key)
+      unlocked.value = true
+      if (connection.value.acknowledged) activate()
+    } catch { /* still locked: the password opens it */ }
+  }
+
   // ---- sync ----
 
   function installWorker() {
@@ -444,6 +486,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     try { await state?.clear() } catch { /* the browser refused: nothing more to forget */ }
     connection.value = null
     unlocked.value = false
+    stayUnlocked.value = false
     status.value = ctx.supported() ? 'off' : 'unsupported'
     reason.value = null; lastSyncAt.value = null; devices.value = []; step.value = 'idle'; recoveryKey.value = null; pendingFolder.value = ''; pendingKind.value = null
   }
@@ -628,7 +671,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   return {
     init, chooseFolder, useFolderVault, createVaultHere, copyVaultHere, cancelChoice, requestAccess, create, unlock, acknowledge, reissueRecoveryKey, syncNow, fetchBoard, forgetBoardStream, disconnect, forgetConnection, cancelSetup,
-    connectOnedrive, signInAgain, completeSignIn, exportFile, chooseFile, openFile, cancelFile, pairingHost, adoptPaired,
+    connectOnedrive, signInAgain, completeSignIn, exportFile, chooseFile, openFile, cancelFile, pairingHost, adoptPaired, setStayUnlocked,
   }
 }
 
