@@ -1,6 +1,6 @@
 # Sync with OneDrive
 
-Change `user-drive-storage`, group 3 ([ADR-0039](adr/0039-sync-boards-and-settings-as-encrypted-immutable-objects-on-a.md), design in `openspec/changes/user-drive-storage/design.md`). In Preferences > Sync a person presses **Sign in with Microsoft** with an Outlook, Hotmail or Live account, and RetroBoard keeps its encrypted vault in its own OneDrive app folder, `Apps/RetroBoard`. It is for phones and for browsers without the folder picker (Safari, Firefox, Chrome on Android); the folder path stays the choice of anyone who prefers their own sync client.
+Change `user-drive-storage`, group 3 ([ADR-0039](adr/0039-sync-boards-and-settings-as-encrypted-immutable-objects-on-a.md), design in `openspec/changes/archive/2026-12-11-user-drive-storage/design.md`). In Preferences > Sync a person presses **Sign in with Microsoft** with an Outlook, Hotmail or Live account, and RetroBoard keeps its encrypted vault in its own OneDrive app folder, `Apps/RetroBoard`. It is for phones and for browsers without the folder picker (Safari, Firefox, Chrome on Android); the folder path stays the choice of anyone who prefers their own sync client.
 
 ## What it does, and what it does not
 
