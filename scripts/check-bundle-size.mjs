@@ -83,7 +83,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-11 (simple-mode-ux-pass 6.2): 520.0 kB measured with the More menu of the simple toolbar, its fr/en strings and the board switcher as its own component, total 519.4 -> 520.2.
 // 2026-12-10 (export-consolidation, export-destinations-v2): entry 64.2 kB with the strings of the new destinations, the passphrase and "My data" (63.4 before);
 // total +7.8 kB with the shared export action, the sealed file, the SQLite writer and the repository, backup and report panes; 527.2 kB measured on top of scrum-poker 4.2 (519.4 before). No new dependency.
-const BUDGET = { entryKb: 64.3, totalKb: 527.3 }
+// 2026-12-11 (the same, on top of simple-mode-ux-pass 6.2): 527.7 kB measured, total 527.3 -> 527.8.
+const BUDGET = { entryKb: 64.3, totalKb: 527.8 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
