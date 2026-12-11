@@ -55,7 +55,7 @@ A facilitator SHALL be able to move a board of an old syntax to a post-quantum l
 ## MODIFIED Requirements
 
 ### Requirement: Shield for encryption state
-The encryption state SHALL be shown as a shield icon, with the explanation available on hover, focus and tap, instead of a long sentence. A `q` board SHALL be shown with a distinct post-quantum state of the shield, named "Post-quantum encrypted" in French and English in its accessible name, tooltip and explanation; the explanation SHALL say in one sentence what is post-quantum on this board and in one sentence what is not yet (the signatures, until the signature group ships). A board of an old syntax SHALL keep the existing states and SHALL never show the post-quantum state.
+The encryption state SHALL be shown as a shield icon, with the explanation available on hover, focus and tap, instead of a long sentence. A `q` board SHALL be shown with a distinct post-quantum state of the shield. A board of an old syntax SHALL keep the existing states and SHALL never show the post-quantum state.
 
 #### Scenario: Explanation on demand
 - **WHEN** a user taps the shield
@@ -63,7 +63,11 @@ The encryption state SHALL be shown as a shield icon, with the explanation avail
 
 #### Scenario: Post-quantum board
 - **WHEN** a participant opens a `q` board
-- **THEN** the shield shows the post-quantum state, its accessible name is "Post-quantum encrypted", and the explanation lists what is covered and what is not yet
+- **THEN** the shield shows the post-quantum state, named "Post-quantum encrypted" in French and English in its accessible name, tooltip and explanation
+
+#### Scenario: Post-quantum explanation
+- **WHEN** a participant reads the explanation of the shield on a `q` board
+- **THEN** one sentence says what is post-quantum on this board and one sentence says what is not yet (the signatures, until the signature group ships)
 
 #### Scenario: Old board
 - **WHEN** a participant opens a board made before this change
