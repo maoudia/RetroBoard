@@ -25,7 +25,9 @@ const CORS = {
   'Access-Control-Expose-Headers': 'ETag, Retry-After, Dropbox-API-Result',
 }
 
-const bytesBody = (b: Uint8Array): BodyInit => b.slice() as Uint8Array<ArrayBuffer>
+/** What a `Response` takes: named through it, because a package with no DOM types imports this one. */
+export type ResponseBody = ConstructorParameters<typeof Response>[0]
+const bytesBody = (b: Uint8Array): ResponseBody => b.slice() as Uint8Array<ArrayBuffer>
 
 /** The shared front of a fake server: preflights, injected faults, a record of the requests, and the page's origin allowed. */
 export function fakeRemoteServer(handle: (r: FakeRemoteRequest) => Response | Promise<Response>, objects: () => ReadonlyMap<string, Uint8Array>): FakeRemote {

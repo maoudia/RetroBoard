@@ -2,12 +2,12 @@
  * In-memory stand-ins of the cloud providers (change user-drive-storage, groups 4 to 6): the parts of GitHub's Git Data API, of
  * Dropbox's files API and of Google Drive's `appDataFolder` that the adapters use, with their refusals.
  */
-import { type FakeRemote, type FakeRemoteRequest, fakeRemoteServer } from './fake-remote'
+import { type FakeRemote, type FakeRemoteRequest, type ResponseBody, fakeRemoteServer } from './fake-remote'
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
 const jsonBody = <T>(r: FakeRemoteRequest): T => JSON.parse(text(r.body)) as T
 const bearer = (r: FakeRemoteRequest, token: () => string) => r.headers.get('Authorization') === `Bearer ${token()}`
-const raw = (b: Uint8Array): BodyInit => b.slice() as Uint8Array<ArrayBuffer>
+const raw = (b: Uint8Array): ResponseBody => b.slice() as Uint8Array<ArrayBuffer>
 const status = (code: number, body?: unknown, headers: Record<string, string> = {}) => new Response(body === undefined ? null : JSON.stringify(body), { status: code, headers })
 const hex = async (data: string | Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', (typeof data === 'string' ? new TextEncoder().encode(data) : data) as Uint8Array<ArrayBuffer>))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
