@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { detectFeatures, syncPaths } from '~/adapters/sync/sync-paths'
+import { detectFeatures, noFolderText, syncPaths } from '~/adapters/sync/sync-paths'
 import { signInReturnTo } from '~/utils/sync-status'
 
 /**
@@ -15,7 +15,10 @@ const route = useRoute()
 const open = computed({ get: () => ui.dialog === 'sync', set: (v) => { if (!v && ui.dialog === 'sync') ui.close() } })
 // OneDrive is offered only where the deployment configured it: read once the sheet is on screen.
 watch(open, (v) => { if (v) void vault.loadProviders() })
-const paths = computed(() => (import.meta.client ? syncPaths(detectFeatures(window, vault.onedrive !== null)) : []))
+const features = computed(() => (import.meta.client ? detectFeatures(window, vault.onedrive !== null) : null))
+const paths = computed(() => (features.value ? syncPaths(features.value) : []))
+const standalone = computed(() => features.value?.standalone === true)
+const noFolder = computed(() => (features.value && !features.value.folderPicker ? noFolderText(features.value) : null))
 const onboarding = computed(() => !vault.connected && vault.step === 'idle' && !vault.choice && !vault.fileReady)
 const errorText = computed(() => (vault.error ? t(vault.error) : ''))
 const why = ref(false)
@@ -31,7 +34,10 @@ watch(open, (v) => { joining.value = v && ui.pairCode !== '' }, { immediate: tru
 
       <LazyPairJoin v-if="joining" />
 
-      <ul v-if="paths.length" class="paths" :aria-label="t('sync.sheet.paths')">
+      <p v-if="standalone" class="muted small" data-testid="sync-standalone"><Icon name="lucide:app-window" /> {{ t('sync.standalone') }}</p>
+      <p v-if="noFolder" class="muted small" data-testid="sync-matrix">{{ t(noFolder) }}</p>
+
+      <ul class="paths" :aria-label="t('sync.sheet.paths')">
         <li v-for="p in paths" :key="p">
           <button v-if="p === 'folder'" class="path" type="button" :disabled="vault.busy" data-testid="sync-path-folder" @click="vault.chooseFolder()">
             <Icon name="lucide:folder-open" /><span><strong>{{ t('sync.path.folder.title') }}</strong><small>{{ t('sync.path.folder.why') }}</small></span>
@@ -45,10 +51,9 @@ watch(open, (v) => { joining.value = v && ui.pairCode !== '' }, { immediate: tru
           </button>
         </li>
       </ul>
-      <p v-else class="muted" data-testid="sync-sheet-none"><Icon name="lucide:monitor-x" /> {{ t('sync.sheet.none') }}</p>
 
       <p v-if="errorText" class="warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
-      <p v-if="paths.length" class="muted small">{{ t('sync.sheet.carry') }}</p>
+      <p class="muted small">{{ t('sync.sheet.carry') }}</p>
 
       <button class="why" type="button" :aria-expanded="why" data-testid="sync-why" @click="why = !why"><Icon :name="why ? 'lucide:chevron-up' : 'lucide:chevron-down'" /> {{ t('sync.sheet.why') }}</button>
       <p v-if="why" class="muted" data-testid="sync-why-text">{{ t('sync.sheet.why.text') }}</p>

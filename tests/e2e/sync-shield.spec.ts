@@ -96,7 +96,22 @@ test('a browser with no folder picker is not shown the folder, and is offered th
   await expect(page.getByTestId('sync-sheet')).toBeVisible()
   await expect(page.getByTestId('sync-path-folder')).toHaveCount(0)
   await expect(page.getByTestId('sync-path-file')).toBeVisible()
-  await expect(page.getByTestId('sync-sheet-none')).toHaveCount(0)
+  await expect(page.getByTestId('sync-path-device')).toBeVisible()
+  // The text names what this browser can do, by its features.
+  await expect(page.getByTestId('sync-matrix')).toContainText(/appairez|pair another/i)
+  await expect(page.getByTestId('sync-matrix')).not.toContainText(/Microsoft/)
+  await expect(page.getByTestId('sync-standalone')).toHaveCount(0)
+  expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
+})
+
+test('an installed app is told it keeps its own storage', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query: string) => (query === '(display-mode: standalone)' ? ({ ...real(query), matches: true, media: query }) as MediaQueryList : real(query))
+  })
+  await createBoard(page, { template: 'start-stop-continue' })
+  await shield(page).click()
+  await expect(page.getByTestId('sync-standalone')).toContainText(/propre stockage|own storage/i)
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
 })
 

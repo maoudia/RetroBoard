@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { acceptablePassword, passwordStrength } from '@retroboard/crypto'
+import { detectFeatures, noFolderText } from '~/adapters/sync/sync-paths'
 import { MICROSOFT_APP_ACCESS_URL } from '~/adapters/sync/onedrive-config'
 import { lastOpenedLabel } from '~/utils/relative-time'
 import { signInReturnTo } from '~/utils/sync-status'
@@ -21,6 +22,8 @@ const route = useRoute()
 // OneDrive is offered only where the deployment configured it; the section reads that once it is on screen.
 onMounted(() => { void vault.loadProviders() })
 const onedrive = computed(() => vault.provider === 'onedrive')
+/** The installed app keeps its own storage: said where sync is set up. */
+const standalone = import.meta.client && detectFeatures(window, false).standalone
 /** The page to come back to after the redirect: a path only, never a board link (its key stays out of the tab's storage). */
 const returnTo = () => signInReturnTo(route.path)
 
@@ -85,7 +88,11 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
 
 <template>
   <section class="sync" data-testid="sync-section">
-    <p v-if="!vault.supported && !vault.connected" class="muted" data-testid="sync-unsupported"><Icon name="lucide:monitor-x" /> {{ t('sync.unsupported') }}</p>
+    <p v-if="standalone" class="muted small" data-testid="sync-standalone"><Icon name="lucide:app-window" /> {{ t('sync.standalone') }}</p>
+    <div v-if="!vault.supported && !vault.connected" class="stack">
+      <p class="muted" data-testid="sync-unsupported"><Icon name="lucide:monitor-x" /> {{ t(noFolderText({ onedrive: false })) }}</p>
+      <div><button v-if="ui.dialog !== 'sync'" class="btn btn-sm" type="button" data-testid="sync-open-sheet" @click="ui.open('sync')"><Icon name="lucide:shield" /> {{ t('sync.sheet.open') }}</button></div>
+    </div>
 
     <template v-else>
       <p class="muted">{{ t('sync.lead') }}</p>
@@ -128,7 +135,7 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           <p class="muted">{{ t('sync.folder.lead') }}</p>
           <button class="btn btn-primary" type="button" :disabled="vault.busy" data-testid="sync-choose" @click="vault.chooseFolder()"><Icon name="lucide:folder-open" /> {{ t('sync.folder.choose') }}</button>
         </template>
-        <p v-else-if="vault.onedrive" class="muted" data-testid="sync-folder-unsupported">{{ t('sync.folder.unsupported') }}</p>
+        <p v-else-if="vault.onedrive" class="muted" data-testid="sync-folder-unsupported">{{ t(noFolderText({ onedrive: true })) }}</p>
         <div><button v-if="ui.dialog !== 'sync'" class="btn btn-sm" type="button" data-testid="sync-open-sheet" @click="ui.open('sync')"><Icon name="lucide:shield" /> {{ t('sync.sheet.open') }}</button></div>
         <section v-if="vault.onedrive" class="stack" data-testid="sync-onedrive">
           <h4>{{ t('sync.onedrive.title') }}</h4>

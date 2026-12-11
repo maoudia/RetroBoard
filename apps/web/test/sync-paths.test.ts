@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SHIPPED, type SyncFeatures, type SyncPathId, detectFeatures, syncPaths } from '../app/adapters/sync/sync-paths'
+import { SHIPPED, type SyncFeatures, type SyncPathId, detectFeatures, noFolderText, syncPaths } from '../app/adapters/sync/sync-paths'
 
 const ALL: ReadonlySet<SyncPathId> = new Set<SyncPathId>(['folder', 'device', 'file', 'onedrive'])
 const features = (f: Partial<SyncFeatures>): SyncFeatures => ({ folderPicker: false, onedrive: false, standalone: false, ...f })
@@ -28,11 +28,11 @@ describe('the ways to keep boards on other devices, chosen by feature (change sy
     expect(syncPaths(features({ onedrive: false }), ALL)).not.toContain('onedrive')
   })
 
-  it('only what ships today is offered: the folder and the Microsoft account, never a path of a later group', () => {
-    expect([...SHIPPED].sort()).toEqual(['file', 'folder', 'onedrive'])
-    expect(syncPaths(BROWSERS['desktop Chromium'])).toEqual(['folder', 'file'])
-    expect(syncPaths(features({ onedrive: true }))).toEqual(['file', 'onedrive'])
-    expect(syncPaths(BROWSERS.Safari)).toEqual(['file'])
+  it('every path of the design ships, pairing included since group 5', () => {
+    expect([...SHIPPED].sort()).toEqual(['device', 'file', 'folder', 'onedrive'])
+    expect(syncPaths(BROWSERS['desktop Chromium'])).toEqual(['folder', 'device', 'file'])
+    expect(syncPaths(features({ onedrive: true }))).toEqual(['device', 'file', 'onedrive'])
+    expect(syncPaths(BROWSERS.Safari)).toEqual(['device', 'file'])
   })
 
   it('detects an installed app by the standalone display mode or the iOS flag, and the picker by its presence', () => {
@@ -40,5 +40,12 @@ describe('the ways to keep boards on other devices, chosen by feature (change sy
     expect(detectFeatures({ matchMedia: () => ({ matches: false }) }, false).standalone).toBe(false)
     expect(detectFeatures({ showDirectoryPicker: undefined }, false).folderPicker).toBe(true)
     expect(detectFeatures({}, true).onedrive).toBe(true)
+  })
+})
+
+describe('what a browser with no folder picker is told', () => {
+  it('names a Microsoft account only where the deployment offers one', () => {
+    expect(noFolderText({ onedrive: true })).toBe('sync.matrix.onedrive')
+    expect(noFolderText({ onedrive: false })).toBe('sync.matrix.plain')
   })
 })
