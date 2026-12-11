@@ -67,7 +67,7 @@ test('nothing is asked of Gravatar until it is turned on, and the picture stays 
   await expect(page.getByTestId('profile-avatar')).toHaveAttribute('data-face', 'image')
   // SHA-256 of "alice@example.com": the address itself never appears.
   expect(asked[0]).toContain('/avatar/ff8d9819fc0e12bf0d24892e45987e249a28dce836a85cad60e28eaaa8c6d976?')
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/example\.com/i)
+  expect((await page.evaluate(() => JSON.stringify(localStorage))).toLowerCase()).not.toContain('example.com')
   expect(violations).toEqual([])
 
   const asks: string[] = []
