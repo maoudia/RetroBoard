@@ -12,6 +12,12 @@ const trigger = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 
 const close = () => { open.value = false }
+/**
+ * A dialog opened from inside the panel (the restore confirmation of the history, itself inside the More menu) lives in this
+ * popover: closing the popover would hide a modal dialog and leave the page inert, so nothing dismisses the menu under it.
+ */
+const dialogOpen = () => !!panel.value?.querySelector('dialog[open]')
+const dismiss = () => { if (!dialogOpen()) close() }
 /** The browser may scroll the focused trigger into view right after opening: that must not close the menu. */
 let openedAt = 0
 /** Where the trigger was when the panel was placed: a scroll that leaves it there (the browser revealing a button inside the panel) keeps the menu open. */
@@ -22,7 +28,7 @@ const onScroll = (e: Event) => {
   // A sheet dims the page behind it: the page moving under it (the browser revealing a focused control) does not close it.
   if (panel.value?.contains(e.target as Node) || performance.now() - openedAt <= 250 || panel.value?.dataset.sheet !== undefined) return
   const t = trigger.value?.getBoundingClientRect()
-  if (!t || Math.abs(t.top - placedAt.top) > 1 || Math.abs(t.left - placedAt.left) > 1) close()
+  if (!t || Math.abs(t.top - placedAt.top) > 1 || Math.abs(t.left - placedAt.left) > 1) dismiss()
 }
 const toggle = () => { open.value = !open.value }
 
@@ -91,7 +97,7 @@ let openWidth = 0
 /** A menu that grows (a submenu opens) is placed again so that it keeps fitting. */
 let grow: MutationObserver | null = null
 const onResize = () => {
-  if (Math.abs((window.visualViewport?.width ?? window.innerWidth) - openWidth) > 1) close()
+  if (Math.abs((window.visualViewport?.width ?? window.innerWidth) - openWidth) > 1) dismiss()
   else place()
 }
 
@@ -100,14 +106,15 @@ const onDown = (e: Event) => {
   // The backdrop of a sheet reports the panel itself as the target: a press outside the panel's box is a press on the backdrop.
   if (n === panel.value && panel.value.dataset.sheet !== undefined && e instanceof PointerEvent) {
     const r = panel.value.getBoundingClientRect()
-    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) close()
+    if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) dismiss()
     return
   }
-  if (!panel.value?.contains(n) && !trigger.value?.contains(n)) close()
+  if (!panel.value?.contains(n) && !trigger.value?.contains(n)) dismiss()
 }
 let focusBack = false
 const onKey = (e: KeyboardEvent) => {
-  if (e.key !== 'Escape') return
+  // Escape closes one level at a time: a menu or a dialog opened from inside this panel takes it first.
+  if (e.key !== 'Escape' || dialogOpen() || panel.value?.querySelector(':popover-open')) return
   // Escape from the keyboard gives focus back to the menu button.
   focusBack = true
   close()

@@ -294,7 +294,7 @@ main:focus { outline: none; }
 
 /* Phones: every toolbar label is visually hidden, also inside child menus (Participants, Export, Activity). */
 @media (max-width: 720px) {
-  .tools .icon-btn > span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tools .icon-btn:not(.more-menu *) > span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* Touch screens: small controls keep their look and layout but answer to a 44 px square (WCAG 2.5.5 target size), by growing the hit area outwards. */
