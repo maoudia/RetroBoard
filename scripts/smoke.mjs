@@ -53,9 +53,15 @@ function connect(WS, url, origin, waitMs) {
 
 /** Runs every check against `base` and returns the failed messages. */
 export async function runSmoke(base, deps = {}) {
-  const { fetch: get = fetch, WebSocket: WS = WebSocket, upgrade = upgradeStatus, log = console.log, waitMs = WAIT_MS, propagationMs = PROPAGATION_MS } = deps
+  const { fetch: request = fetch, WebSocket: WS = WebSocket, upgrade = upgradeStatus, log = console.log, waitMs = WAIT_MS, propagationMs = PROPAGATION_MS } = deps
   const failures = []
   const check = (ok, message) => { log(`${ok ? 'ok  ' : 'FAIL'} ${message}`); if (!ok) failures.push(message) }
+  // Every body is read, even when only the status matters: an unread large one keeps its socket open and node never exits.
+  const get = async (url, init) => {
+    const res = await request(url, init)
+    const body = await res.text()
+    return { ok: res.ok, status: res.status, headers: res.headers, text: async () => body }
+  }
 
   const health = await get(`${base}/healthz`)
   check(health.ok && (await health.text()) === 'ok', '/healthz answers ok')
@@ -121,5 +127,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const base = (process.argv[2] ?? '').replace(/\/$/, '')
   if (!base) { console.error('usage: smoke.mjs <base-url>'); process.exit(2) }
   const failures = await runSmoke(base)
-  if (failures.length) { console.error(`${failures.length} smoke check(s) failed`); process.exit(1) }
+  if (failures.length) console.error(`${failures.length} smoke check(s) failed`)
+  // Explicit exit: no connection left behind may keep the deploy job waiting once the checks are done.
+  process.exit(failures.length ? 1 : 0)
 }
