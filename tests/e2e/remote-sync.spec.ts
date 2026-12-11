@@ -144,7 +144,7 @@ test('a public repository and an unreachable server are refused with a reason, a
   await expect(page.getByTestId('sync-error')).toContainText(/N’importe qui|Anyone/i, { timeout: 20_000 })
   await expect(page.getByTestId('sync-create-form')).toHaveCount(0)
   await page.getByTestId('sync-remote-webdav').click()
-  await page.getByTestId('sync-field-url').fill(`${FAKE}/nowhere`)
+  await page.getByTestId('sync-field-url').fill(`${FAKE}/nocors/dav`)
   await page.getByTestId('sync-field-username').fill('ann')
   await page.getByTestId('sync-field-password').fill('x')
   await page.getByTestId('sync-remote-connect').click()
