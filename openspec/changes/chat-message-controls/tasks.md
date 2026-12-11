@@ -12,9 +12,9 @@
 
 ## 3. Guard and guide
 
-- [ ] 3.1 A test that the report and every exporter contain no chat text; verify exporter unit tests
-- [ ] 3.2 Update the guide manifest step and chapter text (fr/en) for the chat, regenerate with `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
+- [x] 3.1 A test that the report and every exporter contain no chat text; verify exporter unit tests
+- [x] 3.2 Update the guide manifest step and chapter text (fr/en) for the chat, regenerate with `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
 
 ## 4. Optional delight
 
-- [ ] 4.1 Undo for 5 seconds after deleting your own message (held client side, sent on expiry or `pagehide`); verify e2e with fake timers and that a closed tab still sends the delete
+- [x] 4.1 Undo for 5 seconds after deleting your own message (held client side, sent on expiry or `pagehide`); verify e2e with fake timers and that a closed tab still sends the delete
