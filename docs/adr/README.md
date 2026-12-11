@@ -62,3 +62,4 @@ old one `superseded by ADR-NNNN`. Small clarifications go in its "More Informati
 | [0049](0049-gravatar-is-opt-in-and-fetched-by-a-worker-with-its-own-poli.md) | Gravatar is opt-in and fetched by a worker with its own policy | accepted | 2026-12-10 |
 | [0050](0050-pair-two-devices-with-cpace-over-the-existing-room-protocol.md) | Pair two devices with CPace over the existing room protocol | accepted | 2026-12-11 |
 | [0051](0051-reach-each-network-place-from-a-worker-of-its-own-one-shared.md) | Reach each network place from a worker of its own, one shared worker for typed-in servers | accepted | 2026-12-11 |
+| [0052](0052-allow-localhost-in-connect-src-for-local-ai-providers.md) | Allow localhost in connect-src for local AI providers | accepted | 2026-12-11 |

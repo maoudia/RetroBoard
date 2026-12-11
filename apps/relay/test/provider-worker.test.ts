@@ -39,7 +39,7 @@ describe('provider worker scripts (user-drive-storage, ADR-0039)', () => {
     expect((await get('/sync/onedrive.js', settings)).headers.get('Content-Security-Policy')).toMatch(/\*\.files\.1drv\.com http:\/\/127\.0\.0\.1:8788$/)
     const page = (await get('/boards', settings)).headers.get('Content-Security-Policy')!
     expect(page).toBe(buildCsp({ scripts: ['sha256-a'], styles: [] }))
-    expect(page).not.toContain('127.0.0.1')
+    expect(page).not.toContain('8788') // the harness port; the page opens loopback for the local AI only (ADR-0052)
     expect(page).not.toContain('1drv')
     expect(page).not.toContain('microsoft')
   })
