@@ -178,7 +178,8 @@ test('the decided estimates go back to Jira as a table and a CSV keyed by issue 
   await expect(rows(a)).toHaveCount(3)
   await expect(a.getByTestId('poker-jira-copy')).toHaveCount(0)
   await a.keyboard.press('Escape')
-  await a.getByTestId('poker-card-5').check({ force: true })
+  // The card ids are positions in the deck: the fifth Fibonacci card is 5.
+  await a.getByTestId('poker-card-4').check({ force: true })
   await a.getByTestId('poker-reveal').click()
   await a.getByTestId('poker-use').click()
   await a.getByTestId('poker-stories-open').click()
@@ -189,7 +190,7 @@ test('the decided estimates go back to Jira as a table and a CSV keyed by issue 
   const [download] = await Promise.all([a.waitForEvent('download'), a.getByTestId('poker-jira-csv').click()])
   expect(download.suggestedFilename()).toMatch(/^poker-estimates-\d{4}-\d{2}-\d{2}\.csv$/)
   const csv = readFileSync((await download.path())!, 'utf8')
-  expect(csv.split('\n')[1]).toMatch(/^DEMO-301,.*,5$/)
+  expect(csv.split('\n')[1]).toMatch(/^"DEMO-301",.*,"5"$/)
   for (const c of contexts) await c.close()
   expect(errors).toEqual([])
   expect(outside).toEqual([])
