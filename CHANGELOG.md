@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.93.0](https://github.com/maoudia/RetroBoard/compare/v1.92.0...v1.93.0) (2026-12-11)
+
+
+### Features
+
+* **exporters:** SQLite database writer, repository commands and an actions-only report ([7ac8bdb](https://github.com/maoudia/RetroBoard/commit/7ac8bdb30284c6d90d8bdf89a730dab40654600b))
+* **web:** three doors for data out, one save path, passphrase files and Copy for Jira ([a8f191b](https://github.com/maoudia/RetroBoard/commit/a8f191bd94fb7f2417b5004bc2e74112f40e6a3a))
+
+
+### Bug Fixes
+
+* **release:** build the multi-arch image without running Node under emulation ([7e73e0f](https://github.com/maoudia/RetroBoard/commit/7e73e0f7dbb1f45a01f7f06c51ebcf62f6020e48))
+
 ## [1.92.0](https://github.com/maoudia/RetroBoard/compare/v1.91.1...v1.92.0) (2026-12-11)
 
 
