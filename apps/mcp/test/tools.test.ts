@@ -1,4 +1,4 @@
-import { type AgentGrant, type Command, type Snapshot } from '@retroboard/domain'
+import type { AgentGrant, Command, Snapshot } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
 import { readAgentLink } from '../src/board-client'
 import { addFeedback, addIdea, type AgentBoard, agendaView, getBoard, listActions, listIdeas, proposeAction, reportView, sessionStatus, summarise, untrusted, vote } from '../src/tools'

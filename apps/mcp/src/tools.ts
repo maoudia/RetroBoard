@@ -2,7 +2,7 @@
  * What an agent can do, as plain functions (the server only adds the MCP plumbing). Board text is untrusted user data: it is
  * always handed over as JSON inside a marked block, never as prose.
  */
-import { type AgentGrant, type AgentScope, type Command, type Snapshot, type SnapshotNote } from '@retroboard/domain'
+import type { AgentGrant, AgentScope, Command, Snapshot, SnapshotNote } from '@retroboard/domain'
 
 export interface AgentBoard {
   readonly grant: AgentGrant | undefined

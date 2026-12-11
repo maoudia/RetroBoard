@@ -5,7 +5,6 @@ const { t } = useT()
 const board = useBoardStore()
 const ui = useUiStore()
 const { push } = useToasts()
-const { $ports } = useNuxtApp()
 const open = computed({ get: () => ui.dialog === 'agents', set: (v) => { if (!v && ui.dialog === 'agents') ui.close() } })
 
 const name = ref('')
@@ -22,9 +21,8 @@ async function create() {
   link.value = `${window.location.origin}/boards#${fragment}`
   name.value = ''
 }
-async function copy() {
-  try { await $ports.clipboard.writeText(link.value); push(t('share.copied'), 'ok') } catch { push(t('share.copyFailed'), 'warn') }
-}
+const exporter = useExportAction()
+const copy = () => exporter.copy({ text: link.value, done: t('share.copied') })
 
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
