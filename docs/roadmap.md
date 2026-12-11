@@ -80,7 +80,7 @@ Team workspaces, carried-over actions, undo history, exports, UI polish. Gate: a
 * `actions-v2-and-carry-over` ([proposal](../openspec/changes/actions-v2-and-carry-over/proposal.md))
 * `profile-avatars-and-team-space` ([proposal](../openspec/changes/profile-avatars-and-team-space/proposal.md))
 * `board-undo-rewind` ([proposal](../openspec/changes/board-undo-rewind/proposal.md))
-* `export-destinations-v2` ([proposal](../openspec/changes/export-destinations-v2/proposal.md))
+* `export-destinations-v2` ([proposal](../openspec/changes/archive/2026-12-11-export-destinations-v2/proposal.md))
 * `board-creation-v2` ([proposal](../openspec/changes/board-creation-v2/proposal.md))
 * `cluster-reveal-motion` ([proposal](../openspec/changes/cluster-reveal-motion/proposal.md))
 * `facilitator-moderation` ([proposal](../openspec/changes/facilitator-moderation/proposal.md))
@@ -105,7 +105,7 @@ Team workspaces, carried-over actions, undo history, exports, UI polish. Gate: a
 * `cursors-off-for-now` ([proposal](../openspec/changes/cursors-off-for-now/proposal.md)), shared pointers paused behind a flag
 * `publish-announcements` ([proposal](../openspec/changes/publish-announcements/proposal.md)), "Alex published 4 ideas to Wish List"
 * `done-celebration` ([proposal](../openspec/changes/done-celebration/proposal.md)), a per-theme animation when an idea is done
-* `export-consolidation` ([proposal](../openspec/changes/export-consolidation/proposal.md)), three doors for data leaving the app
+* `export-consolidation` ([proposal](../openspec/changes/archive/2026-12-11-export-consolidation/proposal.md)), three doors for data leaving the app
 * `local-data-durability` ([proposal](../openspec/changes/local-data-durability/proposal.md)), the browser is the only copy of a board: persistence status, sealed drafts
 * Delivered and archived: `portable-relay-core` ([proposal](../openspec/changes/archive/2026-11-14-portable-relay-core/proposal.md)), see Cloudflare independence below
 
@@ -118,7 +118,7 @@ Licensing, offers, sponsors, marketplace, services, premium themes. Gate: first 
 * `scrum-poker` ([proposal](../openspec/changes/scrum-poker/proposal.md)), **epic**: planning poker rooms, the growth item of R4 now that monetisation is shelved; it can move to R3 if R3 shrinks
 * `poker-design-v2` ([proposal](../openspec/changes/poker-design-v2/proposal.md)), priority 2 (`priority:2-design`): the design of the poker room, written first after the owner's phone screenshot of 2026-11-21 (33 measured defects, wireframes per screen class and state, six task groups ordered so that the card and the hand and the phone room in one viewport come first); it delivers the presentation of tasks 3.1 and 3.2 of `scrum-poker`. It sits with its epic in R4; its groups 1 and 2 can move to R3 (one `GROUP_OVERRIDES` line each) if the owner decides the beta must look right before it is promoted
 * The follow-ups of the owner's review of the live poker (2026-11-21), written as OpenSpec changes, all `priority:2-design`, in the **sequence the owner fixed**: (1) finish the actual standalone poker, group 6 of `poker-design-v2` (in progress, another worker); (2) `poker-deck-studio` ([proposal](../openspec/changes/poker-deck-studio/proposal.md)): the typed comma list becomes a gallery of decks as fans of real cards and a visual deck builder, seven deck families where the card itself draws the scale, four special cards instead of the coffee card, a card skin for each theme, decks saved in the team space, it stays inside the standalone poker; (3) `poker-in-retroboard` ([proposal](../openspec/changes/poker-in-retroboard/proposal.md)): poker as a kind of the product, with a reuse matrix of every RetroBoard feature (89 rows), the room theme imposed by its moderator, one creation flow and landing, library entries, one share panel, one export hub, the shared session and room tools, and a removal list of everything poker duplicates; (4) `board-estimation-phase` ([proposal](../openspec/changes/board-estimation-phase/proposal.md)), the owner's preferred shape of the integration: tickets imported on a board, a voting poker phase of the board's own phase machine with a sealed round per ticket, the agreed estimate as a badge on the note and a CSV back into Jira's import, with ADR-0045 (proposed) recording that the round state lives in the board's ledger. Each is an additive follow-up that rewrites no released text of `poker-design-v2` or `scrum-poker`; each names what it replaces once implemented. They depend on each other in that order in `scripts/github/sync-issues.mjs`; the GitHub issues are created by `--apply`, which has not been run
-* `jira-estimation-import` ([proposal](../openspec/changes/jira-estimation-import/proposal.md)): Jira stories in by paste and CSV, estimates back, after `scrum-poker`
+* `jira-estimation-import` ([proposal](../openspec/changes/archive/2026-12-11-jira-estimation-import/proposal.md)): Jira stories in by paste and CSV, estimates back, after `scrum-poker`
 * `open-source-business` ([proposal](../openspec/changes/open-source-business/proposal.md)): shelved on 2026-11-19, see ADR-0040 (no CLA, sponsorware, offers or prices)
 
 ## R5 Agents (target 2027-05-02)

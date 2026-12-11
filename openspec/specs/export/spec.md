@@ -20,11 +20,15 @@ In simple mode the export dialog SHALL offer the report, a Markdown copy and dow
 - **THEN** she sees the report, Copy as Markdown, Download Markdown and Download actions, and an "Advanced" switch for the other destinations
 
 ### Requirement: Destination-oriented export panel
-The system SHALL present exports grouped by destination (Files, Jira, Confluence, Google, Slack, Agents) with a file-type icon, a one-line description and a preview for each option.
+The system SHALL present exports grouped by destination (Files, Jira, Confluence, Google, Slack, Agents, Retro report, Git repository, Backup) with a file-type icon, a one-line description and, before anything is saved, a preview. In simple mode only Files and the retro report are offered.
 
 #### Scenario: Non-technical user
 - **WHEN** a participant opens Export
 - **THEN** they see destinations with icons and can export to Confluence without knowing what Markdown is
+
+#### Scenario: A passphrase on a file
+- **WHEN** a person gives a passphrase of at least 12 characters and saves a file
+- **THEN** the file is saved encrypted and opens again under "My data" with that passphrase, and a shorter passphrase saves nothing
 
 ### Requirement: Actions only
 Every export destination SHALL offer an "actions only" variant containing actions with owner, status and due date.
@@ -86,3 +90,50 @@ The system SHALL export a board as JSON Lines with one self-describing chunk per
 #### Scenario: Index a retro
 - **WHEN** a facilitator exports a board in the RAG format
 - **THEN** every line is a valid JSON object with an id, a type, the column, the vote count and the text, and clusters link to their ideas
+
+### Requirement: Three doors for data leaving the app
+Data SHALL leave the app through three places only, each with one meaning: the Export dialog for the board in front of the person (files, copies, destinations, the report, actions only, the board file), "My data" in Profile for what belongs to the person and is not a board (settings, teams, the library, the sealed vault file), and the Share dialog for people and links only. The recovery key of the vault SHALL stay with sync and SHALL NOT appear in an export list.
+
+#### Scenario: Exporting the board
+- **WHEN** a person wants a Markdown file, the retro report or only the actions of the board
+- **THEN** they find all of them in the one Export dialog, the report as one of its destinations
+
+#### Scenario: Taking my settings and teams
+- **WHEN** a person wants their settings or a team file
+- **THEN** they find them in Profile under "My data", and not in the board's Export or Share dialogs
+
+#### Scenario: Old entry point
+- **WHEN** a person uses an entry point that moved
+- **THEN** it leads to the new place with a short message for one release, then it is removed
+
+### Requirement: One save path
+Every file save and every copy to the clipboard SHALL go through one shared action and one icon set, so names (`<board>-<date>.<ext>`), icons, previews, encrypted or plain choice, success and error messages and keyboard behaviour are the same everywhere. A guard test SHALL fail when a component saves a file outside that action.
+
+#### Scenario: Same file name everywhere
+- **WHEN** a person exports the same board as CSV from the Export dialog on two days
+- **THEN** the files are named `<board>-<date>.csv` with each day's date
+
+#### Scenario: A new feature
+- **WHEN** a developer adds a component that calls the file-save port directly
+- **THEN** the guard test fails and names the shared action to use
+
+### Requirement: Repository and backup exports
+The export panel SHALL offer a repository export (Markdown or JSON, optionally encrypted, with a git snippet) and a backup export to a user-chosen file location.
+
+#### Scenario: Encrypted repository file
+- **WHEN** a user exports to Repository with a passphrase
+- **THEN** the file content is encrypted and the snippet shows how to commit it
+
+### Requirement: SQLite export
+The product SHALL export a board as a SQLite database file built in the browser.
+
+#### Scenario: Open in SQLite
+- **WHEN** a user exports SQLite and opens the file
+- **THEN** it contains tables for columns, notes, votes and actions
+
+### Requirement: Settings export
+The product SHALL export and import the user's settings as a JSON file, optionally encrypted.
+
+#### Scenario: Move to a new browser
+- **WHEN** a user imports her exported settings in a new browser
+- **THEN** her preferences are restored
