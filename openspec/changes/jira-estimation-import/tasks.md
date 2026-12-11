@@ -13,11 +13,11 @@
 
 ## 3. Back to Jira
 
-- [ ] 3.1 (the pure `toJiraCsv` and `toJiraTable` are built, unit-tested and round-trip through the parsers; still to do: the button through the shared export action of `export-consolidation` 2.1, which is not built) "Copy for Jira": a rich clipboard table and a CSV keyed by issue key with the estimate in the mapped field name, through the shared export action of `export-consolidation`; verify exporter snapshot tests, and that the CSV re-imports through the parsers of 1.2 unchanged
+- [x] 3.1 (the pure `toJiraCsv` and `toJiraTable`; the buttons are in the story list through the shared export action, shown once a story with a key has an estimate, e2e in `tests/e2e/poker-jira.spec.ts`) "Copy for Jira": a rich clipboard table and a CSV keyed by issue key with the estimate in the mapped field name, through the shared export action of `export-consolidation`; verify exporter snapshot tests, and that the CSV re-imports through the parsers of 1.2 unchanged
 
 ## 4. Guide
 
-- [x] 4.1 (chapter `jira`, `docs/user-guide/<fr|en>/jira.md`; the copy-back step reads "enter the estimates in Jira" until 3.1 lands) Guide chapter "Estimate your Jira stories" (fr and en) with the two-minute path (copy from Jira, paste, vote, copy back), manifest updated, `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
+- [x] 4.1 (chapter `jira`, `docs/user-guide/<fr|en>/jira.md`; the copy-back step names "Copy for Jira" since 3.1) Guide chapter "Estimate your Jira stories" (fr and en) with the two-minute path (copy from Jira, paste, vote, copy back), manifest updated, `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
 
 ## 5. Direct read and write-back (only if 1.1 says it is possible)
 
