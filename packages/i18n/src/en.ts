@@ -736,6 +736,9 @@ export const en: Record<keyof typeof fr, string> = {
   'toolbar.hideMenus': "Hide the menus",
   'toolbar.showMenus': "Show the menus",
   'toolbar.options': 'Options',
+  'toolbar.more': 'More',
+  'toolbar.more.unread': 'More, {n} unread activities',
+  'toolbar.undo': 'Undo',
   'toolbar.participants': 'Participants',
   'toolbar.export': 'Export',
 

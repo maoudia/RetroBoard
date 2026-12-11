@@ -1,15 +1,6 @@
 <script setup lang="ts">
-import { type CloneKind, cloneSpec } from '@retroboard/application'
-import { CLONE_KEY } from '~/utils/clone'
-import { boardHash, inviteFromHash } from '~/utils/invite'
 const { t } = useT()
 const runUndo = useUndo()
-const router = useRouter()
-function clone(kind: CloneKind) {
-  if (!board.snapshot) return
-  try { sessionStorage.setItem(CLONE_KEY, JSON.stringify(cloneSpec(board.snapshot, kind, t('clone.copy')))) } catch { /* the form simply opens empty */ }
-  void router.push({ path: '/new', query: { clone: kind } })
-}
 const board = useBoardStore()
 const ui = useUiStore()
 const chat = useChatStore()
@@ -52,6 +43,7 @@ function fit() {
   const compact = tools.scrollWidth > room + 1
   bar.toggleAttribute('data-compact', compact)
   for (const b of tools.querySelectorAll<HTMLElement>('.icon-btn')) {
+    if (b.closest('.more-menu')) continue // rows of the More menu always show their name
     if (compact && !b.title) { b.title = b.querySelector(':scope > span:not(.badge)')?.textContent?.trim() ?? ''; b.dataset.fitTitle = '' } else if (!compact && 'fitTitle' in b.dataset) { b.removeAttribute('title'); delete b.dataset.fitTitle }
   }
 }
@@ -68,19 +60,8 @@ onMounted(() => {
   if (toolsEl.value) { content = new MutationObserver(fitSoon); content.observe(toolsEl.value, { childList: true, subtree: true, characterData: true }) }
   fit()
 })
-const recents = useRecentsStore()
-const otherBoards = computed(() => recents.items.some((r) => r.id !== board.roomId))
-// A board opened by link is listed in the library only when its owner says so (change user-drive-storage).
-const library = useLibraryStore()
-const route = useRoute()
-const { push } = useToasts()
-const inLibrary = computed(() => !!board.roomId && !!library.get(board.roomId))
-async function saveToLibrary() {
-  const invite = inviteFromHash(route.hash)
-  if (!invite || !board.roomId || !board.settings) return
-  await recents.save(board.roomId, board.settings.title, board.settings.themeId, boardHash(invite, 'facilitator'))
-  push(t('library.saved.toast'), 'ok')
-}
+/** Simple keeps nine tools in view and tucks the rest behind More; advanced shows every button (change simple-mode-ux-pass, 6.2). */
+const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
 onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAnimationFrame(fitFrame); document.documentElement.style.removeProperty('--toolbar-actual') })
 </script>
 
@@ -95,27 +76,8 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
       <EncryptionBadge />
       <SyncShield />
       <!-- Switch board: the recent boards of this device, one click away (change recent-boards-visible). -->
-      <Dropdown align="start" width="260px">
-        <template #trigger="{ toggle, open: menuOpen }">
-          <button class="mini-btn boards-btn" type="button" aria-haspopup="true" :aria-expanded="menuOpen" :aria-label="t('toolbar.boards')" :title="t('toolbar.boards')" data-testid="btn-boards" @click="toggle">
-            <Icon name="lucide:chevrons-up-down" />
-          </button>
-        </template>
-        <template #default="{ close }">
-          <span class="boards-head muted">{{ t('toolbar.boards') }}</span>
-          <RecentBoards :exclude="board.roomId ?? undefined" :limit="8" testid="boards-menu" @open="close()" />
-          <p v-if="!otherBoards" class="boards-none muted">{{ t('toolbar.boards.none') }}</p>
-          <NuxtLink to="/new" class="boards-new" data-testid="boards-new" @click="close()"><Icon name="lucide:plus" /> {{ t('toolbar.boards.new') }}</NuxtLink>
-          <p v-if="inLibrary" class="boards-none muted" data-testid="boards-saved"><Icon name="lucide:bookmark-check" aria-hidden="true" /> {{ t('library.saved') }}</p>
-          <button v-else class="boards-new" type="button" data-testid="boards-save" @click="saveToLibrary(); close()"><Icon name="lucide:bookmark-plus" /> {{ t('library.save') }}</button>
-          <NuxtLink to="/boards" class="boards-new" data-testid="boards-all" @click="close()"><Icon name="lucide:library" /> {{ t('library.all') }}</NuxtLink>
-          <NuxtLink to="/poker" class="boards-new" data-testid="boards-poker" @click="close()"><Icon name="lucide:spade" /> {{ t('poker.entry') }} <BetaTag /></NuxtLink>
-          <!-- Clone (change feedback-wave-7): the structure of this board, or only its open actions, in a new empty board. -->
-          <button class="boards-new" type="button" data-testid="boards-clone" @click="clone('board'); close()"><Icon name="lucide:copy" /> {{ t('clone.board') }}</button>
-          <button class="boards-new" type="button" data-testid="boards-clone-actions" :disabled="!board.openActions" @click="clone('actions'); close()"><Icon name="lucide:list-checks" /> {{ t('clone.actions') }}</button>
-        </template>
-      </Dropdown>
-      </div>
+      <BoardsMenu v-if="advanced" />
+    </div>
 
     <!-- With an agenda, the phase ring is the shared countdown; otherwise the plain timer. -->
     <AgendaRing v-if="board.snapshot?.agenda" class="timer-slot" />
@@ -126,11 +88,12 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
       <button class="icon-btn" type="button" data-testid="btn-share" @click="ui.open('share')"><Icon name="lucide:share-2" class="ico" /><span>{{ t('toolbar.share') }}</span><KeyCap k="S" /></button>
       <ParticipantsMenu />
       <!-- Undo and redo of my own latest actions: they appear once there is something to take back (change board-undo-rewind). -->
-      <span v-if="board.undoDepth || board.redoDepth" class="undo-pair" role="group" :aria-label="t('undo.title')">
+      <span v-if="advanced && (board.undoDepth || board.redoDepth)" class="undo-pair" role="group" :aria-label="t('undo.title')">
         <button class="icon-btn" type="button" :disabled="!board.undoDepth" :aria-label="t('undo.title')" :title="t('undo.title')" data-testid="btn-undo" @click="runUndo(false)"><Icon name="lucide:undo-2" class="ico" /></button>
         <button class="icon-btn" type="button" :disabled="!board.redoDepth" :aria-label="t('redo.title')" :title="t('redo.title')" data-testid="btn-redo" @click="runUndo(true)"><Icon name="lucide:redo-2" class="ico" /></button>
       </span>
-      <HistoryPanel v-if="board.access.canSteer" />
+      <button v-else-if="board.undoDepth || board.redoDepth" class="icon-btn" type="button" :disabled="!board.undoDepth" data-testid="btn-undo" :aria-label="t('undo.title')" :title="t('undo.title')" @click="runUndo(false)"><Icon name="lucide:undo-2" class="ico" /><span>{{ t('toolbar.undo') }}</span></button>
+      <HistoryPanel v-if="advanced && board.access.canSteer" />
       <button class="icon-btn" type="button" data-testid="btn-actions" @click="ui.open('actions')">
         <Icon name="lucide:list-checks" class="ico" /><span>{{ t('toolbar.actions') }}</span>
         <span v-if="board.openActions" class="badge" data-testid="actions-count">{{ board.openActions }}</span>
@@ -139,18 +102,19 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
         <Icon name="lucide:message-circle" class="ico" /><span>{{ t('chat.title') }}</span>
         <span v-if="chat.unread" class="badge" data-testid="chat-unread">{{ chat.unread }}</span>
       </button>
-      <button class="icon-btn" type="button" data-testid="btn-filter" :aria-pressed="ui.filterOpen" @click="ui.filterOpen ? (ui.resetFilter(), ui.filterOpen = false) : (ui.filterOpen = true)"><Icon name="lucide:search" class="ico" /><span>{{ t('toolbar.filter') }}</span><KeyCap k="/" /></button>
+      <button v-if="advanced" class="icon-btn" type="button" data-testid="btn-filter" :aria-pressed="ui.filterOpen" @click="ui.filterOpen ? (ui.resetFilter(), ui.filterOpen = false) : (ui.filterOpen = true)"><Icon name="lucide:search" class="ico" /><span>{{ t('toolbar.filter') }}</span><KeyCap k="/" /></button>
       <button class="icon-btn" type="button" data-testid="btn-presenter" :aria-pressed="ui.presenter" @click="ui.presenter = !ui.presenter"><Icon name="lucide:presentation" class="ico" /><span>{{ t('toolbar.presenter') }}</span><KeyCap k="P" /></button>
       <!-- Write only shows or hides the writing areas; their size is set on the area itself (change feedback-wave-4). -->
-      <button class="icon-btn" type="button" data-testid="btn-writing" :aria-pressed="!layout.writingHidden" @click="layout.setWritingHidden(!layout.writingHidden)"><Icon :name="layout.writingHidden ? 'lucide:pencil' : 'lucide:pencil-off'" class="ico" /><span>{{ t(layout.writingHidden ? 'toolbar.writing.show' : 'toolbar.writing.hide') }}</span><KeyCap k="W" /></button>
+      <button v-if="advanced" class="icon-btn" type="button" data-testid="btn-writing" :aria-pressed="!layout.writingHidden" @click="layout.setWritingHidden(!layout.writingHidden)"><Icon :name="layout.writingHidden ? 'lucide:pencil' : 'lucide:pencil-off'" class="ico" /><span>{{ t(layout.writingHidden ? 'toolbar.writing.show' : 'toolbar.writing.hide') }}</span><KeyCap k="W" /></button>
       <!-- Publish every draft at once: lives with the writing controls, shown only while there is something to publish. -->
       <button v-if="drafts.count" class="icon-btn publish-all" type="button" :disabled="board.locked || publishClosed" :title="publishOffTitle ?? t('toolbar.publishAllN', { n: drafts.count })" :aria-label="t('toolbar.publishAllN', { n: drafts.count })" data-testid="publish-all" @click="publish()">
         <Icon name="lucide:send" class="ico" /><!-- The trailing space keeps the visible text ("Tout publier 3") inside the accessible name (WCAG 2.5.3, axe label-content-name-mismatch): Vue drops the whitespace between the two spans. --><span>{{ t('toolbar.publishAll') + ' ' }}</span><span class="badge" data-testid="draft-count">{{ drafts.count }}</span>
       </button>
       <ExportMenu />
-      <ActivityFeed />
+      <ActivityFeed v-if="advanced" />
       <button class="icon-btn" type="button" data-testid="btn-options" @click="ui.open('options')"><Icon name="lucide:settings" class="ico" /><span>{{ t('toolbar.options') }}</span></button>
-      <VariantToggle />
+      <MoreMenu v-if="!advanced" />
+      <VariantToggle v-if="advanced" />
       <DndIndicator />
       <ProfileButton class="me" />
     </nav>
@@ -167,14 +131,6 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
 .undo-pair { display: inline-flex; gap: 2px; }
 .toolbar { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 1rem; min-height: var(--toolbar-h); padding: .35rem 1rem; border-bottom: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.boards-head { display: block; padding: .3rem .5rem; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-/* Links and buttons of the menu look the same: the button reset was missing (change hotfix-ux-wave8). */
-.boards-new { display: flex; align-items: center; gap: .4rem; width: 100%; margin: 0; padding: .5rem .6rem; border: 0; border-radius: var(--r-sm); background: none; color: var(--accent); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
-.boards-none + .boards-new, :deep(.recent) + .boards-new, .boards-new:first-of-type { margin-top: .3rem; border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid var(--border); }
-.boards-new:hover:not(:disabled) { background: var(--accent-soft); }
-.boards-new:disabled { color: var(--muted); cursor: not-allowed; }
-.boards-new:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.boards-none { margin: 0; padding: .3rem .5rem .5rem; font-size: var(--fs-sm); }
 .title { display: grid; min-width: 0; padding: .15rem .5rem; text-align: left; border: 0; border-radius: var(--r-pill); background: transparent; cursor: pointer; }
 .title:hover { background: var(--accent-soft); }
 .title strong { font-family: var(--f-display); font-size: var(--fs-xl); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -182,6 +138,8 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
 /* Buttons never shrink below their content: the row slides sideways instead (labels stay centred). */
 .tools > *, .tools :deep(.icon-btn) { flex: none; }
 .me { margin-left: .5rem; }
+/* Next to the tools the clock keeps its width: squeezed, it spilled under them and fit() measured it too narrow. */
+@media (min-width: 1101px) { .timer-slot { min-width: max-content; } }
 @media (max-width: 1100px) {
   .toolbar { grid-template-columns: 1fr auto auto; }
   .timer-slot { grid-column: 2; grid-row: 1; }
@@ -199,9 +157,9 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
 /* Labels stay in the accessibility tree on phones: visually hidden, not display:none (axe button-name). */
 @media (max-width: 720px) { .icon-btn span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .icon-btn { position: relative; min-width: 44px; } .toolbar { padding-inline: 1rem; row-gap: .15rem; } }
 /* Icon-only when the labels do not fit (measured in fit()): same visually hidden labels; the shortcut hints stay (they take no room) and tuck into the corner. */
-.toolbar[data-compact] :deep(.icon-btn > span:not(.badge)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.toolbar[data-compact] :deep(.icon-btn) { min-width: 44px; }
-.toolbar[data-compact] :deep(.keycap) { top: -2px; right: -2px; min-width: 14px; padding: 0 3px; }
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) > span:not(.badge)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *)) { min-width: 44px; }
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) .keycap) { top: -2px; right: -2px; min-width: 14px; padding: 0 3px; }
 /* Phone: the board title (not its theme line) and the shield share the first row with the compact clock; the board switcher stays in the profile and on the home page. */
 @media (max-width: 520px) {
   .toolbar { gap: .5rem; }

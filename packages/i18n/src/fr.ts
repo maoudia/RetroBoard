@@ -735,6 +735,9 @@ export const fr = {
   'toolbar.hideMenus': "Masquer les menus",
   'toolbar.showMenus': "Afficher les menus",
   'toolbar.options': 'Options',
+  'toolbar.more': 'Plus',
+  'toolbar.more.unread': 'Plus, {n} activité(s) non lue(s)',
+  'toolbar.undo': 'Annuler',
   'toolbar.participants': 'Participants',
   'toolbar.export': 'Export',
 
