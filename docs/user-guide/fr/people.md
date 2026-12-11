@@ -9,6 +9,8 @@ Active le **Temps de parole** dans les options et un bouton **Lever la main** ap
 ## look
 Ton profil commence par ton avatar : ton initiale sur la couleur choisie, ou une petite icône d’animal tant que tu n’as pas de nom, jamais un point d’interrogation. **Comment les autres me voient** propose quatre modes : *icône et nom*, *nom seul*, *icône seule* et *anonyme*, et un aperçu en direct montre exactement ce que les autres verront. Seul ce que le mode permet quitte ton appareil : avec *icône seule* ou *anonyme* ton nom n’est pas envoyé, et *anonyme* n’envoie pas non plus de couleur. Le mode décide aussi si tes post-its portent ton nom. Ouvrez **Avatar persona** pour porter l'un des 32 dessins à la place de votre initiale : les autres voient le même, et seul son identifiant circule, jamais une image. **Gravatar** (mode avancé, désactivé par défaut) affiche la photo de votre e-mail pour vous seul : une empreinte de l'adresse part vers gravatar.com quand vous l'activez, et rien n'est demandé à Gravatar sinon.
 
+Le mode avancé ajoute « IA locale » au profil : désactivée par défaut, elle active des aides qui tournent sur ton appareil, soit le modèle intégré de Chrome, soit un serveur de ton ordinateur (Ollama, LM Studio ; seules les adresses localhost sont acceptées). Le contenu du board va seulement au fournisseur que tu choisis, jamais à un service distant, et sans fournisseur aucune commande d'IA n'apparaît. Voir docs/ai.md pour l'installation.
+
 ## chat
 Le chat du board permet de se parler sans quitter la rétro. Comme le reste, il est chiffré et disparaît avec le board.
 

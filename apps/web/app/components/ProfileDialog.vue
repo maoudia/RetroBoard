@@ -200,6 +200,7 @@ async function wipe() {
         </span>
       </div>
       <ToggleSwitch v-if="advanced" plain :label="t('profile.phaseWarning')" :model-value="settings.s.phaseWarning" data-testid="set-phase-warning" @update:model-value="(on: boolean) => set({ phaseWarning: on })" />
+      <AiProviderSetting v-if="advanced" />
  <ToggleSwitch v-if="advanced" plain :label="t('profile.announcePublish')" :hint="t('profile.announcePublish.hint')" :model-value="settings.s.announcePublish" data-testid="set-announce-publish" @update:model-value="(on: boolean) => set({ announcePublish: on })" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.attentionBlink')" :hint="t('profile.attentionBlink.hint')" :model-value="settings.s.attentionBlink" data-testid="set-attention-blink" @update:model-value="(on: boolean) => set({ attentionBlink: on })" />
       <ToggleSwitch v-if="advanced" :model-value="settings.s.chatStatus" class="line-toggle" :label="t('profile.chatStatus')" :hint="t('profile.chatStatus.hint')" icon="lucide:message-circle" data-testid="set-chat-status" @update:model-value="(on: boolean) => set({ chatStatus: on })" />

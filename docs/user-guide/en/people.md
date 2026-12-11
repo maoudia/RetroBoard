@@ -9,6 +9,8 @@ Turn on **Talk time** in the options and a **Raise hand** button appears for eve
 ## look
 Your profile starts with your avatar: your initial on the colour you picked, or a small animal icon while you have no name, never a question mark. **How others see me** has four modes: *icon and name*, *name only*, *icon only* and *anonymous*, and a live preview draws exactly what the others will see. Only what the mode allows leaves your device: with *icon only* or *anonymous* your name is not sent, and *anonymous* sends no colour either. The mode also sets whether your notes carry your name. Open **Persona avatar** to wear one of 32 drawings instead of your initial: the others see the same one, and only its identifier travels, never an image. **Gravatar** (advanced mode, off by default) shows the picture of your email to you only: a hash of the address goes to gravatar.com when you turn it on, and nothing is asked of Gravatar otherwise.
 
+Advanced mode adds "Local AI" to the profile: off by default, it turns on helpers that run on your own device, either Chrome's on-device model or a server on your computer (Ollama, LM Studio; only localhost addresses are accepted). Board content goes only to the provider you pick, never to a remote service, and without a provider no AI control appears. See docs/ai.md for the setup.
+
 ## chat
 The board chat lets people talk without leaving the retro. Like everything else it is encrypted and disappears with the board.
 
