@@ -25,7 +25,6 @@ const FIELDS: Record<Form, readonly { key: keyof typeof values; secret?: boolean
   http: [{ key: 'url', url: true }, { key: 'header' }, { key: 'token', secret: true }],
 }
 const complete = computed(() => !!form.value && FIELDS[form.value].every((f) => values[f.key].trim() !== ''))
-const errorText = computed(() => (vault.error ? t(vault.error) : ''))
 
 function connection(kind: Form): RemoteConnection {
   const v = (k: keyof typeof values) => values[k].trim()
@@ -61,7 +60,6 @@ function pick(next: Form) {
         </label>
         <div><button class="btn btn-primary" type="submit" :disabled="!complete || vault.busy" data-testid="sync-remote-connect"><Icon name="lucide:plug" /> {{ t('sync.remote.connect') }}</button></div>
       </form>
-      <p v-if="errorText" class="warn small" role="alert" data-testid="sync-error">{{ errorText }}</p>
     </template>
   </div>
 </template>
@@ -72,5 +70,4 @@ function pick(next: Form) {
 .row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .fields { display: grid; gap: var(--sp-2); }
 .small { font-size: var(--fs-sm); margin: 0; }
-.warn { color: var(--danger); }
 </style>
