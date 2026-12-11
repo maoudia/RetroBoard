@@ -199,7 +199,6 @@ onMounted(() => {
 
       <section id="agents" class="sec" data-testid="landing-agents">
         <h2 data-reveal>{{ t('landing.agents.h') }}</h2>
-        <p class="lead" data-reveal data-d="1">{{ t('landing.agents.lead') }}</p>
         <ul class="open-grid">
           <li class="card" data-reveal><Icon name="rb:agent" /><h3>{{ t('landing.agents.webmcp.h') }}</h3><p>{{ t('landing.agents.webmcp.p') }}</p></li>
           <li class="card" data-reveal data-d="1"><Icon name="lucide:plug" /><h3>{{ t('landing.agents.mcp.h') }}</h3><p>{{ t('landing.agents.mcp.p') }}</p></li>
