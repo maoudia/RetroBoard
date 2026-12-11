@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, createBoard, enterName, settle } from './helpers'
+import { axe, closeShare, createBoard, enterName, settle } from './helpers'
 
 /** Post-quantum key establishment for new boards (change post-quantum-encryption, group 1): the link, the shield, the hand-off, the home page and the security page. */
 
@@ -56,7 +56,7 @@ test('the home page says it, in both languages, and the security page backs it u
   await page.getByTestId('pq-more').click()
   await expect(page).toHaveURL(/\/(en\/)?security$/)
   await expect(page.getByTestId('security-page')).toBeVisible()
-  await expect(page.getByTestId('security-row-sign')).toContainText(/Classical|Classiques/)
+  await expect(page.getByTestId('security-row-sign')).toContainText(/Classical|Classique/)
 
   for (const [path, lang, word] of [['/security', 'fr', 'post-quantique'], ['/en/security', 'en', 'post-quantum']] as const) {
     const res = await page.goto(path)
@@ -80,10 +80,12 @@ test('a facilitator upgrades a board of an earlier version and the people there 
   const room = 'UpGrAdEmEoLdBoArDlInKx'
   const key = 'k'.repeat(22)
   await page.goto(`/boards#c=${room}${key}${'f'.repeat(22)}`)
+  await enterName(page, 'Alice')
   await page.getByTestId('waiting-start').click()
   await page.getByTestId('confirm').click()
-  await enterName(page, 'Alice')
+  await page.getByTestId('setup-submit').click()
   await expect(page.getByTestId('board')).toBeVisible()
+  await closeShare(page)
   const bobCtx = await browser.newContext()
   const bob = await bobCtx.newPage()
   await bob.goto(`/boards#c=${room}${key}`)

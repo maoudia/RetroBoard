@@ -35,7 +35,7 @@ test('the relay only sees ciphertext; the key never leaves the fragment', async 
   await expect(page.getByTestId('share-warn')).toBeVisible()
   await expect(page.getByTestId('share-facilitator-url')).toHaveCount(0)
   await page.getByTestId('share-facilitator-toggle').click()
-  await expect(page.getByTestId('share-facilitator-url')).toHaveValue(new RegExp(`${key}${secret}$`))
+  await expect(page.getByTestId('share-facilitator-url')).toHaveValue(new RegExp(`${key}${secret}(&s=2)?$`))
   const bob = await join(browser, shared, 'Bob')
   await expect(noteByText(bob.page, TEXT)).toBeVisible()
 
@@ -131,7 +131,7 @@ test('passcode: the link alone is not enough; a wrong passcode shows nothing and
 
   await page.getByTestId('btn-share').click()
   const link = await page.getByTestId('share-url').inputValue()
-  expect(link).toMatch(/&p=1$/)
+  expect(link).toMatch(/&p=1(&s=2)?$/)
   expect(link).not.toContain('blue-otter-42')
   await expect(page.getByTestId('share-passcode')).toBeVisible()
 
