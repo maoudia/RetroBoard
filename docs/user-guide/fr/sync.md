@@ -26,6 +26,8 @@ La synchronisation garde tes boards et tes préférences sur tous tes appareils,
 
 **Rester déverrouillé sur cet appareil.** Par défaut, le mot de passe est demandé à chaque réouverture. L'interrupteur « Rester déverrouillé sur cet appareil » garde la clé du coffre dans ce navigateur, scellée de façon à ne pas pouvoir en être copiée ; toute personne qui utilise ce profil de navigateur peut alors ouvrir ton coffre. Laisse-le désactivé sur un appareil partagé ; le désactiver verrouille de nouveau à la prochaine ouverture.
 
+**Un serveur ou un compte à toi.** Sous « Un serveur ou un compte à moi », le coffre peut aussi aller dans un dépôt GitHub privé, un dossier WebDAV, un compartiment S3, un stockage HTTP et, là où le site les propose, Dropbox ou Google Drive. Tu saisis l'adresse et la clé (ou tu te connectes), puis tu crées ou ouvres le coffre avec son mot de passe, comme avec un dossier. Ce que tu saisis est gardé scellé sur cet appareil et envoyé uniquement à cet endroit, qui ne voit que des fichiers chiffrés. Un serveur WebDAV ou un compartiment S3 doit autoriser ce site (CORS) ; un dépôt GitHub public est refusé ; la connexion à Google dure une heure.
+
 ## shield
 Le bouclier au début de la barre d'outils, à côté du badge de chiffrement du board, est toujours là. Sa forme dit l'état (non configuré, verrouillé, synchronisé, en cours, hors ligne ou demandant ton attention) et son nom le dit en toutes lettres. Quand tu appuies dessus, il synchronise maintenant si la synchronisation est connectée, ouvre la demande du mot de passe si elle est verrouillée, fait l'unique geste qui répare un problème (autoriser le dossier, le choisir de nouveau, se reconnecter) ou, si la synchronisation n'est pas configurée, ouvre la fiche « Garder mes boards sur tous mes appareils ». Un clic droit, ou un appui long sur un écran tactile, ouvre un petit menu vers les réglages. Après le premier board que tu crées, une ligne discrète te propose une fois cette fiche ; « Pas maintenant » est retenu sur cet appareil.
 
@@ -37,6 +39,9 @@ Sur la fiche, « Un dossier sur cet ordinateur » (ou « Choisir un dossier » d
 
 ## onedrive
 Là où le site le propose, la section Synchronisation montre aussi « Synchroniser avec OneDrive ». « Se connecter avec Microsoft » t'emmène chez Microsoft puis te ramène sur la page où tu étais, section Synchronisation ouverte : si ton OneDrive ne contient pas encore de coffre tu en crées un (mot de passe, clé de récupération), sinon tu saisis son mot de passe. L'état de la barre d'outils est le même que pour un dossier, avec « Reconnexion nécessaire » quand Microsoft te le demande.
+
+## server
+Dans la section Synchronisation, « Un serveur ou un compte à moi » liste les autres emplacements : choisis-en un, remplis ses champs et appuie sur « Se connecter », ou connecte-toi au service.
 
 ## file
 Sous **Mes données** dans ton profil, « Enregistrer un fichier de coffre » écrit tout le coffre dans un seul fichier chiffré (la feuille de partage là où le navigateur en a une, un téléchargement sinon) et « Ouvrir un fichier de coffre » lit un fichier fait sur un autre appareil. Le mot de passe ou la clé de récupération est demandé, les boards sont fusionnés dans cet appareil, et la ligne « Dernier fichier enregistré » indique l'âge de ton dernier fichier.
