@@ -20,20 +20,21 @@ interface Stored { bytes: Uint8Array; etag: string; modifiedAt: number }
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, HEAD, PUT, DELETE, PROPFIND, MKCOL, MOVE, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, content-type, depth, destination, overwrite, if-match, if-none-match, x-api-key, x-amz-content-sha256, x-amz-date',
-  'Access-Control-Expose-Headers': 'ETag, Retry-After',
+  'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, PATCH, DELETE, PROPFIND, MKCOL, MOVE, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, content-type, depth, destination, overwrite, if-match, if-none-match, x-api-key, x-amz-content-sha256, x-amz-date, x-github-api-version, dropbox-api-arg',
+  'Access-Control-Expose-Headers': 'ETag, Retry-After, Dropbox-API-Result',
 }
 
 const bytesBody = (b: Uint8Array): BodyInit => b.slice() as Uint8Array<ArrayBuffer>
 
-function server(handle: (r: FakeRemoteRequest) => Response, files: Map<string, Stored>): FakeRemote {
+/** The shared front of a fake server: preflights, injected faults, a record of the requests, and the page's origin allowed. */
+export function fakeRemoteServer(handle: (r: FakeRemoteRequest) => Response | Promise<Response>, objects: () => ReadonlyMap<string, Uint8Array>): FakeRemote {
   const requests: FakeRemoteRequest[] = []
   const faults: { status: number; headers: Record<string, string> }[] = []
   let down = 0
   return {
     requests,
-    objects: () => new Map([...files].map(([k, v]) => [k, v.bytes])),
+    objects,
     fail(status, times = 1, headers = {}) { for (let i = 0; i < times; i++) faults.push({ status, headers }) },
     offline(times = 1) { down += times },
     async fetch(input, init = {}) {
@@ -45,12 +46,14 @@ function server(handle: (r: FakeRemoteRequest) => Response, files: Map<string, S
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
       requests.push(request)
       const fault = faults.shift()
-      const answer = fault ? new Response(null, { status: fault.status, headers: fault.headers }) : handle(request)
+      const answer = fault ? new Response(null, { status: fault.status, headers: fault.headers }) : await handle(request)
       for (const [k, v] of Object.entries(CORS)) answer.headers.set(k, v)
       return answer
     },
   }
 }
+
+const stored = (files: Map<string, Stored>) => () => new Map([...files].map(([k, v]) => [k, v.bytes]))
 
 function writer(files: Map<string, Stored>) {
   let version = 0
@@ -96,7 +99,7 @@ export function createFakeWebdav(options: FakeWebdavOptions = {}): FakeRemote & 
   }
   const multistatus = (entries: string[]) => new Response(`<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">${entries.join('')}</d:multistatus>`, { status: 207, headers: { 'Content-Type': 'application/xml' } })
 
-  const fake = server((r) => {
+  const fake = fakeRemoteServer((r) => {
     if (r.headers.get('Authorization') !== credentials) return new Response(null, { status: 401 })
     const path = underRoot(r.url, root)
     if (path === null) return new Response(null, { status: 403 })
@@ -131,7 +134,7 @@ export function createFakeWebdav(options: FakeWebdavOptions = {}): FakeRemote & 
     }
     if (r.method === 'DELETE') return new Response(null, { status: files.delete(path) || folders.delete(path) ? 204 : 404 })
     return new Response(null, { status: 405 })
-  }, files)
+  }, stored(files))
   // The root folder is not there until the adapter makes it: only its parent is.
   return Object.assign(fake, { url: `${origin}${root}`, folders })
 }
@@ -147,7 +150,7 @@ export function createFakeS3(options: FakeS3Options = {}): FakeRemote & { readon
   const write = writer(files)
   const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
-  const fake = server((r) => {
+  const fake = fakeRemoteServer((r) => {
     if (!r.headers.get('authorization')?.startsWith(`AWS4-HMAC-SHA256 Credential=${keyId}/`)) return new Response(null, { status: 403 })
     const parts = decodeURIComponent(r.url.pathname).slice(1).split('/')
     if (parts[0] !== bucket) return new Response(null, { status: 404 })
@@ -172,7 +175,7 @@ export function createFakeS3(options: FakeS3Options = {}): FakeRemote & { readon
     }
     if (r.method === 'DELETE') { files.delete(key); return new Response(null, { status: 204 }) }
     return new Response(null, { status: 405 })
-  }, files)
+  }, stored(files))
   return Object.assign(fake, { endpoint: origin, bucket })
 }
 
@@ -186,7 +189,7 @@ export function createFakeHttpStore(options: FakeHttpStoreOptions = {}): FakeRem
   const files = new Map<string, Stored>()
   const write = writer(files)
 
-  const fake = server((r) => {
+  const fake = fakeRemoteServer((r) => {
     if (r.headers.get(header) !== token) return new Response(null, { status: 401 })
     const path = underRoot(r.url, root)
     if (path === null) return new Response(null, { status: 404 })
@@ -203,6 +206,6 @@ export function createFakeHttpStore(options: FakeHttpStoreOptions = {}): FakeRem
     }
     if (r.method === 'DELETE') return new Response(null, { status: files.delete(path) ? 204 : 404 })
     return new Response(null, { status: 405 })
-  }, files)
+  }, stored(files))
   return Object.assign(fake, { url: `${origin}${root}` })
 }
