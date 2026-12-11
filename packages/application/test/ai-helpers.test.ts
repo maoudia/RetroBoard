@@ -64,6 +64,10 @@ describe('SMART action', () => {
     expect(parseSmart('{"text":"x","due":"next week"}', today)!.due).toBeNull()
     expect(parseSmart('{"text":"x","due":"2026-13-45"}', today)!.due).toBeNull()
   })
+  it('refuses an answer that looks like JSON but is not', () => {
+    expect(parseSmart('{text: broken}', today)).toBeNull()
+    expect(parseDuplicates('[[1,2', 3)).toEqual([])
+  })
   it('refuses an answer without text and an empty action', async () => {
     expect(parseSmart('{"owner":"me"}', today)).toBeNull()
     expect(parseSmart('["x"]', today)).toBeNull()
