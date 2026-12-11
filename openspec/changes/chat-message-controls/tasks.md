@@ -12,7 +12,7 @@
 
 ## 3. Guard and guide
 
-- [ ] 3.1 A test that the report and every exporter contain no chat text; verify exporter unit tests
+- [x] 3.1 A test that the report and every exporter contain no chat text; verify exporter unit tests
 - [ ] 3.2 Update the guide manifest step and chapter text (fr/en) for the chat, regenerate with `pnpm docs:tour && pnpm docs:guide`; verify `pnpm docs:check`
 
 ## 4. Optional delight
