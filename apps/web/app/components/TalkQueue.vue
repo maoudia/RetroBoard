@@ -1,27 +1,25 @@
 <script setup lang="ts">
 const { t } = useT()
 const board = useBoardStore()
-const { push } = useToasts()
 
 /** Raise-hand queue (change talk-time-v2): anyone raises a hand, the facilitator passes the mic in order. */
 const talk = computed(() => ((board.settings?.talkMode ?? 'off') === 'off' ? null : board.snapshot?.talk ?? null))
 const queue = computed(() => talk.value?.queue ?? [])
 const speaking = computed(() => !!talk.value?.active && talk.value.active.speaker === board.myKey)
 const raised = computed(() => queue.value.some((q) => q.speaker === board.myKey))
-const fail = (r: { ok: boolean }) => { if (!r.ok) push(t('roles.failed'), 'warn') }
-const toggle = () => fail(raised.value ? board.commands.lowerHand() : board.commands.raiseHand())
+const toggle = () => (raised.value ? board.commands.lowerHand() : board.commands.raiseHand())
 </script>
 
 <template>
   <div v-if="talk && (!speaking || queue.length)" class="talkq glass float" data-testid="talk-queue">
-    <ol v-if="queue.length" class="hands" :aria-label="t('talk.queue')" data-testid="talk-hands">
+    <ol v-if="queue.length" class="hands" data-testid="talk-hands">
       <li v-for="(q, i) in queue" :key="q.speaker"><span class="n mono">{{ i + 1 }}</span> <span class="who">{{ q.label ?? t('common.anonymous') }}</span></li>
     </ol>
     <div class="row">
       <button v-if="!speaking" class="btn raise" :class="{ 'btn-primary': !raised }" type="button" :aria-pressed="raised" data-testid="talk-raise" @click="toggle">
-        <Icon name="lucide:hand" /> {{ t(raised ? 'talk.lower' : 'talk.raise') }}
+        <Icon name="lucide:arrow-up" /> {{ t('talk.raise') }}
       </button>
-      <button v-if="board.access.canSteer && queue.length" class="btn" type="button" data-testid="talk-pass" @click="fail(board.commands.passMic())">
+      <button v-if="board.access.canSteer && queue.length" class="btn" type="button" data-testid="talk-pass" @click="board.commands.passMic()">
         <Icon name="lucide:mic" /> {{ t('talk.pass') }}
       </button>
     </div>

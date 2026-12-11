@@ -50,7 +50,7 @@ let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() + board.skew }, 1000) })
 onBeforeUnmount(() => clearInterval(timer))
 const turn = computed(() => (talkOn.value ? board.snapshot?.talk.active ?? null : null))
-const ringOf = (p: Peer) => (turn.value && p.key === turn.value.speaker ? talkClock(turn.value, now.value) : null)
+const ringOf = (p: Peer) => (turn.value && p.key === turn.value.speaker ? talkClock(turn.value, now.value) : undefined)
 const shares = computed(() => (talkOn.value && board.access.canSteer && board.snapshot ? talkShares(board.snapshot.talk, now.value).filter((s) => s.ms > 0) : []))
 /** Facilitators give the floor to anyone; a participant takes it when self start is allowed. */
 function giveFloor(p: Peer) {
@@ -88,7 +88,7 @@ function role(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.
     <p v-if="board.roomCode" class="code muted" :title="t('share.roomCode.hint')" data-testid="peers-room-code">{{ t('share.roomCode') }} <strong>{{ board.roomCode }}</strong></p>
     <ul class="list" data-testid="peers">
       <li v-for="(p, i) in board.peers" :key="p.key ?? i" :data-role="p.role" :data-testid="`peer-${i}`">
-        <AvatarBadge v-if="seen(p).icon || seen(p).neutral" :name="faceName(p)" :hue="peerHue(p)" :neutral="seen(p).neutral" :persona="p.look === 'name' ? undefined : p.persona" :src="p.me && seen(p).icon ? picture : undefined" :ring="ringOf(p) ? Math.max(0, ringOf(p)!.remainingMs) / turn!.budgetMs : undefined" :over="ringOf(p)?.overtime" :data-hue="peerHue(p)" :data-look="p.look ?? 'icon-name'" :data-testid="ringOf(p) ? 'speaker-ring' : undefined"><ConnDot class="cd" :state="stateOf(p)" /></AvatarBadge>
+        <AvatarBadge v-if="seen(p).icon || seen(p).neutral" :name="faceName(p)" :hue="peerHue(p)" :neutral="seen(p).neutral" :persona="p.look === 'name' ? undefined : p.persona" :src="p.me && seen(p).icon ? picture : undefined" :ring="ringOf(p) && ringOf(p)!.remainingMs / turn!.budgetMs" :over="ringOf(p)?.overtime" :data-hue="peerHue(p)" :data-look="p.look ?? 'icon-name'" :data-testid="ringOf(p) ? 'speaker-ring' : undefined"><ConnDot class="cd" :state="stateOf(p)" /></AvatarBadge>
         <ConnDot v-else class="cd-plain" :state="stateOf(p)" :data-look="p.look" />
         <span class="nm"><span :class="{ 'sr-only': parseAppearance(p.look) === 'icon' && !p.me }">{{ shown(p) ?? t('common.anonymous') }}</span><small v-if="p.me && !p.name && shown(p)" class="st muted" data-testid="peer-hidden-self">{{ t('participants.hiddenToOthers') }}</small><small v-if="sameName[i]" class="st muted" :data-testid="`peer-rank-${i}`">#{{ sameName[i] }}</small><small v-if="p.renamed" class="st muted" :data-testid="`peer-renamed-${i}`">{{ t('roles.renamed') }}</small><small v-if="statusLabel(p)" class="st muted" :data-testid="`peer-status-${i}`">{{ statusLabel(p) }}</small><small v-if="!p.me && stateOf(p) !== 'direct'" class="st muted" :data-testid="`peer-conn-${i}`">{{ t(`presence.${stateOf(p)}`) }}</small></span>
         <span v-if="p.role === 'facilitator' && !board.settings?.openFacilitation" class="pill role" data-testid="badge-facilitator"><Icon name="lucide:crown" /> {{ t('roles.facilitator') }}</span>
@@ -113,9 +113,9 @@ function role(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.
         </span>
       </li>
     </ul>
-    <section v-if="shares.length" class="balance" :aria-label="t('talk.balance')" data-testid="talk-balance">
-      <span class="head muted">{{ t('talk.balance') }}</span>
-      <div v-for="s in shares" :key="s.label ?? ''" class="bar"><span class="lbl">{{ s.label ?? t('report.anonymous') }}</span><meter :value="s.share" min="0" max="1" :aria-label="s.label ?? t('report.anonymous')" /><span class="pct mono">{{ Math.round(s.share * 100) }} %</span></div>
+    <section v-if="shares.length" class="balance" :aria-label="t('report.talk')" data-testid="talk-balance">
+      <span class="head muted">{{ t('report.talk') }}</span>
+      <div v-for="s in shares" :key="s.label ?? ''" class="bar"><span class="lbl">{{ s.label ?? t('report.anonymous') }}</span><meter :value="s.share" min="0" max="1" /><span class="pct mono">{{ Math.round(s.share * 100) }} %</span></div>
     </section>
     <p v-if="solo" class="note muted" role="status" data-testid="solo-presence"><Icon name="lucide:user-round" /> {{ t('presence.solo') }}</p>
     <p v-else-if="myState !== 'direct'" class="note muted" role="status" data-testid="my-conn">{{ t(myState === 'relay' ? 'presence.mine.relay' : 'presence.mine.reconnecting') }}</p>
