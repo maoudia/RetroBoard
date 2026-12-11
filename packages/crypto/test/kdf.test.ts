@@ -154,13 +154,21 @@ describe('password strength hint', () => {
 })
 
 describe('recovery key', () => {
-  it('is 160 random bits printed as eight groups and two check characters', () => {
+  it('is 256 random bits printed as thirteen groups and two check characters', () => {
     const a = generateRecoveryKey()
-    expect(a.bytes).toHaveLength(20)
-    expect(a.text).toMatch(/^([A-Z2-7]{4}-){8}[A-Z2-7]{2}$/)
-    expect(a.qr).toMatch(/^RBR1:[A-Z2-7]{34}$/)
+    expect(a.bytes).toHaveLength(32)
+    expect(a.text).toMatch(/^([A-Z2-7]{4}-){13}[A-Z2-7]{2}$/)
+    expect(a.qr).toMatch(/^RBR1:[A-Z2-7]{54}$/)
     expect(a.qr.slice(RECOVERY_QR_PREFIX.length)).toBe(a.text.replaceAll('-', ''))
     expect(generateRecoveryKey().text).not.toBe(a.text)
+  })
+  it('still reads a 160-bit key printed before, and nothing of another size', () => {
+    const old = recoveryKeyFromBytes(Uint8Array.from({ length: 20 }, (_, i) => 200 - i))
+    expect(old.text).toMatch(/^([A-Z2-7]{4}-){8}[A-Z2-7]{2}$/)
+    const parsed = parseRecoveryKey(old.text)
+    expect(parsed.ok && parsed.key.bytes).toHaveLength(20)
+    const chars = old.text.replaceAll('-', '')
+    for (const text of [chars.slice(1), `${chars}AA`, `${chars}${'A'.repeat(18)}`]) expect(parseRecoveryKey(text)).toEqual({ ok: false, reason: 'length' })
   })
   it('prints a known key as a known text, so the check characters are what the format says', () => {
     const bytes = Uint8Array.from({ length: 20 }, (_, i) => i)

@@ -14,7 +14,7 @@
  */
 import { type AgentInviteRequest, EventLog, type HistoryEntry, historyOf, type RecoveredDraft, recoveredDrafts, type LogBase, type MoveResult, type OwnCursor, type OwnFocus, type ReplicaStorePort, type RewindPlan, rewindPlan, type SignedEvent, type SignedSnapshot, type SignerPort, signEvent, signSnapshot, type VerifierPort, verifyEvent, verifySnapshot } from '@retroboard/application'
 import { deriveFileKey, deriveFileKeyPq, fromBase64Url, fromUtf8, open, seal, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
-import { type AgentSession, buildSnapshot, canSteer, formatAgentInvite, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom } from '@retroboard/domain'
+import { type AgentSession, buildSnapshot, canSteer, formatAgentInvite, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom, meetsFloor } from '@retroboard/domain'
 import { chunks, HybridClock, isFullMesh, seederOf, SeenSet, ulid } from '@retroboard/sync'
 import { BOARD_FILE_FORMAT, type BoardFile, boardFileAad, chunk, type Envelope, envelopeAad, FramePacer, HAVE_CHUNK, isRefusalCode, MAX_SNAPSHOT_CT_CHARS, PEER_ENV_CHUNK, PROTOCOL_VERSION, parseBoardFile, parseEnvelope, parseEnvelopes, parseLive, parsePeerFrame, parseRelayFrame, parseEventOrUnknown, parseSignal, parseSnapshot, parseSnapshotEnvelope, SNAP_CHUNK_CHARS, type Live, type PeerFrame, type Presence, type RelayFrame, type Signal, type SnapshotEnvelope } from '@retroboard/protocol'
 import type { BoardTransport, ConnectionStatus, Identity, TransportHandlers } from './types'
@@ -66,6 +66,8 @@ export interface EncryptedDeps {
 
 /** The facilitator waits this long after the hand-offs before closing the old room, so the frames arrive first. */
 export const MOVE_SETTLE_MS = 2_500
+/** How long an upgrade waits for the peers to announce their hybrid key. */
+export const UPGRADE_ASK_MS = 1_500
 
 const toError = (reason: IgnoreReason): ErrorCode =>
   reason === 'rate-limited' ? 'limit-reached'
@@ -74,6 +76,9 @@ const toError = (reason: IgnoreReason): ErrorCode =>
     : reason === 'agent-revoked' || reason === 'agent-expired' || reason === 'agent-scope' || reason === 'agent-quota' ? 'forbidden' : reason
 
 /** An event sealed for a room: the same bytes of the event, a header and a key of that room. */
+/** `env` frames of a data channel: at most PEER_ENV_CHUNK envelopes and never more than a frame holds (an event of a hybrid facilitator is large). */
+const peerPages = (envs: readonly Envelope[]): Envelope[][] => chunk(envs).flatMap((page) => chunks(page, PEER_ENV_CHUNK))
+
 async function sealEventFor(e: SignedEvent, room: string, contentKey: Uint8Array): Promise<Envelope> {
   const head = { v: PROTOCOL_VERSION, room, id: e.id, hlc: e.at } as const
   const ct = await seal(contentKey, utf8(JSON.stringify(e)), utf8(envelopeAad(head)))
@@ -304,8 +309,27 @@ export class EncryptedRelayTransport implements BoardTransport {
     return this.deps.session.publicKey === lead ? this.deps.session : null
   }
 
-  private recipientsOf(removing: string | null) {
-    return moveRecipients(this.log.ledger, this.presence, this.moveRoster ?? new Set(this.conns), { conn: this.conn, key: this.deps.session.publicKey }, removing, this.ring.pq === true)
+  private recipientsOf(removing: string | null, pq = this.ring.pq === true) {
+    return moveRecipients(this.log.ledger, this.presence, this.moveRoster ?? new Set(this.conns), { conn: this.conn, key: this.deps.session.publicKey }, removing, pq)
+  }
+
+  /**
+   * An old board about to be upgraded to post-quantum: asks everybody to announce a hybrid key, waits for the answers and returns how many
+   * people here now would be sent the new link. Whoever cannot answer (an older version of the app) is not one of them.
+   */
+  async beginUpgrade(): Promise<number> {
+    if (this.closed || !this.known || !this.moveSigner || !this.conn || this.ring.pq) return 0
+    await this.sendEph({ t: 'pq.ask', conn: this.conn })
+    await new Promise((r) => setTimeout(r, UPGRADE_ASK_MS))
+    this.moveRoster = new Set(this.conns.filter((c) => c !== this.conn))
+    return this.recipientsOf(null, true).length
+  }
+
+  /** The facilitator asked: make the hybrid key and announce it. */
+  private async onPqAsk(): Promise<void> {
+    if (this.ring.pq || !this.deps.agreement?.ensureHybrid) return
+    await this.deps.agreement.ensureHybrid()
+    await this.announce()
   }
 
   beginMove(removing: string | null): number {
@@ -322,7 +346,9 @@ export class EncryptedRelayTransport implements BoardTransport {
       if (this.closed || !this.known || !signer || !this.deps.contentKeyFor || this.moving || ring.roomId === this.ring.roomId || ring.signRoomId !== signingRoom(this.ring)) return resolve(null)
       this.moving = true
       try {
-        const recipients = this.recipientsOf(removing)
+        const recipients = this.recipientsOf(removing, ring.pq === true)
+        // An upgrade says so in the frame: the recipient opens it with the hybrid key it announced when asked.
+        const upgrade = ring.pq === true && this.ring.pq !== true
         this.moveRoster = null
         // The board is kept in the new room on this device first: it opens from it, whatever happens to the relay.
         await this.keepCopy(ring)
@@ -330,7 +356,7 @@ export class EncryptedRelayTransport implements BoardTransport {
         let sent = 0
         for (const to of recipients) {
           const ct = await sealMoved(signer, this.ring.roomId, ring, to, link)
-          if (ct && this.conn) { await this.sendEph({ t: 'room.moved', conn: this.conn, to: to.conn, ct }); sent++ }
+          if (ct && this.conn) { await this.sendEph({ t: 'room.moved', conn: this.conn, to: to.conn, ct, ...(upgrade ? { pq: true as const } : {}) }); sent++ }
         }
         // The frames come first; then the old room is closed for good, for whoever still holds its link.
         await new Promise((r) => setTimeout(r, MOVE_SETTLE_MS))
@@ -358,11 +384,11 @@ export class EncryptedRelayTransport implements BoardTransport {
   }
 
   /** A hand-off addressed to my connection: opened, checked against my own ledger, then the page opens the new link. */
-  private async onMoved(ct: string): Promise<void> {
+  private async onMoved(ct: string, upgrade = false): Promise<void> {
     const agreement = this.deps.agreement
     if (this.closed || this.moving || !agreement || !this.known) return
     const leads = (key: string) => key === this.log.ledger.lead || key === this.log.ledger.facilitatorKey
-    const opened = await openMoved(agreement, this.deps.verifier, this.ring.roomId, signingRoom(this.ring), leads, ct, this.ring.pq === true)
+    const opened = await openMoved(agreement, this.deps.verifier, this.ring.roomId, signingRoom(this.ring), leads, ct, this.ring.pq === true || upgrade)
     if (!opened || this.moving) return
     this.moving = true
     await this.keepCopy(opened.ring)
@@ -569,7 +595,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     if (!plain || plain.id !== env.id) return null
     const snap = plain as unknown as SignedSnapshot
     const verdict = await verifySnapshot(this.deps.verifier, signingRoom(this.ring), snap)
-    return verdict.ok ? { snap, base: verdict.base } : null
+    return verdict.ok && meetsFloor(this.ring, snap.genesis.body) ? { snap, base: verdict.base } : null
   }
 
   /** The newest stored snapshot that verifies, with the events held folded after it. */
@@ -606,7 +632,8 @@ export class EncryptedRelayTransport implements BoardTransport {
       // The envelope header must agree with the signed content (no relabelled replays).
       if (!parsed || parsed.event.id !== env.id || parsed.event.at !== env.hlc) continue
       const verified = await verifyEvent(this.deps.verifier, signingRoom(this.ring), parsed.event as SignedEvent)
-      if (!verified) continue
+      // A genesis below the floor of the link (a classical facilitator on a `&s=2` board) is dropped like a bad signature.
+      if (!verified || (parsed.kind === 'known' && !meetsFloor(this.ring, parsed.event.body))) continue
       if (parsed.kind === 'unknown') {
         this.keepNewer(env, parsed.event.at, remember)
         added.push(env)
@@ -769,7 +796,7 @@ export class EncryptedRelayTransport implements BoardTransport {
    */
   private publish(envs: readonly Envelope[], from?: string): void {
     if (!envs.length) return
-    if (this.mesh) for (const part of chunks(envs, PEER_ENV_CHUNK)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), from)
+    if (this.mesh) for (const part of peerPages(envs)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), from)
     if (this.relayNeeded) this.push(envs)
   }
 
@@ -818,7 +845,9 @@ export class EncryptedRelayTransport implements BoardTransport {
       t: 'presence', conn: this.conn, name: this.identity.showName ? this.identity.name || null : null, showName: this.identity.showName, ...(this.identity.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity.persona ? { persona: this.identity.persona } : {}), ...(this.identity.look ? { look: this.identity.look } : {}), key: this.deps.session.publicKey,
       ...(this.deps.facilitator ? { fkey: this.deps.facilitator.publicKey } : {}), ...(this.log.size > 0 ? { ready: true } : {}),
       // A post-quantum board announces the hybrid key (id and bundle) and no X25519 key: nothing is ever handed to the classical half alone.
-      ...(this.deps.agreement ? (this.ring.pq && this.deps.agreement.hybrid ? { kid: this.deps.agreement.hybrid.keyId, bundle: this.deps.agreement.hybrid.bundle } : this.ring.pq ? {} : { xkey: this.deps.agreement.publicKey }) : {}), unpublish: true,
+      // An old board keeps its X25519 key and adds the hybrid one only after the facilitator asked for it.
+      ...(this.deps.agreement && !this.ring.pq ? { xkey: this.deps.agreement.publicKey } : {}),
+      ...(this.deps.agreement?.hybrid ? { kid: this.deps.agreement.hybrid.keyId, bundle: this.deps.agreement.hybrid.bundle } : {}), unpublish: true,
     }
     await this.sendEph(p)
   }
@@ -867,7 +896,8 @@ export class EncryptedRelayTransport implements BoardTransport {
   private onLive(live: Live): void {
     if (!this.conns.includes(live.conn) || live.conn === this.conn) return
     if (live.t === 'presence') { this.presence.set(live.conn, live); this.claimHeld(live); this.emit(); return }
-    if (live.t === 'room.moved') { if (live.to === this.conn) this.enqueue(() => this.onMoved(live.ct)); return }
+    if (live.t === 'room.moved') { if (live.to === this.conn) this.enqueue(() => this.onMoved(live.ct, live.pq === true)); return }
+    if (live.t === 'pq.ask') { this.enqueue(() => this.onPqAsk()); return }
     const name = this.liveName(live.conn)
     if (name === undefined) return
     if (live.t === 'cursor') this.handlers.onCursor?.({ conn: live.conn, anchor: live.anchor, x: live.x, y: live.y, drag: live.drag, ...(live.laser ? { laser: true } : {}) }, name)
@@ -1015,7 +1045,7 @@ export class EncryptedRelayTransport implements BoardTransport {
         const covered = offer ? new Set(offer.snap.ids) : null
         const missing = (await this.sealedAll()).filter((e) => !have.has(e.id) && !covered?.has(e.id))
         if (offer) for (const frame of this.snapFrames(offer.env)) this.mesh?.sendReliable(conn, frame)
-        for (const part of chunks(missing, PEER_ENV_CHUNK)) this.mesh?.sendReliable(conn, JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
+        for (const part of peerPages(missing)) this.mesh?.sendReliable(conn, JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
         this.mesh?.sendReliable(conn, JSON.stringify({ t: 'synced' } satisfies PeerFrame))
         return
       }
@@ -1025,7 +1055,7 @@ export class EncryptedRelayTransport implements BoardTransport {
         if (!added.length) return
         // Partial mesh: flood new events to my other links. Bridge: also to relay-only participants.
         if (this.mesh && !isFullMesh(this.conns.length)) {
-          for (const part of chunks(added, PEER_ENV_CHUNK)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), conn)
+          for (const part of peerPages(added)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), conn)
         }
         this.emit()
         return
@@ -1045,7 +1075,7 @@ export class EncryptedRelayTransport implements BoardTransport {
       case 'eph': {
         if (!this.seenLive.add(frame.env.id)) return
         const live = parseLive(await this.openEnvelope(frame.env))
-        if (!live || live.t === 'presence' || live.t === 'room.moved') return
+        if (!live || live.t === 'presence' || live.t === 'room.moved' || live.t === 'pq.ask') return
         // Direct frames must come from their sender; forwarded ones carry a hop count.
         if (frame.hop === 0 && live.conn !== conn) return
         this.onLive(live)
@@ -1203,7 +1233,7 @@ export class EncryptedRelayTransport implements BoardTransport {
         if (added.length) {
           // Large boards (partial mesh): pass them on to the direct links as well.
           if (this.mesh && !isFullMesh(this.conns.length)) {
-            for (const part of chunks(added, PEER_ENV_CHUNK)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
+            for (const part of peerPages(added)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
           }
           if (!this.synced && this.histDone) await this.maybeSynced()
           this.emit()

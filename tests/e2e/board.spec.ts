@@ -295,7 +295,7 @@ test('share links use /boards and a link in the previous /board format still ope
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   const url = await page.getByTestId('share-url').inputValue()
   // A post-quantum link (change post-quantum-encryption): room id (22) and a 256-bit room key (43).
-  expect(url).toMatch(/\/boards#q=[A-Za-z0-9_-]{65}$/)
+  expect(url).toMatch(/\/boards#q=[A-Za-z0-9_-]{65}&s=2$/)
   await page.keyboard.press('Escape')
 
   // The previous /board path still reaches the board (the older compact and long syntaxes are covered by post-quantum.spec and simple-advanced-mode.spec).

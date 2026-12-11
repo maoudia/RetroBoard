@@ -19,8 +19,8 @@ export interface SuiteInfo {
   readonly kem: string
   readonly aead: string
   readonly hash: string
-  /** Post-quantum signatures arrive with the signature group; `null` until then, so nothing claims them. */
-  readonly signature: string | null
+  /** What signs facilitator authority (the genesis, facilitator commands, snapshots, the move hand-off). Authorship of notes and votes is Ed25519. */
+  readonly signature: string
   /** Sizes in bytes, the numbers the formats and the limits are built from. */
   readonly sizes: { readonly bundle: number; readonly kemCiphertext: number; readonly keyId: number }
 }
@@ -32,7 +32,7 @@ export const SUITES: Readonly<Record<SuiteId, SuiteInfo>> = {
     kem: 'X25519 + ML-KEM-1024',
     aead: 'AES-256-GCM',
     hash: 'SHA-384',
-    signature: null,
+    signature: 'Ed25519 + ML-DSA-87 (facilitator authority)',
     sizes: { bundle: 1602, kemCiphertext: 1600, keyId: 32 },
   },
 }

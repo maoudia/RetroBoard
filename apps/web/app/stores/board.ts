@@ -106,6 +106,7 @@ export const useBoardStore = defineStore('board', () => {
   const sendRename = (key: string, name: string) => transport?.sendRename?.(key, name) ?? false
   /** Facilitator: freezes who a move to a fresh link would address and returns how many can be sent the new link. */
   const beginMove = (removing: string | null) => transport?.beginMove?.(removing) ?? 0
+  const beginUpgrade = () => transport?.beginUpgrade?.() ?? Promise.resolve(0)
   const moveToFreshLink = (removing: string | null, ring: KeyRing) => transport?.moveToFreshLink?.(removing, ring) ?? Promise.resolve(null)
   /** Encrypted boards only: export and restore of the board file (.retro). */
   /** Three words everyone sees for this board (shared boards only), in the board's language. */
@@ -162,7 +163,7 @@ export const useBoardStore = defineStore('board', () => {
 
   return {
     snapshot, status, lastError, lastNotice, roomId, skew, accessDenied, moved, replicaFailing, newerVersion, pokerRoom, localCopy, roomFull, roomCode, links, myKey,
-    connect, disconnect, updateIdentity, flush, startBoard, onSnapshot, commands, undoDepth, redoDepth, sendCursor, sendFocus, canUseBoardFile, exportBoardFile, importBoardFile, access, sendRole, sendKind, inviteAgent, changeAgent, sendRename, beginMove, moveToFreshLink, allowed, availability, unpublishKnown, recovered,
+    connect, disconnect, updateIdentity, flush, startBoard, onSnapshot, commands, undoDepth, redoDepth, sendCursor, sendFocus, canUseBoardFile, exportBoardFile, importBoardFile, access, sendRole, sendKind, inviteAgent, changeAgent, sendRename, beginMove, moveToFreshLink, allowed, availability, unpublishKnown, recovered, beginUpgrade,
     settings, noteLimit, columns, hiddenColumns, peers, actions, timer, votesLeft, ready, locked, secretVoting, votingEnabled, votingClosed, countsHidden, noteCount, openActions, actionsBySource,
     itemsFor, noteById, groupById,
   }

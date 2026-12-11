@@ -16,7 +16,12 @@ const passcode = computed(() => invite.value?.kind === 'encrypted' && !!invite.v
 const pq = computed(() => POST_QUANTUM_SHIPPED && invite.value?.kind === 'encrypted' && invite.value.ring.pq === true)
 const state = computed<'pq' | 'locked' | 'link' | 'open'>(() => (!encrypted.value ? 'open' : pq.value ? 'pq' : passcode.value ? 'locked' : 'link'))
 const icon = computed(() => ({ pq: 'lucide:atom', locked: 'lucide:shield-check', link: 'lucide:shield', open: 'lucide:shield-off' })[state.value])
-const long = computed(() => t(`crypto.${state.value}.long`) + (state.value === 'pq' && passcode.value ? t('crypto.pq.passcode') : ''))
+/** `&s=2`: the facilitator signs with a hybrid identity; the explanation says exactly which signatures are post-quantum. */
+const hybrid = computed(() => invite.value?.kind === 'encrypted' && invite.value.ring.sig === 2)
+/** Only a facilitator of a board of an earlier version is offered the upgrade; participants see the state and nothing to press. */
+const upgradable = computed(() => POST_QUANTUM_SHIPPED && invite.value?.kind === 'encrypted' && !invite.value.ring.pq && invite.value.ring.facilitatorSecret !== undefined)
+const upgrading = ref(false)
+const long = computed(() => t(`crypto.${state.value}.long`) + (state.value === 'pq' ? t(hybrid.value ? 'crypto.pq.hybridSigned' : 'crypto.pq.classicSigned') + (passcode.value ? t('crypto.pq.passcode') : '') : ''))
 </script>
 
 <template>
@@ -27,7 +32,9 @@ const long = computed(() => t(`crypto.${state.value}.long`) + (state.value === '
       </button>
     </template>
     <p class="expl" data-testid="encryption-explain"><strong>{{ t(`crypto.${state}.short`) }}</strong><span>{{ long }}</span><a v-if="state === 'pq'" :href="securityHref" data-testid="encryption-security-link">{{ t('landing.pq.more') }}</a></p>
+    <p v-if="upgradable" class="expl upgrade"><span>{{ t('upgrade.hint') }}</span><button class="btn btn-sm" type="button" data-testid="encryption-upgrade" @click="upgrading = true"><Icon name="lucide:atom" /> {{ t('upgrade.button') }}</button></p>
   </Dropdown>
+  <LazyUpgradeDialog v-if="upgrading" v-model:open="upgrading" />
 </template>
 
 <style scoped>

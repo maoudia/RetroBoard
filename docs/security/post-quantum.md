@@ -32,6 +32,7 @@ The words appear only in these files (the guard test reads this list):
 
 - `apps/web/app/components/EncryptionBadge.vue`
 - `apps/web/app/components/SecurityPage.vue`
+- `apps/web/app/components/UpgradeDialog.vue`
 - `apps/web/app/pages/index.vue`
 - `packages/i18n/src/en.ts`
 - `packages/i18n/src/fr.ts`

@@ -247,3 +247,14 @@ describe('events before the cut that the snapshot does not cover', () => {
     expect(joiner.horizonMisses).toEqual([])
   })
 })
+
+describe('snapshot signed by a hybrid identity', () => {
+  it('carries the proof of the signer, over the same message as the signature, and only then', async () => {
+    const { log, events } = await longLog()
+    const cp = log.checkpointBefore(Number.MAX_SAFE_INTEGER, 0, 1)!
+    const hybrid: SignerPort = { ...signer(FAC), proof: async (m) => `proof:${sum(m)}` }
+    const withProof = await signSnapshot(hybrid, roomId, id(900_001), cp, events[0]!)
+    expect(withProof.pq).toBe(withProof.sig.replace(`${FAC}:`, 'proof:'))
+    expect((await signSnapshot(signer(FAC), roomId, id(900_001), cp, events[0]!)).pq).toBeUndefined()
+  })
+})

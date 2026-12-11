@@ -383,10 +383,12 @@ export class World {
   maxParticipants: number | undefined
   /** A post-quantum board (a `q=` link): content key under SHA-384, hybrid hand-offs (change post-quantum-encryption). */
   pq = false
+  /** The facilitator signs with a hybrid identity (`&s=2`). */
+  sig: 2 | undefined
 
   /** `ring`: the room is the one a board moved to; its keys and signing room are used as they are. */
   constructor(ring?: KeyRing) {
-    if (ring) { this.roomId = ring.roomId; this.roomKey = ring.roomKey; this.signRoomId = ring.signRoomId; this.pq = ring.pq === true; if (ring.facilitatorSecret) this.facilitatorSecret = ring.facilitatorSecret }
+    if (ring) { this.roomId = ring.roomId; this.roomKey = ring.roomKey; this.signRoomId = ring.signRoomId; this.pq = ring.pq === true; this.sig = ring.sig; if (ring.facilitatorSecret) this.facilitatorSecret = ring.facilitatorSecret }
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     vi.setSystemTime(new Date('2026-10-25T10:00:00Z'))
   }
@@ -418,8 +420,8 @@ export class World {
       session: await createSessionSigner(seedStore),
       agreement: peer.agreement = await createSessionAgreement(seedStore, this.pq),
       contentKeyFor: (next: KeyRing) => deriveRingContentKey(next),
-      facilitator: opts.facilitator ? await signerFor(this.facilitatorSecret) : null,
-      verifier: { verify: (k, sig, m) => { peer.verifies++; return ed25519Verifier.verify(k, sig, m) } },
+      facilitator: opts.facilitator ? await signerFor(this.facilitatorSecret, this.sig === 2) : null,
+      verifier: { verify: (k, sig, m, proof) => { peer.verifies++; return ed25519Verifier.verify(k, sig, m, proof) } },
       replica,
       WS,
       RTC: this.rtc.rtcFor(name),
@@ -431,7 +433,7 @@ export class World {
     }))() as Promise<EncryptedDeps>
     peer.transport = new EncryptedRelayTransport(
       `ws://fake/ws2?room=${this.roomId}`,
-      { roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}), ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}), ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}) },
+      { roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}), ...(this.sig ? { sig: this.sig } : {}), ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}), ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}) },
       {
         onRoomFull: (full) => { peer.roomFull = full },
         onSnapshot: (s) => { peer.snapshot = s },

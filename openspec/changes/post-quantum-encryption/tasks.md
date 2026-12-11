@@ -16,8 +16,10 @@ Each group is one pull request. Group 1 is the smallest slice that makes "post-q
 
 ## 2. Post-quantum signatures
 
+Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hybrid (the `&s=2` link marker, snapshots, role events, `room.moved`), the 256-bit recovery key (3.2) and the upgrade of an old board (5.1) are built; events of ordinary participants stay Ed25519, so the copy still says authorship is classical. The rest of groups 2 to 6 (2.1, 2.3, 2.5, 2.6, the vault object v2, export, the assurance tasks) is open.
+
 - [ ] 2.1 Decide the event profile from the benchmark: ML-DSA-65 hybrid against ML-DSA-44 hybrid, per-event size, verify time at 4x throttle, effect on `LIMITS.maxMessageBytes`, `RELAY_BUFFER_BYTES` and `docs/capacity.md`; record in an ADR; verify the ADR and the capacity arithmetic
-- [ ] 2.2 `packages/crypto` hybrid signature (`sig.ts`): Ed25519 and ML-DSA over the same domain-separated message with the ML-DSA context string, both required, key bundle, key id (SHA-384 truncated), ML-DSA-65 for events and ML-DSA-87 for root authority, seeds from the same root; verify NIST ACVP vectors, RFC 8032 vectors, one half invalid is rejected, context mismatch is rejected, mutation baseline
+- [x] 2.2 `packages/crypto` hybrid signature (`sig.ts`): Ed25519 and ML-DSA over the same domain-separated message with the ML-DSA context string, both required, key bundle, key id (SHA-384 truncated), ML-DSA-65 for events and ML-DSA-87 for root authority, seeds from the same root; verify NIST ACVP vectors, RFC 8032 vectors, one half invalid is rejected, context mismatch is rejected, mutation baseline
 - [ ] 2.3 Protocol version 3: signed event with a tagged signature and an `author` key id, announcement of the bundle by its owner (self-certifying: the id is the hash of the bundle; events by an unknown id wait in a bounded buffer), limits raised together with the relay budget, unknown-body tolerance kept; the genesis declares the signature profile; verify schema tests, old-board fixtures unchanged, relay contract test (`scripts/relay-contract.mjs`)
 - [ ] 2.4 Root authority on hybrid: facilitator capability key of the genesis, snapshots (ADR-0037, `fold` version bump), role events, `room.moved` signature; verify the existing forged-snapshot, wrong-key, replay and stale tests on the new profile, e2e for join through a snapshot
 - [ ] 2.5 Verification off the main thread: a worker (`/sync`-style first-party script, CSP unchanged) with a verified-id cache, Ed25519 first then ML-DSA; verify the cold-open benchmark of a 3,000-event fixture within the contract, frames under 50 ms
@@ -26,7 +28,7 @@ Each group is one pull request. Group 1 is the smallest slice that makes "post-q
 ## 3. Vault file, sync and pairing
 
 - [ ] 3.1 Vault object and `info.json` version 2: suite byte, SHA-384 header hash, `minReader` 2, readers for both versions, lazy re-sealing of new writes only; verify the existing `vault-file`, `local-vault` and contract tests on both versions, an old `.rbv` fixture opens, a version 2 file refused by a fixture of the old reader
-- [ ] 3.2 256-bit recovery key for new vaults (52 base32 characters with the existing check characters, QR first), 160-bit keys still accepted; verify unit tests, guide text, usability note in the guide
+- [x] 3.2 256-bit recovery key for new vaults (52 base32 characters with the existing check characters, QR first), 160-bit keys still accepted; verify unit tests, guide text, usability note in the guide
 - [ ] 3.3 Constraint for device pairing (sync-ux group 5, still open): the vault key travels only under a hybrid key agreement authenticated by the pairing secret; write the requirement into the pairing ADR and tests when that group is built; verify a recording-relay test that a PAKE transcript alone does not give the vault key to a classical-only attacker; blocked on the independent review of section 11 of the design
 - [ ] 3.4 Documentation: sync chapter, privacy page sentence on what a stored `.rbv` reveals, ADR-0039 and ADR-0041 "post-quantum" notes (appended, never rewritten); verify `pnpm docs:check`
 
@@ -38,7 +40,7 @@ Each group is one pull request. Group 1 is the smallest slice that makes "post-q
 
 ## 5. Migration of existing boards
 
-- [ ] 5.1 "Upgrade to post-quantum" for facilitators on an old board, through the existing move to a fresh link with a `q` link, carried history and a note that earlier events are classically signed; verify e2e with a seeded old board (all participants follow, a removed participant does not), signing-domain test
+- [x] 5.1 "Upgrade to post-quantum" for facilitators on an old board, through the existing move to a fresh link with a `q` link, carried history and a note that earlier events are classically signed; verify e2e with a seeded old board (all participants follow, a removed participant does not), signing-domain test
 - [ ] 5.2 Vault library entries re-sealed when a board is upgraded, "upgrade this vault" action (raises `minReader`), written deprecation text; verify a vault with old and new objects opens and merges
 - [ ] 5.3 Guide chapter for migration and the mixed-meeting case; verify guide check
 

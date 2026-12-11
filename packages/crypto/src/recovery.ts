@@ -1,6 +1,7 @@
 /**
- * Recovery key (change user-drive-storage): the same master key wrapped a second time with 160 random bits, printed as
- * base32 groups with a check character and as a QR payload. Typing it wrong is detected before any derivation, so a
+ * Recovery key (change user-drive-storage): the same master key wrapped a second time with 256 random bits (change
+ * post-quantum-encryption: a stored vault file is what a future computer would attack), printed as base32 groups of four with two
+ * check characters and as a QR payload. Keys of 160 bits made earlier keep working. Typing it wrong is detected before any derivation, so a
  * typo says "check the key" instead of "wrong key".
  */
 import { BASE32_ALPHABET, fromBase32, toBase32 } from './base32'
@@ -8,12 +9,14 @@ import type { Bytes } from './bytes'
 import { type KeyWrap, type Unlocked, type VaultInfo, unlockWith, wrapMasterKey } from './kdf'
 import { randomBytes } from './primitives'
 
-export const RECOVERY_KEY_BYTES = 20
-const KEY_CHARS = 32
+export const RECOVERY_KEY_BYTES = 32
+/** The 160-bit keys of vaults made before this change: still read, never made. */
+const SHORT_KEY_BYTES = 20
+const keyChars = (bytes: number): number => Math.ceil((bytes * 8) / 5)
 const GROUP = 4
 
 const CHECK_CHARS = 2
-/** 1,009 is prime and above 32 * 32, so a weight of 1..32 never cancels a change of one value. */
+/** 1,009 is prime, above every weight (1..52) and every value difference (1..31), so a change of one value never cancels. */
 const CHECK_MODULUS = 1009
 
 /** Position-weighted sum mod 1,009 as two base32 characters: catches any single wrong character and any two neighbours swapped. */
@@ -26,7 +29,7 @@ function checkChars(chars: string): string {
 
 export interface RecoveryKey {
   readonly bytes: Bytes
-  /** `ABCD-EFGH-...-CC`: eight groups of four and the two check characters, to print or copy. */
+  /** `ABCD-EFGH-...-CC`: thirteen groups of four (eight for a 160-bit key) and the two check characters, to print or copy. */
   readonly text: string
   /** The text for a QR code, a longer string a camera reads without a typo. */
   readonly qr: string
@@ -34,7 +37,7 @@ export interface RecoveryKey {
 
 export const RECOVERY_QR_PREFIX = 'RBR1:'
 
-/** The printed forms of 160 bits. */
+/** The printed forms of a recovery key. */
 export function recoveryKeyFromBytes(bytes: Bytes): RecoveryKey {
   const chars = toBase32(bytes)
   const groups = chars.match(new RegExp(`.{${GROUP}}`, 'g'))!.map((g) => g.toUpperCase())
@@ -49,10 +52,12 @@ export type RecoveryKeyParse = { readonly ok: true; readonly key: RecoveryKey } 
 /** Accepts the printed text (any case, spaces, hyphens) or a QR payload. */
 export function parseRecoveryKey(input: string): RecoveryKeyParse {
   const text = (input.startsWith(RECOVERY_QR_PREFIX) ? input.slice(RECOVERY_QR_PREFIX.length) : input).replace(/[\s-]/g, '').toLowerCase()
-  if (text.length !== KEY_CHARS + CHECK_CHARS) return { ok: false, reason: 'length' }
-  const bytes = fromBase32(text.slice(0, KEY_CHARS))
+  const size = [RECOVERY_KEY_BYTES, SHORT_KEY_BYTES].find((bytes) => text.length === keyChars(bytes) + CHECK_CHARS)
+  if (!size) return { ok: false, reason: 'length' }
+  const chars = text.slice(0, keyChars(size))
+  const bytes = fromBase32(chars)
   if (!bytes) return { ok: false, reason: 'characters' }
-  if (checkChars(text.slice(0, KEY_CHARS)) !== text.slice(KEY_CHARS)) return { ok: false, reason: 'check' }
+  if (checkChars(chars) !== text.slice(chars.length)) return { ok: false, reason: 'check' }
   return { ok: true, key: recoveryKeyFromBytes(bytes) }
 }
 

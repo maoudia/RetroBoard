@@ -17,7 +17,7 @@ const flip = (bytes: Uint8Array) => Uint8Array.from(bytes, (v, i) => (i === 0 ? 
 
 describe('the registry', () => {
   it('names every choice of pq1 and its sizes, and the refusal of another suite', () => {
-    expect(SUITES[1]).toEqual({ id: 1, name: 'pq1', kem: 'X25519 + ML-KEM-1024', aead: 'AES-256-GCM', hash: 'SHA-384', signature: null, sizes: { bundle: 1602, kemCiphertext: 1600, keyId: 32 } })
+    expect(SUITES[1]).toEqual({ id: 1, name: 'pq1', kem: 'X25519 + ML-KEM-1024', aead: 'AES-256-GCM', hash: 'SHA-384', signature: 'Ed25519 + ML-DSA-87 (facilitator authority)', sizes: { bundle: 1602, kemCiphertext: 1600, keyId: 32 } })
     const error = new UnknownSuiteError(9)
     expect([error.name, error.suite, error.message]).toEqual(['UnknownSuiteError', 9, 'unknown cryptographic suite 9: update the app'])
   })

@@ -89,6 +89,8 @@ export interface BoardChannel {
    * many of them can be sent the new link; `removing` is the key of the participant being removed, who is never one of them.
    */
   beginMove?(removing: string | null): number
+  /** An old board about to be upgraded to post-quantum: asks for hybrid keys and counts who could be sent the new link. */
+  beginUpgrade?(): Promise<number>
   /**
    * Encrypted boards, facilitator: moves the team to the fresh room `ring` (change facilitator-moderation, ADR-0035). Keeps a copy of
    * the board in it, sends each remaining participant the new link (signed, sealed to them), then closes the old room.

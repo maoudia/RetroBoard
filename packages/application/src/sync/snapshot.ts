@@ -5,7 +5,7 @@
  * A snapshot is a shortcut, never a replacement for the log: a joiner trusts it only after every check of `verifySnapshot`,
  * and any failure leaves it with the ordinary event log.
  */
-import { type EventBody, KEY_RE, type Ledger, LEDGER_VERSION } from '@retroboard/domain'
+import { type EventBody, isIdentityKey, type Ledger, LEDGER_VERSION } from '@retroboard/domain'
 import type { SignerPort, VerifierPort } from '../ports/signing'
 import { canonicalJson, type SignedEvent, verifyEvent } from '../events/signed'
 import type { Cut, LogBase, LogCheckpoint } from './event-log'
@@ -33,6 +33,8 @@ export interface LedgerSnapshot {
 
 export interface SignedSnapshot extends LedgerSnapshot {
   readonly sig: string
+  /** The proof of a hybrid signature, when `author` is a hybrid identity. */
+  readonly pq?: string
 }
 
 /** Domain separation: a snapshot signature is bound to its room and to this message kind. */
@@ -43,7 +45,9 @@ export type SnapshotRefusal = 'version' | 'room' | 'genesis' | 'signer' | 'signa
 /** Builds and signs the snapshot of a checkpoint. The signer must be the facilitator capability key of the genesis. */
 export async function signSnapshot(signer: SignerPort, room: string, id: string, checkpoint: LogCheckpoint, genesis: SignedEvent): Promise<SignedSnapshot> {
   const unsigned: LedgerSnapshot = { v: SNAPSHOT_VERSION, fold: LEDGER_VERSION, room, id, cut: checkpoint.cut, genesis, ids: checkpoint.ids, ledger: checkpoint.ledger, author: signer.publicKey }
-  return { ...unsigned, sig: await signer.sign(snapshotMessage(unsigned)) }
+  const message = snapshotMessage(unsigned)
+  const proof = signer.proof
+  return { ...unsigned, sig: await signer.sign(message), ...(proof ? { pq: await proof(message) } : {}) }
 }
 
 export type SnapshotVerdict = { readonly ok: true; readonly base: LogBase } | { readonly ok: false; readonly reason: SnapshotRefusal }
@@ -62,9 +66,9 @@ export async function verifySnapshot(verifier: VerifierPort, room: string, s: Si
   const body: EventBody = genesis.body
   if (body.t !== 'genesis' || body.roomId !== room || genesis.author !== body.facilitatorKey) return refuse('genesis')
   if (!(await verifyEvent(verifier, room, genesis))) return refuse('genesis')
-  if (s.author !== body.facilitatorKey || s.ledger.facilitatorKey !== body.facilitatorKey || !KEY_RE.test(s.author)) return refuse('signer')
-  const { sig, ...unsigned } = s
-  if (!(await verifier.verify(s.author, sig, snapshotMessage(unsigned)))) return refuse('signature')
+  if (s.author !== body.facilitatorKey || s.ledger.facilitatorKey !== body.facilitatorKey || !isIdentityKey(s.author)) return refuse('signer')
+  const { sig, pq, ...unsigned } = s
+  if (!(await verifier.verify(s.author, sig, snapshotMessage(unsigned), pq))) return refuse('signature')
   const ids = new Set(s.ids)
   if (ids.size !== s.ids.length || s.ids.length > SNAPSHOT_MAX_IDS || !ids.has(genesis.id) || !ids.has(s.cut.id)) return refuse('ids')
   if (s.ledger.applied > s.ids.length) return refuse('ledger')

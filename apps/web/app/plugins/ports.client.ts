@@ -69,7 +69,7 @@ export default defineNuxtPlugin(() => {
         session: await createSessionSigner(),
         agreement: await createSessionAgreement(undefined, ring.pq === true),
         contentKeyFor: (next: KeyRing) => deriveRingContentKey(next, passcode),
-        facilitator: ring.facilitatorSecret ? await signerFor(ring.facilitatorSecret) : null,
+        facilitator: ring.facilitatorSecret ? await signerFor(ring.facilitatorSecret, ring.sig === 2) : null,
         verifier: ed25519Verifier,
         replica: replicaFor() ?? undefined,
         p2p: opts?.solo ? false : settings.s.p2p,

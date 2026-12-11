@@ -99,7 +99,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-11 (brand-identity 2.2): entry 332.5 -> 333.0 kB (332.9 measured) with the four product pictograms of the landing feature grid (`rb:` collection) in the client icon bundle.
 // 2026-12-11 (retro-mcp-and-agent-sessions): entry raised from 333.0 to 334.5 kB for the agents dialog, lane and invitation fold (333.8 measured).
 // 2026-12-11 (local-ai-companion, funny-local-companion): entry 334.5 -> 340.2 kB (340.1 measured) and total 550 -> 552.9 kB (552.8 measured) with the facilitator bot, the LlmPort and its adapters, the AI helpers and the companion personas with their fr and en strings.
-const BUDGET = { entryKb: 340.2, totalKb: 552.9 }
+// 2026-12-11 (post-quantum-encryption, groups 2 to 5): entry raised from 340.2 to 343.5 kB and total from 552.9 to 565 kB for the hybrid signature of the facilitator authority (the key ring identity,
+// the signing glue and the upgrade dialog; the ML-DSA-87 code is a lazy chunk): 342.6 kB entry and 563.6 kB total measured in CI on top of main (local AI companion); approved by the captain for pull request 933.
+const BUDGET = { entryKb: 343.5, totalKb: 565.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the

@@ -13,7 +13,7 @@ describe('envelope v2', () => {
 
   it.each([
     { ...env, v: 1 }, { ...env, room: 'x' }, { ...env, id: 'short' }, { ...env, hlc: -1 }, { ...env, hlc: 1.5 },
-    { ...env, ct: 'not base64!' }, { ...env, ct: 'a'.repeat(30_000) }, { ...env, extra: 'plaintext leak' },
+    { ...env, ct: 'not base64!' }, { ...env, ct: 'a'.repeat(40_000) }, { ...env, extra: 'plaintext leak' },
   ])('rejects %j', (bad) => {
     expect(parseEnvelope(bad)).toBeNull()
   })

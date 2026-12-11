@@ -108,7 +108,7 @@ test('create a vault in a folder, see the recovery key and the warning, sync, lo
   await page.getByTestId('sync-create').click()
 
   // The recovery key, and the plain warning, before anything is synced.
-  await expect(page.getByTestId('sync-recovery-key')).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){7}-[A-Z2-7]{2}$/, { timeout: 20_000 })
+  await expect(page.getByTestId('sync-recovery-key')).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){12}-[A-Z2-7]{2}$/, { timeout: 20_000 })
   await expect(page.getByTestId('sync-warning')).toContainText(/ne peut lire|cannot be recovered|impossible/i)
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
   const start = page.getByTestId('sync-start')
