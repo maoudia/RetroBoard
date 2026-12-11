@@ -17,8 +17,9 @@ describe('guide pictures', () => {
     }
   })
 
-  it('weigh 3.5 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
-    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(3.5 * 1024 * 1024)
+  // 2026-12-11: 3.5 -> 3.6 MB (3.55 measured) for the two steps of the sync chapter, pairing and the other places.
+  it('weigh 3.6 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
+    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(3.6 * 1024 * 1024)
   })
 })
 
