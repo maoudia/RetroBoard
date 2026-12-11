@@ -4,7 +4,7 @@
  * link makes the others send through the relay.
  */
 import { EventLog, type SignedEvent, signEvent, type SignerPort, type VerifierPort, verifyEvent } from '@retroboard/application'
-import { deriveContentKey, deriveContentKeyPq, fromBase64Url, fromUtf8, open, seal, sign, signingKeyPair, toBase64Url, utf8, verify } from '@retroboard/crypto'
+import { deriveContentKey, deriveContentKeyPq, fromBase64Url, fromUtf8, isHybridId, open, proofBytes, seal, sign, signingKeyPair, toBase64Url, utf8, verify, verifyHybrid } from '@retroboard/crypto'
 import { type AgentGrant, buildSnapshot, type Command, parseAgentInvite, signingRoom, type Snapshot } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { HybridClock, ulid } from '@retroboard/sync'
@@ -134,8 +134,14 @@ export class BoardClient {
 
   private async ingest(envs: readonly Envelope[]): Promise<void> {
     const verifier: VerifierPort = {
-      verify: async (publicKey, signature, message) => {
-        const pub = fromBase64Url(publicKey); const sig = fromBase64Url(signature)
+      verify: async (publicKey, signature, message, proof) => {
+        const sig = fromBase64Url(signature)
+        // The identity names the scheme: a hybrid one (the facilitator of a post-quantum board) verifies only with both halves.
+        if (isHybridId(publicKey)) {
+          const bytes = proof ? proofBytes(proof) : null
+          return !!sig && !!bytes && verifyHybrid(publicKey, sig, bytes, utf8(message))
+        }
+        const pub = fromBase64Url(publicKey)
         return !!pub && !!sig && verify(pub, sig, utf8(message))
       },
     }
