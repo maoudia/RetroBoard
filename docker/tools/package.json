@@ -2,5 +2,5 @@
   "name": "retroboard-build-tools",
   "private": true,
   "description": "Build-stage tools of the image, pinned by lockfile (Dockerfile, openspec scorecard-hardening)",
-  "dependencies": { "corepack": "0.36.0" }
+  "dependencies": { "corepack": "0.37.0" }
 }
