@@ -380,3 +380,58 @@ describe('streams and checkpoints', () => {
     expect(a.memory.current?.seq).toBe(0)
   })
 })
+
+describe('a target that commits a whole pass at once (change user-drive-storage, group 4)', () => {
+  /** Writes wait for `flush`; a failing flush drops them, as a refused commit does. */
+  function committing() {
+    const inner = createMemoryTarget()
+    const staged: (() => Promise<unknown>)[] = []
+    let refuse = false
+    let flushes = 0
+    const target: MemoryTarget = {
+      ...inner,
+      objects: inner.objects.bind(inner), list: inner.list.bind(inner), get: inner.get.bind(inner), stat: inner.stat.bind(inner),
+      async put(path, bytes, opts) { staged.push(() => inner.put(path, bytes, opts)); return { etag: 'staged' } },
+      async delete(path) { staged.push(() => inner.delete(path)) },
+      async flush() {
+        flushes += 1
+        const writes = staged.splice(0)
+        if (refuse) throw new TargetError('precondition-failed')
+        for (const write of writes) await write()
+      },
+    }
+    return { target, inner, refuse: (on: boolean) => { refuse = on }, flushes: () => flushes }
+  }
+
+  it('flushes after publishing and after each pass, and forgets a pass whose commit was refused', async () => {
+    const c = committing()
+    const f = await fleet(c.target)
+    const a = f.device('aaaaaaaaaaaaa')
+    await a.engine.publishInfo(INFO)
+    expect([c.flushes(), c.inner.objects().has('info.json')]).toEqual([1, true])
+    a.local.set('library', 'board-1', 'Retro of May', '0001')
+    c.refuse(true)
+    await expect(a.sync()).rejects.toMatchObject({ code: 'precondition-failed' })
+    expect([...c.inner.objects().keys()]).toEqual(['info.json'])
+    c.refuse(false)
+    const again = await a.sync()
+    expect(again.pushed).toBe(1)
+    expect([...c.inner.objects().keys()].some((p) => p.startsWith('s/'))).toBe(true)
+    const b = f.device('bbbbbbbbbbbbb')
+    await b.sync()
+    expect(b.local.get('library')).toEqual(a.local.get('library'))
+  })
+
+  it('flushes the deletion of a stream and of the whole vault', async () => {
+    const c = committing()
+    const f = await fleet(c.target)
+    const a = f.device('aaaaaaaaaaaaa')
+    await a.engine.publishInfo(INFO)
+    a.local.set('library', 'board-1', 'x', '0001')
+    await a.sync()
+    await a.engine.deleteStream('library')
+    expect([...c.inner.objects().keys()].filter((p) => p.startsWith('s/'))).toEqual([])
+    await a.engine.deleteVault()
+    expect([...c.inner.objects().keys()]).toEqual([])
+  })
+})

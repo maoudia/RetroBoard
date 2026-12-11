@@ -19,6 +19,8 @@ export interface VaultTarget {
   put(path: string, bytes: Uint8Array, opts?: { ifMatch?: string | 'absent' }): Promise<{ etag: string }>
   delete(path: string): Promise<void>
   stat(path: string): Promise<VaultObject | null>
+  /** A target that commits a pass as one step; see `SyncTargetPort.flush`. */
+  flush?(): Promise<void>
 }
 
 /** What an object is for: a segment, a checkpoint or a manifest cannot pass for one another. */
