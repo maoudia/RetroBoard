@@ -72,3 +72,13 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 - [ ] Android: share a vault file and open it from the file input. Waived for this release by the captain; not run.
 - [ ] iOS storage eviction: after seven days without opening the installed app and the Safari tab, check what is left and that a vault file restores it. Waived for this release by the captain; not run.
 - [ ] Register the Microsoft application of `docs/storage-onedrive.md` for the hosted site. Owner step, pending.
+
+## Other places for the vault (change user-drive-storage, groups 4 to 9)
+
+- [ ] GitHub: a fine-grained token on a real private repository, connect, sync two browsers, check the commits and the CORS answers (docs/storage-github.md). Waived for this release by the captain; not run.
+- [ ] Register the Dropbox app of docs/storage-dropbox.md and set `DROPBOX_CLIENT_ID`; ask for production status. Owner step, pending.
+- [ ] Dropbox: sign in with a real account, sync two browsers, renew after four hours. Waived for this release by the captain; not run.
+- [ ] Register the Google OAuth client of docs/storage-gdrive.md and set `GDRIVE_CLIENT_ID`. Owner step, pending.
+- [ ] Google Drive: a real sign-in with that client (the go or no-go of task 5.1), sync, and the hour's end. Waived for this release by the captain; not run.
+- [ ] WebDAV behind the CORS snippet of docs/storage-webdav.md, and a real S3 or MinIO bucket from a browser. Waived for this release by the captain; not run.
+- [ ] Run the adapter contract against WebDAV and MinIO containers in CI (`apps/web/test/remote-live.test.ts`): it needs a workflow change, which only the maintainer may make. Pending.
