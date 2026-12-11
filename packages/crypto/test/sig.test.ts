@@ -128,3 +128,13 @@ describe('the domain strings and the self-test, exactly', () => {
     expect(await mlDsaSelfTest()).toBe(true)
   })
 })
+
+describe('the self-test checks a tampered message under the same context', () => {
+  it('verifies the signature of the message, then a message that differs in its last character, both with the context of the suite', async () => {
+    const real = await realBackend()
+    const calls: Array<{ message: string; context: string }> = []
+    useMlDsa({ ...real, verify: (sig: Uint8Array, m: Uint8Array, pk: Uint8Array, o?: { context?: Uint8Array }) => { calls.push({ message: new TextDecoder().decode(m), context: new TextDecoder().decode(o?.context ?? new Uint8Array()) }); return real.verify(sig, m, pk, o) } } as typeof real)
+    expect(await mlDsaSelfTest()).toBe(true)
+    expect(calls).toEqual([{ message: 'rb/self-test', context: SIG_CONTEXT }, { message: 'rb/self-tesT', context: SIG_CONTEXT }])
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInvite, isFacilitatorRing, meetsFloor, isSealKey, KEY_RE, upgradedRing, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
+import { formatInvite, isFacilitatorRing, isHybridId, meetsFloor, isSealKey, KEY_RE, upgradedRing, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const roomKey = 'k'.repeat(42) + 'A'
@@ -289,5 +289,21 @@ describe('the floor of a hybrid board', () => {
     expect(meetsFloor({ sig: 2 }, { t: 'genesis', facilitatorKey: hybrid })).toBe(true)
     expect(meetsFloor({ sig: 2 }, { t: 'cmd' })).toBe(true)
     expect(meetsFloor({}, { t: 'genesis' })).toBe(true)
+  })
+})
+
+describe('the shape of a hybrid identity, exactly', () => {
+  const tail = (n: number, c = 'a') => c.repeat(n)
+  it('is A, one of g to v, then 42 url-safe characters, and nothing around it', () => {
+    for (const second of ['g', 'v', 'k']) expect(isHybridId(`A${second}${tail(42)}`)).toBe(true)
+    expect(isHybridId(`Ag${'-_0Zz'.repeat(8)}ab`)).toBe(true)
+    for (const second of ['f', 'w', 'A', '0']) expect(isHybridId(`A${second}${tail(42)}`)).toBe(false)
+    expect(isHybridId(`Bg${tail(42)}`)).toBe(false)
+    expect(isHybridId(`Ag${tail(41)}`)).toBe(false)
+    expect(isHybridId(`Ag${tail(43)}`)).toBe(false)
+    expect(isHybridId(`xAg${tail(42)}`)).toBe(false)
+    expect(isHybridId(`Ag${tail(42)}x`)).toBe(false)
+    expect(isHybridId(`Ag${tail(41)}+`)).toBe(false)
+    expect(isHybridId(`Ag${tail(41)}\n`)).toBe(false)
   })
 })

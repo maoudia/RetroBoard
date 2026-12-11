@@ -90,6 +90,7 @@ export const isFacilitatorRing = (ring: KeyRing): boolean => ring.facilitatorSec
  * classical key is refused whoever signed it (change post-quantum-encryption). Everything else is untouched.
  */
 export const meetsFloor = (ring: Pick<KeyRing, 'sig'>, body: { readonly t: string; readonly facilitatorKey?: string }): boolean =>
+  // Stryker disable next-line StringLiteral: the fallback only has to be a string that is not a hybrid identity
   ring.sig === undefined || body.t !== 'genesis' || isHybridId(body.facilitatorKey ?? '')
 
 export const participantRing = ({ roomId, roomKey, passcode, signRoomId, maxParticipants, pq, sig }: KeyRing): KeyRing => ({ roomId, roomKey, ...(pq ? { pq } : {}), ...(sig ? { sig } : {}), ...(passcode ? { passcode } : {}), ...(maxParticipants !== undefined ? { maxParticipants } : {}), ...(signRoomId ? { signRoomId } : {}) })
