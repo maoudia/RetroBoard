@@ -92,5 +92,12 @@ describe('report sections, exactly', () => {
     expect(out).toContain('<h2>report.roti</h2><p>report.roti.average(3.3,4)</p><ul>\n<li>1 / 5: 0</li>\n<li>2 / 5: 1</li>\n<li>3 / 5: 1</li>\n<li>4 / 5: 1</li>\n<li>5 / 5: 1</li>\n</ul>\n<p class="muted">report.footer</p>')
     expect(html({ roti: null })).not.toContain('report.roti')
   })
+
+  it('keeps the actions alone with "actions only"', () => {
+    const html = toReportHtml(board(), t, { actionsOnly: true })
+    expect(html.match(/<h2>/g)).toHaveLength(1)
+    expect(html).toContain('<h2>report.actions</h2>')
+    expect(html).not.toContain('class="kpi"')
+  })
 })
 
