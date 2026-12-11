@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.91.1](https://github.com/maoudia/RetroBoard/compare/v1.91.0...v1.91.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **release:** sign the static build and patch the base image so the release publishes ([fea8b7c](https://github.com/maoudia/RetroBoard/commit/fea8b7c81b458035d639172da0919ceac2767f81))
+
 ## [1.91.0](https://github.com/maoudia/RetroBoard/compare/v1.90.0...v1.91.0) (2026-12-10)
 
 
