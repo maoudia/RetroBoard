@@ -34,3 +34,7 @@ export function syncPaths(features: SyncFeatures, shipped: ReadonlySet<SyncPathI
   const order: SyncPathId[] = features.folderPicker ? ['folder', 'device', 'file', 'onedrive'] : ['device', 'file', 'onedrive']
   return order.filter((p) => shipped.has(p) && (p !== 'onedrive' || features.onedrive))
 }
+
+/** What to say to a browser that cannot sync a folder: the other ways it really has (change sync-ux, group 6). */
+export const noFolderText = (features: Pick<SyncFeatures, 'onedrive'>): 'sync.matrix.onedrive' | 'sync.matrix.plain' =>
+  features.onedrive ? 'sync.matrix.onedrive' : 'sync.matrix.plain'
