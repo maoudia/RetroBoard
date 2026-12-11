@@ -1,6 +1,10 @@
 ## ring
 L'anneau en haut du board montre la phase en cours et le temps restant. Il se remplit au fil de la phase et passe à une autre couleur quand le temps est dépassé.
 
+Le bot de facilitation n'a besoin d'aucun modèle d'IA. Une notification discrète prévient tout le monde quand il reste une minute ; une fois la phase terminée, elle revient toutes les deux minutes (« Écriture dépasse de 2 min »), sauf si le réglage personnel des alertes de temps est désactivé. Quand le déroulé se termine, la personne qui pilote reçoit une liste de clôture (une action décidée, un responsable et une échéance sur chaque action ouverte, ROTI recueilli) qui se coche toute seule d'après le board, avec un bouton qui ouvre le compte rendu.
+
+Le compagnon est une voix amusante (Coach, Pirate ou Moine zen, ou celle qui va avec le thème du board) qui dit une courte phrase au début de chaque phase. Il est désactivé par défaut et personnel : active-le dans le profil (mode avancé, Compagnon), « Désactivé » le coupe. Il fonctionne sans modèle d'IA, avec des phrases fixes en français et en anglais ; avec un fournisseur d'IA local, il demande une phrase au modèle en lui envoyant seulement le nom de la phase, jamais une note ni un nom. Le facilitateur peut partager une phrase avec la salle : elle est alors publiée dans le chat.
+
 ## panel
 Cliquer sur l'anneau ouvre le panneau du déroulé: démarre la rétro, passe à la phase suivante, rallonge la phase en cours ou reviens en arrière. Les phases (accueil, écriture, regroupement, vote, actions) peuvent être adaptées à ta rétro.
 

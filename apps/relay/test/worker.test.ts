@@ -61,8 +61,10 @@ describe('security headers', () => {
     expect(csp).toContain("style-src 'self' 'sha256-BBB'")
     expect(csp).toContain("frame-ancestors 'none'")
     // The only third-party origin: a Slack incoming webhook (export-hub, ADR-0033), for fetch only.
-    expect(csp).toContain("connect-src 'self' https://hooks.slack.com")
+    expect(csp).toContain("connect-src 'self' https://hooks.slack.com http://localhost:* http://127.0.0.1:*")
     expect(csp.split(/[\s;]+/).filter((token) => token.startsWith('https://'))).toEqual(['https://hooks.slack.com'])
+    // Local AI providers (change local-ai-companion, ADR-0052): this machine only, never another host.
+    expect(csp.split(/[\s;]+/).filter((token) => token.startsWith('http://'))).toEqual(['http://localhost:*', 'http://127.0.0.1:*'])
     expect(csp).toContain("media-src 'self'")
     expect(csp.split('; ').filter((d) => d.startsWith('media-src'))).toEqual(["media-src 'self'"])
     expect(csp).not.toContain('unsafe-')

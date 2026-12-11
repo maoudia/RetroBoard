@@ -64,7 +64,7 @@ test('the OneDrive worker reaches the provider and nothing else, and the page ca
 test('the page that loads no provider script has no provider origin anywhere', async ({ request }) => {
   for (const path of ['/', '/boards', '/new', '/storage/callback']) {
     const csp = (await request.get(path)).headers()['content-security-policy']!
-    expect(csp, path).toContain("connect-src 'self' https://hooks.slack.com;")
+    expect(csp, path).toContain("connect-src 'self' https://hooks.slack.com http://localhost:* http://127.0.0.1:*;")
     expect(csp, path).not.toMatch(/microsoft|1drv/)
     expect(csp, path).not.toContain(GRAPH)
   }

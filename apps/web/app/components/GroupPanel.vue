@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LIMITS } from '@retroboard/domain'
-import { type ColumnItem, suggestClusterTitles } from '@retroboard/application'
+import { type ColumnItem, suggestClusterTitles, suggestTitlesWithAi } from '@retroboard/application'
 const { t } = useT()
 
 const props = defineProps<{ item: Extract<ColumnItem, { kind: 'group' }> }>()
@@ -56,6 +56,17 @@ function saveTitle() {
 }
 /** Title ideas from the cluster's notes (computed locally). */
 const suggestions = computed(() => suggestClusterTitles(props.item.notes.map((n) => n.text)).filter((s) => s !== (props.item.group.title ?? '')))
+/** Title ideas from the local AI provider, only when the person turned one on and asked (change local-ai-companion). */
+const llm = useLlm()
+const { locale } = useT()
+const aiTitles = ref<string[]>([])
+const aiBusy = ref(false)
+async function askAi() {
+  if (!llm.port.value) return
+  aiBusy.value = true
+  aiTitles.value = (await suggestTitlesWithAi(llm.port.value, props.item.notes.map((n) => n.text), locale.value === 'fr' ? 'fr' : 'en')).filter((s) => s !== (props.item.group.title ?? ''))
+  aiBusy.value = false
+}
 function useSuggestion(s: string) { title.value = s; board.commands.renameGroup(props.item.group.id, s) }
 /** Escape closes the panel that has focus, else the one opened last; a menu or a dialog opened from here takes its own Escape. */
 const onKey = (e: KeyboardEvent) => {
@@ -85,6 +96,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
       <div v-if="suggestions.length" class="sugg" role="group" :aria-label="t('cluster.suggestions')" data-testid="cluster-suggestions">
         <span class="muted small">{{ t('cluster.suggestions') }}</span>
         <button v-for="s in suggestions" :key="s" type="button" class="chip" data-testid="cluster-suggestion" @click="useSuggestion(s)">{{ s }}</button>
+      </div>
+      <div v-if="llm.port.value" class="sugg" data-testid="cluster-ai">
+        <button type="button" class="chip" :disabled="aiBusy" data-testid="cluster-ai-ask" @click="askAi"><Icon name="lucide:sparkles" /> {{ t(aiBusy ? 'ai.working' : 'ai.titles') }}</button>
+        <button v-for="s in aiTitles" :key="s" type="button" class="chip" data-testid="cluster-ai-suggestion" @click="useSuggestion(s)">{{ s }}</button>
       </div>
       <TransitionGroup name="note" tag="div" class="grid">
         <NoteCard v-for="n in item.notes" :key="n.id" :note="n" in-group />

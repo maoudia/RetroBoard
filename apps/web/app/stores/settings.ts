@@ -90,6 +90,12 @@ export interface LocalSettings {
   gravatar: string
   /** Slack incoming webhook (change export-hub): a secret of this device, never synced, never in a settings file. */
   slackWebhook: string
+  /** Local AI provider the person turned on, '' = none (change local-ai-companion). Device only: it depends on what runs on this machine. */
+  aiProvider: '' | 'chrome' | 'local' | 'webllm'
+  /** Base URL of the localhost OpenAI-compatible server (Ollama, LM Studio). */
+  aiUrl: string
+  /** The playful companion: '' = off (default), 'auto' = persona of the board theme, or a persona (changes local-ai-companion, funny-local-companion). */
+  companion: '' | 'auto' | 'coach' | 'pirate' | 'zen'
 }
 
 export type { ThemeVariantPref } from '~/utils/settings-migration'
@@ -100,7 +106,7 @@ export const DEFAULTS: LocalSettings = {
   ambient: true, presentGroups: true, linkColumns: true, collapseButtons: false, motion: 'auto', density: 'comfortable', sound: false, celebrations: true,
   variant: 'theme', defaultTheme: null, avatarHue: 210, locale: 'auto', browserAgents: false,
   retentionDays: -1, shareCursor: true, showCursors: true, p2p: true, shortcuts: true, keyHints: true,
-  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attnCats: {}, attnDndUntil: 0, attnPrivacy: 'private', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, announcePublish: false, persona: '', gravatar: '', slackWebhook: '',
+  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attnCats: {}, attnDndUntil: 0, attnPrivacy: 'private', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, announcePublish: false, persona: '', gravatar: '', slackWebhook: '', aiProvider: '', aiUrl: '', companion: '',
 }
 
 /** Personal, local-only preferences. Nothing here is sent to the server. */

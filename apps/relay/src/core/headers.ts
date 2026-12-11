@@ -25,6 +25,9 @@ export function loadCspHashes(assets: AssetsPort): Promise<CspHashes> {
 /** The one third-party origin the page may call: a Slack incoming webhook, posted to only when the user asks (export-hub, ADR-0033). */
 const SLACK_WEBHOOK_ORIGIN = 'https://hooks.slack.com'
 
+/** Local AI providers (Ollama, LM Studio) answer on this machine: http only, any port, nothing else (change local-ai-companion, ADR-0052). */
+const LOCAL_AI_ORIGINS = 'http://localhost:* http://127.0.0.1:*'
+
 export function buildCsp(hashes: CspHashes, extraConnect: string[] = []): string {
   const src = (list: string[]) => list.map((h) => `'${h}'`).join(' ')
   return [
@@ -34,7 +37,7 @@ export function buildCsp(hashes: CspHashes, extraConnect: string[] = []): string
     "font-src 'self'",
     "img-src 'self' data:",
     "media-src 'self'",
-    `connect-src 'self' ${SLACK_WEBHOOK_ORIGIN} ${extraConnect.join(' ')}`.trim(),
+    `connect-src 'self' ${SLACK_WEBHOOK_ORIGIN} ${LOCAL_AI_ORIGINS} ${extraConnect.join(' ')}`.trim(),
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

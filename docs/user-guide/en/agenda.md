@@ -1,6 +1,10 @@
 ## ring
 The ring at the top of the board shows the running phase and the time left. It fills up as the phase goes and changes colour when the time is over.
 
+The facilitator bot needs no AI model. A discreet notice tells everyone when one minute is left; once the phase is over, a notice returns every two minutes ("Writing is 2 min over time"), unless the personal setting for time warnings is off. When the agenda ends, the person who steers gets a wrap-up checklist (an action agreed, an owner and a due date on every open action, ROTI collected) that ticks itself from the board, with a button that opens the report.
+
+The companion is a playful voice (Coach, Pirate or Zen monk, or the one that fits the board theme) that says one short line when a new phase starts. It is off by default and personal: turn it on in the profile (advanced mode, Companion), and "Off" mutes it. It works without any AI model, from fixed lines in French and English; with a local AI provider it asks the model for a fresh line, sending it only the name of the phase, never a note or a name. The facilitator can share a line with the room, which posts it in the chat.
+
 ## panel
 Clicking the ring opens the agenda panel: start the retro, move to the next phase, extend the running phase or go back. The phases (check-in, writing, grouping, voting, actions) can be adapted to your retro.
 
