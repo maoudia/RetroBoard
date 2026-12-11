@@ -3,6 +3,9 @@ import { axe, createBoard, join } from './helpers'
 
 /** Change profile-avatars-and-team-space, groups 1.2 to 1.4: persona avatars shared by id, and the Gravatar opt-in. */
 
+/** A request to Gravatar, by its host: never a match anywhere in an address. */
+const isGravatar = (host: string) => host === 'gravatar.com' || host.endsWith('.gravatar.com')
+
 test('no avatar is ever a question mark, on any page that has one', async ({ page }) => {
   for (const path of ['/', '/new', '/poker', '/boards', '/privacy']) {
     await page.goto(path)
@@ -42,7 +45,7 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 test('nothing is asked of Gravatar until it is turned on, and the picture stays mine', async ({ page, browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'only Chromium routes the requests of a dedicated worker through the test')
   const asked: string[] = []
-  await page.context().route(/https:\/\/([a-z0-9-]+\.)?gravatar\.com\//, (route) => {
+  await page.context().route((url) => isGravatar(url.hostname), (route) => {
     asked.push(route.request().url())
     return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL })
   })
@@ -73,7 +76,7 @@ test('nothing is asked of Gravatar until it is turned on, and the picture stays 
   const url = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
   const bob = await join(browser, url, 'Bob')
-  bob.page.on('request', (r) => { if (/gravatar/.test(r.url())) asks.push(r.url()) })
+  bob.page.on('request', (r) => { if (isGravatar(new URL(r.url()).hostname)) asks.push(r.url()) })
   await bob.page.getByTestId('btn-participants').click()
   await expect(bob.page.getByTestId('peers').locator('li', { hasText: 'Alice' }).locator('[data-face="initial"]')).toBeVisible()
   expect(asks).toEqual([])
