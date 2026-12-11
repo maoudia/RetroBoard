@@ -113,6 +113,19 @@ describe('the smoke test', () => {
     expect(hits).toBe(10)
   })
 
+  it('reads the body of every response, so that no socket keeps the process alive', async () => {
+    const site = fakeSite({ present: true, foreign: 403, crosses: true })
+    const unread: string[] = []
+    const answer = site.fetch
+    site.fetch = async (url: string) => {
+      const res = await answer(url)
+      unread.push(url)
+      return { ...res, text: async () => { unread.splice(unread.indexOf(url), 1); return res.text() } }
+    }
+    expect(await runSmoke(BASE, site)).toEqual([])
+    expect(unread).toEqual([])
+  })
+
   it('fails when the entry script loses its security headers', async () => {
     const live = { present: true, foreign: 403, crosses: true }
     const failures = await runSmoke(BASE, fakeSite(live, { script: { status: 200, headers: { 'content-type': 'text/javascript' } } })) as string[]
