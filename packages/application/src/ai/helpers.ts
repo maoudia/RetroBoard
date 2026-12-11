@@ -5,6 +5,7 @@
  * system prompt says so. A provider that fails or answers badly gives no suggestion, never an error screen.
  */
 import type { LlmPort } from './llm-port'
+import { trimEdges } from './text'
 
 export type AiLang = 'fr' | 'en'
 
@@ -15,12 +16,13 @@ const data = (lines: readonly string[]) => `<data>\n${lines.map((l, i) => `${i +
 
 /** The JSON of an answer, whether the model wrapped it in a code fence or in a sentence. */
 function jsonOf(answer: string): unknown {
-  const m = answer.match(/[[{][\s\S]*[\]}]/)
-  if (!m) return null
-  try { return JSON.parse(m[0]) } catch { return null }
+  const start = answer.search(/[[{]/)
+  const end = Math.max(answer.lastIndexOf(']'), answer.lastIndexOf('}'))
+  if (start < 0 || end < start) return null
+  try { return JSON.parse(answer.slice(start, end + 1)) } catch { return null }
 }
 
-const clean = (s: unknown, max: number): string => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().replace(/^["'`]+|["'`]+$/g, '').slice(0, max) : '')
+const clean = (s: unknown, max: number): string => (typeof s === 'string' ? trimEdges(s.replace(/\s+/g, ' ').trim(), '"\'`').slice(0, max) : '')
 
 // --- cluster titles ---------------------------------------------------------------------------------------------
 

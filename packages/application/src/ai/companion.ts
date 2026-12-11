@@ -5,6 +5,7 @@
  * phase goes to the model, never a note, an action or a participant name.
  */
 import type { LlmPort } from './llm-port'
+import { trimEdges } from './text'
 
 export const COMPANION_PERSONAS = ['coach', 'pirate', 'zen'] as const
 export type CompanionPersona = (typeof COMPANION_PERSONAS)[number]
@@ -36,7 +37,7 @@ export const MAX_LINE = 140
 /** One line, no quotes or markup, short enough for a bubble; empty when the answer is unusable. */
 export function cleanLine(answer: string): string {
   const first = answer.split('\n').map((l) => l.trim()).find(Boolean) ?? ''
-  const t = first.replace(/^["'`*_>\s-]+|["'`*_\s]+$/g, '')
+  const t = trimEdges(first, '"\'`*_ \t', '"\'`*_>- \t')
   return t.length > 0 && t.length <= MAX_LINE ? t : ''
 }
 
