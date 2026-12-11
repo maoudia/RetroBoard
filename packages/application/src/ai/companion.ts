@@ -16,6 +16,7 @@ export const COMPANION_CHOICES: readonly CompanionChoice[] = ['', 'auto', ...COM
 
 /** The persona of each theme; a theme without one gets the coach. */
 const BY_THEME: Record<string, CompanionPersona> = { buccaneer: 'pirate', sakura: 'zen', paper: 'zen', minimal: 'zen' }
+// Stryker disable next-line StringLiteral: any key that is no theme gives the coach
 export const personaForTheme = (themeId: string | null | undefined): CompanionPersona => BY_THEME[themeId ?? ''] ?? 'coach'
 
 /** The persona to speak with, or null when the companion is off. An unknown stored value counts as off. */
@@ -38,7 +39,7 @@ export const MAX_LINE = 140
 export function cleanLine(answer: string): string {
   const first = answer.split('\n').map((l) => l.trim()).find(Boolean) ?? ''
   const t = trimEdges(first, '"\'`*_ \t', '"\'`*_>- \t')
-  return t.length > 0 && t.length <= MAX_LINE ? t : ''
+  return t.length <= MAX_LINE ? t : ''
 }
 
 export function companionPrompt(phaseName: string, lang: 'fr' | 'en') {
@@ -47,6 +48,7 @@ export function companionPrompt(phaseName: string, lang: 'fr' | 'en') {
 
 /** The line to show: from the local model when there is one and it answers well, else the fixed line. Never throws. */
 export async function companionLine(llm: LlmPort | null, voice: CompanionVoice, phaseName: string, lang: 'fr' | 'en'): Promise<CompanionLine> {
+  // Stryker disable next-line ConditionalExpression: without a model the call throws and the catch gives the same fixed line
   if (llm) {
     try {
       const text = cleanLine(await llm.complete(companionPrompt(phaseName, lang), { system: voice.system }))

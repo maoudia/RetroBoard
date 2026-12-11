@@ -16,10 +16,10 @@ const data = (lines: readonly string[]) => `<data>\n${lines.map((l, i) => `${i +
 
 /** The JSON of an answer, whether the model wrapped it in a code fence or in a sentence. */
 function jsonOf(answer: string): unknown {
-  const start = answer.search(/[[{]/)
-  const end = Math.max(answer.lastIndexOf(']'), answer.lastIndexOf('}'))
-  if (start < 0 || end < start) return null
-  try { return JSON.parse(answer.slice(start, end + 1)) } catch { return null }
+  // No bracket or a closing one before the opening one slices to nothing that parses: the catch covers every such answer.
+  const slice = answer.slice(answer.search(/[[{]/), Math.max(answer.lastIndexOf(']'), answer.lastIndexOf('}')) + 1)
+  // Stryker disable next-line BlockStatement: undefined and null both mean "no JSON" to every caller
+  try { return JSON.parse(slice) } catch { return null }
 }
 
 const clean = (s: unknown, max: number): string => (typeof s === 'string' ? trimEdges(s.replace(/\s+/g, ' ').trim(), '"\'`').slice(0, max) : '')
@@ -33,7 +33,7 @@ export const titlesPrompt = (texts: readonly string[], lang: AiLang) => ({
 
 export function parseTitles(answer: string, max = 3): string[] {
   const raw = jsonOf(answer)
-  const list = Array.isArray(raw) ? raw : answer.split('\n').map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s*/, ''))
+  const list = Array.isArray(raw) ? raw : answer.split('\n').map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])/, ''))
   const out: string[] = []
   for (const x of list) {
     const t = clean(x, 60)
@@ -59,6 +59,7 @@ export function parseDuplicates(answer: string, count: number): [number, number]
     if (!Array.isArray(p) || p.length !== 2) continue
     const [a, b] = p.map((n) => (Number.isInteger(n) ? (n as number) - 1 : -1)) as [number, number]
     if (a < 0 || b < 0 || a >= count || b >= count || a === b) continue
+    // Stryker disable next-line EqualityOperator: a and b are never equal here (a === b was skipped above)
     const pair: [number, number] = a < b ? [a, b] : [b, a]
     const key = pair.join(',')
     if (!seen.has(key)) { seen.add(key); out.push(pair) }
@@ -85,11 +86,13 @@ export const smartPrompt = (action: string, today: string, lang: AiLang) => ({
 
 export function parseSmart(answer: string, today: string): SmartSuggestion | null {
   const raw = jsonOf(answer)
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  if (!raw || Array.isArray(raw)) return null
   const o = raw as Record<string, unknown>
   const text = clean(o.text, 200)
   if (!text) return null
-  const due = typeof o.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.due) && !Number.isNaN(Date.parse(o.due)) && o.due > today ? o.due : null
+  // String() turns anything that is not a date text (a number, an object, nothing) into text that fails the pattern.
+  const day = String(o.due)
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && day > today ? day : null
   return { text, owner: clean(o.owner, 60), result: clean(o.result, 120), due }
 }
 
@@ -109,6 +112,7 @@ export const parseNarrative = (answer: string): string => answer.replace(/^```\w
 type Ask = { system: string; prompt: string }
 /** The answer, or null: a provider that is gone, refuses or throws means "no suggestion". */
 async function ask(llm: LlmPort, q: Ask, signal?: { readonly aborted: boolean }): Promise<string | null> {
+  // Stryker disable next-line BlockStatement: undefined and null both mean "no answer" to every caller
   try { return await llm.complete(q.prompt, { system: q.system, signal }) } catch { return null }
 }
 

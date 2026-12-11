@@ -32,6 +32,10 @@ describe('retroClosed', () => {
     expect(retroClosed(agenda(2), agenda(2))).toBe(false)
     expect(retroClosed(agenda(0), agenda(1))).toBe(false)
   })
+  it('fires when the first phase is the last one', () => {
+    const one = (current: number): AgendaState => ({ ...agenda(current), phases: [{ id: 'a', kind: 'write', plannedMs: MIN }] })
+    expect(retroClosed(one(0), one(1))).toBe(true)
+  })
   it('does not fire on a first sample, an agenda that was never started or a removed agenda', () => {
     expect(retroClosed(null, agenda(2))).toBe(false)
     expect(retroClosed(agenda(-1), agenda(2))).toBe(false)

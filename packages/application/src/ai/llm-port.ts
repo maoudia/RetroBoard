@@ -32,6 +32,7 @@ export function isLocalUrl(value: string): boolean {
 
 /** The providers that can answer now, in the order given. */
 export async function detectProviders(ports: readonly LlmPort[]): Promise<LlmProviderId[]> {
+  // Stryker disable next-line ArrowFunction: undefined is as falsy as false
   const ok = await Promise.all(ports.map((p) => p.available().catch(() => false)))
   return ports.filter((_, i) => ok[i]).map((p) => p.id)
 }
