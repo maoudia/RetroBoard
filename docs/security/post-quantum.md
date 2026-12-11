@@ -24,7 +24,7 @@ Every sentence in the product, the site, the guide and the README that says "pos
 
 ## The library
 
-`@noble/post-quantum` 0.7.1, MIT, pure JavaScript, pinned. **No independent audit of this version was found when it was pinned.** The risk is limited by the hybrid construction, by a boot-time known-answer test of the ML-KEM backend produced with OpenSSL (`mlKemSelfTest`), by the two-way cross-check above, and by the exact pin. An independent review of the combiner and the library is requested (`docs/owner-checks.md`).
+`@noble/post-quantum` 0.8.0, MIT, pure JavaScript, pinned. **No independent audit of this version was found when it was pinned.** The risk is limited by the hybrid construction, by a boot-time known-answer test of the ML-KEM backend produced with OpenSSL (`mlKemSelfTest`), by the two-way cross-check above, and by the exact pin. An independent review of the combiner and the library is requested (`docs/owner-checks.md`).
 
 ## Where the claim appears
 
