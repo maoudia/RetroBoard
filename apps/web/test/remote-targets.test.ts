@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { SyncTargetPort } from '@retroboard/application'
-import { type ContractHarness, type FakeRemote, createFakeHttpStore, createFakeS3, createFakeWebdav, runSyncTargetContract } from '@retroboard/testkit'
+import { type ContractHarness, type FakeRemote, createFakeDropbox, createFakeGdrive, createFakeGithub, createFakeHttpStore, createFakeS3, createFakeWebdav, runSyncTargetContract } from '@retroboard/testkit'
+import { createDropboxTarget } from '../app/adapters/sync/remote/dropbox'
+import { createGdriveTarget } from '../app/adapters/sync/remote/gdrive'
+import { createGithubTarget } from '../app/adapters/sync/remote/github'
 import { createHttpTarget } from '../app/adapters/sync/remote/http-store'
 import { createS3Target } from '../app/adapters/sync/remote/s3'
 import { serverUrl } from '../app/adapters/sync/remote/shared'
@@ -121,5 +124,111 @@ describe('the address of a server a person typed', () => {
     expect(serverUrl('http://localhost:8080/x')).toBe('http://localhost:8080/x')
     expect(serverUrl('http://127.0.0.1:9000')).toBe('http://127.0.0.1:9000')
     for (const bad of ['http://cloud.example', 'ftp://x', 'https://u:p@cloud.example', 'https://cloud.example/?a=1', 'https://cloud.example/#x', 'not a url']) expect(serverUrl(bad)).toBeNull()
+  })
+})
+
+const github = (options: Parameters<typeof createFakeGithub>[0] = {}) => {
+  const fake = createFakeGithub(options)
+  return { fake, target: createGithubTarget({ repository: fake.repository, token: 'github_pat_fake', api: fake.api }, { fetch: fetchOf(fake), ...fast }) }
+}
+const dropbox = () => {
+  const fake = createFakeDropbox()
+  return { fake, target: createDropboxTarget({ fetch: fetchOf(fake), ...fast, token: async () => 'dropbox-access', invalidate: () => {}, api: fake.api, content: fake.content }) }
+}
+const gdrive = () => {
+  const fake = createFakeGdrive({ pageSize: 500 })
+  return { fake, target: createGdriveTarget({ fetch: fetchOf(fake), ...fast, token: async () => 'drive-access', api: fake.api }) }
+}
+
+runSyncTargetContract('GitHub', () => { const x = github(); return harness(x.fake, x.target) })
+// A refused Dropbox token is renewed once, so only a second refusal is an expired sign-in.
+runSyncTargetContract('Dropbox', () => { const x = dropbox(); return { ...harness(x.fake, x.target), inject: (fault) => { if (fault === 'offline') x.fake.offline(); else x.fake.fail(fault === 'quota-full' ? 507 : 401, fault === 'token-expired' ? 2 : 1) } } })
+runSyncTargetContract('Google Drive', () => { const x = gdrive(); return harness(x.fake, x.target) })
+
+const list = async (target: SyncTargetPort, prefix: string) => {
+  const out: string[] = []
+  for await (const o of target.list(prefix)) out.push(o.path)
+  return out
+}
+
+describe('GitHub', () => {
+  it('commits a whole pass once, with a message that says nothing, and reads its own staged writes', async () => {
+    const { fake, target } = github()
+    await target.check()
+    await list(target, 'info')
+    await target.put('info.json', new Uint8Array([1]), { ifMatch: 'absent' })
+    await target.put('s/a/one.rbs', new Uint8Array([2]))
+    expect(await list(target, '')).toEqual(['info.json', 's/a/one.rbs'])
+    expect(fake.objects().size).toBe(0)
+    await target.flush()
+    await target.flush()
+    expect([...fake.objects().keys()].sort()).toEqual(['info.json', 's/a/one.rbs'])
+    expect(fake.commits()).toEqual(['init', 'sync'])
+    await target.delete('s/a/one.rbs')
+    await target.delete('s/a/never.rbs')
+    await target.flush()
+    expect([...fake.objects().keys()]).toEqual(['info.json'])
+  })
+
+  it('refuses its commit when another device committed meanwhile, and sees that device\'s files at the next pass', async () => {
+    const { fake, target } = github()
+    await list(target, 'info')
+    await target.put('s/a/mine.rbs', new Uint8Array([1]))
+    await fake.commitFile('s/a/theirs.rbs', new Uint8Array([2]))
+    await expect(target.flush()).rejects.toMatchObject({ code: 'precondition-failed' })
+    await list(target, 'info')
+    expect(await list(target, 's/')).toEqual(['s/a/theirs.rbs'])
+    expect((await target.get('s/a/theirs.rbs'))?.bytes).toEqual(new Uint8Array([2]))
+  })
+
+  it('drops what an interrupted pass staged when the next one starts', async () => {
+    const { fake, target } = github()
+    await list(target, 'info')
+    await target.put('s/a/left.rbs', new Uint8Array([1]))
+    await list(target, 'info')
+    await target.flush()
+    expect(fake.objects().size).toBe(0)
+  })
+
+  it('gives an empty repository its first commit, and refuses a public one at connect and later', async () => {
+    const empty = github({ empty: true })
+    await empty.target.check()
+    expect(empty.fake.commits()).toEqual(['sync'])
+    expect(await list(empty.target, '')).toEqual([])
+    const open = github()
+    open.fake.setPrivate(false)
+    await expect(open.target.check()).rejects.toMatchObject({ code: 'forbidden', cause: 'public' })
+    const turned = github()
+    await turned.target.check()
+    turned.fake.setPrivate(false)
+    await expect(list(turned.target, 'info')).rejects.toMatchObject({ code: 'forbidden', cause: 'public' })
+  })
+
+  it('reads a 403 that asks to slow down as throttling, and refuses a repository name that is not one', async () => {
+    const { fake, target } = github()
+    fake.fail(403, 1, { 'Retry-After': '9' })
+    await expect(target.check()).rejects.toMatchObject({ code: 'throttled', retryAfterMs: 9000 })
+    fake.fail(403)
+    await expect(target.check()).rejects.toMatchObject({ code: 'forbidden' })
+    expect(() => createGithubTarget({ repository: '../x', token: 't' }, { fetch, ...fast })).toThrow()
+  })
+})
+
+describe('Dropbox and Google Drive', () => {
+  it('renew a refused Dropbox token once, then ask to sign in again', async () => {
+    const fake = createFakeDropbox()
+    let token = 'stale'
+    const target = createDropboxTarget({ fetch: fetchOf(fake), ...fast, token: async () => token, invalidate: () => { token = 'dropbox-access' }, api: fake.api, content: fake.content })
+    await target.check()
+    fake.accessToken = 'another'
+    await expect(target.check()).rejects.toMatchObject({ code: 'auth-expired' })
+  })
+
+  it('send only the scope of the application folder: every Google Drive call names it', async () => {
+    const { fake, target } = gdrive()
+    await target.put('info.json', new Uint8Array([1]))
+    await list(target, '')
+    expect(fake.requests.filter((r) => r.method === 'GET' && r.url.pathname === '/drive/v3/files').every((r) => r.url.searchParams.get('spaces') === 'appDataFolder')).toBe(true)
+    expect(new TextDecoder().decode(fake.requests.find((r) => r.method === 'POST')!.body)).toContain('"parents":["appDataFolder"]')
   })
 })
