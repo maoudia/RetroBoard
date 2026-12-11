@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { retroStatsOf, VOTED_SORTS, type VotedIdea, type VotedSort, votedIdeas } from '@retroboard/application'
+import { retroStatsOf, type SmartSuggestion, smartActionWithAi, VOTED_SORTS, type VotedIdea, type VotedSort, votedIdeas } from '@retroboard/application'
 import { type ActionItem, type ActionStatus, isOpenAction, LIMITS } from '@retroboard/domain'
 const { t } = useT()
 
@@ -67,6 +67,27 @@ function saveForNextTime() {
   push(t('actions.saved', { n: board.actions.filter(isOpenAction).length }), 'ok')
 }
 const clip = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}...` : s)
+/** SMART rewording by the local AI provider: a suggestion that fills the form on request, nothing is added until the person adds it (change local-ai-companion). */
+const llm = useLlm()
+const { locale } = useT()
+const smart = ref<SmartSuggestion | null>(null)
+const smartBusy = ref(false)
+const smartFailed = ref(false)
+async function askSmart() {
+  if (!llm.port.value || !text.value.trim()) return
+  smartBusy.value = true
+  smartFailed.value = false
+  smart.value = await smartActionWithAi(llm.port.value, text.value, new Date().toISOString().slice(0, 10), locale.value === 'fr' ? 'fr' : 'en')
+  smartFailed.value = !smart.value
+  smartBusy.value = false
+}
+function useSmart() {
+  if (!smart.value) return
+  text.value = smart.value.text.slice(0, LIMITS.actionText)
+  if (smart.value.owner) owner.value = smart.value.owner
+  if (smart.value.due) due.value = smart.value.due
+  smart.value = null
+}
 const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
 </script>
 
@@ -82,6 +103,16 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
         <span>{{ t('actions.fromNote', { text: source.text.length > 80 ? `${source.text.slice(0, 80)}...` : source.text }) }}</span>
         <button class="mini-btn" type="button" :aria-label="t('actions.detach')" data-testid="action-source-clear" @click="source = null"><Icon name="lucide:x" /></button>
       </p>
+      <div v-if="llm.port.value" class="smart" data-testid="smart">
+        <button class="btn btn-sm" type="button" :disabled="smartBusy || !text.trim()" data-testid="smart-ask" @click="askSmart"><Icon name="lucide:sparkles" /> {{ t(smartBusy ? 'ai.working' : 'ai.smart') }}</button>
+        <p v-if="smartFailed" class="muted small" role="status" data-testid="smart-failed">{{ t('ai.failed') }}</p>
+        <div v-if="smart" class="smart-card" data-testid="smart-result">
+          <p class="smart-text">{{ smart.text }}</p>
+          <p v-if="smart.result" class="muted small">{{ t('ai.smart.result', { result: smart.result }) }}</p>
+          <p v-if="smart.owner || smart.due" class="muted small">{{ [smart.owner, smart.due].filter(Boolean).join(' - ') }}</p>
+          <button class="btn btn-sm btn-primary" type="button" data-testid="smart-use" @click="useSmart"><Icon name="lucide:check" /> {{ t('ai.use') }}</button>
+        </div>
+      </div>
       <GatedHint :availability="gate" what="gated.actions" testid="gated-actions" />
       <button class="btn btn-primary" type="submit" :disabled="!gate.allowed" data-testid="action-add"><Icon name="lucide:plus" /> {{ t('actions.add') }}</button>
     </form>
@@ -190,4 +221,7 @@ li.hl { background: var(--accent-soft); border-radius: var(--r-sm); }
 .s-blocked .status { border-color: var(--danger); }
 .empty { text-align: center; padding: 1rem; }
 @media (max-width: 640px) { .add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .add .field:first-child, .add .btn { grid-column: 1 / -1; } li { grid-template-columns: auto 1fr auto; } .meta { grid-column: 2 / -1; justify-content: flex-start; } }
+.smart { display: grid; gap: .4rem; justify-items: start; }
+.smart-card { display: grid; gap: .25rem; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: var(--r-card, 12px); background: var(--surface2); }
+.smart-text, .smart-card p { margin: 0; }
 </style>

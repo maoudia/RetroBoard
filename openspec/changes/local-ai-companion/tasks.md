@@ -11,5 +11,5 @@
 
 ## 3. Helpers and companion
 
-- [ ] 3.1 Cluster titles, duplicates, SMART actions, report narrative as accept/edit suggestions; verify unit tests with a fake provider and golden outputs
+- [x] 3.1 Cluster titles, duplicates, SMART actions, report narrative as accept/edit suggestions; verify unit tests with a fake provider and golden outputs
 - [ ] 3.2 Companion persona per theme with mute and share-to-room options; verify e2e with a fake provider
