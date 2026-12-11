@@ -97,7 +97,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // download barely moves: the static import graph of the landing page is 344.8 kB in 41 files before, 349.7 kB in 10 files after (gzip).
 // The total stays at 550 (539.6 measured, 549.9 before).
 // 2026-12-11 (brand-identity 2.2): entry 332.5 -> 333.0 kB (332.9 measured) with the four product pictograms of the landing feature grid (`rb:` collection) in the client icon bundle.
-const BUDGET = { entryKb: 333.0, totalKb: 550.0 }
+// 2026-12-11 (retro-mcp-and-agent-sessions): entry raised from 333.0 to 334.5 kB for the agents dialog, lane and invitation fold (333.8 measured).
+const BUDGET = { entryKb: 334.5, totalKb: 550.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
