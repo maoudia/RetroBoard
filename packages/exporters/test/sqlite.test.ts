@@ -120,6 +120,11 @@ describe('SQLite export (change export-destinations-v2)', () => {
     expect(boardTables(snapshot, date).find((t) => t.name === 'groups')!.rows).toEqual([['g1', 'c2', '']])
   })
 
+  it('writes an action with no due date, and where a carried one came from', () => {
+    const board = { ...snapshot, actions: [{ id: 'a2', text: 'Pair', owner: 'Bob', status: 'doing', carriedFrom: 'Sprint 41' }] } as unknown as Snapshot
+    expect(boardTables(board, date).find((t) => t.name === 'actions')!.rows).toEqual([['a2', 'Pair', 'Bob', 'doing', null, 'Sprint 41']])
+  })
+
   it('gives the git commands, with the file as one argument', () => {
     expect(toRepoSnippet('sprint-42-2026-12-09.md')).toBe(['git switch -c retro/sprint-42-2026-12-09', 'git add -- sprint-42-2026-12-09.md', 'git commit -m "Add sprint-42-2026-12-09.md"', 'git push -u origin retro/sprint-42-2026-12-09', 'gh pr create --fill', ''].join('\n'))
     const hostile = toRepoSnippet('a b;$(rm).md')
