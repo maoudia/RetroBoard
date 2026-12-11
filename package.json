@@ -18,6 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "visual": "node scripts/quality/visual.mjs",
+    "visual:update": "node scripts/quality/visual.mjs --update-snapshots=all",
     "e2e:core": "node scripts/e2e-core.mjs",
     "e2e:rest": "node scripts/e2e-rest.mjs",
     "e2e:cursors": "node scripts/e2e-cursors.mjs",

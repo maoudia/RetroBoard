@@ -9,7 +9,9 @@
         "allurerc.mjs",
         "vitest.mutation.config.ts",
         "tests/docs/**/*.ts",
-        "playwright.docs.config.ts"
+        "playwright.docs.config.ts",
+        "playwright.visual.config.ts",
+        "tests/visual/**/*.ts"
       ],
       "ignoreDependencies": [
         "allure-playwright",

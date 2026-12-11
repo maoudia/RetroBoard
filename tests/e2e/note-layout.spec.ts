@@ -1,36 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addDraft, axe, column, columnId as colId, composeField, createBoard, noteByText, settle } from './helpers'
+import { axe, column, composeField, createBoard, noteByText, publishAll, settle, sixtyNotes as fixture } from './helpers'
 
 /**
  * Notes at scale (change postit-visual-system, tasks 1.2 and 1.3): a column of 60 notes of every length packs into a masonry, the text
  * never goes under 14 px, long text is clipped with a "read more" and the density and zoom shortcuts change the look and stay on this device.
  * No screenshot baseline exists yet (a future visual-regression change): the checks are on the geometry and the sizes the specification promises.
  */
-const FILLER = 'une idee qui prend de la place et qui revient souvent dans les retrospectives de toute equipe '
-/** 60 notes, from a few words to the longest text a new board accepts (160 characters). */
-const fixture = Array.from({ length: 60 }, (_, i) => `Note ${i + 1} ${FILLER.repeat(1 + (i % 4)).slice(0, 8 + ((i * 37) % 140))}`.trim())
-
-/**
- * Publishes `texts` in one go. More than a few drafts are written straight into the private draft store of this browser (what the
- * composer does for each one: sixty clicks would take two minutes), after one real draft has created the store; a reload loads them.
- */
-async function publishAll(page: Page, colIndex: number, texts: string[]) {
-  if (texts.length <= 3) for (const t of texts) await addDraft(page, colIndex, t)
-  else {
-    await addDraft(page, colIndex, 'seed')
-    const columnId = await colId(page, colIndex)
-    await page.evaluate(([cid, all]) => {
-      const key = Object.keys(localStorage).find((k) => k.startsWith('retroboard:drafts:'))!
-      localStorage.setItem(key, JSON.stringify((all as string[]).map((text, i) => ({ id: `seed${i}`, columnId: cid, text, color: i % 8 }))))
-    }, [columnId, texts] as const)
-    await page.reload()
-    await expect(page.getByTestId('board')).toBeVisible()
-  }
-  await column(page, colIndex).locator('[data-testid^="publish-"]').click()
-  await expect(column(page, colIndex).locator('article.note')).toHaveCount(texts.length)
-  await settle(page)
-}
-
 const fontSizes = (page: Page) => page.getByTestId('note-text').evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
 /** Layout boxes inside the grid: a note is tilted a degree or two, which moves its bounding box but not its place in the masonry. */
 const rects = (page: Page) => column(page, 0).locator('article.note').evaluateAll((els) => els.map((el) => { const n = el as HTMLElement; return { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight } }))
