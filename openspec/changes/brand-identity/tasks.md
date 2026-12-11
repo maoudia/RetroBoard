@@ -8,7 +8,7 @@
 ## 2. Icon kit
 
 - [ ] 2.1 `scripts/brand/render.mjs` (`pnpm brand:render`, Playwright) renders from the SVG sources: `favicon.svg` with a dark variant through `prefers-color-scheme`, `favicon.ico` 32 px, `apple-touch-icon.png` 180 px, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (safe zone), `manifest.webmanifest` (name from `brand.name`, `theme_color` from the accent token) and `docs/brand/renders.json` with the source hashes; verify `scripts/brand/test/renders.test.ts` fails on a stale render and passes after the command, and the installability audits of `pnpm lighthouse` pass
-- [ ] 2.2 Twelve pictograms (encrypted board, key link, agenda ring, vote ticket, group, carried-over action, presenter mode, join QR, export, self-host, agent, theme) in `apps/web/app/assets/icons/rb/` as the custom collection `rb`, used in the landing feature grid; verify a unit test that every file is 24 x 24 with 2 px strokes, e2e `brand.spec.ts` renders the grid with every request outside the origin failed and asserts the pictograms are drawn, and `pnpm size` stays within the bundle budget
+- [x] 2.2 Twelve pictograms (encrypted board, key link, agenda ring, vote ticket, group, carried-over action, presenter mode, join QR, export, self-host, agent, theme) in `apps/web/app/assets/icons/rb/` as the custom collection `rb`, used in the landing feature grid; verify a unit test that every file is 24 x 24 with 2 px strokes, e2e `brand.spec.ts` renders the grid with every request outside the origin failed and asserts the pictograms are drawn, and `pnpm size` stays within the bundle budget
 
 ## 3. Share images and press kit
 

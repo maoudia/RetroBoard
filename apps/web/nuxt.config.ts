@@ -80,6 +80,8 @@ export default defineNuxtConfig({
     provider: 'none', // never call the Iconify API at runtime: bundle what we use
     fallbackToApi: false,
     serverBundle: 'local',
+    // The product pictograms `rb:*` (brand-identity) are bundled like the Lucide icons.
+    customCollections: [{ prefix: 'rb', dir: './app/assets/icons/rb' }],
     clientBundle: { icons: dynamicIcons, scan: true },
   },
   runtimeConfig: {

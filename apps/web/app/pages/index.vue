@@ -167,11 +167,11 @@ onMounted(() => {
             <h3>{{ t('landing.f.suggest.h') }}</h3><p>{{ t('landing.f.suggest.p') }}</p>
           </article>
           <article class="card" data-reveal>
-            <div class="vis v-icon" aria-hidden="true"><Icon name="lucide:list-checks" /></div>
+            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:agenda-ring" /></div>
             <h3>{{ t('landing.f.agenda.h') }}</h3><p>{{ t('landing.f.agenda.p') }}</p>
           </article>
           <article class="card" data-reveal data-d="1">
-            <div class="vis v-icon" aria-hidden="true"><Icon name="lucide:trophy" /></div>
+            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:vote-ticket" /></div>
             <h3>{{ t('landing.f.podium.h') }}</h3><p>{{ t('landing.f.podium.p') }}</p>
           </article>
           <article v-if="cursorsEnabled()" class="card" data-reveal data-d="2">
@@ -179,11 +179,11 @@ onMounted(() => {
             <h3>{{ t('landing.f.cursors.h') }}</h3><p>{{ t('landing.f.cursors.p') }}</p>
           </article>
           <article class="card" data-reveal>
-            <div class="vis v-icon" aria-hidden="true"><Icon name="lucide:download" /></div>
+            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:export" /></div>
             <h3>{{ t('landing.f.export.h') }}</h3><p>{{ t('landing.f.export.p') }}</p>
           </article>
           <article class="card wide" data-reveal data-d="1">
-            <div class="vis v-icon" aria-hidden="true"><Icon name="lucide:bot" /></div>
+            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:agent" /></div>
             <h3>{{ t('landing.f.agents.h') }}</h3><p>{{ t('landing.f.agents.p') }}</p>
           </article>
         </div>
