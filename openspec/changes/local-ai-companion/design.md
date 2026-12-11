@@ -8,3 +8,5 @@
 - Facilitator bot is a pure policy over the agenda read model.
 
 Security and privacy note: board content goes only to the provider the participant chose on their own machine.
+
+Companion: personal and per device, theme-aware (`personaForTheme`), shared with the room by posting the line in the chat. The localhost CSP origins are decided in ADR-0052; WebLLM stays unwired until its weights origin has an ADR.

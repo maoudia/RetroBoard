@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LIMITS } from '@retroboard/domain'
-import { APPEARANCES, type Appearance, seenAs } from '@retroboard/application'
+import { APPEARANCES, type Appearance, COMPANION_CHOICES, seenAs } from '@retroboard/application'
 import { hasChosen, showNameAfterTyping } from '~/utils/show-name'
 import { THEMES } from '@retroboard/themes'
 import { AVATAR_HUES } from '~/stores/settings'
@@ -201,6 +201,12 @@ async function wipe() {
       </div>
       <ToggleSwitch v-if="advanced" plain :label="t('profile.phaseWarning')" :model-value="settings.s.phaseWarning" data-testid="set-phase-warning" @update:model-value="(on: boolean) => set({ phaseWarning: on })" />
       <AiProviderSetting v-if="advanced" />
+      <div v-if="advanced" class="line" data-testid="companion-setting">
+        <span><strong>{{ t('profile.companion') }}</strong><small class="muted">{{ t('profile.companion.hint') }}</small></span>
+        <span class="pick-seg" role="group" :aria-label="t('profile.companion')">
+          <button v-for="c in COMPANION_CHOICES" :key="c" type="button" :class="{ on: settings.s.companion === c }" :aria-pressed="settings.s.companion === c" :data-testid="`companion-${c || 'off'}`" @click="set({ companion: c })">{{ c === '' || c === 'auto' ? t(`profile.companion.${c || 'off'}` as never) : t(`companion.${c}.name` as never) }}</button>
+        </span>
+      </div>
  <ToggleSwitch v-if="advanced" plain :label="t('profile.announcePublish')" :hint="t('profile.announcePublish.hint')" :model-value="settings.s.announcePublish" data-testid="set-announce-publish" @update:model-value="(on: boolean) => set({ announcePublish: on })" />
       <ToggleSwitch v-if="advanced" plain :label="t('profile.attentionBlink')" :hint="t('profile.attentionBlink.hint')" :model-value="settings.s.attentionBlink" data-testid="set-attention-blink" @update:model-value="(on: boolean) => set({ attentionBlink: on })" />
       <ToggleSwitch v-if="advanced" :model-value="settings.s.chatStatus" class="line-toggle" :label="t('profile.chatStatus')" :hint="t('profile.chatStatus.hint')" icon="lucide:message-circle" data-testid="set-chat-status" @update:model-value="(on: boolean) => set({ chatStatus: on })" />

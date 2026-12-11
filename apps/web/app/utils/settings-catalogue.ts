@@ -99,6 +99,7 @@ export const SETTINGS_CATALOGUE: readonly CatalogueEntry[] = [
   { id: 'P2', surface: 'profile', class: O, group: 'identity', label: 'profile.avatarColor', simple: true },
   { id: 'P40', surface: 'profile', class: O, group: 'identity', label: 'profile.persona', hint: 'profile.persona.hint', simple: true },
   { id: 'P41', surface: 'profile', class: X, group: 'identity', label: 'profile.gravatar', hint: 'profile.gravatar.hint', simple: false },
+  { id: 'P43', surface: 'profile', class: X, group: 'notifications', label: 'profile.companion', hint: 'profile.companion.hint', simple: false },
   { id: 'P42', surface: 'profile', class: X, group: 'notifications', label: 'profile.ai', hint: 'profile.ai.hint', simple: false },
   { id: 'P3', surface: 'profile', class: E, group: 'mode', label: 'mode.label', hint: 'mode.hint', simple: true },
   { id: 'P4', surface: 'profile', class: E, group: 'language', label: 'profile.language', hint: 'profile.language.hint', simple: true },

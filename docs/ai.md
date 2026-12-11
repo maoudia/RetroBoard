@@ -14,6 +14,10 @@ One port, `LlmPort` (`packages/application/src/ai/llm-port.ts`): `available()`, 
 
 The choice is personal and per device (`aiProvider`, `aiUrl`, never synced): Profile, advanced mode, "Local AI". Off by default; picking a provider is the consent, and the panel says where board content goes.
 
+## Companion
+
+An opt-in playful voice between phases (`useCompanion`, `CompanionBubble`; personas Coach, Pirate, Zen monk in the i18n dictionaries, `companion.<persona>.*`). Personal and off by default (Profile, advanced, Companion; "Off" is the mute; "Follow the theme" picks the persona of the board theme). Without a model it shows the fixed line of the persona for the phase, and makes no network call. With a local provider it asks for a fresh line and sends only the name of the phase; after 8 seconds or on any failure the fixed line is shown. The bubble never takes the focus and stays silent while the person is typing. A facilitator can share the line with the room: it is posted as a chat message (no new event type, so the relay learns nothing new).
+
 ## Security note (CSP)
 
 The page policy opens `connect-src` for `http://localhost:*` and `http://127.0.0.1:*` only ([ADR-0052](adr/0052-allow-localhost-in-connect-src-for-local-ai-providers.md)). A static site cannot vary the policy per participant, so the two origins are always open and the adapter is the only caller; it refuses any other base URL before a request leaves. What this opens: `fetch` to the loopback interface of the participant's own machine. What stays closed: every other origin, and `script-src`, `style-src`, `frame-src`. Residual risk: script injected in the page could probe local ports; the strict `script-src` is the defence. The relay sees nothing: the traffic never reaches it.
