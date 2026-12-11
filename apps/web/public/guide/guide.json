@@ -1,11 +1,6 @@
 {
-<<<<<<< HEAD
-  "manifest": "cd6d6b51",
-  "sources": "14e152c11684",
-=======
-  "manifest": "69746cae",
-  "sources": "2bdf7e406a23",
->>>>>>> 705f972f (docs(guide): regenerate the guide and launch media on top of the batch)
+  "manifest": "0b12482a",
+  "sources": "fa63a46ebbc1",
   "chapters": [
     "create",
     "formats",
