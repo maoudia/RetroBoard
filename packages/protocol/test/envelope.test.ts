@@ -393,3 +393,14 @@ describe('poker room events (ADR-0042)', () => {
     expect(parseEnvelope({ ...env, kind: 'poker' })).toBeNull()
   })
 })
+
+describe('note.approve on the wire', () => {
+  it('is a command with an id, and nothing else', () => {
+    expect(parseClientFrame({ t: 'note.approve', id: 'abcd' })).toBeNull()
+    const sig = 'A'.repeat(86)
+    const key = 'k'.repeat(43)
+    const id = '01J' + '0'.repeat(23)
+    expect(parseSignedEvent({ id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'note.approve', id: 'abcd' }, name: null, showName: false } })).not.toBeNull()
+    expect(parseSignedEvent({ id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'note.approve' }, name: null, showName: false } })).toBeNull()
+  })
+})

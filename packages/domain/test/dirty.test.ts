@@ -177,3 +177,16 @@ describe('what a command reports as changed, exactly', () => {
     })
   })
 })
+
+describe('approving an idea, exactly', () => {
+  it('reports the waiting idea as changed, and says nothing changed when it was already visible', () => {
+    const h = harness()
+    const agent = { ...bob, invited: true as const }
+    const id = Object.keys(ok(h.run({ t: 'note.add', columnId: h.col(0), text: 'a' }, agent)).state.notes)[0]!
+    expect(h.state.notes[id]).toHaveProperty('pending', true)
+    const out = ok(h.run({ t: 'note.approve', id }, alice))
+    expect(out.dirty).toEqual({ ...CLEAN, notes: [id] })
+    expect(out.state.notes[id]).not.toHaveProperty('pending')
+    expect(ok(h.run({ t: 'note.approve', id }, alice)).dirty).toEqual(CLEAN)
+  })
+})

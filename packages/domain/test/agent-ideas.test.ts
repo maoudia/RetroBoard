@@ -101,6 +101,10 @@ describe('votes on agent ideas', () => {
 })
 
 describe('extending a session', () => {
+  it('finds no agent when the board never invited one', () => {
+    const bare = foldAll(emptyLedger(roomId), [ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC })])
+    expect(reason(bare, ev(FAC, { t: 'agent.extend', key: AGENT, exp: T0 + 90_000 }))).toBe('not-found')
+  })
   const extend = (author: string, exp: number, at?: number) => ev(author, { t: 'agent.extend', key: AGENT, exp }, at)
 
   it('gives a running or expired session a new end', () => {

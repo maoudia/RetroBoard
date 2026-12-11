@@ -23,6 +23,7 @@ describe('agent link', () => {
     ['a legacy link', `${ring.roomId}&a=${seed}`],
     ['nothing before the seed', `&a=${seed}`],
     ['text that only ends like a seed', `x${seed}`],
+    ['no marker, though the tail is a seed', `xy${seed}`],
   ])('refuses %s', (_, link) => {
     expect(parseAgentInvite(link)).toBeNull()
   })
