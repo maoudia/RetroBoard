@@ -7,7 +7,8 @@ describe('board links', () => {
   it('uses the /boards path, a post-quantum fragment and never carries the facilitator secret', () => {
     const link = participantLink(invite, 'https://retroboard.maoudia.com')
     expect(link.startsWith('https://retroboard.maoudia.com/boards#q=')).toBe(true)
-    expect(link.split('#')[1]).toHaveLength(67)
+    expect(link.split('#')[1]).toHaveLength(71)
+    expect(link.endsWith('&s=2')).toBe(true)
     expect(link).not.toContain(invite.ring.facilitatorSecret)
   })
 
@@ -16,6 +17,7 @@ describe('board links', () => {
     expect(invite.ring.roomKey).toHaveLength(43)
     expect(invite.ring.facilitatorSecret).toHaveLength(43)
     expect(invite.ring.pq).toBe(true)
+    expect(invite.ring.sig).toBe(2)
     expect(inviteFromHash(boardHash(invite, 'facilitator'))).toEqual(invite)
   })
 

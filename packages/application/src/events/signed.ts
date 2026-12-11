@@ -7,6 +7,8 @@ import type { SignerPort, VerifierPort } from '../ports/signing'
 
 export interface SignedEvent extends VerifiedEvent {
   readonly sig: string
+  /** The proof of a hybrid signature (change post-quantum-encryption): present exactly when `author` is a hybrid identity. */
+  readonly pq?: string
 }
 
 /** Deterministic JSON: object keys sorted, undefined dropped, so every peer signs the same bytes. */
@@ -24,11 +26,13 @@ export const signedMessage = (roomId: string, e: Pick<VerifiedEvent, 'id' | 'at'
 
 export async function signEvent(signer: SignerPort, roomId: string, e: { id: string; at: number; body: EventBody }): Promise<SignedEvent> {
   const unsigned = { ...e, author: signer.publicKey }
-  return { ...unsigned, sig: await signer.sign(signedMessage(roomId, unsigned)) }
+  const message = signedMessage(roomId, unsigned)
+  const proof = signer.proof
+  return { ...unsigned, sig: await signer.sign(message), ...(proof ? { pq: await proof(message) } : {}) }
 }
 
 /** Returns the event without its signature when valid, null otherwise. */
 export async function verifyEvent(verifier: VerifierPort, roomId: string, e: SignedEvent): Promise<VerifiedEvent | null> {
-  const { sig, ...event } = e
-  return (await verifier.verify(e.author, sig, signedMessage(roomId, event))) ? event : null
+  const { sig, pq, ...event } = e
+  return (await verifier.verify(e.author, sig, signedMessage(roomId, event), pq)) ? event : null
 }

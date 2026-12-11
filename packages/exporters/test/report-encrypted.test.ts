@@ -22,11 +22,16 @@ describe('encrypted report', () => {
     const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(DECRYPT_SCRIPT))).toString('base64')
     expect(csp).toContain(`script-src 'sha256-${digest}'`)
     expect(html).toContain(`<script>${DECRYPT_SCRIPT}</script>`)
-    const p = JSON.parse(/id="p">([^<]+)</.exec(html)![1]!) as { s: string; v: string; c: string; i: number }
-    const derive = async (pass: string) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(p.s), iterations: p.i }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+    const p = JSON.parse(/id="p">([^<]+)</.exec(html)![1]!) as { ver: number; h: string; s: string; v: string; c: string; i: number }
+    const derive = async (pass: string) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: p.h, salt: b64(p.s), iterations: p.i }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(p.v) }, await derive('correct horse'), b64(p.c))
     expect(new TextDecoder().decode(plain)).toContain('Confidential idea')
     await expect(crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(p.v) }, await derive('wrong'), b64(p.c))).rejects.toThrow()
+  })
+  it('is version 2: PBKDF2-HMAC-SHA-512 at 210,000 iterations unless a test lowers them', async () => {
+    const html = await toEncryptedReportHtml(report(), t, 'correct horse')
+    const p = JSON.parse(/id="p">([^<]+)</.exec(html)![1]!) as { ver: number; h: string; i: number }
+    expect([p.ver, p.h, p.i]).toEqual([2, 'SHA-512', 210_000])
   })
   it('refuses an empty passphrase', async () => {
     await expect(toEncryptedReportHtml(report(), t, '')).rejects.toThrow('A passphrase is required')
@@ -120,8 +125,8 @@ describe('encrypted report', () => {
 
 /** The sealed body, opened with the passphrase like the page does. */
 async function open(html: string, passphrase: string): Promise<string> {
-  const p = JSON.parse(/id="p">([^<]+)</.exec(html)![1]!) as { s: string; v: string; i: number; c: string }
+  const p = JSON.parse(/id="p">([^<]+)</.exec(html)![1]!) as { h: string; s: string; v: string; i: number; c: string }
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(p.s), iterations: p.i }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: p.h, salt: b64(p.s), iterations: p.i }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'])
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(p.v) }, key, b64(p.c)))
 }

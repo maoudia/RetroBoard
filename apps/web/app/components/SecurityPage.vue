@@ -17,7 +17,7 @@ const other: Record<FormatLang, FormatLang> = { fr: 'en', en: 'fr' }
 const origin = site.origin
 const title = tr('security.title')
 const description = tr('security.desc')
-const rows = ['content', 'handoff', 'sealed', 'sign', 'vault', 'transport'] as const
+const rows = ['content', 'handoff', 'sealed', 'authority', 'sign', 'vault', 'transport'] as const
 
 useHead({
   title,

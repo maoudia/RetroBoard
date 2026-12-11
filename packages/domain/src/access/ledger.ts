@@ -18,7 +18,7 @@ import { allowedInPhase } from '../facilitation/agenda'
 import { LIMITS } from '../shared/limits'
 import type { BoardState, ErrorCode } from '../shared/types'
 import { emptyPoker, POKER_OPEN_TO_ALL, POKER_PRIVILEGED, type PokerCommand, type PokerState, reducePoker } from '../estimation/poker'
-import { KEY_RE, ROOM_ID_RE } from './keyring'
+import { KEY_RE, ROOM_ID_RE, isIdentityKey } from './keyring'
 import { type AgentExtendBody, type AgentGrant, type AgentInviteBody, type AgentRevokeBody, checkAgentCommand, validAgentInvite } from './agents'
 
 /**
@@ -199,7 +199,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
 
   if (body.t === 'genesis') {
     if (ledger.facilitatorKey !== null) return ignore(ledger, 'duplicate-genesis')
-    const valid = body.roomId === ledger.roomId && ROOM_ID_RE.test(body.roomId) && KEY_RE.test(body.facilitatorKey) && author === body.facilitatorKey && (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants))
+    const valid = body.roomId === ledger.roomId && ROOM_ID_RE.test(body.roomId) && isIdentityKey(body.facilitatorKey) && author === body.facilitatorKey && (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants))
     if (!valid) return ignore(ledger, 'bad-genesis')
     return applied(ledger, { facilitatorKey: author, lead: author, facilitators: [author], ...(body.kind === 'poker' ? { kind: 'poker' as const, poker: emptyPoker() } : {}), ...(body.maxParticipants !== undefined ? { maxParticipants: body.maxParticipants } : {}) })
   }
@@ -220,7 +220,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     // Agent invitations are steered by any facilitator, role changes only by the lead or the root key.
     const agentBody = body.t === 'agent.invite' || body.t === 'agent.revoke' || body.t === 'agent.extend'
     if (agentBody ? !ledger.facilitators.includes(author) : author !== ledger.lead && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
-    if (!KEY_RE.test(body.key)) return ignore(ledger, 'invalid')
+    if (!isIdentityKey(body.key)) return ignore(ledger, 'invalid')
     // A takeover is the facilitator link at work: signed by the capability key, never by a co-facilitator's session key.
     if (body.t === 'role.claim' && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
   } else if (body.t === 'cmd' && (body.cmd.t === 'board.destroy' || body.cmd.t === 'note.approve' || holdsSealedBallot(body.cmd)) && !ledger.facilitators.includes(author)) {

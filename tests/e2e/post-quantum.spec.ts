@@ -5,7 +5,7 @@ import { axe, createBoard, enterName, settle } from './helpers'
 
 test('a new board has a post-quantum link and its shield says so; a board of an older link never does', async ({ page, browser }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
-  expect(new URL(page.url()).hash).toMatch(/^#q=[A-Za-z0-9_-]{108}$/)
+  expect(new URL(page.url()).hash).toMatch(/^#q=[A-Za-z0-9_-]{108}&s=2$/)
   await page.keyboard.press('Escape')
   const shield = page.getByTestId('encryption-badge')
   await expect(shield).toHaveAttribute('data-state', 'pq')
@@ -63,7 +63,7 @@ test('the home page says it, in both languages, and the security page backs it u
     expect(res?.status()).toBe(200)
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.getByTestId('security-page')).toContainText(word)
-    await expect(page.getByTestId('security-table').locator('tbody tr')).toHaveCount(6)
+    await expect(page.getByTestId('security-table').locator('tbody tr')).toHaveCount(7)
     await settle(page)
     expect((await axe(page).analyze()).violations).toEqual([])
   }
@@ -73,4 +73,37 @@ test('the security page is in the HTML as served, with no script needed', async 
   const html = await (await request.get('/en/security')).text()
   expect(html).toContain('data-testid="security-table"')
   expect(html).toContain('X25519')
+})
+
+test('a facilitator upgrades a board of an earlier version and the people there follow (group 5)', async ({ page, browser }) => {
+  // A board of the old syntax: its facilitator link, and the board started from the waiting page, as a restored old board would be.
+  const room = 'UpGrAdEmEoLdBoArDlInKx'
+  const key = 'k'.repeat(22)
+  await page.goto(`/boards#c=${room}${key}${'f'.repeat(22)}`)
+  await page.getByTestId('waiting-start').click()
+  await page.getByTestId('confirm').click()
+  await enterName(page, 'Alice')
+  await expect(page.getByTestId('board')).toBeVisible()
+  const bobCtx = await browser.newContext()
+  const bob = await bobCtx.newPage()
+  await bob.goto(`/boards#c=${room}${key}`)
+  await enterName(bob, 'Bob')
+  await expect(bob.getByTestId('board')).toBeVisible()
+  await expect(page.getByTestId('peer-count')).toHaveText('2')
+  await expect(bob.getByTestId('encryption-badge')).not.toHaveAttribute('data-state', 'pq')
+  // A participant is not offered the upgrade.
+  await bob.getByTestId('encryption-badge').click()
+  await expect(bob.getByTestId('encryption-upgrade')).toHaveCount(0)
+  await bob.keyboard.press('Escape')
+
+  await page.getByTestId('encryption-badge').click()
+  await page.getByTestId('encryption-upgrade').click()
+  await expect(page.getByTestId('upgrade-reach')).toContainText('1')
+  await page.getByTestId('upgrade-confirm').click()
+  for (const tab of [page, bob]) {
+    await tab.waitForURL(/\/boards\/?#q=/, { timeout: 20_000 })
+    await expect(tab.getByTestId('board')).toBeVisible()
+    await expect(tab.getByTestId('encryption-badge')).toHaveAttribute('data-state', 'pq')
+  }
+  await bobCtx.close()
 })

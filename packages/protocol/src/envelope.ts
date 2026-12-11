@@ -7,7 +7,7 @@
  * Relay messages carry envelopes and connection ids, never board content.
  */
 import * as v from 'valibot'
-import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, BUNDLE_RE, CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE } from '@retroboard/domain'
+import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, BUNDLE_RE, CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE, HYBRID_PROOF_CHARS, isIdentityKey } from '@retroboard/domain'
 import { POKER_COMMAND_TAGS, PokerCommandSchema } from './poker'
 import { CommandSchema } from './v1'
 
@@ -68,13 +68,17 @@ export const RelayFrameSchema = v.variant('t', [
 export type RelayFrame = v.InferOutput<typeof RelayFrameSchema>
 
 const Key = v.pipe(v.string(), v.regex(KEY_RE))
+/** Who signed: a classical key (43) or a hybrid identity (44, change post-quantum-encryption). */
+const Identity = v.pipe(v.string(), v.check(isIdentityKey))
+/** The proof of a hybrid signature, carried by the events and snapshots of a hybrid identity. */
+const Proof = v.pipe(v.string(), v.regex(B64URL_RE), v.length(HYBRID_PROOF_CHARS))
 const Name = v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.displayName)))
 
 const EventBodySchema = v.variant('t', [
-  v.strictObject({ t: v.literal('genesis'), roomId: v.pipe(v.string(), v.regex(ROOM_ID_RE)), facilitatorKey: Key, kind: v.optional(v.literal('poker')), maxParticipants: v.optional(v.pipe(v.number(), v.integer(), v.minValue(MIN_PARTICIPANTS), v.maxValue(LIMITS.maxConnections))) }),
+  v.strictObject({ t: v.literal('genesis'), roomId: v.pipe(v.string(), v.regex(ROOM_ID_RE)), facilitatorKey: Identity, kind: v.optional(v.literal('poker')), maxParticipants: v.optional(v.pipe(v.number(), v.integer(), v.minValue(MIN_PARTICIPANTS), v.maxValue(LIMITS.maxConnections))) }),
   v.strictObject({ t: v.literal('cmd'), cmd: CommandSchema, name: Name, showName: v.boolean() }),
-  v.strictObject({ t: v.picklist(['role.delegate', 'role.revoke', 'role.handover', 'role.claim', 'participant.hide', 'participant.unhide', 'participant.remove']), key: Key }),
-  v.strictObject({ t: v.literal('participant.rename'), key: Key, name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
+  v.strictObject({ t: v.picklist(['role.delegate', 'role.revoke', 'role.handover', 'role.claim', 'participant.hide', 'participant.unhide', 'participant.remove']), key: Identity }),
+  v.strictObject({ t: v.literal('participant.rename'), key: Identity, name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
   v.strictObject({ t: v.literal('participant.self'), name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
   v.strictObject({ t: v.literal('participant.kind'), kind: v.picklist(['human', 'agent']) }),
   v.strictObject({ t: v.literal('poker'), cmd: PokerCommandSchema }),
@@ -87,9 +91,10 @@ const EventBodySchema = v.variant('t', [
 export const SignedEventSchema = v.strictObject({
   id: v.pipe(v.string(), v.regex(EVENT_ID_RE)),
   at: Hlc,
-  author: Key,
+  author: Identity,
   body: EventBodySchema,
   sig: v.pipe(v.string(), v.regex(B64URL_RE), v.length(86)),
+  pq: v.optional(Proof),
 })
 
 /** Tags of the event bodies and of the commands this version understands. */
@@ -101,9 +106,10 @@ const COMMAND_TAGS = tagsOf(CommandSchema.options)
 const unknownBodyEvent = <B extends v.GenericSchema>(body: B) => v.strictObject({
   id: v.pipe(v.string(), v.regex(EVENT_ID_RE)),
   at: Hlc,
-  author: Key,
+  author: Identity,
   body,
   sig: v.pipe(v.string(), v.regex(B64URL_RE), v.length(86)),
+  pq: v.optional(Proof),
 })
 /** The outline of a signed event whose body this version may not know: every key of the body is kept so the signature still checks. */
 const UnknownCommandEventSchema = unknownBodyEvent(v.looseObject({ t: v.literal('cmd'), cmd: v.looseObject({ t: v.string() }), name: Name, showName: v.boolean() }))
@@ -139,13 +145,13 @@ export function parseEventOrUnknown(input: unknown): ParsedEvent | null {
  */
 const LedgerShape = v.looseObject({
   roomId: v.pipe(v.string(), v.regex(ROOM_ID_RE)),
-  facilitatorKey: v.nullable(Key),
-  lead: v.nullable(Key),
-  facilitators: v.array(Key),
-  hidden: v.array(Key),
-  removed: v.array(Key),
-  names: v.record(Key, v.string()),
-  selfNames: v.record(Key, v.string()),
+  facilitatorKey: v.nullable(Identity),
+  lead: v.nullable(Identity),
+  facilitators: v.array(Identity),
+  hidden: v.array(Identity),
+  removed: v.array(Identity),
+  names: v.record(Identity, v.string()),
+  selfNames: v.record(Identity, v.string()),
   agentKeys: v.optional(v.array(Key)),
   board: v.looseObject({ notes: v.record(v.string(), v.unknown()), columns: v.array(v.unknown()), settings: v.looseObject({}) }),
   applied: v.pipe(v.number(), v.integer(), v.minValue(0)),
@@ -164,8 +170,9 @@ export const SnapshotSchema = v.strictObject({
   genesis: SignedEventSchema,
   ids: v.pipe(v.array(v.pipe(v.string(), v.regex(EVENT_ID_RE))), v.minLength(1), v.maxLength(SNAPSHOT_MAX_EVENTS)),
   ledger: LedgerShape,
-  author: Key,
+  author: Identity,
   sig: v.pipe(v.string(), v.regex(B64URL_RE), v.length(86)),
+  pq: v.optional(Proof),
 })
 export type SnapshotMessage = v.InferOutput<typeof SnapshotSchema>
 
@@ -203,9 +210,9 @@ export const PresenceSchema = v.object({
   /** Persona avatar id picked in the profile (display only); unknown ids are ignored by the reader. */
   persona: v.optional(v.pipe(v.string(), v.maxLength(16))),
   /** Session signing key, so peers can show roles. A hint only: rights come from the signed log. */
-  key: v.optional(Key),
+  key: v.optional(Identity),
   /** Facilitator public key when this browser holds the facilitator link (public: it is in the genesis). */
-  fkey: v.optional(Key),
+  fkey: v.optional(Identity),
   /** Older clients: no direct link, board events through the relay. Ignored since ADR-0024. */
   relayOnly: v.optional(v.boolean()),
   /** This participant holds the board (genesis known): it may be the one that re-seeds the relay. */
@@ -256,12 +263,16 @@ export const MovedSchema = v.strictObject({
   t: v.literal('room.moved'),
   conn: ConnId,
   to: ConnId,
-  /** 2,000 for an X25519 hand-off; a hybrid one (post-quantum board) adds a 1,568-byte ML-KEM ciphertext, so 3,200. */
-  ct: v.pipe(v.string(), v.regex(B64URL_RE), v.maxLength(3_200)),
+  /** An upgrade of an old board to post-quantum (change post-quantum-encryption): `ct` is sealed to the hybrid key. Absent otherwise. */
+  pq: v.optional(v.literal(true)),
+  /** 2,000 for an X25519 hand-off; a hybrid one adds a 1,568-byte ML-KEM ciphertext, and the hybrid signature of the lead (7,251 bytes of proof), so 20,000. */
+  ct: v.pipe(v.string(), v.regex(B64URL_RE), v.maxLength(20_000)),
 })
 export type Moved = v.InferOutput<typeof MovedSchema>
 
-export const LiveSchema = v.variant('t', [PresenceSchema, CursorSchema, FocusSchema, MovedSchema])
+/** The facilitator of an old board asks who can receive a post-quantum link: a peer answers with a presence that carries its hybrid key. */
+export const PqAskSchema = v.strictObject({ t: v.literal('pq.ask'), conn: ConnId })
+export const LiveSchema = v.variant('t', [PresenceSchema, CursorSchema, FocusSchema, MovedSchema, PqAskSchema])
 
 /** WebRTC set-up, inside an encrypted `sig` envelope: the relay never sees SDP or IP addresses. */
 export const SignalSchema = v.strictObject({

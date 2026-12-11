@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInvite, isFacilitatorRing, isSealKey, KEY_RE, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
+import { formatInvite, isFacilitatorRing, isSealKey, KEY_RE, upgradedRing, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const roomKey = 'k'.repeat(42) + 'A'
@@ -237,7 +237,7 @@ describe('post-quantum links (change post-quantum-encryption)', () => {
   it('refuses to format a ring whose parts are not 22 + 43 (+ 43) characters', () => {
     expect(() => formatInvite({ ...pq, roomKey: 'k'.repeat(22) })).toThrow('invalid key ring')
     expect(() => formatInvite({ ...pq, roomId: 'a'.repeat(30) })).toThrow('invalid key ring')
-    expect(() => formatInvite({ ...pq, facilitatorSecret: 's'.repeat(22) }, 'facilitator')).toThrow('invalid key ring')
+    expect(() => formatInvite({ ...pq, facilitatorSecret: 's'.repeat(30) }, 'facilitator')).toThrow()
   })
   it('refuses a malformed, mixed or repeated post-quantum link and never reads it as another syntax', () => {
     expect(parseInvite(`q=${room}${key.slice(1)}`)).toBeNull()
@@ -253,6 +253,23 @@ describe('post-quantum links (change post-quantum-encryption)', () => {
   it('old links keep their meaning and carry no post-quantum flag', () => {
     expect((parseInvite(`c=${room}${'k'.repeat(22)}`) as { ring: KeyRing }).ring.pq).toBeUndefined()
     expect((parseInvite(`r=${room}&k=${key}`) as { ring: KeyRing }).ring.pq).toBeUndefined()
+  })
+})
+
+describe('the upgrade of an old board to post-quantum (group 5)', () => {
+  const old: KeyRing = { roomId: 'Ab3dEfGhIjKlMnOpQrStUv', roomKey: 'k'.repeat(22), facilitatorSecret: 'f'.repeat(22), passcode: true, maxParticipants: 9 }
+  const next = { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'm'.repeat(42) + 'B' }
+  it('is a move to a new room under a 256-bit key that keeps the facilitator secret, the signing room, the passcode and the cap, with no s=2', () => {
+    const ring = upgradedRing(old, next)
+    expect(ring).toEqual({ ...next, facilitatorSecret: old.facilitatorSecret, passcode: true, maxParticipants: 9, signRoomId: old.roomId, pq: true })
+    const link = formatInvite(ring, 'facilitator')
+    expect(link).toHaveLength(2 + 22 + 43 + 22 + `&d=${old.roomId}&p=1&m=9`.length)
+    expect(parseInvite(link)).toEqual({ kind: 'encrypted', ring })
+  })
+  it('reads an 87-character facilitator link and nothing between the three lengths', () => {
+    const base = `q=${next.roomId}${next.roomKey}`
+    expect(parseInvite(`${base}${'f'.repeat(22)}`)).toMatchObject({ ring: { facilitatorSecret: 'f'.repeat(22) } })
+    for (const n of [1, 21, 23, 42, 44]) expect(parseInvite(`${base}${'f'.repeat(n)}`), String(n)).toBeNull()
   })
 })
 

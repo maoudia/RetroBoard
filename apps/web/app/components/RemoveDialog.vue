@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { movedRing, type Peer } from '@retroboard/domain'
-import { inviteFromHash } from '~/utils/invite'
 import { randomId } from '~/utils/storage'
 const { t } = useT()
 const props = defineProps<{ peer: Peer | null }>()
 const emit = defineEmits<{ close: [] }>()
 const board = useBoardStore()
-const drafts = useDraftsStore()
-const ui = useUiStore()
-const route = useRoute()
-const { $ports } = useNuxtApp()
+const { move } = useFreshLinkMove()
 const { push } = useToasts()
 
 const who = computed(() => props.peer?.name ?? t('common.anonymous'))
@@ -26,26 +22,16 @@ function removeOnly() {
 /** Removes, then moves the team: what belongs to this board on this device follows before the old room closes. */
 async function removeAndMove() {
   const key = props.peer?.key
-  const invite = inviteFromHash(route.hash)
-  if (!key || invite?.kind !== 'encrypted' || busy.value) return
+  if (!key || busy.value) return
   busy.value = true
-  ui.moving = true
-  try {
-    const ring = movedRing(invite.ring, { roomId: randomId(16), roomKey: randomId(invite.ring.pq ? 32 : 16) })
-    drafts.copyTo(ring.roomId)
-    const code = await $ports.vault.get(invite.ring.roomId)
-    if (code !== null) await $ports.vault.set(ring.roomId, code)
-    if (!board.sendRole('participant.remove', key)) throw new Error('role')
-    const result = await board.moveToFreshLink(key, ring)
-    if (!result) throw new Error('move')
-    await navigateTo(`/boards#${result.hash}`)
-    emit('close')
-  } catch {
-    push(t('remove.failed'), 'warn')
-  } finally {
-    busy.value = false
-    ui.moving = false
-  }
+  const moved = await move(
+    (current) => movedRing(current, { roomId: randomId(16), roomKey: randomId(current.pq ? 32 : 16) }),
+    key,
+    () => board.sendRole('participant.remove', key),
+  )
+  if (moved) emit('close')
+  else push(t('remove.failed'), 'warn')
+  busy.value = false
 }
 </script>
 

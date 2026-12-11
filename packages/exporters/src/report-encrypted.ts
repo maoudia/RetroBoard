@@ -1,8 +1,13 @@
 import type { Report } from '@retroboard/application'
 import { escapeHtml, REPORT_CSS, type ReportLabels, toReportHtml } from './report-html'
 
-/** OWASP 2023 recommendation for PBKDF2-HMAC-SHA256 (same as packages/crypto). */
-const ITERATIONS = 600_000
+/**
+ * Version 2 of the encrypted report (change post-quantum-encryption): PBKDF2-HMAC-SHA-512 at the OWASP 2023 floor for that hash, AES-256-GCM.
+ * A file carries its own decrypt script, so files saved with version 1 (SHA-256, no `ver`) keep opening as they were saved.
+ */
+const VERSION = 2
+const HASH = 'SHA-512'
+const ITERATIONS = 210_000
 
 const FORM_CSS = 'form{display:grid;gap:.6rem;max-width:24rem;margin:3rem auto}input,button{font:inherit;padding:.6rem .8rem;border:1px solid #6e6e73;border-radius:8px}button{background:#1d1d1f;color:#fff;cursor:pointer}[hidden]{display:none}.err{color:#b00020}'
 const STYLE = `${REPORT_CSS}${FORM_CSS}`
@@ -16,7 +21,7 @@ $('f').addEventListener('submit',async(ev)=>{
 ev.preventDefault();
 try{
 const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode($('w').value),'PBKDF2',false,['deriveKey']);
-const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(p.s),iterations:p.i},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:p.h,salt:b(p.s),iterations:p.i},k0,{name:'AES-GCM',length:256},false,['decrypt']);
 const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(p.v)},k,b(p.c));
 const tpl=document.createElement('template');
 tpl.innerHTML=new TextDecoder().decode(pt);
@@ -47,9 +52,9 @@ export async function toEncryptedReportHtml(r: Report, t: ReportLabels, passphra
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
   const base = await webcrypto.importKey('raw', enc(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await webcrypto.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt'])
+  const key = await webcrypto.deriveKey({ name: 'PBKDF2', hash: HASH, salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt'])
   const ct = new Uint8Array(await webcrypto.encrypt({ name: 'AES-GCM', iv }, key, enc(body)))
-  const payload = JSON.stringify({ s: b64(salt), v: b64(iv), c: b64(ct), i: iterations })
+  const payload = JSON.stringify({ ver: VERSION, h: HASH, s: b64(salt), v: b64(iv), c: b64(ct), i: iterations })
   const csp = `default-src 'none'; script-src '${await sha256(DECRYPT_SCRIPT)}'; style-src '${await sha256(STYLE)}'`
   const e = escapeHtml
   return [

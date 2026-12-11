@@ -51,8 +51,8 @@ describe('the post-quantum claims register', () => {
   it('is true: the build ships the suite, and the flag is what the pages render on', () => {
     expect(POST_QUANTUM_SHIPPED).toBe(true)
     expect(SUITES[1].kem).toBe('X25519 + ML-KEM-1024')
-    // The signature group has not shipped: nothing may claim post-quantum signatures.
-    expect(SUITES[1].signature).toBeNull()
+    // Only the facilitator authority is hybrid-signed; the copy says note authorship is still classical (checked below).
+    expect(SUITES[1].signature).toBe('Ed25519 + ML-DSA-87 (facilitator authority)')
     for (const rel of ['apps/web/app/pages/index.vue', 'apps/web/app/components/EncryptionBadge.vue']) {
       const source = readFileSync(join(root, rel), 'utf8')
       expect(source, rel).toContain('POST_QUANTUM_SHIPPED')

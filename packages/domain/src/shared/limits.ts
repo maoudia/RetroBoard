@@ -25,7 +25,7 @@ export const LIMITS = {
   /** Messages per rate-limit window and per connection. */
   rateMax: 40,
   rateWindowMs: 10_000,
-  maxMessageBytes: 16_384,
+  maxMessageBytes: 24_576,
   /**
    * Replicated fold (encrypted boards): events per author beyond this, within the window of
    * event clocks, are ignored by every peer alike. Bounds a flooding participant.
