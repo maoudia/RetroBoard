@@ -18,7 +18,7 @@ import { allowedInPhase } from '../facilitation/agenda'
 import { LIMITS } from '../shared/limits'
 import type { BoardState, ErrorCode } from '../shared/types'
 import { emptyPoker, POKER_OPEN_TO_ALL, POKER_PRIVILEGED, type PokerCommand, type PokerState, reducePoker } from '../estimation/poker'
-import { KEY_RE, ROOM_ID_RE, isIdentityKey } from './keyring'
+import { ROOM_ID_RE, isIdentityKey } from './keyring'
 import { type AgentExtendBody, type AgentGrant, type AgentInviteBody, type AgentRevokeBody, checkAgentCommand, validAgentInvite } from './agents'
 
 /**
