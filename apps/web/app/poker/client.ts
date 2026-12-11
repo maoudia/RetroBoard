@@ -11,7 +11,7 @@ import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRe
 import { HybridClock } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
 import { deriveRingContentKey } from '~/utils/content-key'
-import { ulid } from '~/transport/ulid'
+import { ulid } from '@retroboard/sync'
 
 export type PokerStatus = 'connecting' | 'live' | 'offline' | 'full' | 'board' | 'locked'
 export interface SeatView {

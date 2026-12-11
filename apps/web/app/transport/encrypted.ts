@@ -18,7 +18,7 @@ import { type AgentSession, buildSnapshot, canSteer, formatAgentInvite, type Com
 import { chunks, HybridClock, isFullMesh, seederOf, SeenSet } from '@retroboard/sync'
 import { BOARD_FILE_FORMAT, type BoardFile, boardFileAad, chunk, type Envelope, envelopeAad, FramePacer, HAVE_CHUNK, isRefusalCode, MAX_SNAPSHOT_CT_CHARS, PEER_ENV_CHUNK, PROTOCOL_VERSION, parseBoardFile, parseEnvelope, parseEnvelopes, parseLive, parsePeerFrame, parseRelayFrame, parseEventOrUnknown, parseSignal, parseSnapshot, parseSnapshotEnvelope, SNAP_CHUNK_CHARS, type Live, type PeerFrame, type Presence, type RelayFrame, type Signal, type SnapshotEnvelope } from '@retroboard/protocol'
 import type { BoardTransport, ConnectionStatus, Identity, TransportHandlers } from './types'
-import { ulid } from './ulid'
+import { ulid } from '@retroboard/sync'
 import { backoffDelay } from './backoff'
 import { moveRecipients, openMoved, sealMoved, type SessionAgreement } from './room-move'
 import { PeerMesh } from './mesh'
@@ -1366,7 +1366,7 @@ export class EncryptedRelayTransport implements BoardTransport {
     const role = this.myRole()
     const lead = ledger.lead === this.deps.session.publicKey || (!!this.deps.facilitator && (ledger.lead === this.deps.facilitator.publicKey || ledger.facilitatorKey === this.deps.facilitator.publicKey))
     const access = { role, canSteer: role !== 'participant' || canSteer(ledger, this.deps.session.publicKey), bypassesPhase: role !== 'participant', canManageRoles: lead, isLead: ledger.lead === this.deps.session.publicKey, removed: ledger.removed.includes(this.deps.session.publicKey) }
-    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey, moderator: canSteer(ledger, this.actorKey) }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), ...this.agentSessions(), access })
+    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey, moderator: roleOf(ledger, this.actorKey) !== 'participant' }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), ...this.agentSessions(), access })
   }
 
   private open(): void {

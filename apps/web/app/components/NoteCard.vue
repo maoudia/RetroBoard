@@ -74,7 +74,7 @@ function onDrop() {
       <span v-if="note.agent" class="fbadge" :title="t('agent.badge')" :data-testid="`agent-${note.id}`"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agent.label') }}</span>
       <!-- An agent's idea that only the facilitators and its author see until it is approved (change agent-feedback-and-timeboxed-sessions). -->
       <span v-if="note.pending" class="fbadge" :data-testid="`pending-${note.id}`"><Icon name="lucide:hourglass" aria-hidden="true" /> {{ t('agents.pending') }}</span>
-      <template v-if="note.pending && board.access.canSteer">
+      <template v-if="note.pending && board.access.role !== 'participant'">
         <button class="mini-btn" type="button" :aria-label="t('agents.approve')" :title="t('agents.approve')" :data-testid="`approve-${note.id}`" @click.stop="board.commands.approve(note.id)"><Icon name="lucide:check" /></button>
         <button class="mini-btn" type="button" :aria-label="t('agents.reject')" :title="t('agents.reject')" :data-testid="`reject-${note.id}`" @click.stop="board.commands.deleteNote(note.id)"><Icon name="lucide:x" /></button>
       </template>

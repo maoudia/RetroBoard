@@ -48,6 +48,10 @@ describe('an invited agent idea waits for a facilitator', () => {
     expect(reason(l, cmd(AGENT, { t: 'note.approve', id: ids(l)[0]! }))).toBe('agent-scope')
     expect(reason(l, cmd(FAC, { t: 'note.approve', id: 'nope' }))).toBe('not-found')
   })
+  it('is not approved by a participant on a board everyone facilitates', () => {
+    const l = foldAll(withIdea(), [cmd(FAC, { t: 'settings.update', openFacilitation: true })])
+    expect(reason(l, cmd(ALICE, { t: 'note.approve', id: ids(l)[0]! }))).toBe('not-facilitator')
+  })
   it('goes back to pending when the agent rewrites it, not when a facilitator does', () => {
     const l = withIdea()
     const id = ids(l)[0]!

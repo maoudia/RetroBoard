@@ -223,8 +223,8 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     if (!KEY_RE.test(body.key)) return ignore(ledger, 'invalid')
     // A takeover is the facilitator link at work: signed by the capability key, never by a co-facilitator's session key.
     if (body.t === 'role.claim' && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
-  } else if (body.t === 'cmd' && (body.cmd.t === 'board.destroy' || holdsSealedBallot(body.cmd)) && !ledger.facilitators.includes(author)) {
-    // Closing the board and the sealed ballot are never delegated to "everyone": they need the facilitator capability even on an open board.
+  } else if (body.t === 'cmd' && (body.cmd.t === 'board.destroy' || body.cmd.t === 'note.approve' || holdsSealedBallot(body.cmd)) && !ledger.facilitators.includes(author)) {
+    // Closing the board, the review of agent ideas and the sealed ballot are never delegated to "everyone": they need the facilitator capability even on an open board.
     return ignore(ledger, 'not-facilitator')
   } else if (isPrivileged(body) && !steers(ledger, author) && !ledger.board.settings.openFacilitation && !openToAll(ledger, body)) {
     return ignore(ledger, 'not-facilitator')
