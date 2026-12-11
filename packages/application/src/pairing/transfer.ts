@@ -27,13 +27,14 @@ const isCount = (v: unknown, max: number): v is number => Number.isSafeInteger(v
 const { atob, btoa } = globalThis as unknown as { atob: (text: string) => string; btoa: (text: string) => string }
 const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes))
 const fromBase64 = (text: string): Uint8Array | null => {
+  // Stryker disable next-line BlockStatement: undefined is refused by the same check as null
   try { return Uint8Array.from(atob(text), (c: string) => c.charCodeAt(0)) } catch { return null }
 }
 
 /** Untrusted input to a transfer message, or null. */
 export function parseTransferMessage(v: unknown): TransferMessage | null {
   const m = v as Record<string, unknown> | null
-  if (typeof m !== 'object' || m === null) return null
+  if (!m) return null
   if (m.k === 'sent') return { k: 'sent' }
   if (m.k === 'have') {
     const ok = typeof m.last === 'boolean' && Array.isArray(m.objects) && m.objects.length <= PAGE
@@ -47,6 +48,7 @@ export function parseTransferMessage(v: unknown): TransferMessage | null {
   if (!isPath(m.path) || !isCount(m.i, MAX_BYTES / TRANSFER_CHUNK_BYTES)) return null
   if (m.k === 'ack') return { k: 'ack', path: m.path, i: m.i }
   if (m.k !== 'chunk' || !isCount(m.n, Math.ceil(MAX_BYTES / TRANSFER_CHUNK_BYTES)) || m.i >= m.n) return null
+  // Stryker disable next-line ConditionalExpression: a number has no length and fails the second test anyway
   return typeof m.data === 'string' && m.data.length <= Math.ceil(TRANSFER_CHUNK_BYTES / 3) * 4 ? { k: 'chunk', path: m.path, i: m.i, n: m.n, data: m.data } : null
 }
 
@@ -80,7 +82,8 @@ export function createTransfer(options: TransferOptions): Transfer {
   let queue: string[] | null = null
   let total = 0
   let current: { path: string; bytes: Uint8Array; i: number; n: number } | null = null
-  const wanted: string[] = []
+  /** "sent" went out: an empty queue alone does not say it, the last object may still be being read. */
+  let finished = false
   // The receiver's side.
   const seen = new Map<string, number>()
   const parts = new Map<string, Uint8Array[]>()
@@ -102,6 +105,7 @@ export function createTransfer(options: TransferOptions): Transfer {
       onProgress?.(total - queue!.length - (path === undefined ? 0 : 1), total)
       if (path === undefined) {
         current = null
+        finished = true
         send({ k: 'sent' })
         onSent?.()
         return
@@ -142,22 +146,23 @@ export function createTransfer(options: TransferOptions): Transfer {
       const have = await sink.stat(path)
       if (!have || (!onlyMissing && have.size !== size)) { paths.push(path); done.delete(path) }
     }
-    wanted.length = 0
-    wanted.push(...paths)
     pages(paths, (slice, last) => ({ k: 'want', last, paths: slice }))
   }
 
+  // Stryker disable next-line ArrayDeclaration: only paths of the offer are taken from it
   const incoming: string[] = []
 
   async function handle(m: TransferMessage) {
     if (m.k === 'have') {
       received = false
+      // Stryker disable next-line EqualityOperator,ConditionalExpression: a bound against a hostile peer, one more or less changes nothing
       for (const [path, size] of m.objects) if (seen.size < MAX_OBJECTS) seen.set(path, size)
       if (m.last) await askFor()
       return
     }
     if (m.k === 'want') {
       if (!offered) return
+      // Stryker disable next-line EqualityOperator,ConditionalExpression: the same bound
       for (const p of m.paths) if (incoming.length < MAX_OBJECTS) incoming.push(p)
       if (!m.last) return
       const mine = new Set(offered.map(([p]) => p))
@@ -192,6 +197,7 @@ export function createTransfer(options: TransferOptions): Transfer {
       offered = objects.map((o) => [o.path, o.size])
       queue = null
       current = null
+      finished = false
       sendOffer()
     },
     receive(message) {
@@ -201,7 +207,7 @@ export function createTransfer(options: TransferOptions): Transfer {
     resend() {
       if (current) sendChunk()
       else if (offered && !queue) sendOffer()
-      else if (queue && queue.length === 0) send({ k: 'sent' })
+      else if (finished) send({ k: 'sent' })
     },
   }
 }

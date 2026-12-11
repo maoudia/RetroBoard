@@ -1,3 +1,4 @@
+import { createHash, createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { fromHex, toHex, utf8 } from '../src/bytes'
 import { cpaceCheckTag, cpaceGenerator, cpaceKey, cpaceMultiply, cpaceScalar, cpaceShare, cpaceTag, lvCat } from '../src/cpace'
@@ -68,5 +69,14 @@ describe('CPace ristretto255 with SHA-512', () => {
     expect(await cpaceCheckTag(tag, isk, inputs.sid, fromHex(Yb), utf8('ADa'))).toBe(false)
     expect(await cpaceCheckTag(tag, isk, inputs.sid, fromHex(Ya), utf8('ADb'))).toBe(false)
     expect(await cpaceCheckTag(tag, new Uint8Array(64), inputs.sid, fromHex(Ya), utf8('ADa'))).toBe(false)
+  })
+})
+
+describe('the confirmation tag', () => {
+  it('is HMAC-SHA-512 under SHA-512("CPaceMac" || sid || ISK), over the share and its data (draft section 9.4)', async () => {
+    const isk = fromHex(ISK)
+    const macKey = createHash('sha512').update(Buffer.concat([Buffer.from('CPaceMac'), inputs.sid, isk])).digest()
+    const expected = createHmac('sha512', macKey).update(lvCat(fromHex(Ya), utf8('ADa'))).digest('hex')
+    expect(toHex(await cpaceTag(isk, inputs.sid, fromHex(Ya), utf8('ADa')))).toBe(expected)
   })
 })
