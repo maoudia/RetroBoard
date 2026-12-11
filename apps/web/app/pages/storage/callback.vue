@@ -8,13 +8,13 @@ const { t } = useT()
 const vault = useVaultStore()
 const router = useRouter()
 const ui = useUiStore()
-const failed = ref(false)
+const failed = ref('')
 
 onMounted(async () => {
   const outcome = await vault.completeSignIn(window.location.search)
   // A silent renewal that found no Microsoft session is already on its way to the sign-in page.
   if (outcome.kind === 'redirecting') return
-  failed.value = outcome.kind === 'failed'
+  failed.value = outcome.kind === 'failed' ? t(outcome.lost ? 'sync.error.signin.lost' : 'sync.error.signin') : ''
   if (outcome.kind !== 'ignored') ui.open('profile')
   await router.replace(outcome.kind === 'ignored' ? '/boards' : outcome.returnTo)
 })
@@ -22,7 +22,7 @@ onMounted(async () => {
 
 <template>
   <ServicePage icon="lucide:refresh-cw" :title="t('sync.callback.title')" :lead="t('sync.callback.title')" testid="storage-callback">
-    <p v-if="failed" class="fail" role="alert">{{ t('sync.error.signin') }}</p>
+    <p v-if="failed" class="fail" role="alert">{{ failed }}</p>
   </ServicePage>
 </template>
 

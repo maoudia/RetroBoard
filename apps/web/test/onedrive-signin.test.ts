@@ -5,17 +5,16 @@ import { createLocalSealer, resetDeviceKeyCache } from '../app/adapters/device-k
 import { openReplicaDb } from '../app/adapters/replica-idb'
 import { createOnedriveAuth } from '../app/adapters/sync/onedrive-auth'
 import {
-  NEEDS_INTERACTION, PENDING_MS, type SessionStorageLike, authorizeUrl, challengeOf, newVerifier, parseCallback, safeReturn, startSignIn, takePending,
+  NEEDS_INTERACTION, PENDING_MS, createPendingStore, type PendingSignIn, type PendingStore, authorizeUrl, challengeOf, newVerifier, parseCallback, safeReturn, startSignIn, takePending,
 } from '../app/adapters/sync/oauth-pkce'
 import { createSyncStateStore } from '../app/adapters/sync/sync-state'
 import { REFRESH_LIFETIME_MS, createTokenStore, stillValid } from '../app/adapters/sync/token-store'
 import { PAGE, REDIRECT, fakeWithCode } from './onedrive-helpers'
 
-class MemoryStorage implements SessionStorageLike {
-  readonly map = new Map<string, string>()
-  getItem(k: string) { return this.map.get(k) ?? null }
-  setItem(k: string, v: string) { this.map.set(k, v) }
-  removeItem(k: string) { this.map.delete(k) }
+class MemoryPending implements PendingStore {
+  value: PendingSignIn | null = null
+  async put(p: PendingSignIn) { this.value = p }
+  async take() { const v = this.value; this.value = null; return v }
 }
 
 describe('PKCE and the authorize URL', () => {
@@ -38,21 +37,44 @@ describe('PKCE and the authorize URL', () => {
     })
   })
 
-  it('keeps the verifier in the tab until the redirect comes back, once, and not for ever', async () => {
-    const storage = new MemoryStorage()
-    const url = new URL(await startSignIn({ authority: 'https://a.example/consumers', clientId: 'cid', redirectUri: REDIRECT, returnTo: '/boards', intent: 'connect', prompt: 'select_account', storage, now: () => 1000 }))
+  const start = (pending: PendingStore, intent: 'connect' | 'renew' = 'connect') => startSignIn({
+    authority: 'https://a.example/consumers', clientId: 'cid', redirectUri: REDIRECT, returnTo: '/boards', intent, prompt: 'select_account', pending, now: () => 1000,
+  })
+
+  it('keeps the verifier here until the redirect comes back, once, and not for ever', async () => {
+    const store = new MemoryPending()
+    const url = new URL(await start(store))
     const state = url.searchParams.get('state')!
-    const stored = JSON.parse([...storage.map.values()][0]!) as { verifier: string }
+    const stored = store.value!
     expect(url.searchParams.get('code_challenge')).toBe(await challengeOf(stored.verifier))
-    // The only thing in the URL is the state: the verifier stays in the tab.
+    // The only thing in the URL is the state: the verifier stays here.
     expect(url.toString()).not.toContain(stored.verifier)
-    expect(takePending(storage, state, 1000 + 5)).toMatchObject({ returnTo: '/boards', intent: 'connect', prompt: 'select_account', verifier: stored.verifier })
-    expect(takePending(storage, state, 1000 + 5)).toBeNull()
-    await startSignIn({ authority: 'https://a.example/consumers', clientId: 'cid', redirectUri: REDIRECT, returnTo: '/boards', intent: 'renew', prompt: 'none', storage, now: () => 1000 })
-    const old = [...storage.map.keys()][0]!.replace('retroboard:oauth:', '')
-    expect(takePending(storage, old, 1000 + PENDING_MS + 1)).toBeNull()
-    expect(takePending(storage, 'never-started')).toBeNull()
-    expect(storage.map.size).toBe(0)
+    expect(await takePending(store, state, 1000 + 5)).toMatchObject({ returnTo: '/boards', intent: 'connect', verifier: stored.verifier })
+    // A replayed redirect finds nothing.
+    expect(await takePending(store, state, 1000 + 5)).toBeNull()
+    await start(store, 'renew')
+    expect(await takePending(store, store.value!.state, 1000 + PENDING_MS + 1)).toBeNull()
+    expect(store.value).toBeNull()
+    await start(store)
+    expect(await takePending(store, 'another-state', 1000)).toBeNull()
+    expect(await takePending(store, 'never-started')).toBeNull()
+  })
+
+  it('stores the pending sign-in sealed with the device key, and takes it once', async () => {
+    globalThis.indexedDB = new IDBFactory()
+    resetDeviceKeyCache()
+    const state = createSyncStateStore()
+    const store = createPendingStore(state, createLocalSealer(openReplicaDb()))
+    await start(store)
+    const raw = await state.get<string>('retroboard:oauth:pending')
+    expect(raw).toBeTypeOf('string')
+    expect(raw).not.toContain('verifier')
+    const taken = await store.take()
+    expect(taken?.verifier).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(await store.take()).toBeNull()
+    // Something that this device did not seal is no pending sign-in.
+    await state.set('retroboard:oauth:pending', 'garbage')
+    expect(await store.take()).toBeNull()
   })
 
   it('only ever sends the person back to a path of this site', () => {

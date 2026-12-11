@@ -1935,6 +1935,7 @@ export const fr = {
   'sync.onedrive.again': 'Se reconnecter',
   'sync.onedrive.again.hint': 'Microsoft demande à un site de se reconnecter environ une fois par jour. Vos modifications attendent sur cet appareil.',
   'sync.status.sign-in-again': 'Reconnexion nécessaire',
+  'sync.error.signin.lost': 'Cette connexion n’a pas pu aboutir : elle a pris trop de temps ou est revenue dans une autre fenêtre. Recommencez depuis les réglages de synchronisation.',
   'sync.error.signin': 'La connexion n\'a pas abouti. Rien n\'a été modifié : réessayez.',
   'sync.shield.label': 'Synchronisation : {status}',
   'sync.shield.off': 'Synchronisation : non configurée',

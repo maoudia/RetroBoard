@@ -29,7 +29,7 @@
 
 ## 6. Phones
 
-- [ ] 6.1 PKCE state of the OneDrive sign-in in a sealed IndexedDB entry with a short expiry instead of `sessionStorage`, with a clear error when the state is lost; verify unit tests (expiry, replay refused, lost state) and the e2e against the fake identity endpoint
+- [x] 6.1 PKCE state of the OneDrive sign-in in a sealed IndexedDB entry with a short expiry instead of `sessionStorage`, with a clear error when the state is lost; verify unit tests (expiry, replay refused, lost state) and the e2e against the fake identity endpoint
 - [ ] 6.2 "Stay unlocked on this device": explicit opt-in screen, a non-extractable key in IndexedDB, an off switch, the default decided by the owner; verify unit tests and e2e (reload stays unlocked, turning it off locks again)
 - [ ] 6.3 Browser matrix text per browser by feature detection in place of "OneDrive adapter later", and the installed-app note (separate storage from Safari); verify e2e with features stubbed
 - [ ] 6.4 Real-device checks recorded in `docs/owner-checks.md` with their result: OneDrive sign-in return in an installed iOS app, share sheet and Files import on iPhone, Android share and import, storage eviction after seven days; the Microsoft app registration of `docs/storage-onedrive.md` is the owner's step; verify the owner-checks entries exist and `pnpm docs:check`

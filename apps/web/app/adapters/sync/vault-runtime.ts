@@ -27,7 +27,7 @@ export type SetupStep = 'idle' | 'create' | 'unlock' | 'recovery' | 'ready'
 /** A picked folder that needs the person's word before anything moves: it holds another vault, or nothing at all (change sync-ux, group 2). */
 export interface FolderChoice { readonly kind: 'other' | 'empty'; readonly folder: string }
 /** The i18n key of what went wrong in the last action, or null. */
-export type SetupError = 'sync.error.signin' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | FileError | null
+export type SetupError = 'sync.error.signin' | 'sync.error.signin.lost' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | FileError | null
 /** What went wrong with a vault file: not one of ours or damaged, from a newer version, too large for this device, or of another vault. */
 export type FileError = 'sync.error.file.damaged' | 'sync.error.file.newer' | 'sync.error.file.large' | 'sync.error.file.foreign'
 
@@ -148,7 +148,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     if (!config || !store) return null
     // A chunk of its own: nothing of the sign-in or the worker proxy is fetched unless OneDrive is used.
     const { createOnedriveSession } = await import('~/adapters/sync/onedrive-session')
-    return (session ??= createOnedriveSession({ config, state: store, sealer: createLocalSealer(), storage: sessionStorage, navigate: (url) => window.location.assign(url) }))
+    return (session ??= createOnedriveSession({ config, state: store, sealer: createLocalSealer(), navigate: (url) => window.location.assign(url) }))
   }
 
   async function targetFor(root: DirectoryHandleLike | null, create: boolean): Promise<SyncTargetPort | null> {
@@ -607,7 +607,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     const current = await ensureSession()
     if (!current) return { kind: 'failed', returnTo: '/boards' }
     const outcome = await current.complete(search)
-    if (outcome.kind === 'failed') error.value = 'sync.error.signin'
+    if (outcome.kind === 'failed') error.value = outcome.lost ? 'sync.error.signin.lost' : 'sync.error.signin'
     if (outcome.kind !== 'signed-in') return outcome
     busy.value = true
     try {

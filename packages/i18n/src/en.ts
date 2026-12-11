@@ -1935,6 +1935,7 @@ export const en: Record<keyof typeof fr, string> = {
   'sync.onedrive.again': 'Sign in again',
   'sync.onedrive.again.hint': 'Microsoft asks a website to sign in again about once a day. Your changes wait on this device until you do.',
   'sync.status.sign-in-again': 'Sign in again',
+  'sync.error.signin.lost': 'This sign-in could not be finished: it took too long, or it came back to another window. Start again from the sync settings.',
   'sync.error.signin': 'The sign-in did not complete. Nothing was changed: try again.',
   'sync.shield.label': 'Sync: {status}',
   'sync.shield.off': 'Sync: not set up',
