@@ -86,7 +86,10 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-11 (the same, on top of simple-mode-ux-pass 6.2): 527.7 kB measured, total 527.3 -> 527.8.
 // 2026-12-11 (profile-avatars-and-team-space, on top of the export doors): entry 64.3 -> 64.9 and total 527.8 -> 530.6 kB, measured with the
 // thirty-two persona avatars, the Gravatar opt-in (picker, hashing, its fr/en strings; the picture is fetched by its own worker).
-const BUDGET = { entryKb: 64.9, totalKb: 530.6 }
+// 2026-12-11 (sync-ux groups 5 and 6): entry 64.9 -> 65.0 and total 530.6 -> 544.4 kB, measured with device pairing (CPace on ristretto255, the
+// handshake, the transfer, the relay and direct channels, the word list, the two screens), "stay unlocked" and their fr/en strings. All of it is in
+// lazy chunks; the entry carries only a few strings.
+const BUDGET = { entryKb: 65.0, totalKb: 544.4 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
