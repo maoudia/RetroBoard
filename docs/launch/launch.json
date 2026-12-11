@@ -22,6 +22,7 @@
     "light",
     "dark"
   ],
+<<<<<<< HEAD
   "sources": "e805dba99140406e",
   "files": {
     "board-buccaneer-dark.png": "591ecbdc847b9c8ead9c98522cfca8566af27799574f0e6271aeace774bc8631",
@@ -60,5 +61,45 @@
     "board-studiolamp-light.png": "2898e0beeff0bb76556fd91cd0421c132df5e0c42de1ba1334570e804fe3b2d2",
     "walkthrough-30s.vtt": "8f7d92ad4465cf3303069dd5e5df9d63155c1124d34c55f38747d31cbfb244a4",
     "walkthrough-30s.webm": "0a506038d2866cddd407d1f2f3c7af47147c7d98af3a8cea9f2154fa81355811"
+=======
+  "sources": "65084ed9f0c0136d",
+  "files": {
+    "board-buccaneer-dark.png": "d30a20c45b556a92e8749db9382747c7e4bda88f50ec29a3499feae05ccfae7a",
+    "board-buccaneer-light.png": "6ed5ae4926ad0b0e8fabe6347e10eb97c27e4577b7286608eb88a54b9ec2b7db",
+    "board-corporate-dark.png": "18d0aaa76505c7534cadc6e3311446c2e3705650ebc32c3fc4c8bac57f01e3e2",
+    "board-corporate-light.png": "57cb59871281abae7fbbf706ca8dbe49c21025f974386c7a64df1a9d042ec1ff",
+    "board-critters-dark.png": "a99c5ae9fdf745086538ac6d91277d3119722c355b48ebf71b8cf23c9fe61e04",
+    "board-critters-light.png": "2947070e361b1a03f54c673280942551f836e1a33ca620a7fdba664de3f01df8",
+    "board-cyber-dark.png": "425c03401ee99da8f35bc8069a141a0b3cccf013588a2b0bfa243e9abd219164",
+    "board-cyber-light.png": "bf7e1c29379d2fec8678662c77bf63c029ff93d35153524d56e2c1bbc2f6690d",
+    "board-galactic-dark.png": "b2fdfc1737bd448744a04c1a47b43b09600d0bc77f82a50cf3e358c6828aad15",
+    "board-galactic-light.png": "621b7e8022fc91a90d80ac27a602b3eaf774068f724f23be12a76252fe55c30b",
+    "board-halloween-dark.png": "f11f16336256923450ef2ea83717271439bff19d748c31ae93bd91a604d1a72b",
+    "board-halloween-light.png": "c9e7c802a164d80625889b2931f96b0f5433ab150ff1a37f4ca522290883be99",
+    "board-kingdoms-dark.png": "39ac98609b96eaa7f6d35a1ed7ea4e1d794937a1ea4be4af1db61007c3c49a1a",
+    "board-kingdoms-light.png": "b699e73ca8a4011672ec731e57a89064b4778d0bc7106e7161c8dc42bdd2e918",
+    "board-minimal-dark.png": "7bb84345579135e8e2461a389efa3c7b7a4cd48b257601ef9ac878777ca860d0",
+    "board-minimal-light.png": "bbca07a1fde5f8bb48864f29edeedd72291edb2415ea85cda2b9b81f619fd892",
+    "board-neoncity-dark.png": "1c8eaa1d87cf7c2385ec086ecacfcbec6147f343352267b89bc772326c7c23b5",
+    "board-neoncity-light.png": "f184f9361b9187946acbcab1e1ad9dfecce23c18a54959ebeb717d987f7d87c5",
+    "board-nightrace-dark.png": "a3c23d2d6ea4b747edf150baa1cc16b36b0e1ab6bc599534319639769465bc0f",
+    "board-nightrace-light.png": "8ca76f3e00a768e44f424aa902707120e1d4ad76bc6899f5397d3f7cffde397a",
+    "board-noel-dark.png": "43ed3454e0cae25358db74ad911cbe85221fbe6eed5a3b9289815ece7745481c",
+    "board-noel-light.png": "182f853ffa55efd2057573814e425f48ed27e557c79a0ceafc3e5347080b0725",
+    "board-paper-dark.png": "774e1ab293d5a55eaed7afb568ea8110fee93088913f19f25a2378c5c9e8fadb",
+    "board-paper-light.png": "f13f7c91c54f24befc71a93696e3e7460696228aa360d7c6b50d74a9e3a2a5c3",
+    "board-sakura-dark.png": "1d8e765015d0e2529b05699b3d5cb5678bc8d68bb2d4169d4bbecfd4ec2a0844",
+    "board-sakura-light.png": "4a8e59a3a6cf09dccaa170f034755d02c61efde2db250e63f0a8ac755ac7ba40",
+    "board-slate-dark.png": "ca24fdd5166e6639ada5763ade6b6380bc8630443b004067d67c98d0ee3c046b",
+    "board-slate-light.png": "21ea5329b6cf287627d7731989c9ac41ecb77deea6cd3286fc4a73a3a2a65c9c",
+    "board-spellbook-dark.png": "5d14a74302319596ac11a0ae28d6a747bb4d5db75d5fe104ca4f607b8658662e",
+    "board-spellbook-light.png": "76ce60851f12ae4785b6b9fa1ca0ad25683694782d8dc21ec2b1bbd22dfae8ab",
+    "board-studio-dark.png": "c8b03d128b6a2b963ce3fb6477933f03fc6d7ebe82279c909794b341db9f8e8e",
+    "board-studio-light.png": "ed7dea55ce19d84b09ec017ed613619214ebc08ee5cb6f0740d2b83502079051",
+    "board-studiolamp-dark.png": "b7c708da353643cdd51255842d58a11b74d92ddbe64f62cd99c9971efe6afded",
+    "board-studiolamp-light.png": "ece1221d8fdff5bcd960feba13eebb1ed6e69ffe5bb4134d2398c063b19bf9c2",
+    "walkthrough-30s.vtt": "8f7d92ad4465cf3303069dd5e5df9d63155c1124d34c55f38747d31cbfb244a4",
+    "walkthrough-30s.webm": "fa27cb157a744293d8b954e50d44f4bbebb77de0402d30d1b1d8b5bb9c61961c"
+>>>>>>> 705f972f (docs(guide): regenerate the guide and launch media on top of the batch)
   }
 }
