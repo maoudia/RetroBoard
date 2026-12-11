@@ -35,7 +35,7 @@ Worktree: a disposable scout worktree (path omitted).
 | `JoinScanner.vue` reads a QR with `BarcodeDetector` and falls back to a paste field. | `apps/web/app/components/JoinScanner.vue:1-40` |
 | The app is a manifest-only PWA: `display: standalone`, icons incl. maskable, no service worker. | `apps/web/public/manifest.webmanifest`; no `serviceWorker` match in `apps/web/app` or `public` |
 | `requestPersistence()` is called and its answer discarded. The open change `local-data-durability` (tasks 2.1 to 2.3) adds the "protected / may be cleared" row and a one-time "Save a board file" proposal. | `openspec/changes/local-data-durability/proposal.md`, `replica-idb.ts:3` |
-| `export-destinations-v2` already plans a "Backup export to a file the user saves in any drive folder". | `openspec/changes/export-destinations-v2/proposal.md:8` |
+| `export-destinations-v2` already plans a "Backup export to a file the user saves in any drive folder". | `openspec/changes/archive/2026-12-11-export-destinations-v2/proposal.md:8` |
 
 Verification limits: I ran no tests and no browser. The web findings are from search results only (listed at the end). Where a source was weak or contradictory I say so; those points are marked **[verify on device]**.
 

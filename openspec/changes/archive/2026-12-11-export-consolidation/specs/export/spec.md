@@ -25,3 +25,16 @@ Every file save and every copy to the clipboard SHALL go through one shared acti
 #### Scenario: A new feature
 - **WHEN** a developer adds a component that calls the file-save port directly
 - **THEN** the guard test fails and names the shared action to use
+
+## MODIFIED Requirements
+
+### Requirement: Destination-oriented export panel
+The system SHALL present exports grouped by destination (Files, Jira, Confluence, Google, Slack, Agents, Retro report, Git repository, Backup) with a file-type icon, a one-line description and, before anything is saved, a preview. In simple mode only Files and the retro report are offered.
+
+#### Scenario: Non-technical user
+- **WHEN** a participant opens Export
+- **THEN** they see destinations with icons and can export to Confluence without knowing what Markdown is
+
+#### Scenario: A passphrase on a file
+- **WHEN** a person gives a passphrase of at least 12 characters and saves a file
+- **THEN** the file is saved encrypted and opens again under "My data" with that passphrase, and a shorter passphrase saves nothing
