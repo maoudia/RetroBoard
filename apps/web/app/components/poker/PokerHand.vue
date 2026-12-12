@@ -1,14 +1,25 @@
 <script setup lang="ts">
 // The hand of a poker room (changes scrum-poker and poker-design-v2): one radio per card, drawn by PokerCard, in the dock of a phone.
 // Up to 14 cards wrap in centred rows; a custom deck of 15 to 24 is one row that snaps sideways. The keys of the keyboard type the name of a card.
-import { cardKey, matchTyped, TYPED_MAX, TYPED_RESET_MS } from '@retroboard/application'
+import { cardKey, isSpecialCard, matchTyped, scaleOf, TYPED_MAX, TYPED_RESET_MS } from '@retroboard/application'
 import { scrolls } from '~/poker/card'
 import { cardLabel, pt } from '~/poker/strings'
 
 const props = defineProps<{ deck: readonly string[]; mine: number | null; /** The hand comes back after a reveal: it rises a little, in 150 ms. */ rise?: boolean }>()
+/** The special cards follow the scale, set apart; the length of the scale alone says whether the hand is a row. */
+const scale = computed(() => scaleOf(props.deck))
+const firstSpecial = computed(() => (scale.value.length ? props.deck.findIndex((c) => isSpecialCard(c)) : -1))
+/** The one line under the hand names the special card chosen, hovered or focused; else it tells the keys. */
+const pointed = ref<string | null>(null)
+const caption = computed(() => {
+  if (pointed.value !== null) return cardLabel(pointed.value)
+  const mine = props.mine === null ? undefined : props.deck[props.mine]
+  return mine !== undefined && isSpecialCard(mine) ? pt('poker.hand.played', { card: cardLabel(mine) }) : null
+})
+const point = (card: string | null) => { pointed.value = card !== null && isSpecialCard(card) ? card : null }
 const emit = defineEmits<{ pick: [index: number] }>()
 
-const row = computed(() => scrolls(props.deck.length))
+const row = computed(() => scrolls(scaleOf(props.deck).length))
 const strip = ref<HTMLElement | null>(null)
 
 let typed = ''
@@ -48,12 +59,13 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); forget() }
   <section class="hand-wrap" :class="{ rise }" :aria-label="pt('poker.hand.title')">
     <fieldset ref="strip" class="hand" :class="{ row }" data-testid="poker-hand">
       <legend class="sr-only">{{ pt('poker.hand.pick') }}</legend>
-      <label v-for="(card, i) in deck" :key="card" class="pick">
+      <label v-for="(card, i) in deck" :key="card" class="pick" :class="{ apart: i === firstSpecial }" :title="isSpecialCard(card) ? cardLabel(card) : undefined" @pointerenter="$event.pointerType === 'mouse' && point(card)" @pointerleave="point(null)" @focusin="point(card)" @focusout="point(null)">
         <input type="radio" name="poker-card" class="sr-only" :value="i" :checked="mine === i" :aria-label="cardLabel(card)" :data-testid="`poker-card-${i}`" @change="emit('pick', i)">
         <PokerCard variant="face" :value="card" :chosen="mine === i" />
       </label>
     </fieldset>
-    <p class="hint keys">{{ pt('poker.hand.keys') }}</p>
+    <p v-if="caption" class="hint" data-testid="poker-caption">{{ caption }}</p>
+    <p v-else class="hint keys">{{ pt('poker.hand.keys') }}</p>
   </section>
 </template>
 
@@ -72,9 +84,12 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); forget() }
 .pick { position: relative; display: block; cursor: pointer; border-radius: calc(var(--r-card) * var(--poker-card-k, .45)); transition: transform var(--dur-fast); }
 .pick:has(input:focus-visible) :deep(.pcard) { outline: 2px solid var(--text); outline-offset: 6px; }
 @media (hover: hover) { .pick:hover { transform: translateY(-2px); } }
+/* The special cards: a gap and a divider before the first. */
+.apart { margin-inline-start: var(--sp-3); }
+.apart::before { content: ''; position: absolute; inset: 10% auto 10% calc(-1 * var(--sp-2) - 2px); border-inline-start: 1px solid var(--muted); }
 .hint { margin: 0; font-size: var(--fs-sm); color: var(--muted); text-align: center; }
-/* A phone has no keyboard to type on: the hint is for a device with a fine pointer. */
-@media not (pointer: fine) { .keys { display: none; } }
+/* A phone has no keyboard to type on and no hover: the hint line, and the name of a special card with it, are for a device with a fine pointer (no layout shift on a phone). */
+@media not (pointer: fine) { .hint { display: none; } }
 [data-screen="tablet"] .hand { --poker-card-w: 60px; --poker-card-k: .5; }
 [data-screen="laptop"] .hand, [data-screen="wide"] .hand, [data-screen="tv"] .hand { --poker-card-w: calc(72px * var(--type-scale)); --poker-card-k: .6; }
 @media (prefers-reduced-motion: reduce) { .pick { transition: none; } .pick:hover { transform: none; } .hand-wrap.rise { animation: none; } }

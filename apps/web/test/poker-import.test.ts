@@ -77,7 +77,7 @@ describe('planStories', () => {
 })
 
 describe('deckToPropose', () => {
-  const fib = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕']
+  const fib = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '~split']
   const read = (csv: string) => parseJiraInput(csv)
   const csv = (...estimates: string[]) => `Issue key,Summary,Story point estimate\n${estimates.map((e, i) => `PAY-${i + 1},T${i},${e}`).join('\n')}\n`
 

@@ -110,7 +110,9 @@ const OPT_IN = [/initializeWebModelContext/]
 // library and everything the entry imports statically stay counted.
 // 2026-11-20, group-colors-menu-and-scope: the colour palette dialog (marker: its "more shades" test id) is a lazy chunk fetched at the first opening;
 // the cluster panel (marker: its recolour test id) is lazy too, fetched when a cluster is first opened.
-const OPT_IN_SMALL = [/retroboard:oauth:/, /retroboard-vault-/, /derivation-failed/, /palette-more/, /cluster-recolor/]
+// 2026-12-11, poker-deck-studio: the poker room and start pages are lazy routes fetched only when a poker link is opened (marker: the sessionStorage
+// key of the remembered deck), so they are reported and not counted.
+const OPT_IN_SMALL = [/retroboard:oauth:/, /retroboard-vault-/, /derivation-failed/, /palette-more/, /cluster-recolor/, /retroboard:poker:deck:/]
 
 const assets = join(dir, '_nuxt')
 const html = readFileSync(join(dir, 'index.html'), 'utf8')

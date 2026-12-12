@@ -4,6 +4,7 @@
  * the entry budget of every page). Only the entry labels of the landing page and the menus (`poker.entry*`) are shared.
  * French is the source language; `apps/web/test/poker-client.test.ts` keeps the two in step.
  */
+import { CUP_CARD, SPECIAL_CARDS } from '@retroboard/application'
 import { currentLocale, pseudolocalize, pseudoLocale } from '~/i18n'
 
 export const pokerFr = {
@@ -18,6 +19,9 @@ export const pokerFr = {
   'poker.deck.modified': 'Fibonacci modifié',
   'poker.deck.tshirt': 'T-shirt',
   'poker.deck.powers': 'Puissances de 2',
+  'poker.deck.complexity': 'Complexité',
+  'poker.deck.time': 'Temps',
+  'poker.deck.confidence': 'Confiance',
   'poker.deck.custom': 'Personnalisé',
   'poker.deck.typed': 'Vos cartes, séparées par des virgules',
   'poker.deck.placeholder': '1, 2, 4, 8, ?',
@@ -26,8 +30,16 @@ export const pokerFr = {
   'poker.deck.error.too-many': 'Il faut 24 cartes au plus.',
   'poker.deck.error.too-long': 'Une carte tient en 6 caractères au plus, sans caractère de contrôle.',
   'poker.deck.error.duplicate': 'Deux cartes sont identiques.',
-  'poker.card.coffee': 'Pause café',
-  'poker.card.unknown': 'Je ne sais pas',
+  'poker.special.info': 'Besoin d’infos',
+  'poker.special.pass': 'Passer',
+  'poker.special.split': 'À découper',
+  'poker.special.known': 'Déjà connu',
+  'poker.special.break': 'Pause (ancienne carte)',
+  'poker.results.signal': '{card} : {names}',
+  'poker.results.passed': 'Ont passé : {names}',
+  'poker.verdict.split': 'La plupart disent : à découper',
+  'poker.verdict.known': 'La plupart disent : déjà connu',
+  'poker.verdict.info': 'Il manque des informations',
   'poker.name.label': 'Comment vous appelle-t-on ?',
   'poker.name.join': 'Rejoindre la salle',
   'poker.table.title': 'La table',
@@ -39,6 +51,7 @@ export const pokerFr = {
   'poker.hand.title': 'Votre main',
   'poker.hand.pick': 'Choisissez une carte',
   'poker.hand.keys': 'Au clavier : tapez le nom d’une carte, par exemple 5, 13 ou ?.',
+  'poker.hand.played': 'Vous avez joué : {card}',
   'poker.hand.card': 'Carte {card}',
   'poker.round': 'Tour {n}',
   'poker.round.revote': 'Tour {n}, nouveau vote',
@@ -240,6 +253,9 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.deck.modified': 'Modified Fibonacci',
   'poker.deck.tshirt': 'T-shirt',
   'poker.deck.powers': 'Powers of 2',
+  'poker.deck.complexity': 'Complexity',
+  'poker.deck.time': 'Time',
+  'poker.deck.confidence': 'Confidence',
   'poker.deck.custom': 'Custom',
   'poker.deck.typed': 'Your cards, separated by commas',
   'poker.deck.placeholder': '1, 2, 4, 8, ?',
@@ -248,8 +264,16 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.deck.error.too-many': 'At most 24 cards.',
   'poker.deck.error.too-long': 'A card is 6 characters at most, with no control character.',
   'poker.deck.error.duplicate': 'Two cards are the same.',
-  'poker.card.coffee': 'Coffee break',
-  'poker.card.unknown': 'No idea',
+  'poker.special.info': 'Need more information',
+  'poker.special.pass': 'Pass',
+  'poker.special.split': 'Split it',
+  'poker.special.known': 'Already known',
+  'poker.special.break': 'Break (retired)',
+  'poker.results.signal': '{card}: {names}',
+  'poker.results.passed': 'Passed: {names}',
+  'poker.verdict.split': 'Most say: split it',
+  'poker.verdict.known': 'Most say: already known',
+  'poker.verdict.info': 'Needs more information',
   'poker.name.label': 'What should we call you?',
   'poker.name.join': 'Join the room',
   'poker.table.title': 'The table',
@@ -261,6 +285,7 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.hand.title': 'Your hand',
   'poker.hand.pick': 'Pick a card',
   'poker.hand.keys': 'From the keyboard: type the name of a card, for example 5, 13 or ?.',
+  'poker.hand.played': 'You played: {card}',
   'poker.hand.card': 'Card {card}',
   'poker.round': 'Round {n}',
   'poker.round.revote': 'Round {n}, vote again',
@@ -454,7 +479,9 @@ export function pt(key: PokerKey, params?: Record<string, string | number>): str
   return params ? raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`)) : raw
 }
 
-/** What a card says to a screen reader: the coffee card and the question mark have a name, any other card is its own label. */
+/** What a card says to a screen reader: a special card has its name, any other card is its own label. */
 export function cardLabel(card: string): string {
-  return card === '☕' ? pt('poker.card.coffee') : card === '?' ? pt('poker.card.unknown') : pt('poker.hand.card', { card })
+  const special = SPECIAL_CARDS.find((c) => c.token === card)
+  if (special) return pt(`poker.special.${special.id}`)
+  return card === CUP_CARD ? pt('poker.special.break') : pt('poker.hand.card', { card })
 }

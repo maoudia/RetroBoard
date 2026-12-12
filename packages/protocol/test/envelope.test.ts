@@ -384,8 +384,11 @@ describe('poker room events (ADR-0042)', () => {
   it('keeps a poker command of a newer version as unknown, with every key of its body, and still refuses a known command that does not fit', () => {
     const body = { t: 'poker', cmd: { t: 'timer.start', title: 'x', points: [1, 2] } }
     expect(parseEventOrUnknown(signed(body))).toEqual({ kind: 'unknown', event: signed(body) })
-    for (const t of ['seat.join', 'settings.update', 'round.start', 'vote.seal', 'round.reveal', 'estimate.decide', 'story.add', 'story.import', 'story.select', 'story.edit', 'story.remove', 'story.move']) expect(POKER_COMMAND_TAGS.has(t), t).toBe(true)
-    expect(POKER_COMMAND_TAGS.size).toBe(12)
+    for (const t of ['seat.join', 'settings.update', 'round.start', 'vote.seal', 'round.reveal', 'estimate.decide', 'story.add', 'story.import', 'story.select', 'story.edit', 'story.remove', 'story.move', 'deck.style']) expect(POKER_COMMAND_TAGS.has(t), t).toBe(true)
+    expect(POKER_COMMAND_TAGS.size).toBe(13)
+    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 'tee', name: 'Shirts' } }))).toMatchObject({ kind: 'known' })
+    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style' } }))).toBeNull()
+    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 5 } }))).toBeNull()
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'round.reveal' } }))).toBeNull()
   })
 

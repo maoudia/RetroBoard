@@ -159,10 +159,11 @@ interface CardSkin {
 | Sakura | solid | 1.4 | petals: staggered rounded dots in `--accent2` | 5 | round |
 
 Rules, each with a test (task 1.3 and 6.1):
-- **Every theme in `THEMES` has a skin.** A unit test iterates the themes package, so the eight genre themes of `themes-pop-culture` cannot ship without one, and a new theme fails the build until its card exists.
+- **Every theme in `THEMES` has a skin** (17 today). A unit test iterates the themes package, so the eight genre themes of `themes-pop-culture` cannot ship without one, and a new theme fails the build until its card exists.
 - **Contrast stays.** Face edge and empty-slot edge are 3:1 against the page and the surface, the label is 4.5:1, a back's two tones are told apart at 3:1, in the nine themes and both variants (the spec modelled on `tests/e2e/contrast-themes.spec.ts`). A skin that fails is adjusted in its own record, never in a theme file.
 - **No second source of colour.** A skin may only use theme tokens; a hard-coded hex is refused by `design-tokens.test.ts`, as for every component.
-- **The hue of "Card colours" still wins on the back** (`--poker-back`, `poker-design-v2` 5.3): a moderator's hue replaces the colour of the pattern, not the pattern.
+- **No hue of its own.** The "Card colours" section of `poker-design-v2` 5.3 was removed before this change was built (a room's cards follow the theme), so nothing overrides the colour of a pattern, and the start page keeps no such section.
+- **The genre themes** landed before this change: they share the nine patterns, each with an edge and a corner of its own (the record in `skins.ts`).
 - **Forced colours** drop patterns to a single `CanvasText` edge and a faint hatch, as today.
 
 Until the room's own theme is imposed on everybody (`poker-in-retroboard` group 1), a person sees the skin of their device's theme.

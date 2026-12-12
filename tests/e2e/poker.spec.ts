@@ -39,7 +39,7 @@ test('the start page is one decision: deck chips fill the round chips, the typed
   await page.goto('/poker')
   // Fibonacci is chosen at once: one press on Create is a room.
   await expect(page.getByTestId('poker-deck-fibonacci')).toBeChecked()
-  await expect(cardsOf(page)).toHaveText(['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕'])
+  await expect(cardsOf(page)).toHaveText(['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '~split'])
   await expect(page.getByTestId('poker-start-action')).toBeEnabled()
   // The headline, the Beta tag once, one lead line and one muted privacy line; no typed list for a preset.
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
@@ -47,17 +47,17 @@ test('the start page is one decision: deck chips fill the round chips, the typed
   await expect(page.getByTestId('poker-cards')).toHaveCount(0)
 
   await page.getByTestId('poker-deck-tshirt').check({ force: true })
-  await expect(cardsOf(page)).toHaveText(['XS', 'S', 'M', 'L', 'XL', 'XXL', '?'])
+  await expect(cardsOf(page)).toHaveText(['XS', 'S', 'M', 'L', 'XL', 'XXL', '?', '~split'])
   await expect(page.getByTestId('poker-cards')).toHaveCount(0)
   await page.getByTestId('poker-deck-powers').check({ force: true })
-  await expect(cardsOf(page)).toHaveText(['1', '2', '4', '8', '16', '32', '64', '?'])
+  await expect(cardsOf(page)).toHaveText(['1', '2', '4', '8', '16', '32', '64', '?', '~split'])
   await page.getByTestId('poker-deck-modified').check({ force: true })
   await expect(cardsOf(page)).toHaveCount(13)
 
   // Custom shows the field, which starts as the current deck; a typed list is the deck, and a bad one says why and cannot be created.
   await page.getByTestId('poker-deck-custom').check({ force: true })
   await expect(page.getByTestId('poker-cards')).toBeFocused()
-  await expect(page.getByTestId('poker-cards')).toHaveValue('0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?, ☕')
+  await expect(page.getByTestId('poker-cards')).toHaveValue('0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?, ~split')
   await page.getByTestId('poker-cards').fill('1, 2, 4, 8, ?')
   await expect(page.getByTestId('poker-deck-custom')).toBeChecked()
   await expect(cardsOf(page)).toHaveText(['1', '2', '4', '8', '?'])
@@ -536,7 +536,7 @@ test('the chosen card is a shape, keeps the contrast of its face and is never di
   // A voted seat shows the back of a card: a pattern and no text; an empty seat would show the dashed slot.
   const back = page.locator('[data-testid="poker-seat"] .pcard[data-variant="back"]')
   await expect(back).toHaveCount(1)
-  expect(await back.evaluate((el) => [el.textContent, getComputedStyle(el, '::before').backgroundImage.includes('repeating-linear-gradient')])).toEqual(['', true])
+  expect(await back.evaluate((el) => [el.textContent, getComputedStyle(el, '::before').backgroundImage !== 'none'])).toEqual(['', true])
   await noViolation(page, 'room-chosen')
   await ctx.close()
 })
@@ -974,9 +974,13 @@ test('a seat: avatar with a ring for you, a crown for the moderator, a back with
  * Change poker-design-v2, group 3: reveal and results. The flip, the results card (two numbers, the consensus meter with its words, the
  * distribution, the outliers), "Use 5", the one filled button and the announcements, on rooms of real tabs and the real relay.
  */
-const FIB = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕']
+const FIB = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '~split']
 /** Plays a card of the default deck by its face. */
-const pick = (page: Page, card: string) => page.getByTestId(`poker-card-${FIB.indexOf(card)}`).check({ force: true })
+const pick = async (page: Page, card: string) => {
+  // The hand rises back in 150 ms after a round: a forced click lands once it is still.
+  await page.waitForFunction(() => document.getAnimations().length === 0)
+  await page.getByTestId(`poker-card-${FIB.indexOf(card)}`).check({ force: true })
+}
 /** Everybody plays (the moderator first), and the moderator reveals once every seat shows its card back. */
 const playRound = async (mod: Page, others: readonly Page[], cards: readonly string[]) => {
   await pick(mod, cards[0]!)
@@ -1283,7 +1287,7 @@ test('a round of question marks has one column and no number; a T-shirt round sh
   expect(await columns(marks.page)).toEqual([['?', '2']])
   await expect(marks.page.getByTestId('poker-no-numbers')).toHaveText('No numbered card in this round')
   for (const id of ['poker-average', 'poker-median', 'poker-use', 'poker-suggestion']) await expect(marks.page.getByTestId(id)).toHaveCount(0)
-  await expect(marks.page.getByTestId('poker-meter')).toContainText('Everyone agrees')
+  await expect(marks.page.getByTestId('poker-meter')).toContainText('Needs more information')
   await expect(marks.page.getByTestId('poker-outlier')).toHaveCount(0)
   await marks.close()
 

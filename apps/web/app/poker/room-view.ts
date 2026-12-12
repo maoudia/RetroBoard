@@ -2,7 +2,7 @@
  * What the room says, by state and role (change poker-design-v2, K6): the one status line of the bar and the one hint.
  * Pure functions of the view model, so a unit test holds the table of the design.
  */
-import type { ConsensusLevel, RoundDigest } from '@retroboard/application'
+import type { ConsensusLevel, RoundDigest, SpecialVerdict } from '@retroboard/application'
 import type { PokerView, SeatView } from './client'
 import type { PokerKey } from './strings'
 
@@ -58,7 +58,11 @@ export function hintOf(v: PokerView, say: (line: Say) => string): Say | null {
 
 /** The moderator's filled button after the reveal (K9): Next round when the room agrees (strong or full), Vote again when it does not. */
 export type Primary = 'revote' | 'next'
-export const primaryOf = (verdict: ConsensusLevel | null): Primary => (verdict === 'all' || verdict === 'strong' ? 'next' : 'revote')
+export const primaryOf = (verdict: ConsensusLevel | null, special: SpecialVerdict | null = null): Primary => {
+  // A story the room knows is closed with the next one; one to split or to clarify is voted again.
+  if (special !== null) return special === 'known' ? 'next' : 'revote'
+  return verdict === 'all' || verdict === 'strong' ? 'next' : 'revote'
+}
 
 /** A figure with at most two decimals and no trailing zero: 7.2, 5, 3.67. */
 export const figure = (n: number): string => String(Math.round(n * 100) / 100)
@@ -81,7 +85,7 @@ export function announceOf(prev: PokerView | null, v: PokerView, say: (line: Say
 function revealed(v: PokerView, say: (line: Say) => string): Say {
   const { stats, verdict } = v
   if (!stats || !verdict) return { key: 'poker.announce.revealedBare' }
-  const word = say({ key: `poker.verdict.${verdict}` })
+  const word = say({ key: `poker.verdict.${v.special ?? verdict}` })
   if (stats.counted === 0) return { key: 'poker.announce.revealedNone', params: { verdict: word } }
   if (stats.average === null || stats.median === null) return { key: 'poker.announce.revealedMedian', params: { median: stats.suggestion ?? '', verdict: word } }
   return { key: 'poker.announce.revealed', params: { average: figure(stats.average), median: figure(stats.median), verdict: word } }

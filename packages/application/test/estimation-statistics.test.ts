@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Round } from '@retroboard/domain'
-import { cardValue, consensusLevel, isNumericDeck, openRound, outliers, presetCards, roundStatistics } from '../src'
+import { cardValue, consensusLevel, isNumericDeck, openRound, outliers, presetCards, roundStatistics, specialVerdict } from '../src'
 
 const fib = presetCards('fibonacci')
 const modified = presetCards('modified')
@@ -68,14 +68,15 @@ describe('numeric decks', () => {
   })
 
   it('special cards are counted as cards cast and kept out of the numbers and the spread', () => {
-    const s = roundStatistics(fib, pick(fib, '5', '?', '☕', '8'))
+    const s = roundStatistics(fib, pick(fib, '5', '?', '~split', '8'))
     expect(s).toMatchObject({ cast: 4, counted: 2, average: 6.5, median: 6.5, mode: ['5', '8'], consensus: 0.25, suggestion: '8' })
     expect(s.spread).toEqual({ low: '5', high: '8', steps: 1 })
-    expect(s.counts.map((c) => c.card)).toEqual(['5', '8', '?', '☕'])
+    expect(s.counts.map((c) => c.card)).toEqual(['5', '8', '?', '~split'])
+    expect(s.signals).toEqual({ info: 1, pass: 0, split: 1, known: 0 })
   })
 
   it('a round of special cards only has votes and no numbers', () => {
-    const s = roundStatistics(fib, pick(fib, '?', '?', '☕'))
+    const s = roundStatistics(fib, pick(fib, '?', '?', '~split'))
     expect(s).toMatchObject({ cast: 3, counted: 0, average: null, median: null, mode: [], spread: null, suggestion: null, unanimous: false })
     expect(s.consensus).toBeCloseTo(2 / 3)
     expect(roundStatistics(fib, pick(fib, '?', '?'))).toMatchObject({ unanimous: true, consensus: 1, suggestion: null })
@@ -128,8 +129,45 @@ describe('ordinal decks (T-shirt sizes)', () => {
   })
 })
 
+describe('the special cards of a round (change poker-deck-studio, S4)', () => {
+  const deck = ['5', '8', '13', '?', '~pass', '~split', '~known']
+  const of = (...cards: string[]) => roundStatistics(deck, pick(deck, ...cards))
+
+  it('leaves a pass out of the cards cast and of the consensus, and still shows it', () => {
+    const s = of('8', '5', '5', '?', '13', '~pass')
+    expect(s).toMatchObject({ cast: 5, counted: 4, average: 7.75, median: 6.5, consensus: 0.4, signals: { info: 1, pass: 1, split: 0, known: 0 } })
+    expect(s.counts.find((c) => c.card === '~pass')).toEqual({ card: '~pass', votes: 1 })
+    expect(of('5', '5', '~pass')).toMatchObject({ cast: 2, consensus: 1, unanimous: true })
+  })
+
+  it('counts no signal in a round of numbers', () => {
+    expect(of('5', '8').signals).toEqual({ info: 0, pass: 0, split: 0, known: 0 })
+    expect(roundStatistics(deck, []).signals).toEqual({ info: 0, pass: 0, split: 0, known: 0 })
+    expect(of('8', '~split').signals).toEqual({ info: 0, pass: 0, split: 1, known: 0 })
+  })
+
+  it('has no consensus when every card is a pass', () => {
+    expect(of('~pass', '~pass')).toMatchObject({ cast: 0, consensus: 0, unanimous: false, suggestion: null, signals: { pass: 2 } })
+    expect(specialVerdict(of('~pass', '~pass'))).toBeNull()
+  })
+
+  it('says split or already known at half of the cards cast, and needs more information beyond half', () => {
+    expect(specialVerdict(of('~split', '~split', '~split', '~split', '5', '8'))).toBe('split')
+    expect(specialVerdict(of('~split', '5'))).toBe('split')
+    expect(specialVerdict(of('~known', '~known', '~known', '~known', '5', '8'))).toBe('known')
+    expect(specialVerdict(of('~known', '5', '~pass', '~pass'))).toBe('known')
+    // A tie of the two says split.
+    expect(specialVerdict(of('~split', '~known'))).toBe('split')
+    expect(specialVerdict(of('?', '?', '5'))).toBe('info')
+    expect(specialVerdict(of('?', '5'))).toBeNull()
+    expect(specialVerdict(of('~split', '5', '8'))).toBeNull()
+    expect(specialVerdict(of('5', '5'))).toBeNull()
+    expect(specialVerdict(of())).toBeNull()
+  })
+})
+
 describe('opening a revealed round', () => {
-  const round = (over: Partial<Round>): Round => ({ id: 'r1', story: null, opener: 'o', pub: 'p', revote: false, deck: fib, at: 0, countdown: 0, ballots: { a: 'sa', b: 'sb', c: 'sc' }, revealKey: 'k', decided: null, ...over })
+  const round = (over: Partial<Round>): Round => ({ id: 'r1', story: null, opener: 'o', pub: 'p', revote: false, deck: fib, at: 0, countdown: 0, ballots: { a: 'sa', b: 'sb', c: 'sc' }, revealKey: 'k', decided: null, look: 'plain', ...over })
 
   it('opens every ballot with the key of the reveal and lists the ones that do not open', async () => {
     const seen: string[] = []

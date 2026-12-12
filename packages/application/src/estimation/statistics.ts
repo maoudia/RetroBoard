@@ -3,17 +3,20 @@
  *
  * Numeric decks (every card but `?`, the coffee card and the infinity card is a number, `½` is one half) give average, median, mode and
  * spread over the numeric cards. Any other deck (T-shirt sizes, words) is ordinal: its cards are ranked by their place in the deck, the
- * median is a card and the average is not defined. Special cards are counted as cards cast and kept out of every number.
+ * median is a card and the average is not defined. Special cards are kept out of every number; they are counted as cards cast, except Pass,
+ * which is a ballot but no estimate (change poker-deck-studio, S4): it is in `counts` and in `signals`, not in `cast` or in the consensus.
  * Ties: the median of an even count lies between two cards, the suggestion is the card nearest to it and goes to the higher one when two
  * are as near; the mode lists every card with the top count, in deck order.
  */
-import { isSpecialCard } from './decks'
+import { isSpecialCard, PASS_CARD, SPECIAL_CARDS, type SpecialId } from './decks'
 
 export interface CardCount { readonly card: string; readonly votes: number }
 
 export interface Statistics {
-  /** Cards cast, special ones included. */
+  /** Cards cast, special ones included, Pass left out. */
   readonly cast: number
+  /** How many ballots are each of the four special cards. */
+  readonly signals: Readonly<Record<SpecialId, number>>
   /** Cards cast that count in the numbers (not `?`, coffee, infinity). */
   readonly counted: number
   /** A count for every card cast, in deck order. */
@@ -27,7 +30,7 @@ export interface Statistics {
   readonly mode: readonly string[]
   /** Lowest and highest counted card, and the number of deck steps between them. */
   readonly spread: { readonly low: string; readonly high: string; readonly steps: number } | null
-  /** Share of the cards cast on the card cast most (several cards share it on a tie): 1 is unanimity. */
+  /** Share of the cards cast on the card cast most (several cards share it on a tie): 1 is unanimity, 0 when nothing was cast. */
   readonly consensus: number
   readonly unanimous: boolean
   /** The card nearest to the median (to the middle card of an ordinal deck), never applied by itself. */
@@ -46,22 +49,29 @@ export const isNumericDeck = (deck: readonly string[]): boolean => {
   return plain.length > 0 && plain.every((c) => cardValue(c) !== null)
 }
 
-const nothing = (ordinal: boolean): Statistics => ({ cast: 0, counted: 0, counts: [], ordinal, average: null, median: null, mode: [], spread: null, consensus: 0, unanimous: false, suggestion: null })
+const noSignals = (): Record<SpecialId, number> => ({ info: 0, pass: 0, split: 0, known: 0 })
+
+const nothing = (ordinal: boolean): Statistics => ({ cast: 0, signals: noSignals(), counted: 0, counts: [], ordinal, average: null, median: null, mode: [], spread: null, consensus: 0, unanimous: false, suggestion: null })
 
 /** `picks` are deck indexes (what a ballot opens to); an index outside the deck is not a card and is left out. */
 export function roundStatistics(deck: readonly string[], picks: readonly number[]): Statistics {
   const cards = picks.filter((i) => Number.isInteger(i) && i >= 0 && i < deck.length)
   const ordinal = !isNumericDeck(deck)
+  // Stryker disable next-line ConditionalExpression: equivalent, an empty round folds to the same empty statistics below
   if (cards.length === 0) return nothing(ordinal)
   const tally = new Map<number, number>()
   for (const i of cards) tally.set(i, (tally.get(i) ?? 0) + 1)
   const counts = [...tally].sort(([a], [b]) => a - b).map(([i, votes]) => ({ card: deck[i]!, votes }))
-  const top = Math.max(...tally.values())
+  const signals = noSignals()
+  for (const { token, id } of SPECIAL_CARDS) signals[id] = counts.find((c) => c.card === token)?.votes ?? 0
+  const estimates = [...tally].filter(([i]) => deck[i] !== PASS_CARD).map(([, n]) => n)
+  const cast = cards.length - signals.pass
+  const top = Math.max(0, ...estimates)
 
   // Ranks: the value of a numeric card, the place in the deck of a card of an ordinal deck. Special cards have none.
   const rankOf = (i: number): number | null => (ordinal ? (isSpecialCard(deck[i]!) ? null : i) : cardValue(deck[i]!))
   const ranked = cards.map((i) => ({ i, rank: rankOf(i) })).filter((c): c is { i: number; rank: number } => c.rank !== null).sort((a, b) => a.rank - b.rank)
-  const base = { cast: cards.length, counts, ordinal, consensus: top / cards.length, unanimous: tally.size === 1 }
+  const base = { cast, signals, counts, ordinal, consensus: cast === 0 ? 0 : top / cast, unanimous: estimates.length === 1 }
   if (ranked.length === 0) return { ...nothing(ordinal), ...base }
 
   const modeTop = Math.max(...[...tally].filter(([i]) => rankOf(i) !== null).map(([, n]) => n))
@@ -118,4 +128,15 @@ export function outliers(stats: Statistics, played: readonly { readonly voter: s
   if (!spread || spread.steps <= 1) return noOutliers
   const of = (card: string): Outlier | null => (stats.mode.includes(card) ? null : { card, voters: played.filter((p) => p.card === card).map((p) => p.voter) })
   return { lowest: of(spread.low), highest: of(spread.high) }
+}
+
+/** What the special cards of a revealed round say (S4): the story should be split or is already known (at least half of the cards cast), or it needs more information (most of them). */
+export type SpecialVerdict = 'split' | 'known' | 'info'
+
+export function specialVerdict(stats: Pick<Statistics, 'cast' | 'signals'>): SpecialVerdict | null {
+  const { cast, signals } = stats
+  if (cast === 0) return null
+  if (signals.split * 2 >= cast) return 'split'
+  if (signals.known * 2 >= cast) return 'known'
+  return signals.info * 2 > cast ? 'info' : null
 }
