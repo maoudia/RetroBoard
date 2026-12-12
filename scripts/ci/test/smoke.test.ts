@@ -42,7 +42,7 @@ function fakeSite(relay: { present: boolean; foreign: number; crosses: boolean }
       if (url.endsWith('/healthz')) return { ok: true, status: 200, headers: new Headers(), text: async () => 'ok' }
       if (url.endsWith('/_nuxt/abc123.js')) return asset(assets.script?.status ?? 200, assets.script?.headers ?? js)
       if (url.includes('/_nuxt/')) return asset(assets.missing?.status ?? 404, assets.missing?.headers ?? {})
-      return html(url.endsWith('/') ? HOME : 'page')
+      return html(new URL(url).pathname === '/' ? HOME : 'page')
     },
     WebSocket: FakeWebSocket,
     upgrade: async () => relay.foreign,
@@ -100,6 +100,19 @@ describe('the smoke test', () => {
     }
     expect(await runSmoke(BASE, site)).toEqual([])
     expect(hits).toBe(3)
+  })
+
+  it('follows a stale landing page to the entry script of the new version', async () => {
+    const site = fakeSite({ present: true, foreign: 403, crosses: true })
+    let homes = 0
+    const answer = site.fetch
+    site.fetch = async (url: string) => {
+      if (new URL(url).pathname !== '/') return answer(url)
+      homes++
+      const res = await answer(url)
+      return { ...res, text: async () => (homes < 3 ? (await res.text()).replace('abc123', 'old999') : res.text()) }
+    }
+    expect(await runSmoke(BASE, site)).toEqual([])
   })
 
   it('still fails when the entry script never appears, after a bounded number of tries', async () => {

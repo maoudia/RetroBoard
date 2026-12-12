@@ -87,7 +87,8 @@ export async function runSmoke(base, deps = {}) {
   const gone = await get(`${base}/_nuxt/${randomBytes(8).toString('hex')}.js`)
   const goneCache = gone.headers.get('cache-control') ?? ''
   check(gone.status === 404 && (goneCache === '' || /\bno-store\b/.test(goneCache)) && !(gone.headers.get('content-type') ?? '').includes('text/html'), 'a missing /_nuxt/ file answers an uncacheable 404')
-  const entry = html.match(/\/_nuxt\/[\w.-]+\.js/)?.[0]
+  const entryOf = (page) => page.match(/\/_nuxt\/[\w.-]+\.js/)?.[0]
+  let entry = entryOf(html)
   const servedWell = (res) => res?.status === 200 && /javascript/.test(res.headers.get('content-type') ?? '') && res.headers.get('x-content-type-options') === 'nosniff' && (res.headers.get('strict-transport-security') ?? '') !== ''
   let script = null
   for (let attempt = 1; entry && attempt <= PROPAGATION_TRIES; attempt++) {
@@ -95,6 +96,9 @@ export async function runSmoke(base, deps = {}) {
     if (servedWell(script)) break
     log(`     attempt ${attempt}/${PROPAGATION_TRIES}: ${entry} answered ${script.status} ${script.headers.get('content-type') ?? '(no content-type)'}`)
     if (attempt < PROPAGATION_TRIES) await new Promise((resolve) => setTimeout(resolve, propagationMs))
+    // The landing page may be a stale copy that names the previous entry (already gone from the new assets, deploy of 2026-12-12):
+    // read it again, past any cache, so that the file we wait for is the one the new version names.
+    entry = entryOf(await (await get(`${base}/?smoke=${randomBytes(4).toString('hex')}`)).text()) ?? entry
   }
   check(servedWell(script), `the entry script ${entry ?? '(not found in the landing page)'} answers 200 as JavaScript with nosniff and HSTS`)
 
