@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.95.0](https://github.com/maoudia/RetroBoard/compare/v1.94.0...v1.95.0) (2026-12-12)
+
+
+### Features
+
+* **brand:** twelve product pictograms in the rb icon collection ([#926](https://github.com/maoudia/RetroBoard/issues/926)) ([2516b6d](https://github.com/maoudia/RetroBoard/commit/2516b6d45f1940cbf70755be3087f09d41bc18d4))
+* **chat:** finish message controls with undo, export guard and guide ([#929](https://github.com/maoudia/RetroBoard/issues/929)) ([0341bfa](https://github.com/maoudia/RetroBoard/commit/0341bfab89dd1a8414a4b24d52dc59579e308894))
+* **companion:** local AI providers, facilitator bot and playful companion ([#931](https://github.com/maoudia/RetroBoard/issues/931)) ([f65daf2](https://github.com/maoudia/RetroBoard/commit/f65daf2c4f5f493978f89ce39d7860a58cdf84d3))
+* **crypto:** hybrid post-quantum signatures for the facilitator authority and an upgrade path for old boards ([#933](https://github.com/maoudia/RetroBoard/issues/933)) ([68e9f7d](https://github.com/maoudia/RetroBoard/commit/68e9f7d6f446c6b16b6ce9774dc01abf42eaae45))
+* **landing:** Agent friendly section and agent-sessions 1.1 ([#927](https://github.com/maoudia/RetroBoard/issues/927)) ([e061fb9](https://github.com/maoudia/RetroBoard/commit/e061fb97d3feb5e0d53cb3ba9bd2f6946d166586))
+* **mcp:** invite AI agents and a local MCP server for them to join a retro ([#934](https://github.com/maoudia/RetroBoard/issues/934)) ([2704b08](https://github.com/maoudia/RetroBoard/commit/2704b08fbb3fdbc4a28441d025d1da9868142bdb))
+* **poker:** deck glyphs, skins, special cards and team decks ([#928](https://github.com/maoudia/RetroBoard/issues/928)) ([7f5a621](https://github.com/maoudia/RetroBoard/commit/7f5a621a49a9d22cfc45c1ca695ec63bd6d7b12a))
+* **web:** raise-hand queue, pass the mic, speaker ring and talk balance ([#930](https://github.com/maoudia/RetroBoard/issues/930)) ([1c0b6cb](https://github.com/maoudia/RetroBoard/commit/1c0b6cb6e3ee79d7b4f7aec1dd9f849540434026))
+
 ## [1.94.0](https://github.com/maoudia/RetroBoard/compare/v1.93.0...v1.94.0) (2026-12-11)
 
 
