@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.95.1](https://github.com/maoudia/RetroBoard/compare/v1.95.0...v1.95.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **smoke:** re-read the landing page while waiting for the entry script ([#937](https://github.com/maoudia/RetroBoard/issues/937)) ([0fb0337](https://github.com/maoudia/RetroBoard/commit/0fb0337e1e1a69d49685e4657c64f1581e5e01c9))
+
 ## [1.95.0](https://github.com/maoudia/RetroBoard/compare/v1.94.0...v1.95.0) (2026-12-12)
 
 
