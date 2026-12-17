@@ -85,10 +85,10 @@ function story(key: string | null, title: string, rounds: readonly SessionRoundI
 /** One item per story of the list, then the rounds played on no story of it, a first round and its re-votes being one item. */
 export function buildPokerSession(input: PokerSessionInput, o: { voters?: boolean } = {}): PokerSession {
   const voters = o.voters === true
-  const known = new Set(input.stories.map((s) => s.id))
+  const known = new Set<string | null>(input.stories.map((s) => s.id))
   const items: SessionStory[] = input.stories.map((s) => story(s.key, s.title, input.rounds.filter((r) => r.story === s.id), voters))
   const loose: SessionRoundInput[][] = []
-  for (const r of input.rounds.filter((x) => x.story === null || !known.has(x.story))) {
+  for (const r of input.rounds.filter((x) => !known.has(x.story))) {
     if (r.revote && loose.length) loose[loose.length - 1]!.push(r)
     else loose.push([r])
   }
