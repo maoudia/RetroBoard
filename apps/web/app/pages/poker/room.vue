@@ -2,7 +2,7 @@
 // Scrum Poker room (change scrum-poker, ADR-0042, beta; look and layout from change poker-design-v2): one tab creates it, others join by the link,
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
-import { presetOf, presetOfId, secondsLeft } from '@retroboard/application'
+import { buildPokerSession, presetOf, resolveShortcut, presetOfId, secondsLeft } from '@retroboard/application'
 import { formatInvite, type KeyRing, parseInvite, participantRing, suggestThemeForDate } from '@retroboard/domain'
 import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
@@ -12,6 +12,9 @@ import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
 import { pokerLibraryEntry } from '~/poker/library'
+import { keyboardOwner } from '~/composables/useShortcuts'
+import { dayOf } from '~/utils/file-kind'
+import type { PokerExportSource } from '~/utils/poker-export'
 import PokerSummary from '~/components/poker/PokerSummary.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
@@ -61,6 +64,26 @@ function fly(t: { name: string; emoji: string }) {
   flying.value = [...flying.value.slice(-4), { id, ...t }]
   setTimeout(() => { flying.value = flying.value.filter((f) => f.id !== id) }, 1_800)
 }
+/** The Export dialog (task 4.2) loads the first time it is asked for: the exporters stay out of the room's first load. */
+const ui = useUiStore()
+const exportMounted = ref(false)
+function openExport() { exportMounted.value = true; ui.open('export') }
+/** What the dialog exports: the session built on this device when asked, with a card by person only when the person turned that on. */
+const exportSource = computed<PokerExportSource>(() => ({
+  title: pt('poker.library.title', { date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }) }),
+  field: view.value?.estimateField ?? 'Story Points',
+  build: (voters) => buildPokerSession(client!.sessionInput(pt('poker.library.title', { date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }) }), dayOf(new Date())), { voters }),
+}))
+/** The `e` key of the boards opens the Export door of a room too. */
+function onKey(e: KeyboardEvent) {
+  if (!live.value) return
+  const owner = keyboardOwner(e.target)
+  const match = resolveShortcut({ key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey, isComposing: e.isComposing, altGraph: e.getModifierState('AltGraph') },
+    { enabled: useSettingsStore().s.shortcuts, ...owner, dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'), facilitator: false })
+  if (match?.id === 'export.open') { e.preventDefault(); openExport() }
+}
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 onMounted(() => {
   const invite = parseInvite(location.hash)
@@ -225,7 +248,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
     <AmbientLayer />
     <template v-if="live && view">
-      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories :summary="view.played > 0" @invite="openInvite" @roles="rolesOpen = true" @stories="storiesOpen = true" @summary="summaryOpen = true" />
+      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories :summary="view.played > 0" export @invite="openInvite" @export="openExport" @roles="rolesOpen = true" @stories="storiesOpen = true" @summary="summaryOpen = true" />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">{{ announcement }}</div>
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
@@ -281,6 +304,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
       <ShareDialog kind="poker" :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }" :open="inviteOpen" :link="shareUrl" :passcode="view.steerer ? passcode : null" @update:open="inviteOpen = $event" />
+      <LazyExportDialog v-if="exportMounted" :poker="exportSource" />
       <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" />
       <PokerStories
         v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" :field="view.estimateField" @import-jira="storiesOpen = false; importOpen = true"

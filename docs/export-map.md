@@ -57,6 +57,8 @@ Anyone with the board. "Actions only" filters every destination but Jira (action
 | Where | Content |
 |---|---|
 | `ShareDialog.vue` | board or poker-room link (copied, never printed for a room), chat text, passcode, facilitator link (copies), `mailto:` invite: people and links only |
+| `ExportDialog.vue` with `poker` (room's Export, `poker/PokerBar.vue`, key `e`) | the session of a room (change poker-in-retroboard, task 4.2): the same destinations but Repository and Backup; Markdown, Jira CSV (`Issue key, Summary, <estimate field>, Rounds, Consensus`), JSON `kind: "poker"` (`packages/exporters/schema/poker-export.schema.json`), the text card, Docs, Sheets, Slack, agents; "Estimates only" and "Include who voted what" (off, and off again after each export) |
+| `export/PokerReportPane.vue` | the estimation report, plain or sealed (`-encrypted.html`), task 4.3 |
 | `PasscodeField.vue` | generated passcode (copy), part of creating a board or an estimation room |
 | `poker/PokerStories.vue` | "Copy for Jira": table and CSV of the decided estimates, keyed by issue key |
 | `SyncSettings.vue` | recovery key: printed, saved or copied. It is a secret to keep safe, not an export, and stays with Sync |

@@ -4,7 +4,7 @@
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
  * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
  */
-import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, sessionPhase, sessionSummary, type SessionSummary, type ReplicaStorePort, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent, SPECIAL_CARDS, type SpecialId, specialVerdict, type SpecialVerdict } from '@retroboard/application'
+import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, sessionPhase, sessionSummary, type PokerSessionInput, type SessionSummary, type ReplicaStorePort, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent, SPECIAL_CARDS, type SpecialId, specialVerdict, type SpecialVerdict } from '@retroboard/application'
 import { deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, openCardPq, randomBytes, roundHybridKeyPair, roundKeyPair, roundSeedPq, seal, sealCard, sealCardPq, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput, type DeckLook } from '@retroboard/domain'
 import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION, parseThrow, THROW_EMOJI } from '@retroboard/protocol'
@@ -555,6 +555,25 @@ export class PokerClient {
 
   private send(frame: unknown): void {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(frame))
+  }
+
+  /** The session as the exporters read it (task 4.1): the stories, the rounds with their statistics and, once ballots are open, who played what. Computed here, on this device. */
+  sessionInput(title: string, date: string): PokerSessionInput {
+    const poker = this.ledger.poker
+    const seats = poker?.seats ?? []
+    const names = new Map(seats.map((s) => [s.key, s.name]))
+    return {
+      title, date, deck: poker?.deck ?? [], estimateField: poker?.estimateField ?? null, participants: seats.filter((s) => s.voter).length,
+      stories: (poker?.stories ?? []).map(({ id, title: name, key }) => ({ id, title: name, key })),
+      rounds: (poker?.rounds ?? []).map((r) => {
+        const cards = this.opened.get(r.id)?.cards
+        const open = r.revealKey !== null && cards
+        return {
+          story: r.story, revote: r.revote, decided: r.decided, stats: open ? roundStatistics(r.deck, Object.values(cards.picks)) : null,
+          cards: open ? Object.entries(cards.picks).flatMap(([key, i]) => (r.deck[i] === undefined ? [] : [{ voter: names.get(key) ?? '?', card: r.deck[i]! }])) : null,
+        }
+      }),
+    }
   }
 
   private emit(): void {
