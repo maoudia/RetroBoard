@@ -7,8 +7,8 @@
 
 ## 2. Split the large files
 
-- [ ] 2.1 transport/encrypted.ts split by concern; verify unit tests
-- [ ] 2.2 board.vue and PrivateSection.vue panel logic moved to composables; verify unit tests and `pnpm e2e:core`
+- [x] 2.1 transport/encrypted.ts split by concern; verify unit tests
+- [x] 2.2 board.vue and PrivateSection.vue panel logic moved to composables; verify unit tests and `pnpm e2e:core`
 
 ## 3. i18n per bounded context
 
