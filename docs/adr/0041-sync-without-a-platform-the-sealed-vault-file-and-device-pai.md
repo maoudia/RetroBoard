@@ -43,3 +43,7 @@ Details fixed by this decision:
 ## More Information
 
 Supplements ADR-0039 (not rewritten). Revisit when a browser ships a usable folder or file-system sync API on phones, or when the PAKE spike shows the protocol must change.
+
+## Post-quantum note (2026-12-17, appended, not a rewrite)
+
+OpenSpec change `post-quantum-encryption` (group 3, ADR-0048). Vault objects and `info.json` have a version 2: a suite byte in the object header, the header hashed with SHA-384, the object key derived with HKDF-SHA-384, `info.json` `version` 2 and `minReader` 2, so an older reader answers "newer version" instead of failing on an object. New vaults are version 2; earlier vaults and every version 1 object stay readable, and an earlier vault writes version 1 until it is upgraded on request. The vault key is symmetric (256 bits) and was never exposed to a public-key step; the recovery key of a new vault is 256 bits (task 3.2). Pairing two devices is the one public-key step, and it must carry the vault key only under a hybrid key agreement (task 3.3, open).

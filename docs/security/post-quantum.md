@@ -50,3 +50,5 @@ The words appear only in these files (the guard test reads this list):
 - `docs/user-guide/fr/invite.md`
 - `docs/user-guide/en/index.md`
 - `docs/user-guide/fr/index.md`
+- `docs/user-guide/en/sync.md`
+- `docs/user-guide/fr/sync.md`

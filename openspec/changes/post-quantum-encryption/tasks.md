@@ -30,7 +30,7 @@ Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hy
 - [x] 3.1 Vault object and `info.json` version 2: suite byte, SHA-384 header hash, `minReader` 2, readers for both versions, lazy re-sealing of new writes only; verify the existing `vault-file`, `local-vault` and contract tests on both versions, an old `.rbv` fixture opens, a version 2 file refused by a fixture of the old reader
 - [x] 3.2 256-bit recovery key for new vaults (52 base32 characters with the existing check characters, QR first), 160-bit keys still accepted; verify unit tests, guide text, usability note in the guide
 - [ ] 3.3 Constraint for device pairing (sync-ux group 5, still open): the vault key travels only under a hybrid key agreement authenticated by the pairing secret; write the requirement into the pairing ADR and tests when that group is built; verify a recording-relay test that a PAKE transcript alone does not give the vault key to a classical-only attacker; blocked on the independent review of section 11 of the design
-- [ ] 3.4 Documentation: sync chapter, privacy page sentence on what a stored `.rbv` reveals, ADR-0039 and ADR-0041 "post-quantum" notes (appended, never rewritten); verify `pnpm docs:check`
+- [x] 3.4 Documentation: sync chapter, privacy page sentence on what a stored `.rbv` reveals, ADR-0039 and ADR-0041 "post-quantum" notes (appended, never rewritten); verify `pnpm docs:check`
 
 ## 4. Export and local data
 
