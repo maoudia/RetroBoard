@@ -2,10 +2,21 @@
  * The session of a poker room as the exporters read it (change poker-in-retroboard, task 4.1): stories, rounds, estimates, verdicts and a count of
  * participants. Pure. What each person played is kept out of the model unless the caller asks for it (`voters`), so a writer cannot leak it by accident.
  */
-import { cardValue, consensusLevel, type ConsensusLevel, specialVerdict, type SpecialVerdict, type Statistics } from './statistics'
+import {
+  cardValue,
+  consensusLevel,
+  type ConsensusLevel,
+  specialVerdict,
+  type SpecialVerdict,
+  type Statistics,
+} from './statistics'
 
 export type SessionVerdict = ConsensusLevel | SpecialVerdict
-export interface SessionStoryInput { readonly id: string; readonly title: string; readonly key: string | null }
+export interface SessionStoryInput {
+  readonly id: string
+  readonly title: string
+  readonly key: string | null
+}
 export interface SessionRoundInput {
   /** The story of the list the round was played on, or null. */
   readonly story: string | null
@@ -67,26 +78,49 @@ export interface PokerSession {
 export const DEFAULT_ESTIMATE_FIELD = 'Story Points'
 
 /** The room's verdict on a round: what the special cards say when they carry it, else the level of agreement. */
-const verdictOf = (stats: Statistics | null): SessionVerdict | null => (stats ? specialVerdict(stats) ?? consensusLevel(stats) : null)
+const verdictOf = (stats: Statistics | null): SessionVerdict | null =>
+  stats ? (specialVerdict(stats) ?? consensusLevel(stats)) : null
 
 function story(key: string | null, title: string, rounds: readonly SessionRoundInput[], voters: boolean): SessionStory {
   const history = rounds.map((r, i): SessionRound => ({
-    n: i + 1, revote: r.revote, verdict: verdictOf(r.stats), decided: r.decided, average: r.stats?.average ?? null, median: r.stats?.median ?? null,
+    n: i + 1,
+    revote: r.revote,
+    verdict: verdictOf(r.stats),
+    decided: r.decided,
+    average: r.stats?.average ?? null,
+    median: r.stats?.median ?? null,
     ...(voters && r.cards ? { cards: r.cards.map(({ voter, card }) => ({ voter, card })) } : {}),
   }))
   const estimate = rounds.reduce<string | null>((card, r) => r.decided ?? card, null)
   const unanimous = rounds.findIndex((r) => (r.stats?.consensus ?? 0) >= 1)
   const revealed = history.filter((h, i) => rounds[i]!.stats !== null)
   const verdict = revealed.length ? revealed[revealed.length - 1]!.verdict : null
-  const status: StoryStatus = estimate !== null ? 'estimated' : verdict === 'split' ? 'split' : rounds.length ? 'parked' : 'open'
-  return { key, title, status, estimate, rounds: rounds.length, roundsToConsensus: unanimous === -1 ? null : unanimous + 1, verdict, history }
+  const status: StoryStatus =
+    estimate !== null ? 'estimated' : verdict === 'split' ? 'split' : rounds.length ? 'parked' : 'open'
+  return {
+    key,
+    title,
+    status,
+    estimate,
+    rounds: rounds.length,
+    roundsToConsensus: unanimous === -1 ? null : unanimous + 1,
+    verdict,
+    history,
+  }
 }
 
 /** One item per story of the list, then the rounds played on no story of it, a first round and its re-votes being one item. */
 export function buildPokerSession(input: PokerSessionInput, o: { voters?: boolean } = {}): PokerSession {
   const voters = o.voters === true
   const known = new Set<string | null>(input.stories.map((s) => s.id))
-  const items: SessionStory[] = input.stories.map((s) => story(s.key, s.title, input.rounds.filter((r) => r.story === s.id), voters))
+  const items: SessionStory[] = input.stories.map((s) =>
+    story(
+      s.key,
+      s.title,
+      input.rounds.filter((r) => r.story === s.id),
+      voters,
+    ),
+  )
   const loose: SessionRoundInput[][] = []
   for (const r of input.rounds.filter((x) => !known.has(x.story))) {
     if (r.revote && loose.length) loose[loose.length - 1]!.push(r)
@@ -96,13 +130,24 @@ export function buildPokerSession(input: PokerSessionInput, o: { voters?: boolea
   for (const g of loose) items.push(story(null, '', g, voters))
   const estimates = items.flatMap((s) => (s.estimate === null ? [] : [s.estimate]))
   return {
-    title: input.title, date: input.date, deck: [...input.deck], estimateField: input.estimateField?.trim() || DEFAULT_ESTIMATE_FIELD, participants: input.participants,
-    stories: items, estimated: estimates.length, total: estimates.reduce((sum, c) => sum + (cardValue(c) ?? 0), 0), rounds: input.rounds.length, withVoters: voters,
+    title: input.title,
+    date: input.date,
+    deck: [...input.deck],
+    estimateField: input.estimateField?.trim() || DEFAULT_ESTIMATE_FIELD,
+    participants: input.participants,
+    stories: items,
+    estimated: estimates.length,
+    total: estimates.reduce((sum, c) => sum + (cardValue(c) ?? 0), 0),
+    rounds: input.rounds.length,
+    withVoters: voters,
   }
 }
 
 /** "Estimates only": the decided stories alone; the total is unchanged because only estimates count in it. */
-export const estimatesOnly = (s: PokerSession): PokerSession => ({ ...s, stories: s.stories.filter((x) => x.status === 'estimated') })
+export const estimatesOnly = (s: PokerSession): PokerSession => ({
+  ...s,
+  stories: s.stories.filter((x) => x.status === 'estimated'),
+})
 
 /** Stories with no tracker key: the CSV keeps them with an empty key and the dialog says how many. */
 export const unkeyed = (s: PokerSession): number => s.stories.filter((x) => x.key === null).length
