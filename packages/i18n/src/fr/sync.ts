@@ -61,6 +61,8 @@ export const frSync = {
   'durability.propose.save': 'Enregistrer',
   'durability.propose':
     "Seul ce navigateur détient ce board, et il peut l'effacer. Enregistrez un fichier de board pour en garder une copie.",
+  'sync.upgrade.lead': 'Les anciennes versions demanderont une mise à jour.',
+  'sync.upgrade.button': 'Mettre ce coffre à niveau',
   'sync.title': 'Synchronisation',
   'sync.lead':
     'Retrouvez vos boards et vos préférences sur vos autres ordinateurs, avec des fichiers que vous seul pouvez lire.',

@@ -109,7 +109,8 @@ export function mergeInfo<I extends InfoDoc>(a: I, b: I): I {
     settings.set(key, mine ? newer(mine, s) : s)
   }
   return {
-    ...a,
+    // The newer format's document carries its extra fields (the suite of a version 2 vault).
+    ...(b.version > a.version ? b : a),
     version: Math.max(a.version, b.version),
     minReader: Math.max(a.minReader, b.minReader),
     activeKeyId: newer(a.activeKeyId, b.activeKeyId),

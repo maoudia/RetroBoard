@@ -47,6 +47,8 @@ export interface UnlockedVault {
   readonly engine: VaultEnginePort
   /** A new recovery key that replaces the old one (the old key stops working). The engine writes the new wrap at the next pass. */
   newRecoveryKey(now: number): Promise<RecoveryKeyView>
+  /** Raises this vault to the newest object format (task 5.2 of post-quantum-encryption): new writes use it and `minReader` rises, so a device on an older build is told to update. False when it already is. */
+  upgradeFormat?(): Promise<boolean>
   /** The vault key, for a device pairing only (change sync-ux, group 5): it leaves this device sealed to the paired one. */
   exportKey?(): Uint8Array
 }

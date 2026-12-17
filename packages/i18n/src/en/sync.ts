@@ -61,6 +61,8 @@ export const enSync: Record<keyof typeof frSync, string> = {
   'library.all': 'All my boards',
   'durability.propose.save': 'Save file',
   'durability.propose': 'Only this browser holds this board, and it may clear it. Save a board file to keep a copy.',
+  'sync.upgrade.lead': 'Older versions will ask for an update.',
+  'sync.upgrade.button': 'Upgrade this vault',
   'sync.title': 'Sync',
   'sync.lead': 'Keep your boards and preferences on your other computers, with files only you can read.',
   'sync.limits':

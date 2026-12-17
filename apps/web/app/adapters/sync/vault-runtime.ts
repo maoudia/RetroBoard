@@ -161,6 +161,8 @@ export interface VaultState {
   fileReady: Ref<boolean>
   /** "Stay unlocked on this device" is on. */
   stayUnlocked: Ref<boolean>
+  /** The unlocked vault is in the first object format and can be upgraded (change post-quantum-encryption, 5.2). */
+  oldFormat: Ref<boolean>
   /** When a file was last saved on this device, or null. */
   lastBackup: Ref<number | null>
   /** A file saved or opened just now, for the polite message. */
@@ -206,6 +208,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     lastBackup,
     fileDone,
     stayUnlocked,
+    oldFormat,
   } = ctx.state
 
   let state: SyncStateStore | null = null
@@ -538,6 +541,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       }
       vault = result.vault
       unlocked.value = true
+      markFormat()
       recoveryKey.value = result.recoveryKey
       recoveryMode.value = 'first'
       if (kind === 'folder') handle = pending
@@ -596,6 +600,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       }
       vault = opened
       unlocked.value = true
+      markFormat()
       if (!connection.value) {
         const kind = providerNow() ?? 'folder'
         if (kind === 'folder') handle = pending
@@ -614,6 +619,26 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
         recoveryMode.value = 'first'
         step.value = 'recovery'
       } else activate()
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
+  }
+
+  const markFormat = () => {
+    oldFormat.value = vault !== null && vault.upgradeFormat !== undefined && Number(vault.info.version) < 2
+  }
+
+  /** The person chose to move this vault to the newest object format: later writes use it, older builds are told to update. */
+  async function upgradeVault() {
+    error.value = null
+    if (!vault?.upgradeFormat) return
+    busy.value = true
+    try {
+      await vault.upgradeFormat()
+      markFormat()
+      void scheduler?.trigger('manual')
     } catch {
       error.value = 'sync.error.target'
     } finally {
@@ -692,6 +717,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       if (!info || info.vaultId !== stored.vaultId || kit.tooNew(info)) return
       vault = await kit.adopt!(info, key)
       unlocked.value = true
+      markFormat()
       if (connection.value.acknowledged) activate()
     } catch {
       /* still locked: the password opens it */
@@ -827,6 +853,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     }
     connection.value = null
     unlocked.value = false
+    oldFormat.value = false
     stayUnlocked.value = false
     status.value = ctx.supported() ? 'off' : 'unsupported'
     reason.value = null
@@ -1191,6 +1218,7 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     unlock,
     acknowledge,
     reissueRecoveryKey,
+    upgradeVault,
     syncNow,
     fetchBoard,
     forgetBoardStream,

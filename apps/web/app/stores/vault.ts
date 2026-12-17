@@ -39,6 +39,7 @@ export const useVaultStore = defineStore('vault', () => {
   const unlocked = ref(false)
   const fileReady = ref(false)
   const stayUnlocked = ref(false)
+  const oldFormat = ref(false)
   const lastBackup = ref<number | null>(import.meta.client ? lastBackupAt() : null)
   const fileDone = ref<'saved' | 'opened' | null>(null)
   const connected = computed(() => connection.value !== null)
@@ -70,6 +71,7 @@ export const useVaultStore = defineStore('vault', () => {
           lastBackup,
           fileDone,
           stayUnlocked,
+          oldFormat,
         },
         supported: () => supported.value,
         library: useLibraryStore(),
@@ -133,6 +135,7 @@ export const useVaultStore = defineStore('vault', () => {
     lastBackup,
     fileDone,
     stayUnlocked,
+    oldFormat,
     init,
     chooseFolder: async () => (await load()).chooseFolder(),
     useFolderVault: async () => (await load()).useFolderVault(),
@@ -147,6 +150,7 @@ export const useVaultStore = defineStore('vault', () => {
     unlock: async (secret: Parameters<VaultRuntime['unlock']>[0]) => (await load()).unlock(secret),
     acknowledge: async () => (await load()).acknowledge(),
     reissueRecoveryKey: async (password: string) => (await load()).reissueRecoveryKey(password),
+    upgradeVault: async () => (await load()).upgradeVault(),
     syncNow: async () => {
       if (runtime) await (await runtime).syncNow()
     },
