@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.96.0](https://github.com/maoudia/RetroBoard/compare/v1.95.1...v1.96.0) (2026-12-17)
+
+
+### Features
+
+* **poker:** a public Scrum Poker page in French and English ([737f86d](https://github.com/maoudia/RetroBoard/commit/737f86d7537c808b457b6fbc486dd0392fb60e6c))
+* **poker:** export the session summary as Markdown, CSV, JSON and text ([3310214](https://github.com/maoudia/RetroBoard/commit/331021422d4acf600104ca31771d001d3d2cb585))
+* **poker:** room theme, one creation flow, one library and one share panel ([#939](https://github.com/maoudia/RetroBoard/issues/939)) ([ed00092](https://github.com/maoudia/RetroBoard/commit/ed000929ec96a2a5952aeea216e56bb53d4ed754))
+* **poker:** throw an emoji at the table as a live frame ([b7f4ff7](https://github.com/maoudia/RetroBoard/commit/b7f4ff770dd3f92c46d6b677822b55088200c7bc))
+
 ## [1.95.1](https://github.com/maoudia/RetroBoard/compare/v1.95.0...v1.95.1) (2026-12-13)
 
 
