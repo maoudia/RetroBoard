@@ -4,6 +4,7 @@ import type { SeatView } from '~/poker/client'
 import { COUNTDOWN_CHOICES } from '@retroboard/application'
 import { pt } from '~/poker/strings'
 
+import { ref } from 'vue'
 defineProps<{
   open: boolean
   seats: readonly SeatView[]
@@ -16,10 +17,12 @@ defineProps<{
 const emit = defineEmits<{
   'update:open': [value: boolean]
   transfer: [key: string]
+  rename: [key: string, name: string]
   everyone: [value: boolean]
   theme: [id: string]
   rhythm: [value: { autoReveal?: boolean; countdown?: number; quick?: boolean }]
 }>()
+const renaming = ref<Record<string, string>>({})
 </script>
 
 <template>
@@ -80,6 +83,25 @@ const emit = defineEmits<{
         >
           <Icon name="lucide:crown" /> {{ pt('poker.roles.pass', { name: seat.name }) }}
         </button>
+        <form
+          class="rename"
+          @submit.prevent="
+            renaming[seat.key]?.trim() && (emit('rename', seat.key, renaming[seat.key]!), (renaming[seat.key] = ''))
+          "
+        >
+          <input
+            v-model="renaming[seat.key]"
+            class="input"
+            type="text"
+            maxlength="24"
+            :aria-label="pt('poker.roles.rename', { name: seat.name })"
+            data-testid="poker-rename-input"
+            :data-name="seat.name"
+          />
+          <button type="submit" class="btn" data-testid="poker-rename" :data-name="seat.name">
+            <Icon name="lucide:pencil" /> {{ pt('poker.roles.renameSave') }}
+          </button>
+        </form>
       </li>
     </ul>
     <p v-else class="hint">{{ pt('poker.roles.none') }}</p>
@@ -127,6 +149,19 @@ const emit = defineEmits<{
   display: grid;
   gap: var(--sp-2);
   font-weight: 700;
+}
+.rename {
+  display: flex;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-1);
+}
+.rename .input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 44px;
+}
+.rename .btn {
+  min-block-size: 44px;
 }
 .hint {
   margin: 0;

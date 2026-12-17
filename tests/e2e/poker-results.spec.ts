@@ -19,6 +19,8 @@ test('the extreme card is asked to explain with a timer, and a re-vote lists the
   await b!.getByTestId('poker-card-3').check({ force: true })
   await c!.getByTestId('poker-card-6').check({ force: true })
   await expect(a!.getByTestId('poker-reveal')).toBeEnabled()
+  // The mesh can carry the reveal ahead of a vote: the moderator reveals once the room shows all three.
+  await expect(a!.locator('[data-testid="poker-seat"][data-voted="true"]')).toHaveCount(3)
   // No history and no timer before a reveal and for a first round.
   await expect(a!.getByTestId('poker-history')).toHaveCount(0)
   await a!.getByTestId('poker-reveal').click()

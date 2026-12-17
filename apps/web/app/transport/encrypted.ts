@@ -85,6 +85,13 @@ export class EncryptedRelayTransport extends TransportCommands implements BoardT
     return this.log.ledger.facilitatorKey !== null
   }
 
+  /** Any event body (a Scrum Poker room sends its own): signed, sealed, kept and delivered like a command. False when the room is not known here. */
+  sendBody(body: EventBody): boolean {
+    if (this.closed || !this.known || !this.identity) return false
+    this.enqueue(() => this.publishLocal(body))
+    return true
+  }
+
   send(command: Command): boolean {
     // Local first: once the board is known the command is folded and saved at once, and delivered
     // as soon as a path exists (links on open, the relay at the next welcome).
@@ -247,12 +254,13 @@ export class EncryptedRelayTransport extends TransportCommands implements BoardT
     if (this.lastStatus === 'waiting') this.setStatus('open')
     const ledger = this.log.ledger
     // A poker room opened as a board: the page sends the person to the poker room page, once.
-    if (ledger.kind === 'poker' && !this.pokerNoticed) {
+    if (ledger.kind === 'poker' && this.deps.kind !== 'poker' && !this.pokerNoticed) {
       this.pokerNoticed = true
       this.handlers.onNotice?.({ kind: 'poker-room', by: null })
     }
     // Closed for good, or removed by the facilitator: the encrypted copy goes from this device.
     if (ledger.board.settings.destroyed || ledger.removed.includes(this.deps.session.publicKey)) this.forgetReplica()
+    this.handlers.onLedger?.(ledger)
     this.delegateSessionToLink()
     this.scheduleSnapshot()
     const role = this.myRole()

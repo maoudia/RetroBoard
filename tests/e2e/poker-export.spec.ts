@@ -15,8 +15,8 @@ const text = async (d: { createReadStream(): Promise<NodeJS.ReadableStream | nul
 async function played(page: Page) {
   await page.goto('/poker')
   await page.getByTestId('poker-start-action').click()
-  await page.getByTestId('poker-name').fill('Ann')
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await page.getByTestId('poker-stories-open').click()
   await page.getByTestId('poker-story-paste').fill('PAY-1: Pay by card\nRefund\nReceipt email')

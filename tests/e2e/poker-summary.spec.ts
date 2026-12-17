@@ -18,8 +18,8 @@ test('the summary lists the items and the total, and the room waits in the libra
   })
   await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
-  await page.getByTestId('poker-name').fill('Ann')
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   // Nothing was played: no summary tool yet.
   await expect(page.getByTestId('poker-summary-open')).toHaveCount(0)

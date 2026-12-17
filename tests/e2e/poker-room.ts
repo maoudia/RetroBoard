@@ -21,14 +21,14 @@ export async function room(browser: Browser, names: readonly string[], start?: (
   await first.goto('/new?kind=poker')
   await start?.(first)
   await first.getByTestId('poker-start-action').click()
-  await first.getByTestId('poker-name').fill(names[0]!)
-  await first.getByTestId('poker-name-join').click()
+  await first.getByTestId('name-input').fill(names[0]!)
+  await first.getByTestId('name-save').click()
   await expect(first.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   for (const [i, page] of pages.entries()) {
     if (i === 0) continue
     await page.goto(participantLink(first))
-    await page.getByTestId('poker-name').fill(names[i]!)
-    await page.getByTestId('poker-name-join').click()
+    await page.getByTestId('name-input').fill(names[i]!)
+    await page.getByTestId('name-save').click()
     await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   }
   return { pages, contexts, errors }

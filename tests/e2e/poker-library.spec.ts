@@ -10,8 +10,8 @@ test('a created room is listed with its kind, filtered, reopened, archived and f
 }) => {
   await page.goto('/poker')
   await page.getByTestId('poker-start-action').click()
-  await page.getByTestId('poker-name').fill('Ann')
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await page.getByTestId('poker-stories-open').click()
   await page.getByTestId('poker-story-title').fill(CANARY)
@@ -65,7 +65,7 @@ test('a created room is listed with its kind, filtered, reopened, archived and f
 
   await row.getByRole('link', { name: /^(Open|Ouvrir)/ }).click()
   await expect(library).toHaveURL(/\/poker\/room#/)
-  await expect(library.getByTestId('poker-name').or(library.getByTestId('poker-status'))).toBeVisible()
+  await expect(library.getByTestId('name-input').or(library.getByTestId('poker-status'))).toBeVisible()
 
   await library.goto('/boards')
   await library.locator('[data-testid^="library-archive-"]').click()

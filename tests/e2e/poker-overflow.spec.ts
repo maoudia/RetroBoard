@@ -13,7 +13,7 @@ const LANGS = [
   { id: 'en', locale: 'en-US', query: '' },
   { id: 'pseudo', locale: 'fr-FR', query: '?lang=pseudo' },
 ] as const
-const longName = (i: number) => `Maximilienne-Alexandra ${String(i).padStart(2, '0')}`.slice(0, 24)
+const longName = (i: number) => `Maximilienne-Alexand ${String(i).padStart(2, '0')}`
 const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+$/, '$1')
 
 /** What `overflowing` does not know about the poker pages: a label on two lines, a hint on three, a seat name that escapes its seat. */
@@ -33,6 +33,7 @@ async function crowded(page: Page): Promise<string[]> {
         out.push(`${el.getAttribute('data-testid') ?? el.className} wraps its label: ${Math.round(r.height)} px high`)
     }
     for (const el of document.querySelectorAll<HTMLElement>('[data-testid="poker-hint"], .hint, .line')) {
+      if (el.closest('svg')) continue // the glyphs of a card have a `line` class of their own: they are drawings, not text
       const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3
       if (el.getBoundingClientRect().height > line * 2.2 + 2)
         out.push(`a hint takes more than two lines: ${Math.round(el.getBoundingClientRect().height)} px`)
@@ -74,31 +75,34 @@ for (const lang of LANGS) {
         await a.getByTestId('poker-deck-custom').check({ force: true })
         await fits(a, 'start page (Custom)')
         await a.getByTestId('poker-start-action').click()
-        await expect(a.getByTestId('poker-name')).toBeVisible()
-        await a.getByTestId('poker-name').fill(longName(0))
+        await expect(a.getByTestId('name-input')).toBeVisible()
+        await a.getByTestId('name-input').fill(longName(0))
         await fits(a, 'name step')
-        await a.getByTestId('poker-name-join').click()
+        await a.getByTestId('name-save').click()
         await expect(a.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
         await expect(a.getByTestId('poker-round')).toHaveText(lang.id === 'pseudo' ? /^\[.*\]$/ : /^[^[]+$/)
         await fits(a, 'room alone')
 
         const [base, hash] = participantLink(a).split('#')
         await Promise.all(
-          pages.slice(1).map(async (page, i) => {
+          pages.slice(1).map(async (page) => {
             await page.goto(`${base}${lang.query}#${hash}`)
-            await page.getByTestId('poker-name').fill(longName(i + 1))
-            await page.getByTestId('poker-name-join').click()
+            // One browser: the guests enter with the name the first tab saved (told apart by their rank), nothing is asked.
+            await page.getByTestId('poker-status').waitFor()
             await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
           }),
         )
         await expect(a.getByTestId('poker-seat')).toHaveCount(8)
         await fits(a, 'lobby of eight')
         await fits(pages[1]!, 'a guest, lobby of eight')
-        await a.getByTestId('poker-card-4').check({ force: true })
+        await a.getByTestId('poker-card-4').locator('xpath=..').click()
         await expect(a.locator('[data-testid="poker-seat"][data-voted="true"]')).toHaveCount(1)
         await fits(a, 'waiting')
         for (const [i, page] of pages.slice(1).entries())
-          await page.getByTestId(`poker-card-${[4, 4, 6, 5, 4, 7, 11][i]}`).check({ force: true })
+          await page
+            .getByTestId(`poker-card-${[4, 4, 6, 5, 4, 7, 11][i]}`)
+            .locator('xpath=..')
+            .click()
         await expect(a.locator('[data-testid="poker-seat"][data-voted="true"]')).toHaveCount(8)
         await a.getByTestId('poker-reveal').click()
         await expect(a.getByTestId('poker-results')).toBeVisible()

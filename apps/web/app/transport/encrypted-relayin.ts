@@ -140,8 +140,10 @@ export abstract class TransportRelayin extends TransportRelayout {
         return
       }
       case 'eph': {
-        const live = parseLive(await this.openLive(frame.env))
+        const plain = await this.openLive(frame.env)
+        const live = parseLive(plain)
         if (live) this.onLive(live)
+        else if (plain !== null) this.handlers.onRawLive?.(plain)
         return
       }
       case 'sig': {
@@ -206,6 +208,7 @@ export abstract class TransportRelayin extends TransportRelayout {
         t: 'genesis',
         roomId: signingRoom(this.ring),
         facilitatorKey: this.deps.facilitator!.publicKey,
+        ...(this.deps.kind ? { kind: this.deps.kind } : {}),
         ...(this.ring.maxParticipants !== undefined ? { maxParticipants: this.ring.maxParticipants } : {}),
       })
     await this.announce() // "ready" for the seeder rule

@@ -1,4 +1,12 @@
-import type { ChannelFactory, ClipboardPort, FilePort, NotifierPort, ReplicaStorePort } from '@retroboard/application'
+import type {
+  ChannelFactory,
+  ChannelHandlers,
+  ClipboardPort,
+  FilePort,
+  NotifierPort,
+  ReplicaStorePort,
+  SignerPort,
+} from '@retroboard/application'
 import { deriveRingContentKey } from '~/utils/content-key'
 import type { KeyRing } from '@retroboard/domain'
 import { createIdbReplicaStore, openReplicaDb } from '~/adapters/replica-idb'
@@ -27,6 +35,13 @@ export interface Ports {
     passcode?: string,
     opts?: { creator?: boolean; solo?: boolean },
   ): ChannelFactory
+  /** The same transport for a Scrum Poker room: signed with the voter's own key, which is also the moderator's key when the link carries the secret. */
+  pokerChannel(
+    ring: KeyRing,
+    passcode: string | undefined,
+    signer: SignerPort,
+    handlers: ChannelHandlers,
+  ): EncryptedRelayTransport
   clipboard: ClipboardPort
   file: FilePort
   notifier: NotifierPort
@@ -127,6 +142,27 @@ export default defineNuxtPlugin(() => {
           ...(opts?.solo ? { WS: LocalRelaySocket as unknown as typeof WebSocket } : {}),
           creator: opts?.creator === true,
           ...snapshotSettings(),
+          iceServers: String(config.public.iceServers ?? '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((urls) => ({ urls })),
+        }))(),
+      ),
+    pokerChannel: (ring, passcode, signer, handlers) =>
+      new EncryptedRelayTransport(
+        buildWs2Url(config.public.wsUrl as string, ring.roomId, window.location),
+        ring,
+        handlers,
+        (async () => ({
+          contentKey: await deriveRingContentKey(ring, passcode),
+          session: signer,
+          facilitator: ring.facilitatorSecret ? signer : null,
+          verifier: ed25519Verifier,
+          replica: replicaFor() ?? undefined,
+          p2p: settings.s.p2p,
+          kind: 'poker' as const,
+          creator: !!ring.facilitatorSecret,
           iceServers: String(config.public.iceServers ?? '')
             .split(',')
             .map((s) => s.trim())

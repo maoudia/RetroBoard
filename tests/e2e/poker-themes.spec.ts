@@ -10,9 +10,14 @@ import { lowContrast, settle } from './helpers'
  */
 const EDGES = '.pcard'
 const participantLink = (page: Page) => page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+$/, '$1')
+// The three tabs share one browser, so once the first is named the others enter with that name (and are told apart by their rank).
 const live = async (page: Page, name: string) => {
-  await page.getByTestId('poker-name').fill(name)
-  await page.getByTestId('poker-name-join').click()
+  const asked = page.getByTestId('name-input')
+  await asked.or(page.locator('[data-testid="poker-status"][data-status="live"]')).first().waitFor()
+  if (await asked.isVisible()) {
+    await asked.fill(name)
+    await page.getByTestId('name-save').click()
+  }
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
 }
 
@@ -47,7 +52,7 @@ for (const variant of ['light', 'dark'] as const) {
       await a.goto('/new?kind=poker')
       await check(a, 'start page')
       await a.getByTestId('poker-start-action').click()
-      await expect(a.getByTestId('poker-name')).toBeVisible()
+      await expect(a.getByTestId('name-input')).toBeVisible()
       await check(a, 'name step')
       await live(a, 'Ann')
       await check(a, 'lobby')

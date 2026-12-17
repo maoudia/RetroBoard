@@ -23,12 +23,12 @@ async function twoPeople(browser: import('@playwright/test').Browser) {
   }
   await a!.goto('/new?kind=poker')
   await a!.getByTestId('poker-start-action').click()
-  await a!.getByTestId('poker-name').fill('Ann')
-  await a!.getByTestId('poker-name-join').click()
+  await a!.getByTestId('name-input').fill('Ann')
+  await a!.getByTestId('name-save').click()
   await expect(a!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await b!.goto(participantLink(a!))
-  await b!.getByTestId('poker-name').fill('Bob')
-  await b!.getByTestId('poker-name-join').click()
+  await b!.getByTestId('name-input').fill('Bob')
+  await b!.getByTestId('name-save').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   return { a: a!, b: b!, contexts, errors }
 }

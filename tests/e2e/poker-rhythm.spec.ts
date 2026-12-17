@@ -42,7 +42,8 @@ test('with auto-reveal and quick estimate, the last card reveals the round, a un
   await a!.getByTestId('poker-card-4').check({ force: true })
   await expect(a!.getByTestId('poker-reveal')).toHaveCount(0)
   await expect(a!.getByTestId('poker-results')).toHaveCount(0)
-  await b!.getByTestId('poker-card-4').check({ force: true })
+  // A click, not `check`: the room reveals the instant the last card is in (over the direct link too), before a check could read its own state back.
+  await b!.getByTestId('poker-card-4').click({ force: true })
   // Unanimous: the card is kept for Alpha and the round of Beta opens, on both devices.
   for (const page of [a!, b!]) {
     await expect(page.getByTestId('poker-round')).toHaveText(/2/)
@@ -55,7 +56,7 @@ test('with auto-reveal and quick estimate, the last card reveals the round, a un
 
   // Two different cards: the round reveals by itself and stops there for the discussion, nothing is decided.
   await a!.getByTestId('poker-card-3').check({ force: true })
-  await b!.getByTestId('poker-card-5').check({ force: true })
+  await b!.getByTestId('poker-card-5').click({ force: true })
   for (const page of [a!, b!]) {
     await expect(page.getByTestId('poker-results')).toBeVisible()
     await expect(page.getByTestId('poker-round')).toHaveText(/2/)
