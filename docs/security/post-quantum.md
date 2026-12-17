@@ -21,6 +21,12 @@ Every sentence in the product, the site, the guide and the README that says "pos
 | No silent downgrade: an unknown suite is refused, a hybrid failure never retries classically, a peer with only an X25519 key receives nothing on a `q` board | `packages/crypto/src/suite.ts`, `apps/web/app/transport/room-move.ts`, `apps/web/app/utils/join-flow.ts` | `kem.test.ts`, `room-move-pq.test.ts`, `join-flow-pq.test.ts` |
 | Boards made before this release open as before and never show the post-quantum state | `packages/domain/src/access/keyring.ts`, `apps/web/app/components/EncryptionBadge.vue` | `keyring.test.ts`, `invite-link.test.ts`, `scripts/quality/test/pq-claims.test.ts` |
 | The relay sees only ciphertext and the same envelope fields as before | `packages/protocol/src/envelope.ts` (envelope unchanged) | `apps/web/test/poker-client.test.ts` (frames carry five fields) |
+| The board file (`.retro`) of a `q` board carries `ver: 2` and its suite and is sealed under the 256-bit key schedule (`rb/file/v2`); an old file opens only on an old board and the reverse is refused | `apps/web/app/transport/encrypted.ts` (`exportBoardFile`, `importBoardFile`), `packages/protocol/src/envelope.ts` | `packages/protocol/test/envelope.test.ts`, `packages/crypto/test/pq-exact.test.ts` |
+| The encrypted report (version 2) states its `ver`, hash and iteration count in its payload, uses PBKDF2-HMAC-SHA-512, and the app can generate a 120-bit passphrase for it | `packages/exporters/src/report-encrypted.ts`, `apps/web/app/utils/passphrase.ts` | `packages/exporters/test/report-encrypted.test.ts`, `apps/web/test/passphrase.test.ts` |
+
+## Keys kept on the device
+
+The device key, the passcode vault and the local replica are sealed with AES-256-GCM under a non-extractable WebCrypto key (a passcode adds Argon2id). They protect data at rest against someone who copies the browser profile; they are symmetric 256-bit and make no quantum claim beyond that. Nothing in them is a public-key operation, so there is nothing to make hybrid.
 
 ## The library
 

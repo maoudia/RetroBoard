@@ -8,6 +8,7 @@ export const frExports = {
   'exportAction.encrypted': 'Chiffré',
   'exportAction.plain': 'Non chiffré',
   'exportHub.passphrase': 'Phrase secrète (facultative)',
+  'exportHub.passphrase.generate': 'En générer une',
   'exportHub.passphrase.hint':
     'Chiffre les fichiers enregistrés ({n} caractères au moins), jamais les copies. Sans elle, le fichier est illisible.',
   'exportHub.preview.binary': "Fichier binaire : il s'ouvre avec les outils SQLite.",
