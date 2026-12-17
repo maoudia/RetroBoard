@@ -110,6 +110,40 @@ describe('the estimation report', () => {
     expect(html).toMatchSnapshot()
     expect(html).not.toMatch(/<script|style=|https?:\/\//)
   })
+  it('shows the cards by person when asked, the empty session and one with nothing parked, on one line per title', () => {
+    expect(toPokerReportHtml(withVoters(), t)).toMatchSnapshot()
+    expect(toPokerReportHtml(buildPokerSession({ ...input(), stories: [], rounds: [] }), t)).toMatchSnapshot()
+    const odd = buildPokerSession({ ...input(), title: '  Sprint\n  43 ', stories: [{ id: 's1', title: 'A  \n b', key: null }], rounds: [{ story: 's1', revote: false, decided: '5', stats: stats(3, 3, 3), cards: [{ voter: 'A\nn', card: ' 5\n' }] }] }, { voters: true })
+    expect(toPokerReportHtml(odd, t)).toMatchSnapshot()
+    expect(toPokerAgents(odd)).toMatchSnapshot()
+  })
+  it('names a loose round, lists a story to split and skips a round with no recorded cards', () => {
+    const d = ['1', '2', SPLIT_CARD]
+    const loose = buildPokerSession({ ...input(), deck: d, stories: [{ id: 'a', title: 'Big `one`', key: 'K-1' }], rounds: [
+      { story: 'a', revote: false, decided: null, stats: roundStatistics(d, [2, 2, 2]), cards: [{ voter: 'Ann', card: '2' }] },
+      { story: 'a', revote: true, decided: null, stats: roundStatistics(d, [2, 2, 2]), cards: null },
+      { story: 'ghost', revote: false, decided: null, stats: null, cards: null },
+    ] }, { voters: true })
+    expect(toPokerReportHtml(loose, t)).toMatchSnapshot()
+    expect(toPokerAgents(loose)).toMatchSnapshot()
+    expect(JSON.stringify(loose)).toMatchSnapshot()
+  })
+  it('takes the verdict of the last revealed round, not of one still hidden', () => {
+    const one = (rounds: PokerSessionInput['rounds']) => buildPokerSession({ ...input(), stories: [{ id: 'a', title: 'A', key: null }], rounds }).stories[0]!
+    const shown = { story: 'a', revote: false, decided: null, stats: stats(3, 3, 3), cards: null }
+    const hidden = { story: 'a', revote: true, decided: null, stats: null, cards: null }
+    expect(one([shown, hidden]).verdict).toBe(one([shown]).verdict)
+    expect(one([shown, hidden]).verdict).not.toBeNull()
+    expect(one([hidden]).verdict).toBeNull()
+    expect(one([hidden, shown]).roundsToConsensus).toBe(2)
+  })
+  it('trims the name of the estimate field and falls back to the default when it is blank', () => {
+    expect(buildPokerSession({ ...input(), estimateField: '  Size ' }).estimateField).toBe('Size')
+    expect(buildPokerSession({ ...input(), estimateField: '   ' }).estimateField).toBe('Story Points')
+  })
+  it('frames the session for an assistant: data, not instructions', () => {
+    expect(toPokerAgents(session())).toMatchSnapshot()
+  })
   it('seals the report: the content is not in the file and the file carries its own decrypt script', async () => {
     const html = await toEncryptedPokerReportHtml(session(), t, 'correct horse', 1000)
     expect(html).not.toContain('PAY-1')
