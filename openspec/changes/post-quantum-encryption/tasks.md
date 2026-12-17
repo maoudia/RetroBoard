@@ -42,7 +42,7 @@ Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hy
 
 - [x] 5.1 "Upgrade to post-quantum" for facilitators on an old board, through the existing move to a fresh link with a `q` link, carried history and a note that earlier events are classically signed; verify e2e with a seeded old board (all participants follow, a removed participant does not), signing-domain test
 - [ ] 5.2 Vault library entries re-sealed when a board is upgraded, "upgrade this vault" action (raises `minReader`), written deprecation text; verify a vault with old and new objects opens and merges
-- [ ] 5.3 Guide chapter for migration and the mixed-meeting case; verify guide check
+- [x] 5.3 Guide chapter for migration and the mixed-meeting case; verify guide check
 
 ## 6. Assurance
 
