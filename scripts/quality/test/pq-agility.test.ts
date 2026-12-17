@@ -23,18 +23,31 @@ const walk = (dir: string): string[] =>
 const code = (text: string): string[] => text.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
 /** The files among `files` (path to text) that name a post-quantum algorithm in code while not being in the registry. */
 export const violations = (files: Record<string, string>): string[] =>
-  Object.entries(files).filter(([path, text]) => !ALLOWED.has(path) && code(text).some((l) => NAMES.test(l))).map(([path]) => path)
+  Object.entries(files)
+    .filter(([path, text]) => !ALLOWED.has(path) && code(text).some((l) => NAMES.test(l)))
+    .map(([path]) => path)
 
 describe('crypto agility', () => {
   it('names no post-quantum algorithm outside the registry and the suite modules', () => {
-    const files = Object.fromEntries(['apps/web/app', 'apps/relay/src', 'packages'].flatMap((d) => walk(join(root, d))).map((p) => [relative(root, p), readFileSync(p, 'utf8')]))
+    const files = Object.fromEntries(
+      ['apps/web/app', 'apps/relay/src', 'packages']
+        .flatMap((d) => walk(join(root, d)))
+        .map((p) => [relative(root, p), readFileSync(p, 'utf8')]),
+    )
     expect(violations(files)).toEqual([])
   })
 
   it('fails on a planted violation and ignores a comment', () => {
-    expect(violations({ 'apps/web/app/x.ts': "import { ml_kem1024 } from '@noble/post-quantum/ml-kem'" })).toEqual(['apps/web/app/x.ts'])
+    expect(violations({ 'apps/web/app/x.ts': "import { ml_kem1024 } from '@noble/post-quantum/ml-kem'" })).toEqual([
+      'apps/web/app/x.ts',
+    ])
     expect(violations({ 'apps/web/app/y.ts': "const a = 'ML-DSA-65'" })).toEqual(['apps/web/app/y.ts'])
-    expect(violations({ 'apps/web/app/z.ts': '// ml_kem1024 is explained here', 'packages/crypto/src/kem.ts': 'ml_kem1024' })).toEqual([])
+    expect(
+      violations({
+        'apps/web/app/z.ts': '// ml_kem1024 is explained here',
+        'packages/crypto/src/kem.ts': 'ml_kem1024',
+      }),
+    ).toEqual([])
   })
 
   it('refuses a data set of a fictitious suite with the update message', () => {
