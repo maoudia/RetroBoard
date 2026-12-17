@@ -1,7 +1,7 @@
 import { type Browser, type BrowserContext, expect, type Locator, type Page, test } from '@playwright/test'
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
-import { axe, createBoard, phoneLayout, settle } from './helpers'
+import { axe, settle } from './helpers'
 
 /**
  * Scrum Poker (change scrum-poker, tasks 1.2, 1.3 and the first slice of 3.1, beta): the entries of the landing page and the menus, the start
@@ -1004,6 +1004,10 @@ test('the reveal flips every card in 280 ms, all within 60 ms of each other, non
   test.setTimeout(150_000)
   const names = ['Ann', 'Bob', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal']
   const { page, others, close } = await room(browser, names)
+  // The room draws its theme's atmosphere (a seasonal snow on a slow runner takes frames from the flips): this test measures the flips, so the atmosphere is off in this tab.
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>; localStorage.setItem('retroboard:settings', JSON.stringify({ ...s, ambient: false })) })
+  await page.reload()
+  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   const cards = ['8', '5', '5', '13', '5', '?', '5', '8']
   await pick(page, cards[0]!)
   for (const [i, p] of others.entries()) await pick(p, cards[i + 1]!)
