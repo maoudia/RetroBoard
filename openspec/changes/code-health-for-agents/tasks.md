@@ -17,8 +17,8 @@
 
 ## 4. Web and relay unit coverage
 
-- [ ] 4.1 Web unit coverage threshold at the measured value; verify unit tests
-- [ ] 4.2 Relay threshold raised from 30 % to 70 %; verify unit tests
+- [x] 4.1 Web unit coverage threshold at the measured value; verify unit tests
+- [x] 4.2 Relay threshold raised from 30 % to 70 %; verify unit tests
 
 ## 5. Agent contract
 
