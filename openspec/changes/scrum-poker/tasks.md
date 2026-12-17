@@ -30,7 +30,7 @@
 ## 6. Results, export and sync
 
 - [x] 6.1 (built and verified in the pull request of group 6.1: `pokerToMarkdown`, `pokerToCsv`, `pokerToJson` and `pokerToText` in `packages/exporters/src/poker-export.ts`, with inline snapshot tests; the Summary sheet offers a saved file for each and a copy through `ExportAction`; the CSV starts with `Issue key,Summary,<field>`, the columns Jira's import maps by name, and neutralises formulas; the e2e saves the CSV) Export of the summary through the doors of `export-consolidation` (Markdown, CSV with a column layout that Jira's CSV import accepts, JSON, a copyable text card); verify exporter snapshot tests and e2e
-- [ ] 6.2 Poker rooms as library entries that sync through the vault (`user-drive-storage`) and in the sealed vault file (`sync-ux`); verify the plaintext canary test with story titles and e2e with two contexts
+- [x] 6.2 (built and verified in the pull request of group 6.2, with no new mechanism: a poker room is a library entry (`kind`, `phase`) written when the room is live, kept offline when its person created it, so the sealed envelopes of its replica are a board stream of the vault like those of a board, in the synced folder and in the sealed vault file; `tests/e2e/poker-sync.spec.ts` has two contexts on one folder, the second lists the room and opens it with its stories after a pass, and the folder holds no title of a story, no link and no word of poker; the plaintext canary test of `plaintext-canary.test.ts` covers the entry and a story title) Poker rooms as library entries that sync through the vault (`user-drive-storage`) and in the sealed vault file (`sync-ux`); verify the plaintext canary test with story titles and e2e with two contexts
 
 ## 7. Public page and launch
 

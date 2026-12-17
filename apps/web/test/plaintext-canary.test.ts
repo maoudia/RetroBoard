@@ -35,6 +35,20 @@ describe('plaintext canary on the fake target', () => {
     for (const path of target.objects().keys()) expect(path).toMatch(/^s\/[a-z2-7]{26}\/(local\.rbs|dev-1-abcdefgh\.rbs)$/)
   })
 
+  it('lists a poker room like a board: its kind, its phase and the title of a story reach the target only sealed (change scrum-poker, task 6.2)', async () => {
+    const target = createMemoryTarget()
+    const key = randomKey()
+    const vault = createLocalVault(target, async () => key)
+    const library = createLibraryStore(vault)
+    const STORY = 'CANARY-story-4b1e'
+    await library.update((l) => saveEntry(l, { boardId: BOARD, title: 'Poker', kind: 'poker', phase: 'finished', role: 'facilitator', origin: 'created', fragment: `#q=${FRAGMENT}`, hasPasscode: false }, 1000, 'dev'))
+    const keys = await deriveVaultKeys(key, 'local')
+    const stream = await keys.streamId(`board:${BOARD}`)
+    await target.put(`s/${stream}/dev-1-abcdefgh.rbs`, await sealObject(await keys.stream(stream), '6c6f63616c000001', { pathClass: 'seg', stream }, utf8(JSON.stringify([{ id: 'e1', data: STORY }]))))
+    expect(() => target.assertNoPlaintext([STORY, FRAGMENT, BOARD])).not.toThrow()
+    expect(Object.values(await library.load())[0]).toMatchObject({ kind: 'poker', phase: 'finished' })
+  })
+
   it('still reads everything back through the vault', async () => {
     const { library } = await seeded()
     expect(Object.keys(await library.load())).toEqual([BOARD])
