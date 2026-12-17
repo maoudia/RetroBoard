@@ -13,19 +13,6 @@ export function useFreshLinkMove() {
   const route = useRoute()
   const { $ports } = useNuxtApp()
 
-  /**
-   * The library entry of the old room is listed again under the new link (sealed by the vault with the new entry, whatever the vault's format) and the old
-   * one is forgotten, so the library never keeps a link that no longer opens. A library that cannot be written does not fail the move.
-   */
-  async function relink(from: string, to: string, fragment: string): Promise<void> {
-    try {
-      const old = library.get(from)
-      if (!old) return
-      await library.save({ ...old, boardId: to, fragment })
-      await library.forget(from)
-    } catch { /* the board is moved; the old entry stays listed */ }
-  }
-
   /** `next` makes the new ring from the current one; `before` runs once the new room is ready to be written (the removal). False when it failed. */
   async function move(
     next: (current: KeyRing) => KeyRing,
@@ -43,7 +30,9 @@ export function useFreshLinkMove() {
       if (!before()) return false
       const result = await board.moveToFreshLink(removing, ring)
       if (!result) return false
-      await relink(invite.ring.roomId, ring.roomId, result.hash)
+      // The library lists the board under its new link, and forgets the old one (a library that cannot be written does not fail the move).
+      const old = library.get(invite.ring.roomId)
+      if (old) await library.save({ ...old, boardId: ring.roomId, fragment: result.hash }).then(() => library.forget(old.boardId)).catch(() => {})
       await navigateTo(`/boards#${result.hash}`)
       return true
     } catch {

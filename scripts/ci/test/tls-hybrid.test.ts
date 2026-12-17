@@ -13,10 +13,10 @@ import { describe, expect, it } from 'vitest'
 const opensslAvailable = (() => { try { execFileSync('openssl', ['version']); return true } catch { return false } })()
 const hybridAvailable = tls.getCiphers().length > 0 && Number(process.versions.openssl.split('.')[0]) >= 3 && Number(process.versions.openssl.split('.')[1]) >= 5
 
-function negotiated(server: tls.Server, ecdhCurve: string): Promise<string> {
+function negotiated(server: tls.Server, ecdhCurve: string, ca: Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
     server.listen(0, '127.0.0.1', () => {
-      const socket = tls.connect({ port: (server.address() as { port: number }).port, host: '127.0.0.1', rejectUnauthorized: false, ecdhCurve }, () => {
+      const socket = tls.connect({ port: (server.address() as { port: number }).port, host: '127.0.0.1', servername: 'localhost', ca, ecdhCurve }, () => {
         const group = (socket.getEphemeralKeyInfo() as { name?: string }).name ?? ''
         socket.end()
         resolve(group)
@@ -35,11 +35,11 @@ describe.skipIf(!opensslAvailable || !hybridAvailable)('hybrid TLS on a local se
 
   it('agrees on X25519MLKEM768 with a client that offers it', async () => {
     const server = tls.createServer(options, (c) => c.end())
-    try { expect(await negotiated(server, 'X25519MLKEM768:X25519')).toBe('X25519MLKEM768') } finally { server.close() }
+    try { expect(await negotiated(server, 'X25519MLKEM768:X25519', options.cert)).toBe('X25519MLKEM768') } finally { server.close() }
   })
 
   it('falls back to X25519 for a client that offers only the classical group', async () => {
     const server = tls.createServer(options, (c) => c.end())
-    try { expect(await negotiated(server, 'X25519')).toBe('X25519') } finally { server.close() }
+    try { expect(await negotiated(server, 'X25519', options.cert)).toBe('X25519') } finally { server.close() }
   })
 })

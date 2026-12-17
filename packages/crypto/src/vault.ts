@@ -46,8 +46,6 @@ export interface ObjectBinding {
 
 export interface ObjectHeader {
   readonly version: ObjectVersion
-  /** The suite id of a version 2 object; absent in version 1. */
-  readonly suite?: number
   readonly keyId: string
   readonly salt: Bytes
   readonly chunkSize: number
@@ -97,7 +95,6 @@ export function readObjectHeader(bytes: Uint8Array): ObjectHeader | null {
   if (chunkSize !== CHUNK_PLAINTEXT) return null
   return {
     version,
-    ...(version === OBJECT_VERSION_2 ? { suite: bytes[6] } : {}),
     keyId: toHex(bytes.subarray(at, at + KEY_ID_BYTES)),
     salt: bytes.slice(at + KEY_ID_BYTES, at + KEY_ID_BYTES + SALT_BYTES),
     chunkSize,

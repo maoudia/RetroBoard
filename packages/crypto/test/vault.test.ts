@@ -457,11 +457,10 @@ describe('object version 2 (suite byte, SHA-384)', () => {
 
   it('round trips, reads its header, and a version 1 object still opens beside it', async () => {
     const sealed = await sealObject(key, KEY_ID, seg, data, undefined, OBJECT_VERSION_2)
-    expect(readObjectHeader(sealed)).toMatchObject({ version: 2, suite: 1, keyId: KEY_ID })
+    expect(readObjectHeader(sealed)).toMatchObject({ version: 2, keyId: KEY_ID })
     expect(await openObject(key, seg, sealed)).toEqual(data)
     const old = await sealObject(key, KEY_ID, seg, data)
     expect(readObjectHeader(old)).toMatchObject({ version: 1, keyId: KEY_ID })
-    expect(readObjectHeader(old)).not.toHaveProperty('suite')
     expect(await openObject(key, seg, old)).toEqual(data)
   })
 
@@ -472,6 +471,7 @@ describe('object version 2 (suite byte, SHA-384)', () => {
     expect(readObjectHeader(other)).toBeNull()
     expect(await openObject(key, seg, other)).toBeNull()
     expect(readObjectHeader(sealed.slice(0, HEADER_BYTES_V2 - 1))).toBeNull()
+    expect(readObjectHeader(sealed.slice(0, HEADER_BYTES_V2))).toMatchObject({ version: 2, keyId: KEY_ID })
     for (const at of [0, 4, 5, 7, 20, 34, 40, sealed.length - 1]) {
       const bad = sealed.slice()
       bad[at] = bad[at]! ^ 1
