@@ -41,7 +41,7 @@ test.describe('feedback wave 4', () => {
     const hue = Number((await bob.page.locator('.hue').nth(4).getAttribute('aria-label'))!.replace(/\D/g, ''))
     await bob.page.keyboard.press('Escape')
     await page.getByTestId('btn-participants').click()
-    await expect(page.locator('li[data-testid^="peer-"]', { hasText: 'Bob' }).locator('.av')).toHaveAttribute(
+    await expect(page.locator('li[data-testid^="peer-"]', { hasText: 'Bob' }).locator('[data-hue]')).toHaveAttribute(
       'data-hue',
       String(hue),
     )
@@ -91,6 +91,7 @@ test.describe('feedback wave 4', () => {
     const ids = await page
       .locator('section[data-testid^="column-"]')
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('column-', '')))
+    await page.getByTestId(`area-all-${ids[0]}`).click() // the all-columns link is on by default: size one column on its own
     await page.getByTestId(`area-large-${ids[0]}`).click()
     await expect(page.getByTestId(`area-large-${ids[0]}`)).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId(`area-large-${ids[1]}`)).toHaveAttribute('aria-pressed', 'false')

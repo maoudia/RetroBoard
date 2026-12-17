@@ -206,8 +206,8 @@ test.describe('time-boxed agenda', () => {
     page,
   }) => {
     await page.goto('/new')
-    await page.getByTestId('tp-time-45').click()
     await goStep(page, 'format')
+    await page.getByTestId('tp-time-45').click()
     await expect(page.getByTestId('agenda-total')).toContainText('45')
     await page.getByTestId('tp-time-15').click()
     await expect(page.getByTestId('agenda-total')).toContainText('30') // the shortest preset
