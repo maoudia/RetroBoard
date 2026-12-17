@@ -18,7 +18,13 @@ async function file(): Promise<StagedFile | null> {
   if (!props.passphrase) return { name, content: toPokerReportHtml(props.session, pokerLabels), mime: 'text/html' }
   // A short passphrase is refused by the shared action: hand it the plain file to refuse.
   if (!acceptablePassword(props.passphrase)) return { name, content: '', mime: 'text/html' }
-  return { name: name.replace(/\.html$/, '-encrypted.html'), content: await toEncryptedPokerReportHtml(props.session, pokerLabels, props.passphrase), mime: 'text/html', opaque: true, encrypted: true }
+  return {
+    name: name.replace(/\.html$/, '-encrypted.html'),
+    content: await toEncryptedPokerReportHtml(props.session, pokerLabels, props.passphrase),
+    mime: 'text/html',
+    opaque: true,
+    encrypted: true,
+  }
 }
 
 /** Prints only the report: a copy outside the dialog, the rest of the page hidden by print CSS. */
@@ -35,8 +41,18 @@ async function print() {
 
 <template>
   <div class="acts">
-    <ExportAction kind="html" primary :label="t('report.download')" :build="file" :passphrase="passphrase" data-testid="report-download" @staged="emit('staged', $event)" />
-    <button class="btn" type="button" data-testid="report-print" @click="print"><Icon name="lucide:printer" /> {{ t('report.print') }}</button>
+    <ExportAction
+      kind="html"
+      primary
+      :label="t('report.download')"
+      :build="file"
+      :passphrase="passphrase"
+      data-testid="report-download"
+      @staged="emit('staged', $event)"
+    />
+    <button class="btn" type="button" data-testid="report-print" @click="print">
+      <Icon name="lucide:printer" /> {{ t('report.print') }}
+    </button>
   </div>
   <p class="muted small">{{ pt('poker.report.title') }}</p>
   <PokerReportView :session="session" />
@@ -46,6 +62,13 @@ async function print() {
 </template>
 
 <style scoped>
-.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.small { font-size: var(--fs-sm); margin: 0; }
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.small {
+  font-size: var(--fs-sm);
+  margin: 0;
+}
 </style>

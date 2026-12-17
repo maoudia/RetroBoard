@@ -11,8 +11,12 @@ export default defineConfig({
       // Resolve workspace packages to sources relative to this config, so mutation testing
       // (which copies the repo to a sandbox) runs the mutated copies, not the originals.
       '@retroboard/exporters/poker': `${root}packages/exporters/src/poker.ts`,
-      ...Object.fromEntries(['domain', 'application', 'protocol', 'exporters', 'crypto', 'sync', 'i18n', 'themes', 'testkit']
-        .map((p) => [`@retroboard/${p}`, `${root}packages/${p}/src/index.ts`])),
+      ...Object.fromEntries(
+        ['domain', 'application', 'protocol', 'exporters', 'crypto', 'sync', 'i18n', 'themes', 'testkit'].map((p) => [
+          `@retroboard/${p}`,
+          `${root}packages/${p}/src/index.ts`,
+        ]),
+      ),
     },
   },
   test: {

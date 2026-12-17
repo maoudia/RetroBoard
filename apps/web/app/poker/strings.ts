@@ -189,7 +189,8 @@ export const pokerFr = {
   'poker.export.status.split': 'À découper',
   'poker.export.estimatesOnly': 'Estimations seulement',
   'poker.export.voters': 'Inclure qui a voté quoi',
-  'poker.export.voters.hint': 'Par défaut, aucun fichier ne nomme une personne à côté d’une carte. Le choix est remis à zéro après chaque export.',
+  'poker.export.voters.hint':
+    'Par défaut, aucun fichier ne nomme une personne à côté d’une carte. Le choix est remis à zéro après chaque export.',
   'poker.export.field': 'Nom du champ d’estimation',
   'poker.export.field.hint': 'La colonne que l’import CSV de Jira remplit (Story Points par défaut).',
   'poker.export.unkeyed': '{n} story sans clé de ticket : leur ligne est gardée avec une clé vide.',
@@ -465,7 +466,8 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.export.status.split': 'To split',
   'poker.export.estimatesOnly': 'Estimates only',
   'poker.export.voters': 'Include who voted what',
-  'poker.export.voters.hint': 'By default no file names a person next to a card. The choice is off again after each export.',
+  'poker.export.voters.hint':
+    'By default no file names a person next to a card. The choice is off again after each export.',
   'poker.export.field': 'Estimate field name',
   'poker.export.field.hint': 'The column that the CSV import of Jira fills (Story Points by default).',
   'poker.export.unkeyed': '{n} stories have no ticket key: their row is kept with an empty key.',

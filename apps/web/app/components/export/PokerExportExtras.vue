@@ -13,16 +13,38 @@ const field = defineModel<string>('field', { required: true })
     <CheckPill v-model="voters" :label="pt('poker.export.voters')" data-testid="export-poker-voters" />
     <p class="muted small">{{ pt('poker.export.voters.hint') }}</p>
     <div v-if="dest === 'jira'" class="field-name">
-      <label for="export-poker-field"><strong>{{ pt('poker.export.field') }}</strong></label>
-      <input id="export-poker-field" v-model="field" class="field" type="text" maxlength="60" autocomplete="off" :placeholder="placeholder" data-testid="export-poker-field">
+      <label for="export-poker-field"
+        ><strong>{{ pt('poker.export.field') }}</strong></label
+      >
+      <input
+        id="export-poker-field"
+        v-model="field"
+        class="field"
+        type="text"
+        maxlength="60"
+        autocomplete="off"
+        :placeholder="placeholder"
+        data-testid="export-poker-field"
+      />
       <p class="muted small">{{ pt('poker.export.field.hint') }}</p>
-      <p v-if="unkeyed(session) > 0" class="muted small" data-testid="export-poker-unkeyed">{{ pt('poker.export.unkeyed', { n: unkeyed(session) }) }}</p>
+      <p v-if="unkeyed(session) > 0" class="muted small" data-testid="export-poker-unkeyed">
+        {{ pt('poker.export.unkeyed', { n: unkeyed(session) }) }}
+      </p>
     </div>
-    <p v-if="!session.stories.length" class="muted small" data-testid="export-poker-empty">{{ pt('poker.export.empty') }}</p>
+    <p v-if="!session.stories.length" class="muted small" data-testid="export-poker-empty">
+      {{ pt('poker.export.empty') }}
+    </p>
   </div>
 </template>
 
 <style scoped>
-.extras, .field-name { display: grid; gap: var(--sp-1); }
-.small { font-size: var(--fs-sm); margin: 0; }
+.extras,
+.field-name {
+  display: grid;
+  gap: var(--sp-1);
+}
+.small {
+  font-size: var(--fs-sm);
+  margin: 0;
+}
 </style>

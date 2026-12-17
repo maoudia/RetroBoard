@@ -8,7 +8,8 @@ import { axe, setMode, settle } from './helpers'
  * estimation report (on screen, saved, and sealed under a passphrase that opens it offline).
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const text = async (d: { createReadStream(): Promise<NodeJS.ReadableStream | null> }) => Buffer.concat(await (await d.createReadStream())!.toArray() as Buffer[]).toString('utf8')
+const text = async (d: { createReadStream(): Promise<NodeJS.ReadableStream | null> }) =>
+  Buffer.concat((await (await d.createReadStream())!.toArray()) as Buffer[]).toString('utf8')
 
 /** One person plays three stories: 3 and 5 are kept as the estimate, the third is revealed and left without one. */
 async function played(page: Page) {
@@ -37,16 +38,26 @@ async function played(page: Page) {
 
 const preview = (page: Page) => page.getByTestId('export-preview')
 
-test('the room exports its estimates: the door, every format, estimates only, a card by person only on request, Slack to its own origin', async ({ page }) => {
+test('the room exports its estimates: the door, every format, estimates only, a card by person only on request, Slack to its own origin', async ({
+  page,
+}) => {
   const problems: string[] = []
   page.on('pageerror', (e) => problems.push(e.message))
   const outside: string[] = []
-  page.on('request', (r) => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && !['localhost', '127.0.0.1'].includes(u.hostname)) outside.push(r.url()) })
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (/^https?:$/.test(u.protocol) && !['localhost', '127.0.0.1'].includes(u.hostname)) outside.push(r.url())
+  })
   const hook = 'https://hooks.slack.com/services/T0123ABCD/B0456EFGH/s3cretT0ken123'
   const seen: string[] = []
   await page.route('https://hooks.slack.com/**', async (route) => {
     seen.push(route.request().postData() ?? '')
-    await route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'ok' })
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain',
+      headers: { 'access-control-allow-origin': '*' },
+      body: 'ok',
+    })
   })
   await played(page)
 
@@ -64,7 +75,11 @@ test('the room exports its estimates: the door, every format, estimates only, a 
   await settle(page)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
-    expect((await axe(page).exclude('[data-testid="file-preview-frame"]').withTags(wcag).analyze()).violations.map((v) => v.id)).toEqual([])
+    expect(
+      (await axe(page).exclude('[data-testid="file-preview-frame"]').withTags(wcag).analyze()).violations.map(
+        (v) => v.id,
+      ),
+    ).toEqual([])
   }
   await setMode(page, 'advanced')
 
@@ -83,7 +98,11 @@ test('the room exports its estimates: the door, every format, estimates only, a 
   expect(csv.body.split('\n')[0]).toBe('"Issue key","Summary","Story Points","Rounds","Consensus"')
   expect(csv.body).toContain('"PAY-1","Pay by card","3"')
   expect(csv.body).toContain('"","Receipt email","","1"')
-  const json = JSON.parse((await save('export-json')).body) as { kind: string; stories: { estimate: string | null }[]; participants: number }
+  const json = JSON.parse((await save('export-json')).body) as {
+    kind: string
+    stories: { estimate: string | null }[]
+    participants: number
+  }
   expect(json).toMatchObject({ kind: 'poker', participants: 1 })
   expect(json.stories.map((s) => s.estimate)).toEqual(['3', '5', null])
 
@@ -121,7 +140,10 @@ test('the room exports its estimates: the door, every format, estimates only, a 
   expect(problems).toEqual([])
 })
 
-test('the estimation report shows the estimates, saves as one file and seals under a passphrase that opens it offline', async ({ page, context }) => {
+test('the estimation report shows the estimates, saves as one file and seals under a passphrase that opens it offline', async ({
+  page,
+  context,
+}) => {
   await played(page)
   await page.keyboard.press('Escape')
   await page.getByTestId('poker-export-open').click()
@@ -135,15 +157,31 @@ test('the estimation report shows the estimates, saves as one file and seals und
   await settle(page)
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
-    expect((await axe(page).exclude('[data-testid="file-preview-frame"]').withTags(wcag).analyze()).violations.map((v) => v.id)).toEqual([])
+    expect(
+      (await axe(page).exclude('[data-testid="file-preview-frame"]').withTags(wcag).analyze()).violations.map(
+        (v) => v.id,
+      ),
+    ).toEqual([])
   }
 
-  const [plain] = await Promise.all([page.waitForEvent('download'), (async () => { await page.getByTestId('report-download').click(); await page.getByTestId('file-preview-save').click() })()])
+  const [plain] = await Promise.all([
+    page.waitForEvent('download'),
+    (async () => {
+      await page.getByTestId('report-download').click()
+      await page.getByTestId('file-preview-save').click()
+    })(),
+  ])
   const html = await text(plain)
   expect(html).toContain('Pay by card')
   expect(html).not.toMatch(/<script|src=|href=/i)
   await page.getByTestId('export-passphrase').fill('correct horse')
-  const [sealed] = await Promise.all([page.waitForEvent('download'), (async () => { await page.getByTestId('report-download').click(); await page.getByTestId('file-preview-save').click() })()])
+  const [sealed] = await Promise.all([
+    page.waitForEvent('download'),
+    (async () => {
+      await page.getByTestId('report-download').click()
+      await page.getByTestId('file-preview-save').click()
+    })(),
+  ])
   expect(sealed.suggestedFilename()).toMatch(/-report-\d{4}-\d{2}-\d{2}-encrypted\.html$/)
   const file = test.info().outputPath('poker-report-encrypted.html')
   await sealed.saveAs(file)

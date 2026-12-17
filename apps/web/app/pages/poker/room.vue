@@ -69,20 +69,53 @@ function fly(t: { name: string; emoji: string }) {
 /** The Export dialog (task 4.2) loads the first time it is asked for: the exporters stay out of the room's first load. */
 const ui = useUiStore()
 const exportMounted = ref(false)
-function openExport() { exportMounted.value = true; ui.open('export') }
+function openExport() {
+  exportMounted.value = true
+  ui.open('export')
+}
 /** What the dialog exports: the session built on this device when asked, with a card by person only when the person turned that on. */
 const exportSource = computed<PokerExportSource>(() => ({
-  title: pt('poker.library.title', { date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }) }),
+  title: pt('poker.library.title', {
+    date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }),
+  }),
   field: view.value?.estimateField ?? 'Story Points',
-  build: (voters) => buildPokerSession(client!.sessionInput(pt('poker.library.title', { date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }) }), dayOf(new Date())), { voters }),
+  build: (voters) =>
+    buildPokerSession(
+      client!.sessionInput(
+        pt('poker.library.title', {
+          date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }),
+        }),
+        dayOf(new Date()),
+      ),
+      { voters },
+    ),
 }))
 /** The `e` key of the boards opens the Export door of a room too. */
 function onKey(e: KeyboardEvent) {
   if (!live.value) return
   const owner = keyboardOwner(e.target)
-  const match = resolveShortcut({ key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey, isComposing: e.isComposing, altGraph: e.getModifierState('AltGraph') },
-    { enabled: useSettingsStore().s.shortcuts, ...owner, dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'), facilitator: false })
-  if (match?.id === 'export.open') { e.preventDefault(); openExport() }
+  const match = resolveShortcut(
+    {
+      key: e.key,
+      code: e.code,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      altKey: e.altKey,
+      shiftKey: e.shiftKey,
+      isComposing: e.isComposing,
+      altGraph: e.getModifierState('AltGraph'),
+    },
+    {
+      enabled: useSettingsStore().s.shortcuts,
+      ...owner,
+      dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'),
+      facilitator: false,
+    },
+  )
+  if (match?.id === 'export.open') {
+    e.preventDefault()
+    openExport()
+  }
 }
 onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
@@ -342,8 +375,24 @@ const action = computed<'invite' | 'reveal' | null>(() => {
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
     <AmbientLayer />
     <template v-if="live && view">
-      <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories :summary="view.played > 0" export @invite="openInvite" @export="openExport" @roles="rolesOpen = true" @stories="storiesOpen = true" @summary="summaryOpen = true" />
-      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">{{ announcement }}</div>
+      <PokerBar
+        :title="title"
+        :status="status"
+        :state="view.status"
+        invite
+        :roles="view.steerer"
+        stories
+        :summary="view.played > 0"
+        export
+        @invite="openInvite"
+        @export="openExport"
+        @roles="rolesOpen = true"
+        @stories="storiesOpen = true"
+        @summary="summaryOpen = true"
+      />
+      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">
+        {{ announcement }}
+      </div>
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
           <p v-if="view.story" class="story" data-testid="poker-story-line">
@@ -451,9 +500,21 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         </div>
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
-      <ShareDialog kind="poker" :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }" :open="inviteOpen" :link="shareUrl" :passcode="view.steerer ? passcode : null" @update:open="inviteOpen = $event" />
+      <ShareDialog
+        kind="poker"
+        :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }"
+        :open="inviteOpen"
+        :link="shareUrl"
+        :passcode="view.steerer ? passcode : null"
+        @update:open="inviteOpen = $event"
+      />
       <LazyExportDialog v-if="exportMounted" :poker="exportSource" />
-      <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" @export="summaryOpen = false; openExport()" />
+      <PokerSummary
+        v-model:open="summaryOpen"
+        :summary="view.summary"
+        :stories="view.stories"
+        @export="((summaryOpen = false), openExport())"
+      />
       <PokerStories
         v-model:open="storiesOpen"
         :stories="view.stories"
