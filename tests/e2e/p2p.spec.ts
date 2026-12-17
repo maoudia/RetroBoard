@@ -125,7 +125,7 @@ async function longHistoryFile(boardUrl: string, count: number): Promise<string>
     }),
   )
   const ct = await seal(await deriveFileKeyPq(contentKey, room), utf8(JSON.stringify(envs)), utf8(boardFileAad(room)))
-  return JSON.stringify({ format: 'retro/1', room, ct: toBase64Url(ct) })
+  return JSON.stringify({ format: 'retro/1', room, ct: toBase64Url(ct), ver: 2, suite: 1 })
 }
 
 /** Snapshot records of the local replica of the page (ciphertext): present once the board was opened from a snapshot. */
