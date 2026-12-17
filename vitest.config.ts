@@ -31,11 +31,17 @@ export default defineConfig({
     environmentMatchGlobs: undefined,
     coverage: {
       provider: 'v8',
-      include: ['apps/relay/src/**', 'packages/*/src/**'],
+      include: ['apps/relay/src/**', 'packages/*/src/**', 'apps/web/app/{stores,composables,utils}/**'],
       reporter: ['text-summary', 'json-summary', 'html'],
       // Ratchet: every statement, branch, function and line of the sources is covered. Never lower it. A line that cannot be
       // reached is dead code and is removed; nothing is excluded to hide a gap.
-      thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
+      thresholds: {
+        'packages/*/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
+        'apps/relay/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
+        // The web stores, composables and utils (change code-health-for-agents): measured on 2026-12-17 (29.6 / 36.3 / 25.3 / 29.9),
+        // set just under it. A ratchet: raise it with every test added, never lower it.
+        'apps/web/app/**': { statements: 29, branches: 36, functions: 25, lines: 29 },
+      },
     },
   },
 })
