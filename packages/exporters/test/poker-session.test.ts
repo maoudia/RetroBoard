@@ -137,6 +137,11 @@ describe('the estimation report', () => {
     expect(one([hidden]).verdict).toBeNull()
     expect(one([hidden, shown]).roundsToConsensus).toBe(2)
   })
+  it('counts a decided card that is not a number as nothing in the total', () => {
+    const s = buildPokerSession({ ...input(), stories: [{ id: 'a', title: 'A', key: null }, { id: 'b', title: 'B', key: null }], rounds: [
+      { story: 'a', revote: false, decided: '?', stats: stats(5, 5, 5), cards: null }, { story: 'b', revote: false, decided: '5', stats: stats(3, 3, 3), cards: null }] })
+    expect([s.estimated, s.total]).toEqual([2, 5])
+  })
   it('trims the name of the estimate field and falls back to the default when it is blank', () => {
     expect(buildPokerSession({ ...input(), estimateField: '  Size ' }).estimateField).toBe('Size')
     expect(buildPokerSession({ ...input(), estimateField: '   ' }).estimateField).toBe('Story Points')
