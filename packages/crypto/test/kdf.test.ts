@@ -97,8 +97,9 @@ describe('password wrap', () => {
   it('creates a vault info with no user data, wraps and unwraps, refuses a wrong password', async () => {
     const { info, master } = await createVaultInfo(PASSWORD, 1000, FLOOR)
     expect(info).toMatchObject({
-      version: 1,
-      minReader: 1,
+      version: 2,
+      minReader: 2,
+      suite: 1,
       cipher: 'aes-256-gcm',
       settings: {},
       activeKeyId: { updatedTime: 1000 },

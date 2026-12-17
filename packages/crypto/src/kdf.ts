@@ -6,6 +6,7 @@
  */
 import { type Bytes, fromBase64Url, toBase64Url, utf8 } from './bytes'
 import { hkdf, open, pbkdf2, randomBytes, randomKey, seal } from './primitives'
+import { SUITE_PQ1 } from './suite'
 
 export type KdfParams =
   | {
@@ -135,9 +136,12 @@ export interface Timed<T> {
  * KDF parameters and update times, and nothing a person typed.
  */
 export interface VaultInfo {
-  readonly version: 1
-  /** The oldest reader build that may open this vault. */
-  readonly minReader: 1
+  /** 2 for a vault made since the post-quantum release (objects carry a suite byte and a SHA-384 header hash); 1 for earlier ones, which stay readable. */
+  readonly version: 1 | 2
+  /** The oldest reader build that may open this vault: 2 for a version 2 vault, so an older reader says "newer version" instead of failing on an object. */
+  readonly minReader: 1 | 2
+  /** The suite id of a version 2 vault. */
+  readonly suite?: number
   readonly vaultId: string
   readonly cipher: 'aes-256-gcm'
   readonly activeKeyId: Timed<string>
@@ -160,8 +164,9 @@ export async function createVaultInfo(
   const wrap = await wrapMasterKey(master, passwordBytes(password), { vaultId, keyId, kind: 'password', kdf, now })
   return {
     info: {
-      version: 1,
-      minReader: 1,
+      version: 2,
+      minReader: 2,
+      suite: SUITE_PQ1,
       vaultId,
       cipher: 'aes-256-gcm',
       activeKeyId: { value: keyId, updatedTime: now },

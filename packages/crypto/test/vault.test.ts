@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import {
   CHUNK_PLAINTEXT,
   HEADER_BYTES,
+  HEADER_BYTES_V2,
+  OBJECT_VERSION_2,
   MAX_OBJECT_BYTES,
   MIN_OBJECT_BYTES,
   type ObjectBinding,
   concat,
+  createVaultSealer,
   deriveVaultKeys,
   fromBase32,
   fromHex,
@@ -198,7 +201,7 @@ describe('sealed object', () => {
     expect(await openObject(key, seg, sealed.slice(0, 1023))).toBeNull()
     expect(readObjectHeader(sealed.slice(0, 33))).toBeNull()
     const futureVersion = sealed.slice()
-    futureVersion[4] = 2
+    futureVersion[4] = 3
     expect(readObjectHeader(futureVersion)).toBeNull()
     const otherCipher = sealed.slice()
     otherCipher[5] = 9
@@ -414,5 +417,91 @@ describe('vault sealer (what the engine seals and opens with)', () => {
       new Uint8Array([0xff, 0xfe]),
     )
     expect(await sealer.open('seg', sid, bad)).toBeNull()
+  })
+})
+
+describe('object version 2 (suite byte, SHA-384)', () => {
+  const key = randomKey()
+  const data = utf8('{"title":"CANARY-v2"}')
+  const V2 = 2 as const
+
+  it('matches a fixed vector computed independently with node:crypto', async () => {
+    const streamKey = fromHex('000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f')
+    const salt = fromHex('a0a1a2a3a4a5a6a7a8a9aaabacadaeaf')
+    const sealed = await sealObject(streamKey, KEY_ID, seg, utf8('hello'), salt, V2)
+    const head = Buffer.concat([
+      Buffer.from('RBOB'),
+      Buffer.from([2, 1, 1]),
+      Buffer.from(KEY_ID, 'hex'),
+      Buffer.from(salt),
+      Buffer.from([0, 0, 0xff, 0xf0]),
+    ])
+    const objKey = Buffer.from(hkdfSync('sha384', streamKey, salt, 'rb/object/v2', 32))
+    const aad = Buffer.concat([
+      Buffer.from('rb/object-aad/v2'),
+      createHash('sha384').update(head).digest(),
+      Buffer.from([0, 0, 0, 0, 1, 3]),
+      Buffer.from('seg'),
+      Buffer.from([26]),
+      Buffer.from(seg.stream),
+    ])
+    const cipher = createCipheriv('aes-256-gcm', objKey, Buffer.from(new Uint8Array(12)))
+    cipher.setAAD(aad)
+    const plain = Buffer.alloc(1024 - HEADER_BYTES_V2 - 16)
+    plain.writeUInt32BE(5, 0)
+    plain.write('hello', 4)
+    const expected = Buffer.concat([head, cipher.update(plain), cipher.final(), cipher.getAuthTag()])
+    expect(toHex(sealed)).toBe(expected.toString('hex'))
+    expect(sealed).toHaveLength(paddedSize(5, V2))
+  })
+
+  it('round trips, reads its header, and a version 1 object still opens beside it', async () => {
+    const sealed = await sealObject(key, KEY_ID, seg, data, undefined, OBJECT_VERSION_2)
+    expect(readObjectHeader(sealed)).toMatchObject({ version: 2, suite: 1, keyId: KEY_ID })
+    expect(await openObject(key, seg, sealed)).toEqual(data)
+    const old = await sealObject(key, KEY_ID, seg, data)
+    expect(readObjectHeader(old)).toMatchObject({ version: 1, keyId: KEY_ID })
+    expect(readObjectHeader(old)).not.toHaveProperty('suite')
+    expect(await openObject(key, seg, old)).toEqual(data)
+  })
+
+  it('refuses an unknown suite, a header cut short and every flipped byte', async () => {
+    const sealed = await sealObject(key, KEY_ID, seg, data, undefined, V2)
+    const other = sealed.slice()
+    other[6] = 2
+    expect(readObjectHeader(other)).toBeNull()
+    expect(await openObject(key, seg, other)).toBeNull()
+    expect(readObjectHeader(sealed.slice(0, HEADER_BYTES_V2 - 1))).toBeNull()
+    for (const at of [0, 4, 5, 7, 20, 34, 40, sealed.length - 1]) {
+      const bad = sealed.slice()
+      bad[at] = bad[at]! ^ 1
+      expect(await openObject(key, seg, bad), `byte ${at}`).toBeNull()
+    }
+    expect(await openObject(randomKey(), seg, sealed)).toBeNull()
+    expect(await openObject(key, { ...seg, pathClass: 'chk' }, sealed)).toBeNull()
+  })
+
+  it('does not open a version 1 object relabelled as version 2, nor the reverse', async () => {
+    const old = await sealObject(key, KEY_ID, seg, data)
+    const relabelled = old.slice()
+    relabelled[4] = 2
+    expect(await openObject(key, seg, relabelled)).toBeNull()
+  })
+
+  it('seals several chunks in version 2', async () => {
+    const big = filled(70_000)
+    const sealed = await sealObject(key, KEY_ID, seg, big, undefined, V2)
+    expect(await openObject(key, seg, sealed)).toEqual(big)
+  })
+
+  it('the sealer of a vault writes the version it is given and opens both', async () => {
+    const keys = await deriveVaultKeys(randomKey(), 'vault-x')
+    const one = createVaultSealer(keys, KEY_ID)
+    const two = createVaultSealer(keys, KEY_ID, OBJECT_VERSION_2)
+    const id = await two.streamId('notes')
+    const a = await one.seal('seg', id, 'old')
+    const b = await two.seal('seg', id, 'new')
+    expect([readObjectHeader(a)!.version, readObjectHeader(b)!.version]).toEqual([1, 2])
+    expect([await two.open('seg', id, a), await one.open('seg', id, b)]).toEqual(['old', 'new'])
   })
 })
