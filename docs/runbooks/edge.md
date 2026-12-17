@@ -38,10 +38,13 @@ Order of priority:
 
 ## 4. Verification
 
+Post-quantum TLS needs no setting: Cloudflare answers the hybrid group `X25519MLKEM768` to current browsers once TLS 1.3 is on (do not set the minimum above 1.2 and do not disable 1.3). The smoke test records the negotiated group; if it says `X25519` for a current Chromium, check that TLS 1.3 is enabled in SSL/TLS > Edge Certificates.
+
 ```bash
 node scripts/smoke.mjs https://retroboard.maoudia.com   # HSTS and http->https redirect included
 curl -sI https://retroboard.maoudia.com | grep -i -E "strict-transport|content-security|x-content-type"
 dig +short CAA maoudia.com
+SMOKE_REQUIRE_HYBRID_TLS=1 node scripts/smoke.mjs https://retroboard.maoudia.com   # also fails on a classical TLS key exchange (needs Chromium)
 dig +dnssec +short DS maoudia.com
 ```
 

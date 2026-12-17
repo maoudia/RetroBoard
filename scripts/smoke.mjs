@@ -98,6 +98,38 @@ function connect(WS, url, origin, waitMs) {
   }
 }
 
+/**
+ * The key-exchange group a current Chromium negotiates with `base` (change post-quantum-encryption, 6.1), read through the DevTools protocol, or null when
+ * there is no browser here, the site is not HTTPS or nothing answered. Board content never depends on it (it is sealed before it reaches TLS): this proves the
+ * transport is hybrid too, which the security page states as defence in depth.
+ */
+export async function chromiumKeyExchange(base) {
+  if (!base.startsWith('https://')) return null
+  let browser
+  try {
+    const { chromium } = await import('playwright-core')
+    browser = await chromium.launch()
+    const page = await browser.newPage()
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Network.enable')
+    const seen = new Promise((resolve) =>
+      cdp.on('Network.responseReceived', (e) => {
+        const d = e.response.securityDetails
+        if (d) resolve({ group: d.keyExchangeGroup ?? '', protocol: d.protocol ?? '' })
+      }),
+    )
+    await page.goto(`${base}/`, { waitUntil: 'domcontentloaded', timeout: WAIT_MS * 2 })
+    return await Promise.race([seen, new Promise((resolve) => setTimeout(() => resolve(null), WAIT_MS))])
+  } catch {
+    return null
+  } finally {
+    await browser?.close().catch(() => {})
+  }
+}
+
+/** True for a hybrid post-quantum TLS group such as X25519MLKEM768 or X25519Kyber768Draft00. */
+export const isHybridGroup = (group) => /MLKEM|Kyber/i.test(group)
+
 /** Runs every check against `base` and returns the failed messages. */
 export async function runSmoke(base, deps = {}) {
   const {
@@ -107,6 +139,8 @@ export async function runSmoke(base, deps = {}) {
     log = console.log,
     waitMs = WAIT_MS,
     propagationMs = PROPAGATION_MS,
+    keyExchange = chromiumKeyExchange,
+    requireHybridTls = process.env.SMOKE_REQUIRE_HYBRID_TLS === '1',
   } = deps
   const failures = []
   const check = (ok, message) => {
@@ -209,6 +243,19 @@ export async function runSmoke(base, deps = {}) {
   )
   a.close()
   b.close()
+
+  // Recorded on every run; it fails the run only where the deploy asks for it (SMOKE_REQUIRE_HYBRID_TLS=1), because a runner without a browser says nothing.
+  const tls = await keyExchange(base)
+  if (!tls) log('note TLS key exchange not read (no browser here, or not HTTPS)')
+  else if (requireHybridTls)
+    check(
+      isHybridGroup(tls.group),
+      `TLS key exchange is a hybrid post-quantum group (${tls.protocol} ${tls.group || 'unknown'})`,
+    )
+  else
+    log(
+      `note TLS key exchange: ${tls.protocol} ${tls.group || 'unknown'}${isHybridGroup(tls.group) ? ' (hybrid)' : ' (not hybrid)'}`,
+    )
 
   return failures
 }

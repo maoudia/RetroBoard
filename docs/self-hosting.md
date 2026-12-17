@@ -137,6 +137,14 @@ backend retroboard
 
 When the pool changes (an instance added or removed) the rooms that move are dropped and rebuilt by their participants, as after a restart.
 
+## Post-quantum TLS (optional, defence in depth)
+
+Board content never depends on it: it is sealed in the browser (hybrid X25519 + ML-KEM-1024 for hand-offs, 256-bit keys for new boards, see `docs/security/post-quantum.md`) before it reaches TLS. TLS is the other half of the story, and it is negotiated by the browser and the server, not by RetroBoard.
+
+* Browsers: Chrome and Edge 131 or later, Firefox 132 or later and Safari 26 or later offer the hybrid group `X25519MLKEM768` by default.
+* Servers that answer it: Cloudflare (the public instance), Caddy 2.10 or later (Go 1.24, on by default), nginx or Apache built against OpenSSL 3.5 or later with `ssl_ecdh_curve X25519MLKEM768:X25519` (nginx) or `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519` (Apache), Traefik built with Go 1.24 or later. An older stack simply negotiates `X25519`: nothing breaks, a recording of that connection is classical.
+* Proof: `node scripts/smoke.mjs https://your-host` reads the group a local Chromium negotiates (note line `TLS key exchange: ... X25519MLKEM768 (hybrid)`); set `SMOKE_REQUIRE_HYBRID_TLS=1` to fail the run on a classical group. `scripts/ci/test/tls-hybrid.test.ts` proves the same agreement, and the classical fallback, on a local TLS server.
+
 ## Sync with a folder
 
 Preferences > Sync (change `user-drive-storage`) writes the person's boards and preferences, encrypted in the browser, to a folder they pick with the browser's folder picker. Nothing about it touches the server: no new route, no storage, no secret, no change to the Content-Security-Policy (the key derivation runs in a first-party worker served from the same origin). A self-hosted instance therefore needs no setting for it. It works only in Chromium browsers on a computer (the File System Access API); elsewhere the section says so and boards stay on the device. The privacy page lists it among what stays on the person's side.
