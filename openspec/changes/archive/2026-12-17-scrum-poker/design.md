@@ -78,3 +78,7 @@ Themed card backs and flip motion, emoji throws, digit keys, auto-reveal, quick-
 - The ledger fold is typed on boards: making it kind-aware is a refactor of shared code (task 1.2). Boards must fold exactly as before, so the existing ledger and relay contract tests stay unchanged and gate it.
 - The spike did not run the WebRTC path nor 20 real browsers; the budget is a model with its assumptions written in ADR-0042. Task 2.1 verifies the mesh with three contexts in CI.
 - SEO and launch timing: the public page is group 7 and must not delay the rest.
+
+## Outcome: relay-only transport (decision of 2026-12-17)
+
+A poker room stays relay-only: it does not use the WebRTC mesh of board sessions, because the relay budgets of ADR-0042 (20 voters, envelopes of five fields) hold without it. A board link opened by a client older than 1.63 shows no poker hint, because that deployed client has no code that reads a poker link, so nothing shipped now can add one. Both items were removed from task 2.1.
