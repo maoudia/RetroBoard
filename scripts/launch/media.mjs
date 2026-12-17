@@ -22,7 +22,7 @@ export const SOURCE_FILES = [
   'tests/docs/launch-media.spec.ts',
   'tests/docs/demo.ts',
   'scripts/launch/media.mjs',
-  'packages/i18n/src/en.ts',
+  'packages/i18n/src/en/landing.ts',
 ]
 
 export const sha = (data) => createHash('sha256').update(data).digest('hex')
@@ -60,7 +60,7 @@ export function captionsVtt(captions, { seconds = VIDEO.seconds, sceneMs = VIDEO
   return `WEBVTT\n\n${cues.join('\n\n')}\n`
 }
 
-/** The English walkthrough captions (`landing.video.c1`..), in order, from the source of packages/i18n/src/en.ts. */
+/** The English walkthrough captions (`landing.video.c1`..), in order, from the source of packages/i18n/src/en/landing.ts. */
 export function walkthroughCaptions(enSource) {
   const out = []
   for (let n = 1; ; n++) {
@@ -153,7 +153,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   }
   writeFileSync(
     join(MEDIA_DIR, VIDEO.vtt),
-    captionsVtt(walkthroughCaptions(readFileSync('packages/i18n/src/en.ts', 'utf8'))),
+    captionsVtt(walkthroughCaptions(readFileSync('packages/i18n/src/en/landing.ts', 'utf8'))),
   )
   const files = readdirSync(MEDIA_DIR)
   if (files.sort().join() !== expectedFiles(themes).join())

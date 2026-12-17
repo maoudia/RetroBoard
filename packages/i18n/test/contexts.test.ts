@@ -4,37 +4,28 @@ import { describe, expect, it } from 'vitest'
 import { fr } from '../src/fr'
 
 const params = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
-const files = import.meta.glob('../src/fr/*.ts', { eager: true }) as Record<
-  string,
-  Record<string, Record<string, string>>
->
-const enFiles = import.meta.glob('../src/en/*.ts', { eager: true }) as Record<
-  string,
-  Record<string, Record<string, string>>
->
-const dictOf = (mod: Record<string, Record<string, string>>) => Object.values(mod)[0]!
+type Mod = Record<string, Record<string, string>>
+const src = join(__dirname, '../src')
+const contexts = readdirSync(join(src, 'fr')).map((n) => n.replace(/\.ts$/, ''))
+const load = async (lang: 'fr' | 'en', name: string) =>
+  Object.values((await import(`../src/${lang}/${name}`)) as Mod)[0]!
 
 describe('dictionaries split per context (change code-health-for-agents)', () => {
   it('has the same files in both languages', () => {
-    const names = (o: object) =>
-      Object.keys(o)
-        .map((p) => p.split('/').pop())
-        .sort()
-    expect(names(enFiles)).toEqual(names(files))
+    expect(readdirSync(join(src, 'en')).sort()).toEqual(readdirSync(join(src, 'fr')).sort())
   })
 
-  for (const [path, mod] of Object.entries(files)) {
-    const name = path.split('/').pop()!
-    it(`${name}: same keys and placeholders in fr and en`, () => {
-      const f = dictOf(mod)
-      const e = dictOf(enFiles[path.replace('/fr/', '/en/')]!)
+  for (const name of contexts) {
+    it(`${name}: same keys and placeholders in fr and en`, async () => {
+      const f = await load('fr', name)
+      const e = await load('en', name)
       expect(Object.keys(e).sort()).toEqual(Object.keys(f).sort())
       for (const k of Object.keys(f)) expect(params(e[k]!), k).toEqual(params(f[k]!))
     })
   }
 
-  it('keeps a key in one file only', () => {
-    const all = Object.values(files).flatMap((m) => Object.keys(dictOf(m)))
+  it('keeps a key in one file only', async () => {
+    const all = (await Promise.all(contexts.map((n) => load('fr', n)))).flatMap((d) => Object.keys(d))
     expect(new Set(all).size).toBe(all.length)
     expect(all.length).toBe(Object.keys(fr).length)
   })

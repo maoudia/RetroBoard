@@ -43,7 +43,7 @@ describe('the launch media plan', () => {
     const args = cutArgs('in.webm', 'out.webm', { startMs: 1500 }) as string[]
     expect(args.slice(args.indexOf('-ss'), args.indexOf('-ss') + 2)).toEqual(['-ss', '1.500'])
     expect(args[args.indexOf('-t') + 1]).toBe('30')
-    const caps = walkthroughCaptions(readFileSync(join(root, 'packages/i18n/src/en.ts'), 'utf8')) as string[]
+    const caps = walkthroughCaptions(readFileSync(join(root, 'packages/i18n/src/en/landing.ts'), 'utf8')) as string[]
     expect(caps).toHaveLength(7)
     expect(caps[0]).toBe(en['landing.video.c1'])
     const vtt = captionsVtt(caps) as string
