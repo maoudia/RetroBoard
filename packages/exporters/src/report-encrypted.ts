@@ -45,9 +45,13 @@ const sha256 = async (s: string) => `sha256-${b64(new Uint8Array(await subtle().
  * The file asks for the passphrase and decrypts offline; its CSP meta allows only its own script and style by hash.
  */
 export async function toEncryptedReportHtml(r: Report, t: ReportLabels, passphrase: string, iterations = ITERATIONS, o: { actionsOnly?: boolean } = {}): Promise<string> {
+  return sealReportHtml(toReportHtml(r, t, o), t, passphrase, iterations)
+}
+
+/** Any report page (the retro's or the estimation's) sealed in the self-decrypting file. */
+export async function sealReportHtml(html: string, t: ReportLabels, passphrase: string, iterations = ITERATIONS): Promise<string> {
   if (!passphrase) throw new Error('A passphrase is required')
   const webcrypto = subtle()
-  const html = toReportHtml(r, t, o)
   const body = html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('</body>'))
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))

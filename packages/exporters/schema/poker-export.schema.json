@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://retroboard.app/schema/poker-export.schema.json",
+  "title": "RetroBoard poker session export",
+  "description": "The JSON export of an estimation room (kind poker). Per-voter cards appear only when the person turned on 'Include who voted what'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "kind", "title", "date", "deck", "estimateField", "participants", "total", "estimated", "rounds", "withVoters", "stories"],
+  "properties": {
+    "format": { "const": "retroboard-poker-v1" },
+    "kind": { "const": "poker" },
+    "title": { "type": "string" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "deck": { "type": "array", "items": { "type": "string" } },
+    "estimateField": { "type": "string" },
+    "participants": { "type": "integer", "minimum": 0 },
+    "total": { "type": "number" },
+    "estimated": { "type": "integer", "minimum": 0 },
+    "rounds": { "type": "integer", "minimum": 0 },
+    "withVoters": { "type": "boolean" },
+    "stories": { "type": "array", "items": { "$ref": "#/$defs/story" } }
+  },
+  "$defs": {
+    "verdict": { "enum": ["all", "strong", "some", "none", "split", "known", "info", null] },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "title", "status", "estimate", "rounds", "roundsToConsensus", "verdict", "history"],
+      "properties": {
+        "key": { "type": ["string", "null"] },
+        "title": { "type": "string" },
+        "status": { "enum": ["estimated", "split", "parked", "open"] },
+        "estimate": { "type": ["string", "null"] },
+        "rounds": { "type": "integer", "minimum": 0 },
+        "roundsToConsensus": { "type": ["integer", "null"] },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "history": { "type": "array", "items": { "$ref": "#/$defs/round" } }
+      }
+    },
+    "round": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "revote", "verdict", "decided", "average", "median"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "revote": { "type": "boolean" },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "decided": { "type": ["string", "null"] },
+        "average": { "type": ["number", "null"] },
+        "median": { "type": ["number", "null"] },
+        "cards": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["voter", "card"], "properties": { "voter": { "type": "string" }, "card": { "type": "string" } } } }
+      }
+    }
+  }
+}

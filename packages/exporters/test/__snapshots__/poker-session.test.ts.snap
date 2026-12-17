@@ -1,0 +1,211 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the estimation report > shows the estimates, the trend, the parked stories and a count of participants 1`] = `
+"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprint 42 - Estimation report</title><style>
+:root{color-scheme:light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d1f;line-height:1.5}
+body{max-width:52rem;margin:0 auto;padding:2rem 1.25rem}
+h1{margin:0 0 .2rem}h2{margin:2rem 0 .6rem;font-size:1.2rem;border-bottom:1px solid #d2d2d7;padding-bottom:.3rem}
+.muted{color:#6e6e73}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem}
+.kpi{border:1px solid #d2d2d7;border-radius:10px;padding:.6rem .8rem}.kpi b{display:block;font-size:1.5rem}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.35rem .5rem;border-bottom:1px solid #e5e5ea;vertical-align:top}
+ul{padding-left:1.2rem}.v{white-space:nowrap;color:#6e6e73}
+@page{size:A4;margin:16mm 14mm}
+@media print{:root{font-size:11pt}body{max-width:none;padding:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+h2,h3{break-after:avoid}table,ul{break-inside:auto}tr,li,.kpi{break-inside:avoid}thead{display:table-header-group}.grid{grid-template-columns:repeat(5,1fr)}}
+</style></head><body>
+<h1>Sprint 42</h1><p class="muted">Estimation report - 2026-12-01</p>
+<div class="grid"><div class="kpi"><b>3</b>Participants</div><div class="kpi"><b>2 / 4</b>Estimated</div><div class="kpi"><b>4</b>Rounds</div><div class="kpi"><b>8</b>Total</div></div>
+<h2>Estimates</h2>
+<table><thead><tr><th>Story</th><th>Estimate</th><th>Rounds</th><th>Verdict</th></tr></thead><tbody>
+<tr><td>PAY-1 Pay by card</td><td>5</td><td>2</td><td>Everyone agrees</td></tr>
+<tr><td>PAY-2 Refund, &quot;partial&quot;</td><td>3</td><td>1</td><td>Some agreement</td></tr>
+<tr><td>Receipt email</td><td>-</td><td>1</td><td>Needs information</td></tr>
+<tr><td>PAY-4 Not played</td><td>-</td><td>0</td><td>-</td></tr>
+</tbody></table>
+<h2>Rounds to agreement</h2><table><tbody>
+<tr><td>PAY-1 Pay by card</td><td><progress max="2" value="2"></progress></td><td class="v">2</td></tr>
+<tr><td>PAY-2 Refund, &quot;partial&quot;</td><td><progress max="2" value="1"></progress></td><td class="v">-</td></tr>
+<tr><td>Receipt email</td><td><progress max="2" value="1"></progress></td><td class="v">1</td></tr>
+</tbody></table>
+<h2>Parked or to split</h2>
+<ul><li>Receipt email <span class="v">Parked</span></li></ul>
+<p class="muted">RetroBoard</p></body></html>"
+`;
+
+exports[`the writers > writes the csv, the json, the text, the tsv, the slack message and the html 1`] = `
+""Issue key","Summary","Story Points","Rounds","Consensus"
+"PAY-1","Pay by card","5","2","all"
+"PAY-2","Refund, ""partial""","3","1","some"
+"","Receipt email","","1","info"
+"PAY-4","Not played","","0",""
+
+=====
+{
+  "format": "retroboard-poker-v1",
+  "kind": "poker",
+  "title": "Sprint 42",
+  "date": "2026-12-01",
+  "deck": [
+    "1",
+    "2",
+    "3",
+    "5",
+    "8",
+    "?"
+  ],
+  "estimateField": "Story Points",
+  "participants": 3,
+  "total": 8,
+  "estimated": 2,
+  "rounds": 4,
+  "withVoters": false,
+  "stories": [
+    {
+      "key": "PAY-1",
+      "title": "Pay by card",
+      "status": "estimated",
+      "estimate": "5",
+      "rounds": 2,
+      "roundsToConsensus": 2,
+      "verdict": "all",
+      "history": [
+        {
+          "n": 1,
+          "revote": false,
+          "verdict": "none",
+          "decided": null,
+          "average": 5.333333333333333,
+          "median": 5
+        },
+        {
+          "n": 2,
+          "revote": true,
+          "verdict": "all",
+          "decided": "5",
+          "average": 5,
+          "median": 5
+        }
+      ]
+    },
+    {
+      "key": "PAY-2",
+      "title": "Refund, \\"partial\\"",
+      "status": "estimated",
+      "estimate": "3",
+      "rounds": 1,
+      "roundsToConsensus": null,
+      "verdict": "some",
+      "history": [
+        {
+          "n": 1,
+          "revote": false,
+          "verdict": "some",
+          "decided": "3",
+          "average": 3.6666666666666665,
+          "median": 3
+        }
+      ]
+    },
+    {
+      "key": null,
+      "title": "Receipt email",
+      "status": "parked",
+      "estimate": null,
+      "rounds": 1,
+      "roundsToConsensus": 1,
+      "verdict": "info",
+      "history": [
+        {
+          "n": 1,
+          "revote": false,
+          "verdict": "info",
+          "decided": null,
+          "average": null,
+          "median": null
+        }
+      ]
+    },
+    {
+      "key": "PAY-4",
+      "title": "Not played",
+      "status": "open",
+      "estimate": null,
+      "rounds": 0,
+      "roundsToConsensus": null,
+      "verdict": null,
+      "history": []
+    }
+  ]
+}
+=====
+Sprint 42 - 2026-12-01
+
+- PAY-1 Pay by card: 5 (2 rounds)
+- PAY-2 Refund, "partial": 3 (1 rounds)
+- Receipt email: - (1 rounds)
+- PAY-4 Not played: - (0 rounds)
+
+Total 8
+
+=====
+Story	Estimate	Rounds	Rounds to agreement	Verdict
+PAY-1 Pay by card	5	2	2	Everyone agrees
+PAY-2 Refund, "partial"	3	1		Some agreement
+Receipt email		1	1	Needs information
+PAY-4 Not played		0		
+
+=====
+*Sprint 42* - 2026-12-01
+- PAY-1 Pay by card: *5* (2 rounds, Everyone agrees)
+- PAY-2 Refund, "partial": *3* (1 rounds, Some agreement)
+- Receipt email: *-* (1 rounds, Needs information)
+- PAY-4 Not played: *-* (0 rounds, -)
+
+*Total 8* - 3 participants
+
+=====
+<h1>Sprint 42</h1>
+<p>2026-12-01 - Deck: 1 2 3 5 8 ?</p>
+<table><thead><tr><th>Story</th><th>Estimate</th><th>Rounds</th><th>Rounds to agreement</th><th>Verdict</th></tr></thead><tbody><tr><td>PAY-1 Pay by card</td><td>5</td><td>2</td><td>2</td><td>Everyone agrees</td></tr><tr><td>PAY-2 Refund, &quot;partial&quot;</td><td>3</td><td>1</td><td></td><td>Some agreement</td></tr><tr><td>Receipt email</td><td></td><td>1</td><td>1</td><td>Needs information</td></tr><tr><td>PAY-4 Not played</td><td></td><td>0</td><td></td><td></td></tr></tbody></table>
+<p><strong>Total 8</strong> - 3 participants</p>"
+`;
+
+exports[`the writers > writes the markdown 1`] = `
+"# Sprint 42
+
+_2026-12-01_
+
+Deck: 1 2 3 5 8 ?
+
+## PAY-1 Pay by card
+
+- Estimate: 5
+- Rounds: 2
+- Rounds to agreement: 2
+- Verdict: Everyone agrees
+
+## PAY-2 Refund, "partial"
+
+- Estimate: 3
+- Rounds: 1
+- Rounds to agreement: -
+- Verdict: Some agreement
+
+## Receipt email
+
+- Estimate: -
+- Rounds: 1
+- Rounds to agreement: 1
+- Verdict: Needs information
+
+## PAY-4 Not played
+
+- Estimate: -
+- Rounds: 0
+- Rounds to agreement: -
+- Verdict: -
+
+**Total 8** - 2 of 4 estimated in 4 rounds - 3 participants
+"
+`;
