@@ -32,6 +32,9 @@ const protect = ref(false)
 const passcode = ref('')
 watch(protect, (on) => { passcode.value = on ? readablePasscode(secureRandomInt) : '' })
 const { $ports } = useNuxtApp()
+/** The room's theme: the picker previews it here, it is written into the room by the moderator (task 1.3). It starts from the theme this device shows (its default or the season's). */
+const theme = useThemeStore()
+const themeOpen = ref(false)
 
 /** A room is made here, in the browser: its id, its key and the moderator secret never leave this tab except in the link. */
 async function start() {
@@ -44,6 +47,7 @@ async function start() {
   if (ring.passcode) { try { await $ports.vault.set(ring.roomId, passcode.value) } catch { /* the room page will ask for it */ } }
   // The deck waits in this tab for the room page: the moderator writes it into the room before the first round.
   try { sessionStorage.setItem(`retroboard:poker:deck:${ring.roomId}`, JSON.stringify(deck.value.cards)) } catch { /* the room starts with the default deck */ }
+  try { sessionStorage.setItem(`retroboard:poker:theme:${ring.roomId}`, theme.themeId) } catch { /* the room keeps the default theme */ }
   void navigateTo({ path: '/poker/room', hash: `#${formatInvite(ring, 'facilitator')}` })
 }
 </script>
@@ -78,6 +82,11 @@ async function start() {
         </template>
       </fieldset>
 
+      <div class="theme" data-testid="poker-theme">
+        <button type="button" class="btn" :aria-expanded="themeOpen" data-testid="poker-theme-toggle" @click="themeOpen = !themeOpen"><Icon name="lucide:palette" /> {{ pt('poker.theme.title') }}</button>
+        <ThemePicker v-if="themeOpen" :model-value="theme.themeId" @update:model-value="theme.use($event, false)" />
+      </div>
+
       <ToggleSwitch v-model="protect" plain data-testid="poker-protect" :label="pt('poker.passcode.toggle')" />
       <div v-if="protect" class="code">
         <p class="line">{{ pt('poker.passcode.hint') }}</p>
@@ -96,6 +105,7 @@ async function start() {
 </template>
 
 <style scoped>
+.theme { display: grid; gap: var(--sp-3); justify-items: start; }
 h1 { margin: 0; font-size: var(--fs-3xl); line-height: 1.1; }
 .lead { margin: 0; font-size: var(--fs-lg); }
 .protect { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 44px; font-size: var(--fs-sm); }

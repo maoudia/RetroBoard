@@ -18,6 +18,8 @@ export const PokerCommandSchema = v.variant('t', [
   v.strictObject({ t: v.literal('settings.update'), deck: v.optional(v.array(Text)), autoReveal: v.optional(v.boolean()), everyone: v.optional(v.boolean()), countdown: v.optional(v.number()), quick: v.optional(v.boolean()), hue: v.optional(v.number()) /* ignored: sent by the first version of the card colours */, jiraSite: v.optional(v.nullable(Text)), estimateField: v.optional(v.nullable(Text)) }),
   // The fold judges the look and the name; a client that does not know the tag keeps and forwards it and shows plain cards.
   v.strictObject({ t: v.literal('deck.style'), look: v.custom<DeckLook>((x) => typeof x === 'string'), name: v.optional(Text) }),
+  // The room's theme: an older client keeps and forwards the tag and shows its device theme.
+  v.strictObject({ t: v.literal('room.theme'), themeId: Text }),
   v.strictObject({ t: v.literal('round.start'), round: Text, pub: Text, revote: v.optional(v.boolean()) }),
   v.strictObject({ t: v.literal('vote.seal'), round: Text, sealed: Text }),
   v.strictObject({ t: v.literal('round.reveal'), round: Text, key: Text }),
