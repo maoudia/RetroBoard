@@ -602,11 +602,14 @@ test('the chosen card is a shape, keeps the contrast of its face and is never di
   await expect.poll(() => chosen.evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, -10)')
   const read = await chosen.evaluate((el) => {
     const css = getComputedStyle(el)
-    const parse = (c: string) =>
-      c
-        .match(/[\d.]+/g)!
-        .slice(0, 3)
-        .map(Number) as [number, number, number]
+    // A colour-mix() background computes to oklab(): a 1x1 canvas turns any colour syntax into rgb.
+    const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const parse = (c: string) => {
+      px.clearRect(0, 0, 1, 1)
+      px.fillStyle = c
+      px.fillRect(0, 0, 1, 1)
+      return Array.from(px.getImageData(0, 0, 1, 1).data.slice(0, 3)) as [number, number, number]
+    }
     const lin = (v: number) => {
       const x = v / 255
       return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
