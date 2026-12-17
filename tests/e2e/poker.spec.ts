@@ -782,7 +782,7 @@ test('the bar of a phone: the mark, the round with one status line, Invite, ligh
     expect(b.width, id).toBeGreaterThanOrEqual(least)
     expect(b.height, id).toBeGreaterThanOrEqual(least)
   }
-  expect(await page.getByTestId('poker-bar').locator('nav.tools > *').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['poker-invite', 'poker-stories-open', 'poker-roles', 'btn-variant', 'btn-profile'])
+  expect(await page.getByTestId('poker-bar').locator('nav.tools > *').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['poker-invite', 'poker-stories-open', 'poker-export-open', 'poker-roles', 'btn-variant', 'btn-profile'])
   // The label of Invite is for a tablet and up: on a phone its name comes from the aria-label.
   await expect(page.getByTestId('poker-invite')).toHaveAccessibleName('Invite')
   expect((await page.getByTestId('poker-invite').locator('.label').boundingBox())!.width).toBeLessThanOrEqual(1)

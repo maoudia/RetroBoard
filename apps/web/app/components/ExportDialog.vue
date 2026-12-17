@@ -16,6 +16,9 @@ import { trendsFor } from '~/utils/trends'
 const { t } = useT()
 /** A poker room gives its session: the dialog then exports the estimation, not a board (task 4.2). */
 const props = defineProps<{ poker?: PokerExportSource }>()
+/** "Include who voted what" (poker): off for every export, and off again after each one. */
+const voters = ref(false)
+const field = ref('')
 const isPoker = computed(() => !!props.poker)
 /** The poker writers and words load with the first room that opens the dialog: boards and every other page never pay for them. */
 const PokerReportPane = defineAsyncComponent(() => import('~/components/export/PokerReportPane.vue'))
@@ -63,9 +66,6 @@ watch(open, (v) => {
 }, { immediate: true })
 
 const only = ref(false)
-/** "Include who voted what" (poker): off for every export, and off again after each one. */
-const voters = ref(false)
-const field = ref('')
 /** Jira is actions already, and a backup is the whole board. */
 const filterable = computed(() => (isPoker.value ? true : advanced.value && dest.value !== 'jira' && dest.value !== 'backup'))
 const actionsOnly = computed(() => filterable.value && only.value)
