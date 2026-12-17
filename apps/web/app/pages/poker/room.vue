@@ -305,7 +305,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       </PokerDock>
       <ShareDialog kind="poker" :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }" :open="inviteOpen" :link="shareUrl" :passcode="view.steerer ? passcode : null" @update:open="inviteOpen = $event" />
       <LazyExportDialog v-if="exportMounted" :poker="exportSource" />
-      <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" />
+      <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" @export="summaryOpen = false; openExport()" />
       <PokerStories
         v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" :field="view.estimateField" @import-jira="storiesOpen = false; importOpen = true"
         @add="client?.addStory($event)" @paste="client?.importStories($event)" @select="client?.selectStory($event); storiesOpen = false" @edit="(id, t, k) => client?.editStory(id, t, k)"

@@ -27,7 +27,7 @@ const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event]; storie
     <button v-if="summary" type="button" class="icon-btn" :aria-label="pt('poker.summary.open')" :title="pt('poker.summary.open')" data-testid="poker-summary-open" @click="emit('summary', $event)">
       <Icon name="lucide:sigma" class="ico" /><span class="label">{{ pt('poker.summary.open') }}</span>
     </button>
-    <button v-if="$props.export" type="button" class="icon-btn" :aria-label="pt('poker.export.open')" :title="pt('poker.export.open')" data-testid="poker-export-open" @click="emit('export', $event)">
+    <button v-if="$props.export" type="button" class="icon-btn wide-only" :aria-label="pt('poker.export.open')" :title="pt('poker.export.open')" data-testid="poker-export-open" @click="emit('export', $event)">
       <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
     </button>
     <button v-if="roles" type="button" class="icon-btn" :aria-label="pt('poker.roles.open')" :title="pt('poker.roles.open')" data-testid="poker-roles" @click="emit('roles', $event)">
@@ -37,6 +37,8 @@ const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event]; storie
 </template>
 
 <style scoped>
+/* Seven tools do not fit a 360 px phone: there Export is reached from the summary sheet (and the E key); the overflow menu of task 5.5 replaces this. */
+@media (max-width: 419px) { .wide-only { display: none; } }
 .titles { display: grid; gap: 2px; min-inline-size: 0; }
 h1 { margin: 0; font-size: var(--fs-lg); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status { margin: 0; font-size: var(--fs-sm); color: var(--muted); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

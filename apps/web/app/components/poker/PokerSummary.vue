@@ -8,7 +8,7 @@ import { pt } from '~/poker/strings'
 import { fileName } from '~/utils/file-kind'
 
 const props = defineProps<{ open: boolean; summary: SessionSummary; stories: readonly StoryView[] }>()
-const emit = defineEmits<{ 'update:open': [value: boolean] }>()
+const emit = defineEmits<{ 'update:open': [value: boolean]; export: [] }>()
 
 /** A story of the list is a line even before a round was played on it; a round without a story of the list is an item. */
 const rows = computed(() => {
@@ -68,6 +68,7 @@ const asText = () => ({ text: pokerToText(input(), words()), done: pt('poker.sum
         <ExportAction kind="csv" direct :label="pt('poker.summary.csv')" :build="asCsv" data-testid="poker-summary-csv" />
         <ExportAction kind="json" direct :label="pt('poker.summary.json')" :build="asJson" data-testid="poker-summary-json" />
         <ExportAction kind="copy" :label="pt('poker.summary.copy')" :build="asText" data-testid="poker-summary-copy" />
+        <button type="button" class="btn" data-testid="poker-summary-export-open" @click="emit('export')"><Icon name="lucide:download" /> {{ pt('poker.export.open') }}</button>
       </div>
     </template>
   </BaseDialog>
