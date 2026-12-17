@@ -7,7 +7,7 @@
 import { type ConsensusLevel, consensusLevel, digestOf, dueReveal, itemHistory, quickDecision, type RoundDigest, EventLog, openRound, type OpenedRound, outliers as outliersOf, type Outliers, parseStoryList, roundStatistics, sessionPhase, sessionSummary, type SessionSummary, type ReplicaStorePort, type SignedEvent, type SignerPort, signEvent, type Statistics, storyBatches, verifyEvent, SPECIAL_CARDS, type SpecialId, specialVerdict, type SpecialVerdict } from '@retroboard/application'
 import { deriveFacilitatorSeed, fromBase64Url, fromUtf8, open, openCard, openCardPq, randomBytes, roundHybridKeyPair, roundKeyPair, roundSeedPq, seal, sealCard, sealCardPq, sign, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
 import { currentRound, type EventBody, type KeyRing, type Ledger, MAX_STORIES, type PokerCommand, type Round, signingRoom, steers, type StoryInput, type DeckLook } from '@retroboard/domain'
-import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
+import { type Envelope, envelopeAad, parseEnvelope, parseEventOrUnknown, parseRelayFrame, PROTOCOL_VERSION, parseThrow, THROW_EMOJI } from '@retroboard/protocol'
 import { HybridClock, ulid } from '@retroboard/sync'
 import { ed25519Verifier } from '~/adapters/signing'
 import { deriveRingContentKey } from '~/utils/content-key'
@@ -120,11 +120,15 @@ export interface PokerClientOptions {
   /** The sealed copy of the room kept in this browser (task 4.2): the envelopes are read again when the room is reopened, so a room the relay forgot comes back with its rounds. */
   readonly replica?: ReplicaStorePort
   readonly onChange: (view: PokerView) => void
+  /** An emoji thrown at the table, by me or by a seat of the room (task 5.2): shown for a moment, never kept. */
+  readonly onThrow?: (thrown: { readonly name: string; readonly emoji: string }) => void
 }
 
 const RETRY_MS = 2_000
 const PING_MS = 25_000
 const PUSH_CHUNK = 100
+/** One throw of mine per this many milliseconds: at most 20 in the 10 seconds of the relay's window of 60 live frames. */
+const THROW_GAP_MS = 500
 
 export class PokerClient {
   private ws: WebSocket | null = null
@@ -141,6 +145,7 @@ export class PokerClient {
   private me = ''
   private closed = false
   private histDone = false
+  private lastThrow = 0
   private opened = new Map<string, { key: string; cards: OpenedRound }>()
   private mine: { round: string; index: number } | null = null
   private readonly held = new Map<string, Envelope>()
@@ -421,6 +426,7 @@ export class PokerClient {
       this.heartbeat = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('ping') }, PING_MS)
       return
     }
+    if (frame.t === 'eph') { await this.onThrown(frame.env); return }
     if (frame.t === 'hist' || frame.t === 'env') {
       for (const env of frame.envs) { if (frame.t === 'hist') this.fromRelay.add(env.id); await this.ingest(env) }
       if (frame.t === 'hist' && frame.done) await this.onHistory()
@@ -521,6 +527,30 @@ export class PokerClient {
     const env: Envelope = { ...head, ct: toBase64Url(await seal(this.contentKey, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
     await this.ingest(env)
     if (this.histDone) this.send({ t: 'pub', envs: [env] })
+  }
+
+  /** Throws an emoji of the fixed list at the table: a live frame sealed with the room key, not an event (nothing is signed, logged or kept). */
+  async throwEmoji(emoji: string): Promise<void> {
+    const now = Date.now()
+    if (!(THROW_EMOJI as readonly string[]).includes(emoji) || this.ws?.readyState !== 1 || !this.seat || now - this.lastThrow < THROW_GAP_MS) return
+    this.lastThrow = now
+    const head = { v: PROTOCOL_VERSION, room: this.o.ring.roomId, id: ulid(), hlc: this.clock.tick(this.log.lastAt) } as const
+    const body = JSON.stringify({ t: 'throw', key: this.me, emoji })
+    this.send({ t: 'eph', env: { ...head, ct: toBase64Url(await seal(this.contentKey, utf8(body), utf8(envelopeAad(head)))) } })
+    this.o.onThrow?.({ name: this.seat.name, emoji })
+  }
+
+  private async onThrown(env: Envelope): Promise<void> {
+    const head = parseEnvelope(env)
+    if (!head || head.room !== this.o.ring.roomId) return
+    const ct = fromBase64Url(head.ct)
+    const plain = ct && await open(this.contentKey, ct, utf8(envelopeAad(head)))
+    if (!plain) return
+    let raw: unknown
+    try { raw = JSON.parse(fromUtf8(plain)) } catch { return }
+    const thrown = parseThrow(raw)
+    const seat = thrown ? this.ledger.poker?.seats.find((x) => x.key === thrown.key) : undefined
+    if (thrown && seat && seat.key !== this.me) this.o.onThrow?.({ name: seat.name, emoji: thrown.emoji })
   }
 
   private send(frame: unknown): void {

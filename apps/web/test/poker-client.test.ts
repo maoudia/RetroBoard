@@ -100,6 +100,7 @@ function relay(initial: unknown[] = []) {
     send(text: string) {
       frames.push(text)
       const frame = text === 'ping' ? null : parseClientFrame(JSON.parse(text))
+      if (frame?.t === 'eph') { for (const s of sockets) if (s !== this) s.deliver({ t: 'eph', env: frame.env }); return }
       if (frame?.t !== 'pub') return
       const fresh = frame.envs.filter((e) => !seen.has(e.id))
       fresh.forEach((e) => { seen.add(e.id); buffer.push(e) })
@@ -147,6 +148,35 @@ describe('two clients in a post-quantum room (change post-quantum-encryption)', 
 })
 
 describe('two clients through a relay', () => {
+  it('throw an emoji at the table: a live frame sealed with the room key, shown to the others, never an event, and no faster than the pace', async () => {
+    const roomKey = b64(16); const facilitatorSecret = b64(16); const roomId = b64(16)
+    const moderatorFragment = formatInvite({ roomId, roomKey, facilitatorSecret }, 'facilitator')
+    const voterFragment = formatInvite(participantRing((parseInvite(moderatorFragment) as { ring: Parameters<typeof participantRing>[0] }).ring), 'participant')
+    const { WS, frames } = relay()
+    const seatsOf: Record<string, number> = { ann: 0, bob: 0 }
+    const thrown: Record<string, { name: string; emoji: string }[]> = { ann: [], bob: [] }
+    const make = (who: 'ann' | 'bob', fragment: string) => {
+      const invite = parseInvite(fragment)
+      if (invite?.kind !== 'encrypted') throw new Error('bad invite')
+      return new PokerClient({ ring: invite.ring, name: who === 'ann' ? 'Ann' : 'Bob', deck: who === 'ann' ? presetCards('fibonacci') : undefined, socketBase: 'ws://relay.test', WS, onChange: (v) => { seatsOf[who] = v.seats.length }, onThrow: (t) => thrown[who]!.push(t) })
+    }
+    const ann = make('ann', moderatorFragment); const bob = make('bob', voterFragment)
+    await ann.start(); await bob.start()
+    await vi.waitFor(() => { expect(seatsOf).toEqual({ ann: 2, bob: 2 }) })
+    const before = frames.length
+    await ann.throwEmoji('\u{1F389}')
+    await ann.throwEmoji('\u{1F44F}')
+    await ann.throwEmoji('nope')
+    await vi.waitFor(() => { expect(thrown.bob).toEqual([{ name: 'Ann', emoji: '\u{1F389}' }]) })
+    // Mine shows at once, the second came too soon and the third is not on the list.
+    expect(thrown.ann).toEqual([{ name: 'Ann', emoji: '\u{1F389}' }])
+    const sent = frames.slice(before).map((f) => JSON.parse(f) as { t: string; env: Record<string, unknown> })
+    expect(sent.map((f) => f.t)).toEqual(['eph'])
+    expect(Object.keys(sent[0]!.env).sort()).toEqual(['ct', 'hlc', 'id', 'room', 'v'])
+    expect(frames.slice(before).join('')).not.toContain('throw')
+    ann.close(); bob.close()
+  })
+
   it('create a room, join by the link, seal their cards and open them together at the reveal, with the statistics', async () => {
     const roomKey = b64(16); const facilitatorSecret = b64(16); const roomId = b64(16)
     const moderatorFragment = formatInvite({ roomId, roomKey, facilitatorSecret }, 'facilitator')
