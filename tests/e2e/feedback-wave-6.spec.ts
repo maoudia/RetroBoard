@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createBoard, noteByText, publishNote } from './helpers'
+import { createBoard, goStep, noteByText, publishNote } from './helpers'
 
 test('a new board runs its agenda by itself and hands over when the time is up', async ({ page }) => {
   await page.clock.install()
@@ -11,6 +11,7 @@ test('a new board runs its agenda by itself and hands over when the time is up',
 
 test('the theme animation can be turned off while the board is created', async ({ page }) => {
   await page.goto('/new')
+  await goStep(page, 'format')
   const toggle = page.getByTestId('setup-ambient')
   await expect(toggle).toBeChecked()
   await toggle.uncheck()

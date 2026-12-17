@@ -77,9 +77,9 @@ test.describe('passcode by default', () => {
   test('advanced mode has a full generator: length, classes, look-alikes, passphrase', async ({ page }) => {
     await page.goto('/new')
     await setMode(page, 'advanced')
+    await goStep(page, 'access')
     await page.getByTestId('passcode-generator').locator('summary').click()
     await page.getByTestId('passcode-style-random').click()
-    await goStep(page, 'access')
     const field = page.getByTestId('setup-passcode')
     await expect(field).toHaveValue(/^[A-Za-z0-9]{20}$/)
     await page.getByTestId('passcode-class-symbols').check()

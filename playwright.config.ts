@@ -79,12 +79,13 @@ export default defineConfig({
     locale: 'fr-FR',
     baseURL: `http://127.0.0.1:${port}`,
     // The suite exercises every option: start in advanced mode (the product default is simple, change simple-advanced-mode).
+    // The default theme is pinned: without it the app picks the seasonal one (noel in December), a dark surface that breaks the contrast audits.
     storageState: {
       cookies: [],
       origins: [
         {
           origin: `http://127.0.0.1:${port}`,
-          localStorage: [{ name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced' }) }],
+          localStorage: [{ name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced', defaultTheme: 'studio' }) }],
         },
       ],
     },

@@ -57,10 +57,10 @@ test.describe('voted ideas in the actions panel', () => {
         page.evaluate(() => {
           const app = (
             document.getElementById('__nuxt') as unknown as {
-              __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { status: string }> } } } }
+              __vue_app__?: { config: { globalProperties: { $pinia: { _s: Map<string, { status: string }> } } } }
             }
           ).__vue_app__
-          return app.config.globalProperties.$pinia._s.get('board')?.status
+          return app?.config.globalProperties.$pinia._s.get('board')?.status
         }),
       )
       .toBe('open')

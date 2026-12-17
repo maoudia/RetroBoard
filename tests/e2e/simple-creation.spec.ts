@@ -42,15 +42,17 @@ test('simple creation shows the title, a password line, the theme, the format an
   ).toEqual([])
 
   await setMode(page, 'advanced')
-  for (const id of [
-    'setup-ambient',
-    'new-solo-switch',
-    'new-presenter-switch',
-    'team-card',
-    'setup-facilitation',
-    'passcode-generator',
-    'agenda-editor',
-  ]) {
+  // Advanced mode shows one step at a time (change board-creation-v2): each control is on its own step.
+  for (const [step, id] of [
+    ['team', 'team-card'],
+    ['format', 'setup-ambient'],
+    ['format', 'agenda-editor'],
+    ['access', 'new-solo-switch'],
+    ['access', 'new-presenter-switch'],
+    ['access', 'setup-facilitation'],
+    ['access', 'passcode-generator'],
+  ] as const) {
+    await goStep(page, step)
     await expect(page.getByTestId(id), id).toBeVisible()
   }
   await goStep(page, 'access')

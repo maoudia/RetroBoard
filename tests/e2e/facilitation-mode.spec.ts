@@ -34,10 +34,10 @@ test('"One facilitator" at creation keeps the controls to the facilitator', asyn
   await page.getByTestId('theme-studio').click()
   await page.getByTestId('tab-all').click()
   await page.getByTestId('template-start-stop-continue').click()
-  await expect(page.getByTestId('setup-fac-everyone')).toBeChecked()
-  await page.getByTestId('setup-fac-one').check()
   // No passcode: the joiner opens the plain link.
   await goStep(page, 'access')
+  await expect(page.getByTestId('setup-fac-everyone')).toBeChecked()
+  await page.getByTestId('setup-fac-one').check()
   await page.getByTestId('setup-passcode').fill('')
   await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
