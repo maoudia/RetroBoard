@@ -60,7 +60,7 @@ const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
 const canShare = computed(() => import.meta.client && typeof navigator.share === 'function')
 
 const copy = () => actions.copy({ text: url.value, done: t('share.copied') })
-const share = () => navigator.share({ title: poker.value ? props.words?.app : t('share.nativeTitle'), url: url.value }).catch(() => {})
+const share = () => navigator.share({ title: poker.value ? props.words?.app ?? '' : t('share.nativeTitle'), url: url.value }).catch(() => {})
 
 const inviteInput = computed(() => ({ title: poker.value ? props.words?.app ?? '' : board.settings?.title ?? '', url: url.value, passcodeProtected: protectedByPasscode.value }))
 const mailto = computed(() => mailtoHref(emailInvite(inviteInput.value, td)))
