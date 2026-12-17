@@ -12,8 +12,8 @@
 
 ## 3. i18n per bounded context
 
-- [ ] 3.1 fr and en dictionaries split by context; verify unit tests
-- [ ] 3.2 Parity test per file and unused-key check; verify unit tests
+- [x] 3.1 fr and en dictionaries split by context; verify unit tests
+- [x] 3.2 Parity test per file and unused-key check; verify unit tests
 
 ## 4. Web and relay unit coverage
 

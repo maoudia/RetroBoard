@@ -1,0 +1,113 @@
+/** French dictionary: common. Source language; `en/common.ts` must hold the same keys. */
+export const frCommon = {
+  'common.cancel': 'Annuler',
+  'common.close': 'Fermer',
+  'common.confirm': 'Confirmer',
+  'common.delete': 'Supprimer',
+  'common.save': 'Enregistrer',
+  'common.apply': 'Appliquer',
+  'common.anonymous': 'Anonyme',
+  'common.you': 'toi',
+  'error.locked': 'Le board est verrouillé.',
+  'error.not-found': "Cet élément n'existe plus.",
+  'error.forbidden': "Seul l'auteur peut modifier ce post-it.",
+  'error.vote-limit': 'Tu as utilisé tous tes votes.',
+  'error.limit-reached': 'Limite atteinte pour ce board.',
+  'error.not-empty': 'Le board contient déjà des post-its.',
+  'error.last-column': 'Il faut garder au moins une colonne.',
+  'error.invalid': 'Action refusée.',
+  'error.same-column-required': 'Les post-its doivent être dans la même colonne.',
+  'error.voting-closed': 'Le vote est clos.',
+  'error.not-votable': 'Vote pour le groupe, pas pour ses notes.',
+  'error.item-limit': 'Tu as déjà mis le maximum de votes sur cette idée.',
+  'actions.due': 'Échéance',
+  'actions.statusOf': 'Statut de {text}',
+  'actions.status.todo': 'À faire',
+  'actions.status.doing': 'En cours',
+  'actions.status.done': 'Fait',
+  'actions.status.blocked': 'Bloqué',
+  'actions.status.dropped': 'Abandonné',
+  'actions.previous': 'Actions précédentes',
+  'actions.thisRetro': 'Cette rétro',
+  'actions.from': 'depuis {title}',
+  'actions.carried': 'reportée',
+  'actions.save': 'Garder pour la prochaine fois',
+  'actions.saveHint':
+    'Garde ces actions et leurs statuts sur cet appareil, pour reporter celles encore ouvertes à la prochaine rétro.',
+  'actions.saved': "C'est gardé. {n} action(s) ouverte(s) seront proposées à la prochaine rétro.",
+  'actions.mode': 'Statut des actions',
+  'actions.mode.hint': 'Une case à cocher, ou un suivi : À faire, En cours, Fait, Bloqué, Abandonné.',
+  'actions.mode.checkbox': 'Case à cocher',
+  'actions.mode.workflow': 'Suivi',
+  'error.frozen': "Ce post-it est figé par l'animateur.",
+  'error.phase': "Pas pendant cette étape. Demande à l'animateur.",
+  'privacy.title': 'Confidentialité',
+  'privacy.lead': "Ce que RetroBoard voit, ce qu'il ne voit pas, et ce qui reste chez toi.",
+  'privacy.1.h': 'Le contenu des boards est chiffré de bout en bout',
+  'privacy.1.p':
+    "Idées, votes, actions, noms affichés et pointeurs sont chiffrés dans ton navigateur avant de partir. La clé est dans le lien, après le #, et n'est jamais envoyée au serveur : ni le relais ni Cloudflare ne peuvent lire un board.",
+  'privacy.1.p.op':
+    "Idées, votes, actions, noms affichés et pointeurs sont chiffrés dans ton navigateur avant de partir. La clé est dans le lien, après le #, et n'est jamais envoyée au serveur : ni le relais ni l'hébergeur de cette instance ne peuvent lire un board.",
+  'privacy.2.h': 'Ce que le service peut observer',
+  'privacy.2.p': 'Pour faire circuler les messages chiffrés, le relais et Cloudflare voient uniquement :',
+  'privacy.2.p.op':
+    "Pour faire circuler les messages chiffrés, le relais et l'hébergeur de cette instance voient uniquement :",
+  'privacy.2.li.1': "l'identifiant du board (aléatoire, sans lien avec son contenu) ;",
+  'privacy.2.li.2': "l'adresse IP de chaque participant ;",
+  'privacy.2.li.3': 'les heures de connexion et de déconnexion ;',
+  'privacy.2.li.4': 'la taille et la fréquence des messages chiffrés ;',
+  'privacy.2.li.5': 'le type de navigateur (user-agent) envoyé par ton navigateur ;',
+  'privacy.2.li.6':
+    "des journaux techniques : noms d'événements et empreinte courte du board, l'identifiant complet étant masqué ;",
+  'privacy.2.li.7':
+    "avec les liens directs (par défaut), les autres participants du board voient ton adresse IP, comme en visio, et le serveur STUN de Cloudflare la voit pour trouver un chemin direct. Désactive « Liens directs » dans ton profil pour l'éviter.",
+  'privacy.2.li.7.op':
+    "avec les liens directs (par défaut), les autres participants du board voient ton adresse IP, comme en visio, et le serveur STUN qui aide à trouver un chemin direct la voit aussi. Désactive « Liens directs » dans ton profil pour l'éviter.",
+  'privacy.3.h': "Rien n'est stocké sur un serveur",
+  'privacy.3.p':
+    'Le board circule directement entre les navigateurs des participants (WebRTC, chiffré). Le relais ne fait que les présenter les uns aux autres ; il ne transporte le contenu chiffré que pour un participant sans lien direct possible, et le garde alors en mémoire le temps de la session (2 000 messages ou 4 Mo au plus). Aucune base de données, aucun fichier.',
+  'privacy.4.h': 'Ce qui reste dans ton navigateur',
+  'privacy.4.p': 'Ces données restent sur ton appareil et ne sont envoyées à personne :',
+  'privacy.4.li.1': 'tes préférences (langue, clair ou sombre, densité, son) ;',
+  'privacy.4.li.2': "ton nom affiché et ta couleur d'avatar ;",
+  'privacy.4.li.3': 'tes boards récents, chiffrés avec une clé propre à cet appareil ;',
+  'privacy.4.li.4':
+    "une copie chiffrée de chaque board, gardée selon ta durée de conservation (jusqu'à 30 jours, ou effacée en quittant le board) ;",
+  'privacy.4.li.5':
+    'tes brouillons privés et le texte saisi tant que tu ne les publies pas, chiffrés avec une clé de cet appareil.',
+  'privacy.4.li.6':
+    'si tu choisis de synchroniser avec un dossier : des fichiers chiffrés que seul ton mot de passe ouvre, écrits dans ce dossier. Le service qui synchronise le dossier ne voit que ces fichiers, aux noms aléatoires, leur taille et leurs dates, jamais un titre, une note ou un nom. Rien ne nous est envoyé.',
+  'privacy.4.li.7':
+    'si tu synchronises avec OneDrive : ton navigateur parle directement à Microsoft (login.microsoftonline.com, graph.microsoft.com), seulement après ton choix, pour stocker des fichiers chiffrés dans le dossier OneDrive propre à RetroBoard. Rien ne passe par nous.',
+  'privacy.4.li.8':
+    "si tu enregistres un fichier de coffre : un seul fichier chiffré, fait des mêmes objets illisibles qu'un dossier synchronisé, que tu gardes ou envoies toi-même. Qui le détient ne voit que des noms aléatoires, sa taille et le nombre d'objets, jamais un titre, une note ou un nom, et ne peut pas l'ouvrir sans ton mot de passe ou ta clé de récupération. Rien ne nous est envoyé.",
+  'privacy.4.li.10':
+    'si vous synchronisez avec un serveur ou un service à vous (GitHub, WebDAV, S3, un autre stockage, Dropbox, Google Drive) ou appairez deux appareils : votre navigateur envoie des fichiers chiffrés directement à cet endroit, ou à votre autre appareil. Il voit des noms aléatoires, des tailles et des dates ; ce que vous saisissez reste scellé sur votre appareil. Rien de lisible ne passe par nous.',
+  'privacy.4.li.9':
+    'si vous activez Gravatar dans votre profil : votre navigateur demande à gravatar.com la photo correspondant à une empreinte de votre e-mail, depuis un worker séparé avec sa propre politique. Désactivé par défaut ; rien ne nous est envoyé, et les autres participants ne voient jamais la photo ni l’empreinte.',
+  'privacy.5.h': 'Pas de compte, pas de cookie, pas de traceur',
+  'privacy.5.p':
+    "Aucune mesure d'audience, aucune publicité, aucune police ni ressource tierce. Seule exception possible : pendant une attaque, Cloudflare peut afficher une vérification qui dépose un cookie de sécurité (cf_clearance), utilisé uniquement pour protéger le site.",
+  'privacy.5.p.op': "Aucune mesure d'audience, aucune publicité, aucune police ni ressource tierce.",
+  'privacy.6.h': 'Tes droits',
+  'privacy.6.p':
+    "Comme aucune donnée personnelle n'est conservée sur nos serveurs, il n'y a rien à exporter ni à effacer de notre côté. Tu effaces ta copie locale depuis ton profil ou les réglages de ton navigateur. Pour les données réseau traitées par Cloudflare, voir cloudflare.com/privacypolicy. Questions : par les issues du dépôt GitHub.",
+  'privacy.6.p.op':
+    "Comme aucune donnée personnelle n'est conservée sur les serveurs de cette instance, il n'y a rien à exporter ni à effacer du côté de l'exploitant. Tu effaces ta copie locale depuis ton profil ou les réglages de ton navigateur. Pour les données réseau traitées par l'hébergeur de cette instance, adresse-toi à son exploitant. Questions sur cette instance : {operator}.",
+  'actions.title': "Plan d'action",
+  'actions.placeholder': 'Action à mener avant la prochaine rétro',
+  'actions.newLabel': 'Nouvelle action',
+  'actions.owner': 'Responsable',
+  'actions.add': 'Ajouter',
+  'actions.empty': "Aucune action pour l'instant.",
+  'actions.done': 'Terminée: {text}',
+  'actions.delete': "Supprimer l'action",
+  'actions.fromNote': 'À partir de : {text}',
+  'actions.detach': 'Détacher de la note',
+  'actions.count.one': '{n} action',
+  'actions.count.other': '{n} actions',
+  'actions.countLabel.one': '{n} action créée depuis cette idée : voir',
+  'actions.countLabel.other': '{n} actions créées depuis cette idée : voir',
+  'actions.fromLink': 'depuis : {text}',
+  'actions.fromGone': 'idée supprimée',
+} as const
