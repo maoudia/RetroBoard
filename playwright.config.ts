@@ -85,7 +85,9 @@ export default defineConfig({
       origins: [
         {
           origin: `http://127.0.0.1:${port}`,
-          localStorage: [{ name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced', defaultTheme: 'studio' }) }],
+          localStorage: [
+            { name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced', defaultTheme: 'studio' }) },
+          ],
         },
       ],
     },
