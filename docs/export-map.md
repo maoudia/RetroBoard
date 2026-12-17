@@ -56,9 +56,8 @@ Anyone with the board. "Actions only" filters every destination but Jira (action
 
 | Where | Content |
 |---|---|
-| `ShareDialog.vue` | board link, chat text, passcode, facilitator link (copies), `mailto:` invite: people and links only |
-| `poker/InviteSheet.vue` | poker invite link and passcode (copies) |
-| `PasscodeField.vue` | generated passcode (copy), part of creating a board |
+| `ShareDialog.vue` | board or poker-room link (copied, never printed for a room), chat text, passcode, facilitator link (copies), `mailto:` invite: people and links only |
+| `PasscodeField.vue` | generated passcode (copy), part of creating a board or an estimation room |
 | `poker/PokerStories.vue` | "Copy for Jira": table and CSV of the decided estimates, keyed by issue key |
 | `SyncSettings.vue` | recovery key: printed, saved or copied. It is a secret to keep safe, not an export, and stays with Sync |
 

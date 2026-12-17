@@ -12,7 +12,10 @@ const { t, locale } = useT()
 const library = useLibraryStore()
 const team = useTeamStore()
 const view = ref<'active' | 'archived'>('active')
-const shown = computed(() => (view.value === 'active' ? library.entries : library.archived))
+/** Boards and estimation rooms in one list; the filter narrows it (change poker-in-retroboard, S5). */
+const kind = ref<'all' | 'retro' | 'poker'>('all')
+const byKind = (list: readonly LibraryEntry[]) => list.filter((e) => kind.value === 'all' || (kind.value === 'poker') === (e.kind === 'poker'))
+const shown = computed(() => byKind(view.value === 'active' ? library.entries : library.archived))
 const now = ref(Date.now())
 const toForget = ref<LibraryEntry | null>(null)
 const forgetOpen = computed({ get: () => toForget.value !== null, set: (v) => { if (!v) toForget.value = null } })
@@ -32,6 +35,10 @@ function forget() {
     <div class="seg" role="group" :aria-label="t('library.filter')">
       <button type="button" :class="{ on: view === 'active' }" :aria-pressed="view === 'active'" data-testid="library-active" @click="view = 'active'">{{ t('library.filter.active') }} <span class="n">{{ library.entries.length }}</span></button>
       <button type="button" :class="{ on: view === 'archived' }" :aria-pressed="view === 'archived'" data-testid="library-archived" @click="view = 'archived'">{{ t('library.filter.archived') }} <span class="n">{{ library.archived.length }}</span></button>
+    </div>
+
+    <div class="seg" role="group" :aria-label="t('library.kind.filter')" data-testid="library-kinds">
+      <button v-for="k in (['all', 'retro', 'poker'] as const)" :key="k" type="button" :class="{ on: kind === k }" :aria-pressed="kind === k" :data-testid="`library-kind-${k}`" @click="kind = k">{{ t(`library.kinds.${k}`) }}</button>
     </div>
 
     <p v-if="!library.ready" class="muted" role="status" data-testid="library-loading">{{ t('board.opening') }}</p>

@@ -70,6 +70,8 @@ export interface PokerView {
   /** The Jira site the keys of the stories link to, and the column the estimates are read from and written to (kept in the encrypted room); null when not given. */
   readonly jiraSite: string | null
   readonly estimateField: string | null
+  /** The room's theme id, or null for the default theme (change poker-in-retroboard, S2). */
+  readonly themeId: string | null
   /** The room's deck now, for the import to say whether the estimates it reads fit it. */
   readonly deck: readonly string[]
   /** Deck index of my own card in this round. */
@@ -104,6 +106,10 @@ export interface PokerClientOptions {
   readonly deck?: readonly string[]
   /** How they are drawn and what the deck is called, written with them (change poker-deck-studio, S10). */
   readonly style?: DeckStyle
+  /** The theme of the room, written by the moderator after the genesis and the deck (change poker-in-retroboard, S2). */
+  readonly themeId?: string
+  /** "Everyone moderates" from the creation page, written with the deck. */
+  readonly everyone?: boolean
   /** The passcode of a protected room: the content key depends on it. A wrong one shows as the `locked` status. */
   readonly passcode?: string
   /** Base of the socket URL (`ws://host`), without path. */
@@ -329,6 +335,12 @@ export class PokerClient {
     this.enqueue(() => this.publish({ t: 'role.handover', key: to }))
   }
 
+  /** Moderator: the room's theme, imposed on every seat. */
+  setTheme(themeId: string): void {
+    if (!this.steerer) return
+    this.enqueue(async () => this.send_({ t: 'room.theme', themeId }))
+  }
+
   /** Moderator: lets everyone open rounds and decide, or takes it back. */
   setEveryone(everyone: boolean): void {
     if (!this.steerer) return
@@ -446,9 +458,10 @@ export class PokerClient {
     if (!this.secret || this.me !== this.ledger.lead || poker.rounds.length > 0) return
     if (this.o.deck && !this.sent.has('settings')) {
       this.sent.add('settings')
-      await this.send_({ t: 'settings.update', deck: [...this.o.deck] })
+      await this.send_({ t: 'settings.update', deck: [...this.o.deck], ...(this.o.everyone ? { everyone: true } : {}) })
       if (this.o.style) await this.send_({ t: 'deck.style', ...this.o.style })
     }
+    if (this.o.themeId && !this.sent.has('theme')) { this.sent.add('theme'); await this.send_({ t: 'room.theme', themeId: this.o.themeId }) }
     if (!this.sent.has('round')) { this.sent.add('round'); await this.send_(await this.roundStart('r1', false)) }
   }
 
@@ -546,7 +559,7 @@ export class PokerClient {
       : kind === 'poker' && this.sent.has('seat') && !this.seat ? 'full' : this.status
     this.o.onChange({
       status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, autoReveal: !!poker?.autoReveal, countdown: poker?.countdown ?? 0, quick: !!poker?.quick, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
-      stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, deck: poker?.deck ?? [],
+      stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, themeId: poker?.themeId ?? null, deck: poker?.deck ?? [],
       seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history, summary, phase, played: all.filter((r) => r.revealKey !== null).length,
       round: round ? { n: poker!.rounds.length, look: round.look, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided, at: round.at, countdown: round.countdown } : null,
       stats, verdict: stats ? consensusLevel(stats) : null, outliers: far, special: stats ? specialVerdict(stats) : null,

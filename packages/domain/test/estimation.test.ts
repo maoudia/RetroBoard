@@ -740,3 +740,30 @@ describe('the look of a deck (change poker-deck-studio, S10)', () => {
     expect(state(play([style(FAC, { look: 'tee', name: 'x'.repeat(24) })])).deckName).toHaveLength(24)
   })
 })
+
+describe('the theme of a room (change poker-in-retroboard, S2)', () => {
+  const theme = (author: string, themeId: unknown) => poker(author, { t: 'room.theme', themeId } as PokerCommand)
+
+  it('is the default (null) until a moderator chooses one, and replays the same on two replicas', () => {
+    expect(emptyPoker().themeId).toBeNull()
+    const events = [theme(FAC, 'sakura'), theme(FAC, 'noel')]
+    expect(state(play(events)).themeId).toBe('noel')
+    expect(play(events)).toEqual(play(events))
+  })
+
+  it('is the moderator\'s alone, even when everyone moderates', () => {
+    const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
+    expect(foldEvent(l, theme(ALICE, 'noel'))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(state(play([ev(FAC, { t: 'role.delegate', key: ALICE }), join(ALICE), theme(ALICE, 'noel')])).themeId).toBe('noel')
+  })
+
+  it('refuses what is no theme slug; an unknown slug is kept (the page falls back to the default theme)', () => {
+    for (const id of ['', 5, 'Noel', 'a b', 'x'.repeat(33)]) expect(foldEvent(room(), theme(FAC, id)).ok, String(id)).toBe(false)
+    expect(state(play([theme(FAC, 'not-a-theme')])).themeId).toBe('not-a-theme')
+  })
+
+  it('does not change what a vote opens to', () => {
+    const l = play([join(ALICE), theme(FAC, 'noel'), start('r1')])
+    expect(state(l).rounds[0]).toMatchObject({ deck: DEFAULT_DECK })
+  })
+})

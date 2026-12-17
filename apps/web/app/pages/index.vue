@@ -3,6 +3,7 @@ import '@fontsource-variable/inter/index.css'
 import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { THEMES } from '@retroboard/themes'
 import { inviteFromHash } from '~/utils/invite'
+import { LANDING_KIND_KEY } from '~/utils/new-target'
 import { normalizeJoinCode } from '~/utils/join-code'
 const { t, locale } = useT()
 /** The source repository: RetroBoard is built in public, every user may read it. */
@@ -67,7 +68,16 @@ function onMove(e: PointerEvent) {
 }
 const onLeave = () => { tilt.x = 0; tilt.y = 0 }
 
+/** Retro (the prerendered default) or Estimation; the stored choice is read once mounted, so the prerendered markup never changes. */
+const KIND_KEY = LANDING_KIND_KEY
+const kind = ref<'retro' | 'poker'>('retro')
+function pickKind(next: 'retro' | 'poker') {
+  kind.value = next
+  try { localStorage.setItem(KIND_KEY, next) } catch { /* the choice lasts for this visit only */ }
+}
+
 onMounted(() => {
+  try { if (localStorage.getItem(KIND_KEY) === 'poker') kind.value = 'poker' } catch { /* private mode: Retro */ }
   const onScroll = () => { scrolled.value = window.scrollY > 12 }
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
@@ -91,7 +101,7 @@ onMounted(() => {
       <div class="nav-in">
         <NuxtLink to="/" class="brand" aria-label="RetroBoard"><span class="mark"><Icon name="lucide:layers" /></span>RetroBoard</NuxtLink>
         <nav class="links" :aria-label="t('landing.nav.label')">
-          <a href="#features">{{ t('landing.nav.features') }}</a><a href="#themes">{{ t('landing.nav.themes') }}</a><a href="#how">{{ t('landing.nav.how') }}</a><a href="#privacy">{{ t('landing.nav.privacy') }}</a><a href="#open">{{ t('landing.nav.open') }}</a><NuxtLink to="/poker" data-testid="nav-poker">{{ t('poker.entry') }} <BetaTag /></NuxtLink>
+          <a href="#features">{{ t('landing.nav.features') }}</a><a href="#themes">{{ t('landing.nav.themes') }}</a><a href="#how">{{ t('landing.nav.how') }}</a><a href="#privacy">{{ t('landing.nav.privacy') }}</a><a href="#open">{{ t('landing.nav.open') }}</a>
         </nav>
         <div class="right">
           <LocaleSwitch />
@@ -108,9 +118,12 @@ onMounted(() => {
         <h1 data-reveal data-d="1" data-testid="hero-title">{{ t('landing.hero.a') }}<br />{{ t('landing.hero.b') }}</h1>
         <p class="sub" data-reveal data-d="2">{{ t('landing.sub') }}</p>
         <div class="actions" data-reveal data-d="3">
-          <NuxtLink to="/new" class="cta" data-testid="hero-create">{{ t('landing.create') }} <Icon name="lucide:arrow-right" /></NuxtLink>
-          <button class="ghost" type="button" data-testid="solo" @click="solo">{{ t('landing.trySolo') }}</button>
-          <NuxtLink to="/poker" class="ghost" data-testid="hero-poker"><Icon name="lucide:spade" /> {{ t('poker.entry') }} <BetaTag /></NuxtLink>
+          <span class="pick-seg kind" role="group" :aria-label="t('landing.kind.label')" data-testid="landing-kind">
+            <button type="button" :class="{ on: kind === 'retro' }" :aria-pressed="kind === 'retro'" data-testid="kind-retro" @click="pickKind('retro')">{{ t('landing.kind.retro') }}</button>
+            <button type="button" :class="{ on: kind === 'poker' }" :aria-pressed="kind === 'poker'" data-testid="kind-poker" @click="pickKind('poker')">{{ t('landing.kind.poker') }} <BetaTag v-if="kind === 'poker'" /></button>
+          </span>
+          <NuxtLink :to="kind === 'poker' ? { path: '/new', query: { kind: 'poker' } } : '/new'" class="cta" data-testid="hero-create">{{ t(kind === 'poker' ? 'landing.createPoker' : 'landing.create') }} <Icon name="lucide:arrow-right" /></NuxtLink>
+          <button v-if="kind === 'retro'" class="ghost" type="button" data-testid="solo" @click="solo">{{ t('landing.trySolo') }}</button>
         </div>
         <a v-if="pq" class="pq-badge" :href="securityHref" data-reveal data-d="3" data-testid="hero-pq-badge"><Icon name="lucide:atom" /> {{ t('landing.pq.badge') }}</a>
         <a class="guide-pill" :href="guideHref" data-reveal data-d="3" data-testid="landing-guide"><Icon name="lucide:book-open" /> {{ t('landing.guide') }} <Icon name="lucide:arrow-right" /></a>
@@ -326,6 +339,7 @@ body:has(.lp) { background: #fbfbfd !important; color: #1d1d1f; }
 .eyebrow { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .9rem; border-radius: 999px; background: var(--fill); color: var(--ink2); font-size: var(--fs-sm); font-weight: 600; }
 .hero h1 { font-size: clamp(2.9rem, 8vw, 6rem); line-height: 1.02; letter-spacing: -.045em; background: linear-gradient(180deg, #1d1d1f 30%, #6e6e73); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sub { max-width: 620px; color: var(--ink2); font-size: clamp(1.1rem, 2.2vw, 1.4rem); line-height: 1.4; letter-spacing: -.01em; }
+.kind { align-self: center; }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; }
 /* Recent boards: the landing page has its own light palette, handed to the shared component through the theme tokens. */
 .mine { --text: var(--ink); --muted: var(--ink2); --border: var(--line); --accent-soft: rgb(0 113 227 / .08); justify-self: center; width: min(520px, 100%); padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; text-align: left; box-shadow: 0 8px 24px -16px rgb(0 0 0 / .25); }

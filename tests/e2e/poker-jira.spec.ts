@@ -25,7 +25,7 @@ async function twoPeople(browser: import('@playwright/test').Browser) {
     p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
     p.on('request', (r) => { const url = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(url.hostname) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) outside.push(r.url()) })
   }
-  await a!.goto('/poker')
+  await a!.goto('/new?kind=poker')
   await a!.getByTestId('poker-start-action').click()
   await a!.getByTestId('poker-name').fill('Ann')
   await a!.getByTestId('poker-name-join').click()

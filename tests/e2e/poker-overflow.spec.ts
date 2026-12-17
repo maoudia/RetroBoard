@@ -47,7 +47,7 @@ for (const lang of LANGS) {
         const a = pages[0]!
         const fits = async (page: Page, where: string) => { expect([...await overflowing(page), ...await crowded(page)], `${lang.id} ${width}: ${where}`).toEqual([]) }
 
-        await a.goto(`/poker${lang.query}`)
+        await a.goto(`/new?kind=poker${lang.query.replace("?", "&")}`)
         // The pseudo-locale reaches the poker strings (the room is lengthened too, on the page the guests open as well).
         await expect(a.getByTestId('poker-start-action')).toHaveText(lang.id === 'pseudo' ? /^\s*\[.*\]\s*$/ : /^[^[]+$/)
         await a.getByTestId('poker-deck-custom').check({ force: true })

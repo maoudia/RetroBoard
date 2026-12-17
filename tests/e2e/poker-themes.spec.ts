@@ -24,7 +24,7 @@ for (const variant of ['light', 'dark'] as const) {
       const [a, b, c] = await Promise.all([ctx.newPage(), ctx.newPage(), ctx.newPage()])
       const check = async (page: Page, where: string) => { await settle(page); expect(await lowContrast(page, EDGES), `${theme} ${variant}: ${where}`).toEqual([]) }
 
-      await a.goto('/poker')
+      await a.goto('/new?kind=poker')
       await check(a, 'start page')
       await a.getByTestId('poker-start-action').click()
       await expect(a.getByTestId('poker-name')).toBeVisible()

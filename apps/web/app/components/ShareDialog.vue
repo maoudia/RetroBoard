@@ -6,16 +6,20 @@ import { isSolo, unmarkSolo } from '~/utils/solo'
 const { t } = useT()
 const library = useLibraryStore()
 /** The creator's tab keeps the passcode in memory: offered for copy, never put in a message. */
-const props = defineProps<{ passcode?: string | null }>()
-const emit = defineEmits<{ convert: [] }>()
+const props = defineProps<{ passcode?: string | null; /** An estimation room (change poker-in-retroboard, S5): its words, its `/poker/room#` link and its own open state; nothing of the board store. */ kind?: 'poker'; link?: string; open?: boolean; /** The room's own words, given by the room page, whose dictionary is lazy: the dialog of the board pays for none of them. */ words?: { title: string; intro: string; app: string } }>()
+const emit = defineEmits<{ convert: []; 'update:open': [value: boolean] }>()
+const poker = computed(() => props.kind === 'poker')
 const board = useBoardStore()
 const ui = useUiStore()
 const { push } = useToasts()
 const actions = useExportAction()
-const open = computed({ get: () => ui.dialog === 'share', set: (v) => { if (!v && ui.dialog === 'share') ui.close() } })
+const open = computed({
+  get: () => (poker.value ? props.open === true : ui.dialog === 'share'),
+  set: (v) => { if (poker.value) emit('update:open', v); else if (!v && ui.dialog === 'share') ui.close() },
+})
 const route = useRoute()
 /** A solo board has no invitation until its owner makes it shareable (change solo-board-parity). */
-const solo = computed(() => isSolo(board.roomId))
+const solo = computed(() => !poker.value && isSolo(board.roomId))
 function makeShareable() {
   if (!board.roomId) return
   unmarkSolo(board.roomId)
@@ -30,12 +34,13 @@ const encrypted = computed(() => invite.value?.kind === 'encrypted')
 const protectedByPasscode = computed(() => invite.value?.kind === 'encrypted' && !!invite.value.ring.passcode)
 const url = computed(() => {
   if (!import.meta.client) return ''
+  if (poker.value) return props.link ?? ''
   return invite.value ? participantLink(invite.value, window.location.origin) : window.location.href
 })
 /** Only the facilitator holds it: shown on demand, to keep or to hand to a co-facilitator. */
 const facilitatorUrl = computed(() => {
   const inv = invite.value
-  return inv?.kind === 'encrypted' && inv.ring.facilitatorSecret ? `${window.location.origin}/boards${boardHash(inv, 'facilitator')}` : null
+  return inv?.kind === 'encrypted' && inv.ring.facilitatorSecret ? `${window.location.origin}${poker.value ? '/poker/room' : '/boards'}${boardHash(inv, 'facilitator')}` : null
 })
 const showFacilitator = ref(false)
 /** One facilitator: the link has its own card, and the lead can hand over to someone connected. */
@@ -55,10 +60,11 @@ const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
 const canShare = computed(() => import.meta.client && typeof navigator.share === 'function')
 
 const copy = () => actions.copy({ text: url.value, done: t('share.copied') })
-const share = () => navigator.share({ title: t('share.nativeTitle'), url: url.value }).catch(() => {})
+const share = () => navigator.share({ title: poker.value ? props.words?.app ?? '' : t('share.nativeTitle'), url: url.value }).catch(() => {})
 
-const inviteInput = computed(() => ({ title: board.settings?.title ?? '', url: url.value, passcodeProtected: protectedByPasscode.value }))
+const inviteInput = computed(() => ({ title: poker.value ? props.words?.app ?? '' : board.settings?.title ?? '', url: url.value, passcodeProtected: protectedByPasscode.value }))
 const mailto = computed(() => mailtoHref(emailInvite(inviteInput.value, td)))
+const openMail = () => { window.location.href = mailto.value }
 const copyChat = () => actions.copy({ text: chatInvite(inviteInput.value, td).body, done: t('share.messageCopied') })
 const showCode = ref(false)
 async function copyPasscode() {
@@ -69,14 +75,14 @@ const showQr = ref(false)
 watch(open, (v) => { if (v) void import('uqr') }, { immediate: true })
 // Join by short code (change short-links-and-join): any participant can show a code and let a knocker in.
 const host = useJoinHostStore()
-const startCode = () => { const inv = invite.value; if (inv) void host.start(() => participantLink(inv, window.location.origin)) }
+const startCode = () => { const inv = invite.value; if (inv) void host.start(() => (poker.value ? url.value : participantLink(inv, window.location.origin))) }
 const minutesLeft = computed(() => Math.max(1, Math.ceil((host.expiresAt - Date.now()) / 60_000)))
-watch(() => host.knocks.length, (n) => { if (n && !open.value) ui.open('share') })
+watch(() => host.knocks.length, (n) => { if (n && !open.value && !poker.value) ui.open('share') })
 onBeforeUnmount(() => host.stop())
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="solo ? t('share.solo.title') : t('share.title')" width="520px">
+  <BaseDialog v-model:open="open" :title="solo ? t('share.solo.title') : poker ? words?.title ?? '' : t('share.title')" width="520px">
     <section v-if="solo" class="solo-share" data-testid="share-solo">
       <p class="muted">{{ t('share.solo.body') }}</p>
       <ul class="notes muted">
@@ -86,7 +92,7 @@ onBeforeUnmount(() => host.stop())
       <button class="btn btn-primary" type="button" data-testid="make-shareable" @click="makeShareable"><Icon name="lucide:share-2" /> {{ t('share.solo.confirm') }}</button>
     </section>
     <template v-else>
-    <p class="muted">{{ t('share.intro') }}</p>
+    <p class="muted" data-testid="share-intro">{{ poker ? words?.intro : t('share.intro') }}</p>
     <p class="guide-line"><GuideLink chapter="invite" step="share" label="learn" /></p>
     <ol class="how" data-testid="share-how">
       <li><Icon name="lucide:qr-code" /> {{ t('share.how.scan') }}</li>
@@ -94,16 +100,18 @@ onBeforeUnmount(() => host.stop())
       <li v-if="encrypted"><Icon name="lucide:hash" /> {{ t('share.how.code') }}</li>
     </ol>
     <ModeSwitch />
-    <p v-if="board.roomCode" class="code-words" data-testid="share-room-code"><Icon name="lucide:badge-check" /> {{ t('share.roomCode') }} <strong>{{ board.roomCode }}</strong></p>
-    <p v-if="board.roomCode" class="muted code-hint" data-testid="share-room-code-hint">{{ t('share.roomCode.hint') }}</p>
+    <p v-if="!poker && board.roomCode" class="code-words" data-testid="share-room-code"><Icon name="lucide:badge-check" /> {{ t('share.roomCode') }} <strong>{{ board.roomCode }}</strong></p>
+    <p v-if="!poker && board.roomCode" class="muted code-hint" data-testid="share-room-code-hint">{{ t('share.roomCode.hint') }}</p>
     <div class="row">
-      <input class="field mono" :value="url" readonly :aria-label="t('share.link')" data-testid="share-url" @focus="($event.target as HTMLInputElement).select()" />
+      <input v-if="!poker" class="field mono" :value="url" readonly :aria-label="t('share.link')" data-testid="share-url" @focus="($event.target as HTMLInputElement).select()" />
       <button class="btn btn-primary" type="button" data-testid="copy-link" @click="copy"><Icon name="lucide:copy" /> {{ t('share.copy') }}</button>
     </div>
     <div class="acts">
-      <button v-if="canShare" class="btn" type="button" @click="share"><Icon name="lucide:share-2" /> {{ t('share.share') }}</button>
+      <button v-if="canShare" class="btn" type="button" data-testid="share-native" @click="share"><Icon name="lucide:share-2" /> {{ t('share.share') }}</button>
       <button v-if="advanced" class="btn" type="button" data-testid="copy-chat" @click="copyChat"><Icon name="lucide:message-square" /> {{ t('share.copyChat') }}</button>
-      <a v-if="advanced" class="btn" :href="mailto" data-testid="share-email"><Icon name="lucide:mail" /> {{ t('share.email') }}</a>
+      <!-- A room's link is never in the page: its e-mail opens on a press, a board's is a plain link. -->
+      <button v-if="advanced && poker" class="btn" type="button" data-testid="share-email" @click="openMail"><Icon name="lucide:mail" /> {{ t('share.email') }}</button>
+      <a v-else-if="advanced" class="btn" :href="mailto" data-testid="share-email"><Icon name="lucide:mail" /> {{ t('share.email') }}</a>
     </div>
     <div v-if="protectedByPasscode && passcode" class="row code">
       <span class="lbl">{{ t('share.passcode') }}</span>
@@ -111,11 +119,12 @@ onBeforeUnmount(() => host.stop())
       <button class="mini-btn" type="button" :aria-pressed="showCode" :aria-label="t('share.showPasscode')" @click="showCode = !showCode"><Icon :name="showCode ? 'lucide:eye-off' : 'lucide:eye'" /></button>
       <button class="btn" type="button" data-testid="copy-passcode" @click="copyPasscode"><Icon name="lucide:key-round" /> {{ t('share.copyPasscode') }}</button>
     </div>
-    <details class="fac" :open="showQr" @toggle="showQr = ($event.target as HTMLDetailsElement).open">
+    <details v-if="!poker" class="fac" :open="showQr" @toggle="showQr = ($event.target as HTMLDetailsElement).open">
       <summary data-testid="share-qr-toggle"><Icon name="lucide:qr-code" /> {{ t('share.qr') }}</summary>
       <p class="muted small">{{ t('share.qr.hint') }}</p>
       <QrCode v-if="showQr" class="qrbox" :value="url" :label="t('share.qr.alt')" />
     </details>
+    <div v-if="poker" class="qrpoker"><QrCode :value="url" :label="t('share.qr.alt')" :size="200" /></div>
     <section v-if="encrypted" class="jc" data-testid="join-code-block">
       <button v-if="!host.code" class="btn" type="button" data-testid="join-code-show" @click="startCode"><Icon name="lucide:hash" /> {{ t('join.show') }}</button>
       <template v-else>
@@ -141,9 +150,9 @@ onBeforeUnmount(() => host.stop())
       <li v-if="encrypted" class="warn" data-testid="share-warn"><Icon name="lucide:triangle-alert" /> {{ t('share.note.public') }}</li>
       <li v-if="protectedByPasscode" data-testid="share-passcode"><Icon name="lucide:key-round" /> {{ t('share.note.passcode') }}</li>
       <li><Icon name="lucide:lock" /> {{ t(encrypted ? 'share.note.memory' : 'share.note.erase') }}</li>
-      <li><Icon name="lucide:eye-off" /> {{ t('share.note.drafts') }}</li>
+      <li v-if="!poker"><Icon name="lucide:eye-off" /> {{ t('share.note.drafts') }}</li>
     </ul>
-    <button v-if="encrypted && board.access.role !== 'participant'" class="btn" type="button" data-testid="share-agents" @click="ui.open('agents')"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.open') }}</button>
+    <button v-if="!poker && encrypted && board.access.role !== 'participant'" class="btn" type="button" data-testid="share-agents" @click="ui.open('agents')"><Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.open') }}</button>
     <section v-if="facilitatorUrl && oneFacilitator" class="fac card" data-testid="share-facilitator-card">
       <h3>{{ t('share.facilitator.card') }}</h3>
       <p class="muted small"><Icon name="lucide:triangle-alert" aria-hidden="true" /> {{ t('share.facilitator.warn') }}</p>
@@ -185,6 +194,7 @@ onBeforeUnmount(() => host.stop())
 .code { align-items: center; }
 .code .lbl { font-weight: 600; white-space: nowrap; }
 .qrbox { margin: 0 auto; }
+.qrpoker { display: grid; flex: none; justify-items: center; }
 .how { list-style: none; margin: .25rem 0 .5rem; padding: 0; display: grid; gap: .3rem; font-size: var(--fs-sm); }
 .how li { display: flex; gap: .6rem; align-items: flex-start; line-height: 1.4; }
 .how li :deep(svg), .notes li :deep(svg) { flex: none; margin-top: .2em; }

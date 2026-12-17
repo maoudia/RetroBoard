@@ -46,6 +46,9 @@ export const isJiraSite = (site: unknown): site is string => typeof site === 'st
 export const DECK_LOOKS = ['plain', 'spiral', 'cairn', 'doubles', 'tee', 'peaks', 'hourglass', 'focus'] as const
 export type DeckLook = (typeof DECK_LOOKS)[number]
 
+/** A theme id on the wire: a short slug. The fold keeps any slug; the page resolves an unknown one to the default theme (change poker-in-retroboard, S2). */
+export const THEME_ID_RE = /^[a-z0-9-]{1,32}$/
+
 /** The deck of a room before anyone chooses one. It stays as it was: every replica of an older room replays its indexes against it. */
 export const DEFAULT_DECK: readonly string[] = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕']
 
@@ -59,6 +62,8 @@ export type PokerCommand =
   | { readonly t: 'story.import'; readonly stories: readonly StoryInput[] }
   /** How the cards of the deck are drawn and what the deck is called, from the next round (change poker-deck-studio, S10). */
   | { readonly t: 'deck.style'; readonly look: DeckLook; readonly name?: string }
+  /** The room's theme, imposed on every seat like a board's (change poker-in-retroboard, S2). */
+  | { readonly t: 'room.theme'; readonly themeId: string }
   | { readonly t: 'story.select'; readonly id: string }
   | { readonly t: 'story.edit'; readonly id: string; readonly title: string; readonly key?: string }
   | { readonly t: 'story.remove'; readonly id: string }
@@ -79,7 +84,7 @@ export type PokerCommand =
 export type PokerCommandType = PokerCommand['t']
 
 /** Moderator commands; seating and voting are open to everyone. */
-export const POKER_PRIVILEGED: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['settings.update', 'deck.style', 'round.start', 'round.reveal', 'estimate.decide', 'story.add', 'story.import', 'story.select', 'story.edit', 'story.remove', 'story.move'])
+export const POKER_PRIVILEGED: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['settings.update', 'deck.style', 'room.theme', 'round.start', 'round.reveal', 'estimate.decide', 'story.add', 'story.import', 'story.select', 'story.edit', 'story.remove', 'story.move'])
 
 /** What "everyone moderates" opens to every seat: the rounds. The settings stay with the moderator, whoever opens a round holds its key and alone reveals it. */
 export const POKER_OPEN_TO_ALL: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['round.start', 'round.reveal', 'estimate.decide'])
@@ -134,6 +139,8 @@ export interface PokerState {
   /** The look a new round takes, and the name of the deck (null for none). */
   readonly look: DeckLook
   readonly deckName: string | null
+  /** The room's theme id, or null for the default theme. */
+  readonly themeId: string | null
   readonly autoReveal: boolean
   /** Seconds a new round lasts before the reveal, or 0 (task 3.3). */
   readonly countdown: number
@@ -152,7 +159,7 @@ export interface PokerState {
   readonly estimateField: string | null
 }
 
-export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, look: 'plain', deckName: null, autoReveal: false, countdown: 0, quick: false, everyone: false, rounds: [], stories: [], story: null, jiraSite: null, estimateField: null })
+export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, look: 'plain', deckName: null, themeId: null, autoReveal: false, countdown: 0, quick: false, everyone: false, rounds: [], stories: [], story: null, jiraSite: null, estimateField: null })
 
 /** Who signed the event and whether the ledger lets them steer the room. */
 export interface PokerActor { readonly key: string; readonly moderator: boolean; /** Time of the event (hybrid clock, milliseconds). */ readonly at: number }
@@ -285,6 +292,7 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
       if (name === '' || (name !== null && [...name].length > DECK_NAME_MAX)) return no
       return yes({ ...s, look: cmd.look, deckName: name })
     }
+    case 'room.theme': return typeof cmd.themeId === 'string' && THEME_ID_RE.test(cmd.themeId) ? yes({ ...s, themeId: cmd.themeId }) : no
     case 'settings.update': {
       if (cmd.deck !== undefined && !isValidDeck(cmd.deck)) return no
       if (cmd.autoReveal !== undefined && typeof cmd.autoReveal !== 'boolean') return no

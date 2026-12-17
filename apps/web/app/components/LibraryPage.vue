@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** `/boards` without a board link: the person's board library (change user-drive-storage). */
+import { newTarget } from '~/utils/new-target'
 const { t } = useT()
 const heading = ref<HTMLElement | null>(null)
 useHead({ title: computed(() => `${t('library.title')} - RetroBoard`) })
@@ -12,8 +13,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
       <h1 ref="heading" tabindex="-1">{{ t('library.title') }}</h1>
       <p class="lead muted">{{ t('library.lead') }}</p>
       <div class="actions">
-        <NuxtLink class="btn btn-primary" to="/new" data-testid="library-new"><Icon name="lucide:plus" /> {{ t('library.new') }}</NuxtLink>
-        <NuxtLink class="btn" to="/poker" data-testid="library-poker"><Icon name="lucide:spade" /> {{ t('poker.entry') }} <BetaTag /></NuxtLink>
+        <NuxtLink class="btn btn-primary" :to="newTarget()" data-testid="library-new"><Icon name="lucide:plus" /> {{ t('library.new') }}</NuxtLink>
         <NuxtLink class="btn" to="/"><Icon name="lucide:house" /> {{ t('service.home') }}</NuxtLink>
       </div>
     </header>

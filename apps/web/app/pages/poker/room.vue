@@ -3,13 +3,11 @@
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
 import { presetOf, presetOfId, secondsLeft } from '@retroboard/application'
-import { formatInvite, type KeyRing, parseInvite, participantRing } from '@retroboard/domain'
+import { formatInvite, type KeyRing, parseInvite, participantRing, suggestThemeForDate } from '@retroboard/domain'
 import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
-import InviteSheet from '~/components/poker/InviteSheet.vue'
 import PokerBar from '~/components/poker/PokerBar.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
-import PokerLock from '~/components/poker/PokerLock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
@@ -25,6 +23,7 @@ import { useMedia } from '~/poker/media'
 import { announceOf, clockOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
 import { planStories } from '~/poker/import'
 import { pt } from '~/poker/strings'
+import { readPokerInit } from '~/poker/init'
 
 // A room is never indexed, whatever the indexing switch says (and `/poker/room` is a private prefix of the shell and of the Worker).
 useHead({ title: computed(() => pt('poker.pageTitle')), meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
@@ -71,7 +70,14 @@ onMounted(() => {
 const host = useJoinHostStore()
 // A knock on the code opens the sheet, where the person is let in or refused.
 watch(() => host.knocks.length, (n) => { if (n) inviteOpen.value = true })
-onBeforeUnmount(() => { client?.close(); host.stop() })
+// The room's theme is imposed on every seat (only light or dark stays personal); the device theme comes back when the person leaves.
+const theme = useThemeStore()
+const deviceSettings = useSettingsStore()
+watch(() => view.value?.themeId ?? null, (id) => { void theme.use(id ?? deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false) })
+onBeforeUnmount(() => {
+  client?.close(); host.stop()
+  void theme.use(deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
+})
 
 /** The name typed here is the name of this browser from now on (the profile, the boards): it is what the step offered. */
 function submit() {
@@ -99,12 +105,13 @@ async function startClient() {
   client?.close()
   const base = useRuntimeConfig().public.wsUrl || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
   const store = (() => { try { return sessionStorage } catch { return undefined } })()
-  const kept = (() => { try { return JSON.parse(store?.getItem(`retroboard:poker:deck:${ring.value.roomId}`) ?? 'null') as unknown } catch { return null } })()
-  const deck = isValidDeck(kept) ? kept : undefined
+  const init = readPokerInit(store, ring.value.roomId)
+  const deck = init && isValidDeck(init.deck) ? init.deck : undefined
+  const themeId = init?.themeId
   // A family of the gallery brings its look with it.
   const preset = deck ? presetOf(deck) : null
   client = new PokerClient({
-    ring: ring.value, name: who, deck, style: preset ? { look: presetOfId(preset).look } : undefined, passcode: passcode.value ?? undefined, replica: $ports.replica ?? undefined, socketBase: base, store,
+    ring: ring.value, name: who, deck, themeId, everyone: init?.everyone, style: preset ? { look: presetOfId(preset).look } : undefined, passcode: passcode.value ?? undefined, replica: $ports.replica ?? undefined, socketBase: base, store,
     onChange: (v) => {
       view.value = v
       if (v.status === 'live') void listRoom(v)
@@ -207,6 +214,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 
 <template>
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
+    <AmbientLayer />
     <template v-if="live && view">
       <PokerBar :title="title" :status="status" :state="view.status" invite :roles="view.steerer" stories :summary="view.played > 0" @invite="openInvite" @roles="rolesOpen = true" @stories="storiesOpen = true" @summary="summaryOpen = true" />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">{{ announcement }}</div>
@@ -262,7 +270,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         </div>
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
-      <InviteSheet v-model:open="inviteOpen" :url="shareUrl" :passcode="view.steerer ? passcode : null" />
+      <ShareDialog kind="poker" :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }" :open="inviteOpen" :link="shareUrl" :passcode="view.steerer ? passcode : null" @update:open="inviteOpen = $event" />
       <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" />
       <PokerStories
         v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" :field="view.estimateField" @import-jira="storiesOpen = false; importOpen = true"
@@ -270,7 +278,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @remove="client?.removeStory($event)" @move="(id, to) => client?.moveStory(id, to)"
       />
       <PokerImport v-model:open="importOpen" :stories="view.stories" :deck="view.deck" :jira-site="view.jiraSite" :estimate-field="view.estimateField" :fresh="fresh" @import="importJira" />
-      <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :everyone="view.everyone" :auto-reveal="view.autoReveal" :countdown="view.countdown" :quick="view.quick" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" @rhythm="client?.setRhythm($event)" />
+      <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :theme-id="view.themeId ?? theme.themeId" :everyone="view.everyone" :auto-reveal="view.autoReveal" :countdown="view.countdown" :quick="view.quick" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" @theme="client?.setTheme($event)" @rhythm="client?.setRhythm($event)" />
     </template>
 
     <PokerStep v-else-if="ring && !joined && !badLink" @submit="submit">
@@ -284,7 +292,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       </template>
     </PokerStep>
 
-    <PokerLock v-else-if="needsCode" :open="true" :wrong="wrongCode" @submit="unlock" />
+    <PasscodeDialog v-else-if="needsCode" :open="true" :wrong="wrongCode" @submit="unlock" />
 
     <template v-else>
       <PokerBar :title="pt('poker.pageTitle')" />
