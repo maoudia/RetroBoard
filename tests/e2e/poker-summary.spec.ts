@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { axe, settle } from './helpers'
 
@@ -33,6 +34,12 @@ test('the summary lists the items and the total, and the room waits in the libra
   await expect(page.getByTestId('poker-summary-row').nth(0)).toContainText('Pay by card')
   await expect(page.getByTestId('poker-summary-row').nth(0).getByTestId('poker-summary-estimate')).toHaveText('3')
   await expect(page.getByTestId('poker-summary-total')).toContainText('3')
+  // Export (task 6.1): the CSV is one row per story, with the columns a Jira import maps.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('poker-summary-csv').click()])
+  expect(download.suggestedFilename()).toMatch(/^poker-summary-\d{4}-\d{2}-\d{2}\.csv$/)
+  const csv = readFileSync((await download.path())!, 'utf8').split('\n')
+  expect(csv[0]).toMatch(/^"Issue key","Summary","Story Points","[^"]+"$/)
+  expect(csv[1]).toMatch(/^"","Pay by card","3","1"$/)
   await settle(page)
   expect((await axe(page).withTags(wcag).analyze()).violations).toEqual([])
   await page.keyboard.press('Escape')
