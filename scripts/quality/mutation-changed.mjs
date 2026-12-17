@@ -7,7 +7,9 @@
 // Files found through git are mutated on the lines the change touches, not whole: a module of top-level declarations (a wire
 // schema) has hundreds of mutants that each rerun the whole suite, and one edited line must not cost the hour they take.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 /** What stryker.config.json mutates, as a predicate: package sources, minus declarations, templates and ports. */
 export function isMutated(path) {
@@ -56,8 +58,18 @@ function changedFiles(base) {
 function target(file, base) {
   const mergeBase = git('merge-base', base, 'HEAD')[0] ?? base
   if (!git('ls-tree', mergeBase, '--', file).length) return [file]
-  const ranges = hunkRanges(spawnSync('git', ['diff', '-U0', mergeBase, '--', file], { encoding: 'utf8' }).stdout)
-  return ranges.map((r) => `${file}:${r}`)
+  // The base is formatted the way the repository is now, so a formatting-only commit (prettier, 120 columns) is not "changed code".
+  const dir = mkdtempSync(join(tmpdir(), 'mutation-base-'))
+  const before = join(dir, 'before.ts')
+  const shown = spawnSync('git', ['show', `${mergeBase}:${file}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const formatted = spawnSync('pnpm', ['exec', 'prettier', '--stdin-filepath', file], {
+    input: shown.stdout,
+    encoding: 'utf8',
+  })
+  writeFileSync(before, formatted.status === 0 ? formatted.stdout : shown.stdout)
+  const diff = spawnSync('git', ['diff', '--no-index', '-U0', before, file], { encoding: 'utf8' }).stdout
+  rmSync(dir, { recursive: true, force: true })
+  return hunkRanges(diff).map((r) => `${file}:${r}`)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
