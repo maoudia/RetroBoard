@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { buildReport, estimatesOnly, type PokerSession, unkeyed } from '@retroboard/application'
+import { buildReport, type PokerSession } from '@retroboard/application'
 import { MIN_PASSWORD_LENGTH } from '@retroboard/crypto'
-import { toActionsCsv, toAgentsBundle, toDocHtml, toPlainText, toPokerAgents, toPokerCsv, toPokerDocHtml, toPokerJson, toPokerMarkdown, toPokerSlack, toPokerText, toPokerTsv, toRagJsonl, toRagMarkdown, toSheetsTsv, toSlack, toSqlite } from '@retroboard/exporters'
+import { toActionsCsv, toAgentsBundle, toDocHtml, toPlainText, toRagJsonl, toRagMarkdown, toSheetsTsv, toSlack, toSqlite } from '@retroboard/exporters'
 import BackupPane from '~/components/export/BackupPane.vue'
 import RepoPane from '~/components/export/RepoPane.vue'
-import PokerReportPane from '~/components/export/PokerReportPane.vue'
 import ReportPane from '~/components/export/ReportPane.vue'
 import { td } from '~/i18n'
 import type { ExportDest } from '~/stores/ui'
 import { exportLabels, toCsv, toJson, toMarkdown } from '~/utils/export'
-import { pt } from '~/poker/strings'
-import { pokerLabels, type PokerExportSource } from '~/utils/poker-export'
+import type { PokerExportSource } from '~/utils/poker-export'
 import { FILE_KINDS, type FileKind, fileName } from '~/utils/file-kind'
 import type { StagedFile } from '~/utils/file-preview'
 import { isSlackWebhook, postToSlack } from '~/utils/slack-webhook'
@@ -19,6 +17,13 @@ const { t } = useT()
 /** A poker room gives its session: the dialog then exports the estimation, not a board (task 4.2). */
 const props = defineProps<{ poker?: PokerExportSource }>()
 const isPoker = computed(() => !!props.poker)
+/** The poker writers and words load with the first room that opens the dialog: boards and every other page never pay for them. */
+const PokerReportPane = defineAsyncComponent(() => import('~/components/export/PokerReportPane.vue'))
+const kit = shallowRef<typeof import('~/utils/poker-export') | null>(null)
+watch(() => props.poker, async (p) => { if (p && !kit.value) kit.value = await import('~/utils/poker-export') }, { immediate: true })
+const pt = (key: string, params?: Record<string, string | number>): string => kit.value?.pt(key as never, params) ?? ''
+const pokerLabels = (key: string, params?: Record<string, string | number>): string => (key.startsWith('poker.') ? pt(key, params) : td(key, params))
+const unkeyed = (s: PokerSession): number => kit.value?.unkeyed(s) ?? 0
 
 /**
  * The Export door (changes export-hub and export-consolidation): everything about the board in front of the person, by
@@ -73,10 +78,10 @@ const title = computed(() => props.poker?.title ?? board.settings?.title ?? '')
 const report = computed(() => (open.value && board.snapshot ? buildReport(board.snapshot, new Date(), trendsFor(team.ws, board.roomId ?? '', board.snapshot)) : null))
 /** The estimation, with the field name the person typed and "Estimates only" applied. */
 const session = computed<PokerSession | null>(() => {
-  if (!open.value || !props.poker) return null
+  if (!open.value || !props.poker || !kit.value) return null
   const s = props.poker.build(voters.value)
   const named = { ...s, estimateField: field.value.trim() || s.estimateField }
-  return actionsOnly.value ? estimatesOnly(named) : named
+  return actionsOnly.value ? kit.value.estimatesOnly(named) : named
 })
 /** A card by person was asked for once: it is not asked for again (the file or the clip already holds it). */
 /** A destination's hint and how-to: a room has its own words where the board's talk of actions and a podium. */
@@ -100,24 +105,24 @@ const file = (kind: FileKind, content: () => string | Uint8Array, qualifier = ''
 }
 
 const markdown = computed(() => {
-  if (session.value) return toPokerMarkdown(session.value, pokerLabels)
+  if (session.value) return kit.value!.toPokerMarkdown(session.value, pokerLabels)
   const r = report.value
   const s = board.snapshot
   if (!r || !s) return ''
   return actionsOnly.value ? toPlainText(r, td, o.value) : toMarkdown(s, { date: new Date(), labels: exportLabels })
 })
-const csv = () => (session.value ? toPokerCsv(session.value, pokerLabels) : actionsOnly.value ? toActionsCsv(board.snapshot!) : toCsv(board.snapshot!, exportLabels))
+const csv = () => (session.value ? kit.value!.toPokerCsv(session.value, pokerLabels) : actionsOnly.value ? toActionsCsv(board.snapshot!) : toCsv(board.snapshot!, exportLabels))
 
 /** What the selected destination produces, for the preview and the buttons. */
 const preview = computed(() => {
   const p = session.value
   if (p) {
     switch (dest.value) {
-      case 'jira': return toPokerCsv(p, pokerLabels)
-      case 'docs': return toPokerDocHtml(p, pokerLabels)
-      case 'sheets': return toPokerTsv(p, pokerLabels)
-      case 'slack': return toPokerSlack(p, pokerLabels)
-      case 'agents': return toPokerAgents(p)
+      case 'jira': return kit.value!.toPokerCsv(p, pokerLabels)
+      case 'docs': return kit.value!.toPokerDocHtml(p, pokerLabels)
+      case 'sheets': return kit.value!.toPokerTsv(p, pokerLabels)
+      case 'slack': return kit.value!.toPokerSlack(p, pokerLabels)
+      case 'agents': return kit.value!.toPokerAgents(p)
       default: return markdown.value
     }
   }
@@ -137,7 +142,7 @@ const preview = computed(() => {
 /** What the copy button of a document-like destination puts on the clipboard: Docs gets rich text with a plain twin. */
 const clip = () => {
   const p = session.value
-  const text = p ? toPokerText(p, pokerLabels) : ''
+  const text = p ? kit.value!.toPokerText(p, pokerLabels) : ''
   const made = p ? (dest.value === 'docs' ? { text, html: preview.value } : { text: dest.value === 'files' ? text : preview.value })
     : dest.value === 'docs' ? { text: toPlainText(report.value!, td, o.value), html: preview.value } : { text: preview.value }
   spent()
@@ -205,7 +210,7 @@ async function postSlack() {
               <template v-if="dest === 'files'">
                 <ExportAction kind="md" primary :label="t('export.md')" :build="file('md', () => preview)" :passphrase="secret" data-testid="export-md" @staged="staged = $event" />
                 <ExportAction kind="csv" :label="t('export.csv')" :build="file('csv', csv)" :passphrase="secret" data-testid="export-csv" @staged="staged = $event" />
-                <ExportAction v-if="advanced" kind="json" :label="t('export.json')" :build="file('json', () => (session ? toPokerJson(session) : toJson(subset!)))" :passphrase="secret" data-testid="export-json" @staged="staged = $event" />
+                <ExportAction v-if="advanced" kind="json" :label="t('export.json')" :build="file('json', () => (session ? kit!.toPokerJson(session) : toJson(subset!)))" :passphrase="secret" data-testid="export-json" @staged="staged = $event" />
                 <ExportAction v-if="advanced && !isPoker" kind="sqlite" :label="t('export.sqlite')" :build="file('sqlite', () => toSqlite(subset!, new Date()))" :passphrase="secret" data-testid="export-sqlite" @staged="staged = $event" />
                 <ExportAction kind="copy" :label="isPoker ? pt('poker.export.copyCard') : t('export.copy')" :build="clip" />
               </template>
