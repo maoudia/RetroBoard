@@ -1,5 +1,5 @@
 import { buildPokerSession, estimatesOnly, type PokerSession, unkeyed } from '@retroboard/application'
-import { toPokerAgents, toPokerCsv, toPokerDocHtml, toPokerJson, toPokerMarkdown, toPokerSlack, toPokerText, toPokerTsv } from '@retroboard/exporters'
+import { toPokerAgents, toPokerCsv, toPokerDocHtml, toPokerJson, toPokerMarkdown, toPokerSlack, toPokerText, toPokerTsv } from '@retroboard/exporters/poker'
 import { td } from '~/i18n'
 import { pt } from '~/poker/strings'
 import type { PokerKey } from '~/poker/strings'
@@ -26,3 +26,9 @@ export const EXPORTER_KEYS: readonly PokerKey[] = [
   'poker.report.parked', 'poker.report.noneParked', 'poker.report.cards', 'poker.summary.item', 'poker.summary.empty',
   'poker.verdict.all', 'poker.verdict.strong', 'poker.verdict.some', 'poker.verdict.none', 'poker.verdict.split', 'poker.verdict.known', 'poker.verdict.info',
 ]
+
+/** The words of a destination's hint and how-to that a room says in its own way (the board's talk of actions and a podium). */
+export const say = (id: string): string | null => ({
+  'hint.files': () => pt('poker.export.hint.files'), 'hint.report': () => pt('poker.export.hint.report'), 'hint.jira': () => pt('poker.export.hint.jira'), 'hint.sheets': () => pt('poker.export.hint.sheets'),
+  'how.docs': () => pt('poker.export.how.docs'), 'how.sheets': () => pt('poker.export.how.sheets'), 'how.slack': () => pt('poker.export.how.slack'),
+} as Record<string, (() => string) | undefined>)[id]?.() ?? null

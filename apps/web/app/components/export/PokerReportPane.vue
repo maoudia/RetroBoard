@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PokerSession } from '@retroboard/application'
 import { acceptablePassword } from '@retroboard/crypto'
-import { toEncryptedPokerReportHtml, toPokerReportHtml } from '@retroboard/exporters'
+import { toEncryptedPokerReportHtml, toPokerReportHtml } from '@retroboard/exporters/poker'
 import PokerReportView from '~/components/export/PokerReportView.vue'
 import { pt } from '~/poker/strings'
 import { fileName } from '~/utils/file-kind'

@@ -2,7 +2,8 @@ import { buildPokerSession, estimatesOnly, SPLIT_CARD, type PokerSessionInput, r
 import Ajv2020 from 'ajv/dist/2020'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parseJiraInput, toEncryptedPokerReportHtml, toPokerAgents, toPokerCsv, toPokerDocHtml, toPokerJson, toPokerMarkdown, toPokerReportHtml, toPokerSlack, toPokerText, toPokerTsv } from '../src'
+import { parseJiraInput } from '../src'
+import { toEncryptedPokerReportHtml, toPokerAgents, toPokerCsv, toPokerDocHtml, toPokerJson, toPokerMarkdown, toPokerReportHtml, toPokerSlack, toPokerText, toPokerTsv } from '../src/poker'
 
 const WORDS: Record<string, string> = {
   'poker.export.deck': 'Deck', 'poker.export.estimate': 'Estimate', 'poker.export.rounds': 'Rounds', 'poker.export.consensus': 'Rounds to agreement', 'poker.export.verdict': 'Verdict',
