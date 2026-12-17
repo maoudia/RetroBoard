@@ -2,8 +2,8 @@
 
 ## 1. Formatting and lint budgets
 
-- [ ] 1.1 Prettier printWidth 120 on the repo, one commit in `.git-blame-ignore-revs`; verify `pnpm verify`
-- [ ] 1.2 ESLint max-lines 300, max-lines-per-function 60, complexity 12 as warnings; verify `pnpm verify`
+- [x] 1.1 Prettier printWidth 120 on the repo, one commit in `.git-blame-ignore-revs`; verify `pnpm verify`
+- [x] 1.2 ESLint max-lines 300, max-lines-per-function 60, complexity 12 as warnings; verify `pnpm verify`
 
 ## 2. Split the large files
 
