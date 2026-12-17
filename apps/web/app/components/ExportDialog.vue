@@ -21,12 +21,12 @@ const voters = ref(false)
 const field = ref('')
 const isPoker = computed(() => !!props.poker)
 /** The poker writers and words load with the first room that opens the dialog: boards and every other page never pay for them. */
+const PokerExportExtras = defineAsyncComponent(() => import('~/components/export/PokerExportExtras.vue'))
 const PokerReportPane = defineAsyncComponent(() => import('~/components/export/PokerReportPane.vue'))
 const kit = shallowRef<typeof import('~/utils/poker-export') | null>(null)
 watch(() => props.poker, async (p) => { if (p && !kit.value) kit.value = await import('~/utils/poker-export') }, { immediate: true })
 const pt = (key: string, params?: Record<string, string | number>): string => kit.value?.pt(key as never, params) ?? ''
 const pokerLabels = (key: string, params?: Record<string, string | number>): string => (key.startsWith('poker.') ? pt(key, params) : td(key, params))
-const unkeyed = (s: PokerSession): number => kit.value?.unkeyed(s) ?? 0
 
 /**
  * The Export door (changes export-hub and export-consolidation): everything about the board in front of the person, by
@@ -85,11 +85,7 @@ const session = computed<PokerSession | null>(() => {
 })
 /** A card by person was asked for once: it is not asked for again (the file or the clip already holds it). */
 /** A destination's hint and how-to: a room has its own words where the board's talk of actions and a podium. */
-const pokerSay = (id: string): string | null => ({
-  'hint.files': () => pt('poker.export.hint.files'), 'hint.report': () => pt('poker.export.hint.report'), 'hint.jira': () => pt('poker.export.hint.jira'), 'hint.sheets': () => pt('poker.export.hint.sheets'),
-  'how.docs': () => pt('poker.export.how.docs'), 'how.sheets': () => pt('poker.export.how.sheets'), 'how.slack': () => pt('poker.export.how.slack'),
-} as Record<string, (() => string) | undefined>)[id]?.() ?? null
-const say = (part: 'hint' | 'how', id: string) => (isPoker.value ? pokerSay(`${part}.${id}`) : null) ?? td(`exportHub.${id}.${part}`)
+const say = (part: 'hint' | 'how', id: string) => (isPoker.value ? kit.value?.say(`${part}.${id}`) : null) ?? td(`exportHub.${id}.${part}`)
 const spent = () => { voters.value = false }
 const o = computed(() => ({ actionsOnly: actionsOnly.value }))
 /** The board, or its actions alone for the exporters that read the whole snapshot. */
@@ -191,10 +187,7 @@ async function postSlack() {
           <label v-if="filterable" class="only">
             <CheckPill v-model="only" :label="isPoker ? pt('poker.export.estimatesOnly') : t('exportHub.actionsOnly')" data-testid="export-actions-only" />
           </label>
-          <div v-if="isPoker" class="voters">
-            <CheckPill v-model="voters" :label="pt('poker.export.voters')" data-testid="export-poker-voters" />
-            <p class="muted small">{{ pt('poker.export.voters.hint') }}</p>
-          </div>
+          <PokerExportExtras v-if="isPoker && session" v-model:voters="voters" v-model:field="field" :dest="dest" :session="session" :placeholder="poker!.field" />
           <div v-if="sealable" class="pass">
             <label for="export-pass">{{ t('exportHub.passphrase') }}</label>
             <input id="export-pass" v-model="passphrase" class="field" type="password" autocomplete="off" aria-describedby="export-pass-hint" data-testid="export-passphrase">
@@ -228,13 +221,6 @@ async function postSlack() {
               </template>
             </div>
 
-            <div v-if="isPoker && dest === 'jira' && session" class="field-name">
-              <label for="export-poker-field"><strong>{{ pt('poker.export.field') }}</strong></label>
-              <input id="export-poker-field" v-model="field" class="field" type="text" maxlength="60" autocomplete="off" :placeholder="poker!.field" data-testid="export-poker-field">
-              <p class="muted small">{{ pt('poker.export.field.hint') }}</p>
-              <p v-if="unkeyed(session) > 0" class="muted small" data-testid="export-poker-unkeyed">{{ pt('poker.export.unkeyed', { n: unkeyed(session) }) }}</p>
-            </div>
-            <p v-if="isPoker && session && !session.stories.length" class="muted small" data-testid="export-poker-empty">{{ pt('poker.export.empty') }}</p>
             <p class="muted small">{{ say('how', dest) }}</p>
             <!-- The board file moved: said for one release (change export-consolidation), then removed. -->
             <p v-if="advanced && dest === 'files' && !isPoker && board.canUseBoardFile()" class="muted small">
@@ -277,8 +263,6 @@ async function postSlack() {
 .dest small { font-size: var(--fs-xs); }
 .dest[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .pane { display: grid; gap: .7rem; align-content: start; min-width: 0; }
-/* The poker switch sits under the filter, quiet. */
-.voters, .field-name { display: grid; gap: var(--sp-1); }
 .only { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; }
 .acts { display: flex; flex-wrap: wrap; gap: .5rem; }
 .small { font-size: var(--fs-sm); margin: 0; }

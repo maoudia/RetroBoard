@@ -6,7 +6,8 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Pure export functions (Markdown, CSV, JSON) over application read models.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./poker": "./src/poker.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"
