@@ -32,7 +32,11 @@ export function useFreshLinkMove() {
       if (!result) return false
       // The library lists the board under its new link, and forgets the old one (a library that cannot be written does not fail the move).
       const old = library.get(invite.ring.roomId)
-      if (old) await library.save({ ...old, boardId: ring.roomId, fragment: result.hash }).then(() => library.forget(old.boardId)).catch(() => {})
+      if (old)
+        await library
+          .save({ ...old, boardId: ring.roomId, fragment: result.hash })
+          .then(() => library.forget(old.boardId))
+          .catch(() => {})
       await navigateTo(`/boards#${result.hash}`)
       return true
     } catch {

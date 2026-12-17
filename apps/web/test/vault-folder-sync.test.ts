@@ -281,7 +281,11 @@ describe('two browsers sharing a folder through a sync client', () => {
     const objects = (b: Browser) => b.dir.files().filter((f) => f.endsWith('.rbs'))
     expect(objects(a).length).toBeGreaterThan(0)
     for (const f of objects(a)) expect(a.dir.read(f)![4]).toBe(2)
-    expect(JSON.parse(new TextDecoder().decode(a.dir.read('info.json')!))).toMatchObject({ version: 2, minReader: 2, suite: 1 })
+    expect(JSON.parse(new TextDecoder().decode(a.dir.read('info.json')!))).toMatchObject({
+      version: 2,
+      minReader: 2,
+      suite: 1,
+    })
 
     const seed = new Browser('sssssssssssss')
     const made = await createVault(seed.deps(), PASSWORD)

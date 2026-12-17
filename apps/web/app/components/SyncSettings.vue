@@ -539,7 +539,17 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
       <section v-if="vault.step === 'ready' && vault.oldFormat" class="stack" data-testid="sync-upgrade">
         <h4>{{ t('sync.upgrade.button') }}</h4>
         <p class="muted small">{{ t('sync.upgrade.lead') }}</p>
-        <div><button class="btn btn-sm" type="button" :disabled="vault.busy" data-testid="sync-upgrade-button" @click="vault.upgradeVault()"><Icon name="lucide:shield-check" /> {{ t('sync.upgrade.button') }}</button></div>
+        <div>
+          <button
+            class="btn btn-sm"
+            type="button"
+            :disabled="vault.busy"
+            data-testid="sync-upgrade-button"
+            @click="vault.upgradeVault()"
+          >
+            <Icon name="lucide:shield-check" /> {{ t('sync.upgrade.button') }}
+          </button>
+        </div>
       </section>
 
       <section v-if="vault.connected" class="stack danger">
