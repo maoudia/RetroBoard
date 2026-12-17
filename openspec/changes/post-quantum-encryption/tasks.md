@@ -48,5 +48,5 @@ Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hy
 
 - [ ] 6.1 TLS key-exchange proof: `scripts/smoke.mjs` records `securityDetails.keyExchangeGroup` through CDP against production, a local hybrid-TLS e2e check, `docs/self-hosting.md` section naming stacks and versions, `docs/runbooks` entry, `docs/owner-checks.md` live check; verify the smoke run output and the docs check
 - [ ] 6.2 Supply-chain gate for the library: tarball against repository tag at upgrade, version-bump checklist, advisories; verify the CI job on a dummy bump
-- [ ] 6.3 Crypto-agility drill and a static check that no module outside the registry names an algorithm; verify the tests fail on a planted violation
+- [x] 6.3 Crypto-agility drill and a static check that no module outside the registry names an algorithm; verify the tests fail on a planted violation
 - [ ] 6.4 Independent review tracked in `docs/owner-checks.md` (library audit status, combiner, signature composition); security page updated with the outcome; verify the page text matches the register
