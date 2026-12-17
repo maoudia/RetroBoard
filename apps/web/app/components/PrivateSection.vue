@@ -65,41 +65,8 @@ const text = computed({
   },
 })
 const drop = useWritingDrop(() => props.column.id)
-/** Drag the grip under the writing field to set its height (mouse, touch, keyboard); a preset clears it (change board-layout-v2). */
 const fieldEl = ref<HTMLTextAreaElement | null>(null)
-const dragH = ref<number | null>(null)
-const fieldH = computed(() => dragH.value ?? ui.writeHeightOf(props.column.id))
-function startGrow(e: PointerEvent) {
-  const grip = e.currentTarget as HTMLElement
-  const start = fieldEl.value?.getBoundingClientRect().height ?? 52
-  const y0 = e.clientY
-  grip.setPointerCapture(e.pointerId)
-  const move = (ev: PointerEvent) => {
-    dragH.value = Math.max(MIN_WRITE_PX, Math.min(MAX_WRITE_PX, start + ev.clientY - y0))
-  }
-  const up = () => {
-    grip.removeEventListener('pointermove', move)
-    if (dragH.value !== null) ui.setColumnWriteHeight(board.roomId, props.column.id, dragH.value)
-    dragH.value = null
-  }
-  grip.addEventListener('pointermove', move)
-  grip.addEventListener('pointerup', up, { once: true })
-  grip.addEventListener('pointercancel', up, { once: true })
-}
-/** Double-click on the grip: back to the column's default height and size. */
-function resetSize() {
-  ui.setColumnWriteHeight(board.roomId, props.column.id, null)
-}
-function setSize(z: (typeof WRITE_SIZES)[number]) {
-  if (settings.s.linkColumns) ui.setAllWriteSize(board.roomId, z)
-  else ui.setColumnWriteSize(board.roomId, props.column.id, z)
-}
-function growKey(e: KeyboardEvent) {
-  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
-  e.preventDefault()
-  const now = fieldH.value ?? fieldEl.value?.getBoundingClientRect().height ?? 52
-  ui.setColumnWriteHeight(board.roomId, props.column.id, now + (e.key === 'ArrowDown' ? 24 : -24))
-}
+const { fieldH, startGrow, resetSize, setSize, growKey } = useWriteGrow(() => props.column.id, fieldEl)
 /** On touch screens the keyboard's return key adds a line; the buttons act. */
 const coarse = ref(false)
 onMounted(() => {
@@ -165,22 +132,7 @@ function keepFocus() {
     if (document.activeElement !== el && !el.disabled) el.focus({ preventScroll: true })
   })
 }
-let tapDone = false
-function tapUp(e: PointerEvent, fn: () => void) {
-  if (e.pointerType === 'mouse' || (e.currentTarget as HTMLButtonElement).disabled) return
-  tapDone = true
-  setTimeout(() => {
-    tapDone = false
-  }, 500)
-  fn()
-}
-function tapClick(fn: () => void) {
-  if (tapDone) {
-    tapDone = false
-    return
-  }
-  fn()
-}
+const { tapUp, tapClick } = useTapAction()
 /** Publish: the note being typed joins the stack, then everything stacked in this column goes out and the keyboard closes. */
 function publishNow() {
   drafts.add(props.column.id, text.value, colour.value)
@@ -280,23 +232,7 @@ const editUnchanged = computed(
   () => !editing.value || (editText.value.trim() === editing.value.text && editColour.value === editing.value.color),
 )
 
-/** The phone sheet sits above the on-screen keyboard: the visual viewport tells how much of the screen the keyboard takes. */
-const inset = ref(0)
-function syncInset() {
-  const vv = window.visualViewport
-  inset.value = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0
-}
-function watchViewport(on: boolean) {
-  const vv = window.visualViewport
-  if (!vv) return
-  vv.removeEventListener('resize', syncInset)
-  vv.removeEventListener('scroll', syncInset)
-  if (on) {
-    syncInset()
-    vv.addEventListener('resize', syncInset)
-    vv.addEventListener('scroll', syncInset)
-  } else inset.value = 0
-}
+const { inset, watchViewport } = useKeyboardInset()
 /** Opening the sheet, or switching column with a chip, puts the cursor in the field. */
 watch(
   sheeted,
@@ -308,7 +244,6 @@ watch(
   },
   { immediate: true, flush: 'post' },
 )
-onBeforeUnmount(() => watchViewport(false))
 /** One chip per visible column in the sheet: the target of the next note. */
 const chips = computed(() => board.columns.filter((c) => !c.hidden))
 </script>
