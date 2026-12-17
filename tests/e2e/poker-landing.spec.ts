@@ -7,20 +7,32 @@ import { axe, settle } from './helpers'
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
-for (const [lang, path, other, start] of [['fr', '/scrum-poker', '/en/scrum-poker', 'Créer la salle'], ['en', '/en/scrum-poker', '/scrum-poker', 'Create the room']] as const) {
-  test(`the public poker page in ${lang}: the action, the FAQ, the structured data, the other language, axe and a phone`, async ({ page }) => {
+for (const [lang, path, other, start] of [
+  ['fr', '/scrum-poker', '/en/scrum-poker', 'Créer la salle'],
+  ['en', '/en/scrum-poker', '/scrum-poker', 'Create the room'],
+] as const) {
+  test(`the public poker page in ${lang}: the action, the FAQ, the structured data, the other language, axe and a phone`, async ({
+    page,
+  }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     // The English pages of the site (security, formats) all log a hydration warning today, whatever the page: it is not this page's, so it is left out here.
-    page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Hydration completed')) errors.push(m.text()) })
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !m.text().startsWith('Hydration completed')) errors.push(m.text())
+    })
     await page.goto(path)
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByTestId('poker-landing-faq')).toHaveCount(6)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${path}$`))
-    await expect(page.locator(`link[rel="alternate"][hreflang="${lang === 'fr' ? 'en' : 'fr'}"]`)).toHaveAttribute('href', new RegExp(`${other}$`))
+    await expect(page.locator(`link[rel="alternate"][hreflang="${lang === 'fr' ? 'en' : 'fr'}"]`)).toHaveAttribute(
+      'href',
+      new RegExp(`${other}$`),
+    )
     // The structured data is the page's own words: the application and its six questions.
-    const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!) as { '@graph': { '@type': string; mainEntity?: { name: string }[] }[] }
+    const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!) as {
+      '@graph': { '@type': string; mainEntity?: { name: string }[] }[]
+    }
     expect(data['@graph'].map((g) => g['@type'])).toEqual(['WebApplication', 'FAQPage'])
     const questions = data['@graph'][1]!.mainEntity!.map((q) => q.name)
     expect(questions).toHaveLength(6)
@@ -43,7 +55,10 @@ for (const [lang, path, other, start] of [['fr', '/scrum-poker', '/en/scrum-poke
   })
 }
 
-test('the landing page links to the public poker page, and the sitemap lists it (and never the start page or the room)', async ({ page, request }) => {
+test('the landing page links to the public poker page, and the sitemap lists it (and never the start page or the room)', async ({
+  page,
+  request,
+}) => {
   await page.goto('/')
   await expect(page.getByTestId('link-poker-about')).toHaveAttribute('href', /\/(en\/)?scrum-poker$/)
   const body = await (await request.get('/sitemap.xml')).text()

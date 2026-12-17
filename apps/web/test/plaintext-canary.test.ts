@@ -83,10 +83,34 @@ describe('plaintext canary on the fake target', () => {
     const vault = createLocalVault(target, async () => key)
     const library = createLibraryStore(vault)
     const STORY = 'CANARY-story-4b1e'
-    await library.update((l) => saveEntry(l, { boardId: BOARD, title: 'Poker', kind: 'poker', phase: 'finished', role: 'facilitator', origin: 'created', fragment: `#q=${FRAGMENT}`, hasPasscode: false }, 1000, 'dev'))
+    await library.update((l) =>
+      saveEntry(
+        l,
+        {
+          boardId: BOARD,
+          title: 'Poker',
+          kind: 'poker',
+          phase: 'finished',
+          role: 'facilitator',
+          origin: 'created',
+          fragment: `#q=${FRAGMENT}`,
+          hasPasscode: false,
+        },
+        1000,
+        'dev',
+      ),
+    )
     const keys = await deriveVaultKeys(key, 'local')
     const stream = await keys.streamId(`board:${BOARD}`)
-    await target.put(`s/${stream}/dev-1-abcdefgh.rbs`, await sealObject(await keys.stream(stream), '6c6f63616c000001', { pathClass: 'seg', stream }, utf8(JSON.stringify([{ id: 'e1', data: STORY }]))))
+    await target.put(
+      `s/${stream}/dev-1-abcdefgh.rbs`,
+      await sealObject(
+        await keys.stream(stream),
+        '6c6f63616c000001',
+        { pathClass: 'seg', stream },
+        utf8(JSON.stringify([{ id: 'e1', data: STORY }])),
+      ),
+    )
     expect(() => target.assertNoPlaintext([STORY, FRAGMENT, BOARD])).not.toThrow()
     expect(Object.values(await library.load())[0]).toMatchObject({ kind: 'poker', phase: 'finished' })
   })

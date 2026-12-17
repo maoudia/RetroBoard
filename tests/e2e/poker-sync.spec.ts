@@ -12,37 +12,52 @@ const STORY = 'CANARY-story-4b1e'
 
 async function stubPicker(ctx: BrowserContext) {
   await ctx.addInitScript(() => {
-    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
+    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
+      async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
   })
 }
 
-interface FolderFile { path: string; b64: string }
-const readFolder = (page: Page) => page.evaluate(async (): Promise<FolderFile[]> => {
-  const out: FolderFile[] = []
-  const walk = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
-    for await (const [entry, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-      if (handle.kind === 'directory') { await walk(handle as FileSystemDirectoryHandle, `${prefix}${entry}/`); continue }
-      const bytes = new Uint8Array(await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer())
-      let bin = ''
-      for (const b of bytes) bin += String.fromCharCode(b)
-      out.push({ path: `${prefix}${entry}`, b64: btoa(bin) })
+interface FolderFile {
+  path: string
+  b64: string
+}
+const readFolder = (page: Page) =>
+  page.evaluate(async (): Promise<FolderFile[]> => {
+    const out: FolderFile[] = []
+    const walk = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
+      for await (const [entry, handle] of (
+        dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+      ).entries()) {
+        if (handle.kind === 'directory') {
+          await walk(handle as FileSystemDirectoryHandle, `${prefix}${entry}/`)
+          continue
+        }
+        const bytes = new Uint8Array(await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer())
+        let bin = ''
+        for (const b of bytes) bin += String.fromCharCode(b)
+        out.push({ path: `${prefix}${entry}`, b64: btoa(bin) })
+      }
     }
-  }
-  try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder'), '') } catch { /* no folder yet */ }
-  return out
-})
-const writeFolder = (page: Page, files: FolderFile[]) => page.evaluate(async (list) => {
-  const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
-  for (const f of list) {
-    let dir = root
-    const parts = f.path.split('/')
-    const file = parts.pop()!
-    for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true })
-    const w = await (await dir.getFileHandle(file, { create: true })).createWritable()
-    await w.write(Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)))
-    await w.close()
-  }
-}, files)
+    try {
+      await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder'), '')
+    } catch {
+      /* no folder yet */
+    }
+    return out
+  })
+const writeFolder = (page: Page, files: FolderFile[]) =>
+  page.evaluate(async (list) => {
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
+    for (const f of list) {
+      let dir = root
+      const parts = f.path.split('/')
+      const file = parts.pop()!
+      for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true })
+      const w = await (await dir.getFileHandle(file, { create: true })).createWritable()
+      await w.write(Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)))
+      await w.close()
+    }
+  }, files)
 
 const status = (page: Page) => page.getByTestId('sync-status')
 async function openSync(page: Page) {
@@ -51,13 +66,18 @@ async function openSync(page: Page) {
   await expect(page.getByTestId('sync-section')).toBeVisible()
 }
 
-test('a poker room syncs through the vault: the second computer lists it and opens it with its stories, and the folder holds none of them in the clear', async ({ browser, browserName }) => {
+test('a poker room syncs through the vault: the second computer lists it and opens it with its stories, and the folder holds none of them in the clear', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   test.setTimeout(180_000)
   const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })
   const ctxB = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })
-  await stubPicker(ctxA); await stubPicker(ctxB)
-  const a = await ctxA.newPage(); const b = await ctxB.newPage()
+  await stubPicker(ctxA)
+  await stubPicker(ctxB)
+  const a = await ctxA.newPage()
+  const b = await ctxB.newPage()
 
   // A makes a room with a story and plays nothing more: the room is listed and its events are in the browser's replica.
   await a.goto('/poker')
@@ -84,11 +104,14 @@ test('a poker room syncs through the vault: the second computer lists it and ope
   await a.getByTestId('sync-ack-understand').check()
   await a.getByTestId('sync-start').click()
   await expect(status(a)).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
-  await expect.poll(async () => (await readFolder(a)).filter((f) => f.path.endsWith('.rbs')).length, { timeout: 15_000 }).toBeGreaterThan(2)
+  await expect
+    .poll(async () => (await readFolder(a)).filter((f) => f.path.endsWith('.rbs')).length, { timeout: 15_000 })
+    .toBeGreaterThan(2)
 
   // Nothing readable in any path or byte of the folder: not the title of the story, nor the room's link.
   const files = await readFolder(a)
-  const everything = files.map((f) => Buffer.from(f.b64, 'base64').toString('latin1')).join('\n') + files.map((f) => f.path).join('\n')
+  const everything =
+    files.map((f) => Buffer.from(f.b64, 'base64').toString('latin1')).join('\n') + files.map((f) => f.path).join('\n')
   expect(everything.toLowerCase()).not.toContain(STORY.toLowerCase())
   expect(everything).not.toContain('poker')
 
@@ -111,9 +134,18 @@ test('a poker room syncs through the vault: the second computer lists it and ope
   await row.getByRole('link', { name: /Poker/ }).first().click()
   await expect(b).toHaveURL(/\/poker\/room#/)
   const name = b.getByTestId('poker-name')
-  if (await name.waitFor({ timeout: 4_000 }).then(() => true, () => false)) { await name.fill('Ann'); await b.getByTestId('poker-name-join').click() }
+  if (
+    await name.waitFor({ timeout: 4_000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
+    await name.fill('Ann')
+    await b.getByTestId('poker-name-join').click()
+  }
   await expect(b.getByTestId('poker-status')).toHaveAttribute('data-status', 'live', { timeout: 20_000 })
   await b.getByTestId('poker-stories-open').click()
   await expect(b.getByTestId('poker-story')).toContainText(STORY, { timeout: 20_000 })
-  await ctxA.close(); await ctxB.close()
+  await ctxA.close()
+  await ctxB.close()
 })
