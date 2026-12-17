@@ -47,3 +47,7 @@ Chosen option: "CPace over the existing `eph` frames of a side room", suite rist
 * [draft-irtf-cfrg-cpace](https://datatracker.ietf.org/doc/draft-irtf-cfrg-cpace/), appendix B.3 for the vectors.
 * ADR-0039 (vault format), ADR-0036 (relay core). Replaces the pairing design of `user-drive-storage` group 10.
 * Revisit if a platform PAKE appears in WebCrypto, or if the review asks for a longer secret.
+
+## Post-quantum requirement (2026-12-17, appended, not a rewrite)
+
+OpenSpec change `post-quantum-encryption`, task 3.3. The vault key travels to the paired device only under a hybrid key agreement (X25519 + ML-KEM-1024, ADR-0048) that the pairing secret authenticates; the CPace transcript alone must not be enough to recover it, so that a recording of a pairing cannot be opened later by a quantum computer. This requirement is not built yet: pairing still derives its channel key from CPace over a classical group. It is blocked on the independent review of the hybrid combiner (`docs/owner-checks.md`), after which a recording-relay test must show that a classical-only attacker holding the transcript does not get the vault key.
