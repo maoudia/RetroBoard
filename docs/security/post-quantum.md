@@ -34,8 +34,10 @@ The words appear only in these files (the guard test reads this list):
 - `apps/web/app/components/SecurityPage.vue`
 - `apps/web/app/components/UpgradeDialog.vue`
 - `apps/web/app/pages/index.vue`
-- `packages/i18n/src/en.ts`
-- `packages/i18n/src/fr.ts`
+- `packages/i18n/src/en/landing.ts`
+- `packages/i18n/src/en/setup.ts`
+- `packages/i18n/src/fr/landing.ts`
+- `packages/i18n/src/fr/setup.ts`
 - `packages/i18n/src/security.ts`
 - `README.md`
 - `docs/user-guide/en/invite.md`

@@ -29,7 +29,7 @@ const claimFiles = (): string[] => {
       // User-facing text only: templates, the string tables and the documents (a code comment is not a claim).
       .filter(
         (f) =>
-          (/\.(vue|md)$/.test(f) || /packages\/i18n\/src\/\w+\.ts$/.test(f)) &&
+          (/\.(vue|md)$/.test(f) || /packages\/i18n\/src\/(?:\w+\/)?\w+\.ts$/.test(f)) &&
           f !== REGISTER &&
           WORDS.test(readFileSync(f, 'utf8')),
       )
@@ -68,7 +68,10 @@ describe('the post-quantum claims register', () => {
   })
 
   it('never claims post-quantum signatures, vaults or old boards in the copy', () => {
-    const en = ['en.ts', 'security.ts'].map((f) => readFileSync(join(root, 'packages/i18n/src', f), 'utf8')).join('\n')
+    const en = walk(join(root, 'packages/i18n/src/en'))
+      .concat(join(root, 'packages/i18n/src/security.ts'))
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n')
     const lines = en.split('\n').filter((l) => /'(landing\.pq|crypto\.pq|security)\./.test(l))
     expect(lines.length).toBeGreaterThan(30)
     for (const l of lines) expect(l).not.toMatch(/post-quantum (signature|vault|sync)/i)
