@@ -78,6 +78,15 @@ describe('mergeInfo', () => {
     expect(infoTime(m)).toBe(9)
   })
 
+  it('keeps the extra fields of the newer format, whichever side it is on, and of the left side when the versions are equal', () => {
+    const old = { ...INFO, version: 1, minReader: 1 }
+    const next = { ...INFO, version: 2, minReader: 2, suite: 1 }
+    expect(mergeInfo(old, next)).toMatchObject({ version: 2, suite: 1 })
+    expect(mergeInfo(next, old)).toMatchObject({ version: 2, suite: 1 })
+    expect(mergeInfo({ ...next, suite: 7 }, { ...next, suite: 8 })).toMatchObject({ suite: 7 })
+    expect(mergeInfo({ ...old, extra: 'a' }, { ...old, extra: 'b' })).toMatchObject({ extra: 'a' })
+  })
+
   it('does not merge two vaults', () => {
     expect(() => mergeInfo(INFO, { ...INFO, vaultId: 'other' })).toThrow(VaultError)
     expect(() => mergeInfo(INFO, { ...INFO, vaultId: 'other' })).toThrow('wrong-vault')
