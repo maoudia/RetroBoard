@@ -132,6 +132,8 @@ describe('board file and v2 payload details', () => {
     expect(parseBoardFile({ format: 'retro/1', room: 'x', ct: 'AbC' })).toBeNull()
     expect(parseBoardFile({ format: 'retro/1', room, ct: 'not b64!' })).toBeNull()
     expect(parseBoardFile({ format: 'retro/1', room, ct: 'AbC', extra: 1 })).toBeNull()
+    expect(parseBoardFile({ format: 'retro/1', room, ct: 'AbC', ver: 2, suite: 1 })).toEqual({ format: 'retro/1', room, ct: 'AbC', ver: 2, suite: 1 })
+    expect(parseBoardFile({ format: 'retro/1', room, ct: 'AbC', ver: 3, suite: 1 })).toBeNull()
     expect(parseEnvelopes([env])).toEqual([env])
     expect(parseEnvelopes([{ ...env, v: 1 }])).toBeNull()
     expect(parseEnvelopes({})).toBeNull()

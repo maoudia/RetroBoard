@@ -433,6 +433,9 @@ export const BoardFileSchema = v.strictObject({
   format: v.literal(BOARD_FILE_FORMAT),
   room: v.pipe(v.string(), v.regex(ROOM_ID_RE)),
   ct: v.pipe(v.string(), v.regex(B64URL_RE)),
+  /** Post-quantum boards only (change post-quantum-encryption, 4.1): the file version and the suite id of the board's key schedule. Absent on old files. */
+  ver: v.optional(v.literal(2)),
+  suite: v.optional(v.number()),
 })
 export type BoardFile = v.InferOutput<typeof BoardFileSchema>
 export const parseBoardFile = parser(BoardFileSchema)

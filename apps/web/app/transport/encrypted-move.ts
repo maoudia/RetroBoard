@@ -5,8 +5,10 @@ import {
   deriveFileKeyPq,
   fromBase64Url,
   fromUtf8,
+  isKnownSuite,
   open,
   seal,
+  SUITE_PQ1,
   toBase64Url,
   utf8,
 } from '@retroboard/crypto'
@@ -163,7 +165,7 @@ export abstract class TransportMove extends TransportSnapshots {
     const envs = await Promise.all(this.log.all().map((e) => this.sealEvent(e)))
     const key = await (this.ring.pq ? deriveFileKeyPq : deriveFileKey)(this.deps.contentKey, this.ring.roomId)
     const ct = await seal(key, utf8(JSON.stringify(envs)), utf8(boardFileAad(this.ring.roomId)))
-    const file: BoardFile = { format: BOARD_FILE_FORMAT, room: this.ring.roomId, ct: toBase64Url(ct) }
+    const file: BoardFile = { format: BOARD_FILE_FORMAT, room: this.ring.roomId, ct: toBase64Url(ct), ...(this.ring.pq ? { ver: 2 as const, suite: SUITE_PQ1 } : {}) }
     return JSON.stringify(file)
   }
 
@@ -182,6 +184,8 @@ export abstract class TransportMove extends TransportSnapshots {
         }
         const file = parseBoardFile(raw)
         if (!this.deps || !file || file.room !== this.ring.roomId) return resolve(null)
+        // The file names its key schedule: a q board takes only a v2 file of a suite this build knows, an old board only an old file.
+        if (this.ring.pq ? file.ver !== 2 || file.suite === undefined || !isKnownSuite(file.suite) : file.ver !== undefined) return resolve(null)
         const key = await (this.ring.pq ? deriveFileKeyPq : deriveFileKey)(this.deps.contentKey, this.ring.roomId)
         const ct = fromBase64Url(file.ct)
         const pt = ct && (await open(key, ct, utf8(boardFileAad(file.room))))

@@ -34,9 +34,9 @@ Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hy
 
 ## 4. Export and local data
 
-- [ ] 4.1 Board file (`.retro`) with a `ver` and the suite of the board's key; `q` boards export under the 256-bit key schedule; verify round trip of old and new files
-- [ ] 4.2 Encrypted report: `ver`, `kdf` and HMAC-SHA-512 iterations in the payload, a generated passphrase of at least 20 characters offered by default, the self-contained decrypt script updated and its CSP hash regenerated; verify the existing decryption test on old and new files, CSP hash test
-- [ ] 4.3 At-rest keys documented (device key, passcode vault, replica) as AES-256-GCM non-extractable and out of scope for quantum claims beyond that; verify the claims register entry
+- [x] 4.1 Board file (`.retro`) with a `ver` and the suite of the board's key; `q` boards export under the 256-bit key schedule; verify round trip of old and new files
+- [x] 4.2 Encrypted report: `ver`, `kdf` and HMAC-SHA-512 iterations in the payload, a generated passphrase of at least 20 characters offered by default, the self-contained decrypt script updated and its CSP hash regenerated; verify the existing decryption test on old and new files, CSP hash test
+- [x] 4.3 At-rest keys documented (device key, passcode vault, replica) as AES-256-GCM non-extractable and out of scope for quantum claims beyond that; verify the claims register entry
 
 ## 5. Migration of existing boards
 

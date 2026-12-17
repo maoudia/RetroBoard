@@ -10,6 +10,7 @@ export const enExports: Record<keyof typeof frExports, string> = {
   'exportAction.encrypted': 'Encrypted',
   'exportAction.plain': 'Not encrypted',
   'exportHub.passphrase': 'Passphrase (optional)',
+  'exportHub.passphrase.generate': 'Generate one',
   'exportHub.passphrase.hint':
     'Encrypts the files you save (at least {n} characters), never the copies. Without it the file cannot be read.',
   'exportHub.preview.binary': 'A binary file: SQLite tools open it.',

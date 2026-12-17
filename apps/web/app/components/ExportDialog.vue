@@ -19,6 +19,7 @@ import { td } from '~/i18n'
 import type { ExportDest } from '~/stores/ui'
 import { exportLabels, toCsv, toJson, toMarkdown } from '~/utils/export'
 import type { PokerExportSource } from '~/utils/poker-export'
+import { generatePassphrase } from '~/utils/passphrase'
 import { FILE_KINDS, type FileKind, fileName } from '~/utils/file-kind'
 import type { StagedFile } from '~/utils/file-preview'
 import { isSlackWebhook, postToSlack } from '~/utils/slack-webhook'
@@ -85,6 +86,12 @@ const dests = computed(() =>
 )
 const dest = ref<ExportDest>('files')
 const passphrase = ref('')
+/** A generated passphrase is shown, so that it can be written down before the file is saved. */
+const shown = ref(false)
+const generate = () => {
+  passphrase.value = generatePassphrase()
+  shown.value = true
+}
 watch(advanced, (a) => {
   if (!a && dest.value !== 'report') dest.value = 'files'
 })
@@ -94,6 +101,7 @@ watch(
   (v) => {
     if (!v) {
       passphrase.value = ''
+      shown.value = false
       voters.value = false
       return
     }
@@ -299,11 +307,14 @@ async function postSlack() {
               id="export-pass"
               v-model="passphrase"
               class="field"
-              type="password"
+              :type="shown ? 'text' : 'password'"
               autocomplete="off"
               aria-describedby="export-pass-hint"
               data-testid="export-passphrase"
             />
+            <button type="button" class="btn" data-testid="export-passphrase-generate" @click="generate">
+              {{ t('exportHub.passphrase.generate') }}
+            </button>
             <p id="export-pass-hint" class="muted small">
               {{ t('exportHub.passphrase.hint', { n: MIN_PASSWORD_LENGTH }) }}
             </p>
