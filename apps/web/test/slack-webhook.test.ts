@@ -12,11 +12,20 @@ describe('isSlackWebhook', () => {
   })
   it('refuses anything else: other hosts, plain http, credentials, port, query, other paths', () => {
     for (const bad of [
-      '', 'not a url', 'http://hooks.slack.com/services/T0/B0/x', 'https://evil.example/services/T0/B0/x',
-      'https://hooks.slack.com.evil.example/services/T0/B0/x', 'https://user:pw@hooks.slack.com/services/T0/B0/x',
-      'https://hooks.slack.com:8443/services/T0/B0/x', 'https://hooks.slack.com/services/T0/B0/x?a=1', 'https://hooks.slack.com/services/T0/B0/x#h',
-      'https://hooks.slack.com/services/T0/B0', 'https://hooks.slack.com/other/T0/B0/x', 'https://hooks.slack.com/services/t0/b0/x',
-    ]) expect(isSlackWebhook(bad), bad).toBe(false)
+      '',
+      'not a url',
+      'http://hooks.slack.com/services/T0/B0/x',
+      'https://evil.example/services/T0/B0/x',
+      'https://hooks.slack.com.evil.example/services/T0/B0/x',
+      'https://user:pw@hooks.slack.com/services/T0/B0/x',
+      'https://hooks.slack.com:8443/services/T0/B0/x',
+      'https://hooks.slack.com/services/T0/B0/x?a=1',
+      'https://hooks.slack.com/services/T0/B0/x#h',
+      'https://hooks.slack.com/services/T0/B0',
+      'https://hooks.slack.com/other/T0/B0/x',
+      'https://hooks.slack.com/services/t0/b0/x',
+    ])
+      expect(isSlackWebhook(bad), bad).toBe(false)
   })
 })
 
@@ -29,7 +38,12 @@ describe('postToSlack', () => {
     expect(send).toHaveBeenCalledOnce()
     const [url, init] = send.mock.calls[0]!
     expect(url).toBe(URL_OK)
-    expect(init).toMatchObject({ method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    expect(init).toMatchObject({
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    })
     expect(JSON.parse(init!.body as string)).toEqual({ text: '*Sprint 42*\n- <x> & y' })
   })
 
@@ -40,25 +54,37 @@ describe('postToSlack', () => {
   })
 
   it('tells a refusal from Slack apart from a network failure', async () => {
-    expect(await postToSlack(URL_OK, 'x', () => Promise.resolve(new Response('no_service', { status: 404 })))).toBe('rejected')
+    expect(await postToSlack(URL_OK, 'x', () => Promise.resolve(new Response('no_service', { status: 404 })))).toBe(
+      'rejected',
+    )
     expect(await postToSlack(URL_OK, 'x', () => Promise.reject(new TypeError('Failed to fetch')))).toBe('unreachable')
   })
 })
 
 describe('the webhook never travels', () => {
   const root = join(import.meta.dirname, '..', '..', '..')
-  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.nuxt' || e.name === '.output') return []
-    const p = join(dir, e.name)
-    return e.isDirectory() ? files(p) : /\.(ts|vue)$/.test(e.name) ? [p] : []
-  })
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.nuxt' || e.name === '.output') return []
+      const p = join(dir, e.name)
+      return e.isDirectory() ? files(p) : /\.(ts|vue)$/.test(e.name) ? [p] : []
+    })
 
   it('is read only by the settings, the export panel, the settings file filter and the sync list that excludes it; no other package or the relay knows it', () => {
-    const users = [...files(join(root, 'apps/web/app')), ...files(join(root, 'apps/relay/src')), ...files(join(root, 'packages'))]
+    const users = [
+      ...files(join(root, 'apps/web/app')),
+      ...files(join(root, 'apps/relay/src')),
+      ...files(join(root, 'packages')),
+    ]
       .filter((f) => readFileSync(f, 'utf8').includes('slackWebhook'))
       .map((f) => f.slice(root.length + 1))
       .sort()
     // settings-sync.ts names it only in LOCAL_ONLY_SETTINGS, the list of what never syncs (change user-drive-storage).
-    expect(users).toEqual(['apps/web/app/components/ExportDialog.vue', 'apps/web/app/stores/settings.ts', 'apps/web/app/utils/settings-file.ts', 'packages/application/src/storage/settings-sync.ts'])
+    expect(users).toEqual([
+      'apps/web/app/components/ExportDialog.vue',
+      'apps/web/app/stores/settings.ts',
+      'apps/web/app/utils/settings-file.ts',
+      'packages/application/src/storage/settings-sync.ts',
+    ])
   })
 })

@@ -9,7 +9,11 @@ import type { Snapshot } from '@retroboard/domain'
 export const SQLITE_SCHEMA_VERSION = 1
 
 export type SqlValue = string | number | null
-export interface SqlTable { name: string; columns: readonly (readonly [name: string, type: 'TEXT' | 'INTEGER'])[]; rows: readonly (readonly SqlValue[])[] }
+export interface SqlTable {
+  name: string
+  columns: readonly (readonly [name: string, type: 'TEXT' | 'INTEGER'])[]
+  rows: readonly (readonly SqlValue[])[]
+}
 
 const PAGE = 4096
 /** Offset of the b-tree header on page 1, after the database header. */
@@ -25,12 +29,16 @@ function varint(value: number): number[] {
   return out
 }
 
-const be = (value: number, bytes: number): number[] => Array.from({ length: bytes }, (_, i) => Math.floor(value / 2 ** (8 * (bytes - 1 - i))) & 0xff)
+const be = (value: number, bytes: number): number[] =>
+  Array.from({ length: bytes }, (_, i) => Math.floor(value / 2 ** (8 * (bytes - 1 - i))) & 0xff)
 
 /** Serial type and body of one value. Integers are the vote counts and positions: never negative below -2^31. */
 function serial(value: SqlValue): { type: number; body: ArrayLike<number> } {
   if (value === null) return { type: 0, body: [] }
-  if (typeof value === 'string') { const body = utf8.encode(value); return { type: 13 + 2 * body.length, body } }
+  if (typeof value === 'string') {
+    const body = utf8.encode(value)
+    return { type: 13 + 2 * body.length, body }
+  }
   if (value === 0 || value === 1) return { type: 8 + value, body: [] }
   return { type: 4, body: be(value, 4) } // floor and mask give the two's complement of a negative
 }
@@ -44,7 +52,10 @@ function record(row: readonly SqlValue[]): Uint8Array {
   const out = new Uint8Array(head.length + fields.reduce((n, f) => n + f.body.length, 0))
   out.set(head)
   let at = head.length
-  for (const f of fields) { out.set(f.body, at); at += f.body.length }
+  for (const f of fields) {
+    out.set(f.body, at)
+    at += f.body.length
+  }
   return out
 }
 
@@ -100,7 +111,10 @@ function pack<T>(items: readonly T[], length: (item: T) => number, room: number)
   let used = 0
   for (const item of items) {
     const cost = length(item) + 2
-    if (used + cost > room && groups.at(-1)!.length) { groups.push([]); used = 0 }
+    if (used + cost > room && groups.at(-1)!.length) {
+      groups.push([])
+      used = 0
+    }
     groups.at(-1)!.push(item)
     used += cost
   }
@@ -112,14 +126,25 @@ function btree(pages: Pages, rows: readonly (readonly SqlValue[])[]): number {
   const cells = rows.map((row, i) => ({ rowid: i + 1, cell: leafCell(pages, i + 1, record(row)) }))
   let level = pack(cells, (c) => c.cell.length, PAGE - 8).map((group) => {
     const { no, page } = pages.add()
-    fill(page, 0, 13, group.map((c) => c.cell))
+    fill(
+      page,
+      0,
+      13,
+      group.map((c) => c.cell),
+    )
     return { no, max: group.at(-1)?.rowid ?? 0 }
   })
   while (level.length > 1) {
     // An interior cell is a child page and its largest rowid; the last child of a page is its right-most pointer.
     level = pack(level, (child) => 4 + varint(child.max).length, PAGE - 12).map((group) => {
       const { no, page } = pages.add()
-      fill(page, 0, 5, group.slice(0, -1).map((c) => new Uint8Array([...be(c.no, 4), ...varint(c.max)])), group.at(-1)!.no)
+      fill(
+        page,
+        0,
+        5,
+        group.slice(0, -1).map((c) => new Uint8Array([...be(c.no, 4), ...varint(c.max)])),
+        group.at(-1)!.no,
+      )
       return { no, max: group.at(-1)!.max }
     })
   }
@@ -161,19 +186,66 @@ export function writeSqlite(tables: readonly SqlTable[], userVersion = SQLITE_SC
 export function boardTables(s: Snapshot, exportedAt: Date): SqlTable[] {
   const items = [...s.notes.map((n) => ['note', n] as const), ...s.groups.map((g) => ['group', g] as const)]
   return [
-    { name: 'board', columns: [['title', 'TEXT'], ['exported_at', 'TEXT']], rows: [[s.settings.title, exportedAt.toISOString()]] },
-    { name: 'columns', columns: [['id', 'TEXT'], ['title', 'TEXT'], ['position', 'INTEGER']], rows: s.columns.map((c, i) => [c.id, c.title, i]) },
-    { name: 'groups', columns: [['id', 'TEXT'], ['column_id', 'TEXT'], ['title', 'TEXT']], rows: s.groups.map((g) => [g.id, g.columnId, g.title ?? '']) },
     {
-      name: 'notes', columns: [['id', 'TEXT'], ['column_id', 'TEXT'], ['group_id', 'TEXT'], ['text', 'TEXT'], ['author', 'TEXT']],
+      name: 'board',
+      columns: [
+        ['title', 'TEXT'],
+        ['exported_at', 'TEXT'],
+      ],
+      rows: [[s.settings.title, exportedAt.toISOString()]],
+    },
+    {
+      name: 'columns',
+      columns: [
+        ['id', 'TEXT'],
+        ['title', 'TEXT'],
+        ['position', 'INTEGER'],
+      ],
+      rows: s.columns.map((c, i) => [c.id, c.title, i]),
+    },
+    {
+      name: 'groups',
+      columns: [
+        ['id', 'TEXT'],
+        ['column_id', 'TEXT'],
+        ['title', 'TEXT'],
+      ],
+      rows: s.groups.map((g) => [g.id, g.columnId, g.title ?? '']),
+    },
+    {
+      name: 'notes',
+      columns: [
+        ['id', 'TEXT'],
+        ['column_id', 'TEXT'],
+        ['group_id', 'TEXT'],
+        ['text', 'TEXT'],
+        ['author', 'TEXT'],
+      ],
       rows: s.notes.map((n) => [n.id, n.columnId, n.groupId ?? null, n.text, n.author ?? null]),
     },
     {
-      name: 'votes', columns: [['target_id', 'TEXT'], ['target_kind', 'TEXT'], ['votes', 'INTEGER'], ['ups', 'INTEGER'], ['downs', 'INTEGER']],
-      rows: items.filter(([, x]) => x.votes !== null).map(([kind, x]) => [x.id, kind, x.votes, x.ups ?? null, x.downs ?? null]),
+      name: 'votes',
+      columns: [
+        ['target_id', 'TEXT'],
+        ['target_kind', 'TEXT'],
+        ['votes', 'INTEGER'],
+        ['ups', 'INTEGER'],
+        ['downs', 'INTEGER'],
+      ],
+      rows: items
+        .filter(([, x]) => x.votes !== null)
+        .map(([kind, x]) => [x.id, kind, x.votes, x.ups ?? null, x.downs ?? null]),
     },
     {
-      name: 'actions', columns: [['id', 'TEXT'], ['text', 'TEXT'], ['owner', 'TEXT'], ['status', 'TEXT'], ['due', 'TEXT'], ['carried_from', 'TEXT']],
+      name: 'actions',
+      columns: [
+        ['id', 'TEXT'],
+        ['text', 'TEXT'],
+        ['owner', 'TEXT'],
+        ['status', 'TEXT'],
+        ['due', 'TEXT'],
+        ['carried_from', 'TEXT'],
+      ],
       rows: s.actions.map((a) => [a.id, a.text, a.owner, a.status, a.due ?? null, a.carriedFrom ?? null]),
     },
   ]

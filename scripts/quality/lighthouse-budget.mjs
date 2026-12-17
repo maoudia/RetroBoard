@@ -8,11 +8,13 @@ export function categories(budgets) {
 /** The middle score of each category over several runs of one page: one slow run on a shared runner does not fail the budget. */
 export function median(runs) {
   const keys = Object.keys(runs[0] ?? {})
-  return Object.fromEntries(keys.map((k) => {
-    const sorted = runs.map((r) => r[k] ?? 0).sort((a, b) => a - b)
-    const mid = sorted.length >> 1
-    return [k, sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2]
-  }))
+  return Object.fromEntries(
+    keys.map((k) => {
+      const sorted = runs.map((r) => r[k] ?? 0).sort((a, b) => a - b)
+      const mid = sorted.length >> 1
+      return [k, sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2]
+    }),
+  )
 }
 
 /** Minimums for one page: the global ones, raised by the page's own entry (`pages`, change landing-speed-and-accessibility). */
@@ -24,7 +26,8 @@ export function budgetFor(budgets, page) {
 /** The budgets of one form factor ('mobile' or 'desktop'): the file holds one object per form factor (change public-launch, task 3.1). */
 export function forFormFactor(file, formFactor) {
   const budgets = file[formFactor]
-  if (!budgets) throw new Error(`no budgets for the form factor "${formFactor}" (known: ${Object.keys(file).join(', ')})`)
+  if (!budgets)
+    throw new Error(`no budgets for the form factor "${formFactor}" (known: ${Object.keys(file).join(', ')})`)
   return budgets
 }
 
@@ -41,7 +44,15 @@ export function evaluate(results, budgets) {
   for (const r of results) {
     for (const [category, min] of Object.entries(budgetFor(budgets, r.page))) {
       const score = r.scores[category]
-      if (typeof score !== 'number' || score < min) failures.push({ page: r.page, variant: r.variant, ...(r.formFactor && { formFactor: r.formFactor }), category, score: score ?? null, min })
+      if (typeof score !== 'number' || score < min)
+        failures.push({
+          page: r.page,
+          variant: r.variant,
+          ...(r.formFactor && { formFactor: r.formFactor }),
+          category,
+          score: score ?? null,
+          min,
+        })
     }
   }
   return failures
@@ -56,6 +67,9 @@ export function renderTable(results, failures) {
   return [
     `| ${withFactor ? 'Form factor | ' : ''}Page | Variant | ${cats.join(' | ')} |`,
     `|${withFactor ? '---|' : ''}---|---|${cats.map(() => '---').join('|')}|`,
-    ...results.map((r) => `| ${withFactor ? `${r.formFactor} | ` : ''}${r.page} | ${r.variant} | ${cats.map((c) => cell(r, c)).join(' | ')} |`),
+    ...results.map(
+      (r) =>
+        `| ${withFactor ? `${r.formFactor} | ` : ''}${r.page} | ${r.variant} | ${cats.map((c) => cell(r, c)).join(' | ')} |`,
+    ),
   ].join('\n')
 }

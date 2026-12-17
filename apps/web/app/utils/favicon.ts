@@ -16,7 +16,10 @@ export function createFaviconAdapter(host: FaviconHost) {
     if (label === shown) return
     shown = label
     const mine = ++seq
-    if (!label) { host.setHref(null); return }
+    if (!label) {
+      host.setHref(null)
+      return
+    }
     if (!cache.has(label)) cache.set(label, await host.render(label))
     if (mine !== seq) return
     host.setHref(cache.get(label) ?? null)
@@ -30,14 +33,15 @@ const SIZE = 32
 export function browserFaviconHost(doc: Document = document): FaviconHost {
   let link: HTMLLinkElement | null = null
   let base: Promise<HTMLImageElement | null> | null = null
-  const loadBase = () => base ??= new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.width = SIZE
-    img.height = SIZE
-    img.src = '/favicon.svg'
-  })
+  const loadBase = () =>
+    (base ??= new Promise((resolve) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => resolve(null)
+      img.width = SIZE
+      img.height = SIZE
+      img.src = '/favicon.svg'
+    }))
   return {
     async render(label) {
       const img = await loadBase()
@@ -62,7 +66,11 @@ export function browserFaviconHost(doc: Document = document): FaviconHost {
       return ctx.canvas.toDataURL('image/png')
     },
     setHref(href) {
-      if (!href) { link?.remove(); link = null; return }
+      if (!href) {
+        link?.remove()
+        link = null
+        return
+      }
       if (!link) {
         link = doc.createElement('link')
         link.rel = 'icon'

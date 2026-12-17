@@ -30,17 +30,29 @@ async function run() {
   try {
     const built = await props.build()
     if (!built) return
-    if ('text' in built) { await actions.copy(built); return }
+    if ('text' in built) {
+      await actions.copy(built)
+      return
+    }
     const file = await actions.protect(built, props.passphrase)
     if (!file) return
     if (props.direct) actions.save(file)
     else emit('staged', file)
-  } finally { busy.value = false }
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 
 <template>
-  <button class="btn" :class="{ 'btn-primary': primary, 'btn-sm': small }" type="button" :disabled="disabled || busy" :aria-busy="busy || undefined" @click="run">
+  <button
+    class="btn"
+    :class="{ 'btn-primary': primary, 'btn-sm': small }"
+    type="button"
+    :disabled="disabled || busy"
+    :aria-busy="busy || undefined"
+    @click="run"
+  >
     <Icon :name="icon" /> {{ label }}
   </button>
 </template>

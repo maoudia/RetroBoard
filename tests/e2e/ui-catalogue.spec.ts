@@ -27,7 +27,15 @@ test.describe('catalogue', () => {
         await expect(page.locator('html')).toHaveAttribute('data-variant', variant)
         await settle(page)
         const result = await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-        problems.push(...result.violations.map((v) => `${id}/${variant} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`))
+        problems.push(
+          ...result.violations.map(
+            (v) =>
+              `${id}/${variant} ${v.id}: ${v.nodes
+                .slice(0, 3)
+                .map((n) => n.target.join(' '))
+                .join(' | ')}`,
+          ),
+        )
       }
       expect(problems).toEqual([])
     })
@@ -49,7 +57,9 @@ test.describe('catalogue', () => {
     await expect(page.getByRole('menuitemradio')).toHaveCount(0)
   })
 
-  test('keyboard: the menu runs a command and skips a disabled one; the popover closes on Escape and returns focus', async ({ page }) => {
+  test('keyboard: the menu runs a command and skips a disabled one; the popover closes on Escape and returns focus', async ({
+    page,
+  }) => {
     await page.goto('/dev/components')
     const actions = page.getByRole('button', { name: 'Actions' })
     await actions.focus()
@@ -72,7 +82,9 @@ test.describe('catalogue', () => {
     test(`axe with the select, the menu and the popover open, ${variant}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       const errors: string[] = []
-      page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) })
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text())
+      })
       for (const open of ['Language: Francais', 'Actions', 'About']) {
         await page.goto(`/dev/components?theme=cyber&variant=${variant}`)
         await expect(page.locator('html')).toHaveAttribute('data-variant', variant)
@@ -80,7 +92,15 @@ test.describe('catalogue', () => {
         await page.waitForTimeout(300)
         await settle(page)
         const result = await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-        expect(result.violations.map((v) => `${open} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+        expect(
+          result.violations.map(
+            (v) =>
+              `${open} ${v.id}: ${v.nodes
+                .slice(0, 3)
+                .map((n) => n.target.join(' '))
+                .join(' | ')}`,
+          ),
+        ).toEqual([])
       }
       expect(errors, 'no CSP violation or console error while the overlays open').toEqual([])
     })

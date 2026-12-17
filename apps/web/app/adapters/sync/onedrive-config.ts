@@ -17,9 +17,12 @@ export const MICROSOFT_APP_ACCESS_URL = 'https://account.microsoft.com/privacy/a
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-interface ProvidersJson { onedrive?: { clientId?: unknown; authority?: unknown; graph?: unknown } }
+interface ProvidersJson {
+  onedrive?: { clientId?: unknown; authority?: unknown; graph?: unknown }
+}
 
-const text = (v: unknown, fallback: string): string => (typeof v === 'string' && /^https?:\/\//.test(v) ? v.replace(/\/+$/, '') : fallback)
+const text = (v: unknown, fallback: string): string =>
+  typeof v === 'string' && /^https?:\/\//.test(v) ? v.replace(/\/+$/, '') : fallback
 
 /** The configuration to offer, or null when no client id is set (or the one set is not a GUID). */
 export function onedriveConfig(json: unknown, buildTimeClientId: string, origin: string): OnedriveConfig | null {

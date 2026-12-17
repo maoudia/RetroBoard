@@ -21,7 +21,16 @@ export interface Identity {
 
 /** A destructive or steering action by someone else, to tell everyone about ("Alice reset the votes"); a participant on a newer version of the application, or the link of a Scrum Poker room opened as a board ('poker-room', ADR-0042). */
 export interface BoardNotice {
-  kind: 'reset.board' | 'reset.column' | 'reset.votes' | 'reset.clock' | 'phase.prev' | 'phase.next' | 'phase.auto' | 'newer-version' | 'poker-room'
+  kind:
+    | 'reset.board'
+    | 'reset.column'
+    | 'reset.votes'
+    | 'reset.clock'
+    | 'phase.prev'
+    | 'phase.next'
+    | 'phase.auto'
+    | 'newer-version'
+    | 'poker-room'
   /** Name the author chose to show, or null. */
   by: string | null
   /** Column title, for reset.column. */
@@ -44,7 +53,11 @@ export interface ChannelHandlers {
   /** The room is at its participant cap: the channel keeps retrying slowly until a seat frees up. */
   onRoomFull?(full: boolean): void
   /** Peer-to-peer state: direct links (p2p) or relay fallback, and how many peers are linked. */
-  onLinks?(state: { p2p: boolean; peers: number; /** Connection ids with an open direct link. */ direct?: string[] }): void
+  onLinks?(state: {
+    p2p: boolean
+    peers: number
+    /** Connection ids with an open direct link. */ direct?: string[]
+  }): void
   /** A peer left: drop its cursor and focus. */
   onPeerLeft?(conn: string): void
   /** Saving on this device: `failing` when writes to the local copy keep failing (storage full or blocked). */
@@ -56,13 +69,21 @@ export interface ChannelHandlers {
 }
 
 /** The outcome of moving the team to a fresh link: the fragment the facilitator's own tab opens next, and how many participants were sent the link. */
-export interface MoveResult { hash: string; moved: number }
+export interface MoveResult {
+  hash: string
+  moved: number
+}
 
 /** What a participant shares live; the channel adds its connection id. */
 export type OwnCursor = Omit<CursorFrame, 'conn'>
 export type OwnFocus = Omit<FocusFrame, 'conn'>
 
-export interface AgentInviteRequest { name: string; scopes: readonly ('read' | 'idea' | 'feedback' | 'vote' | 'action')[]; maxIdeas: number; minutes: number }
+export interface AgentInviteRequest {
+  name: string
+  scopes: readonly ('read' | 'idea' | 'feedback' | 'vote' | 'action')[]
+  maxIdeas: number
+  minutes: number
+}
 
 /** Port to the room: the relay over WebSocket, or the in-tab relay of a solo board. */
 export interface BoardChannel {
@@ -83,7 +104,17 @@ export interface BoardChannel {
   inviteAgent?(invite: AgentInviteRequest): Promise<string | null>
   /** Encrypted boards, facilitators: ends an agent's session now (`stop`), or gives it `minutes` from now (`extend`). */
   changeAgent?(key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }): boolean
-  sendRole?(change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.claim' | 'participant.hide' | 'participant.unhide' | 'participant.remove', key: string): boolean
+  sendRole?(
+    change:
+      | 'role.delegate'
+      | 'role.revoke'
+      | 'role.handover'
+      | 'role.claim'
+      | 'participant.hide'
+      | 'participant.unhide'
+      | 'participant.remove',
+    key: string,
+  ): boolean
   /**
    * Encrypted boards, facilitator: freezes the roster a move to a fresh link would address (the people connected now) and returns how
    * many of them can be sent the new link; `removing` is the key of the participant being removed, who is never one of them.

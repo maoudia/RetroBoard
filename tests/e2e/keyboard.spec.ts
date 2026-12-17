@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { axe, createBoard, join, noteByText, phoneLayout, publishNote } from './helpers'
 
-test('write and publish without the mouse; typing a shortcut letter in a note does nothing', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'hardware keyboard flow; on touch the return key adds a line')
+test('write and publish without the mouse; typing a shortcut letter in a note does nothing', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'hardware keyboard flow; on touch the return key adds a line',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   await page.locator('body').click({ position: { x: 5, y: 300 } })
   await page.keyboard.press('2')
@@ -65,7 +71,10 @@ test('arrows move between notes and columns, Enter edits, v votes, c opens the p
   await page.keyboard.press('Escape')
 })
 
-test('facilitator keys drive the phase; participants of a one-facilitator board do not get them', async ({ page, browser }) => {
+test('facilitator keys drive the phase; participants of a one-facilitator board do not get them', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const link = await page.getByTestId('share-url').inputValue()
@@ -91,7 +100,9 @@ test('? opens the help overlay (axe clean); the profile switch turns shortcuts o
   await page.keyboard.press('?')
   await expect(page.getByRole('dialog', { name: /Raccourcis clavier/ })).toBeVisible()
   const result = await axe(page).withTags(['wcag2a', 'wcag2aa']).analyze()
-  expect(result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+  expect(result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual(
+    [],
+  )
   await page.keyboard.press('Escape')
 
   await page.getByTestId('btn-profile').click()
@@ -104,8 +115,14 @@ test('? opens the help overlay (axe clean); the profile switch turns shortcuts o
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('key caps show next to toolbar actions on desktop and can be turned off (keyboard-shortcuts-v2)', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }) || (page.viewportSize()?.width ?? 0) < 1024, 'hints are for a mouse and keyboard on a laptop screen: below it the toolbar shows icons only')
+test('key caps show next to toolbar actions on desktop and can be turned off (keyboard-shortcuts-v2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }) || (page.viewportSize()?.width ?? 0) < 1024,
+    'hints are for a mouse and keyboard on a laptop screen: below it the toolbar shows icons only',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   const caps = page.getByTestId('btn-presenter').getByTestId('keycap')
   await expect(caps).toBeVisible()
@@ -127,7 +144,9 @@ test('AZERTY: the unshifted digit key focuses a column through its physical key'
   await createBoard(page, { template: 'start-stop-continue' })
   await page.locator('body').click({ position: { x: 5, y: 300 } })
   // On AZERTY the top row types "e-acute" (key) from the physical Digit2 (code).
-  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'é', code: 'Digit2', bubbles: true })))
+  await page.evaluate(() =>
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'é', code: 'Digit2', bubbles: true })),
+  )
   await page.keyboard.press('n')
   await expect(page.locator('section[data-anchor-kind="column"]').nth(1).locator('textarea')).toBeFocused()
 })

@@ -6,8 +6,14 @@
 import { createWorkerCore } from '../onedrive-worker-core'
 import type { WorkerRequest } from '../onedrive-protocol'
 
-const scope = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void; onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null }
-const handle = createWorkerCore({ fetch: (input, init) => fetch(input, init), emit: (reply) => scope.postMessage(reply) })
+const scope = self as unknown as {
+  postMessage(message: unknown, transfer?: Transferable[]): void
+  onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null
+}
+const handle = createWorkerCore({
+  fetch: (input, init) => fetch(input, init),
+  emit: (reply) => scope.postMessage(reply),
+})
 
 scope.onmessage = (event) => {
   // A dedicated worker only hears its own page, whose messages carry no origin: anything else is not ours.

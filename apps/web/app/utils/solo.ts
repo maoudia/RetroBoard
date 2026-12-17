@@ -11,7 +11,10 @@ import { safeStorage } from './storage'
 const KEY = 'retroboard:solo'
 const rev = ref(0)
 const read = (): string[] => safeStorage.get<string[]>(KEY, [])
-export const isSolo = (roomId: string | null | undefined): boolean => { void rev.value; return !!roomId && read().includes(roomId) }
+export const isSolo = (roomId: string | null | undefined): boolean => {
+  void rev.value
+  return !!roomId && read().includes(roomId)
+}
 export const markSolo = (roomId: string): void => {
   const l = read()
   if (l.includes(roomId)) return
@@ -19,6 +22,9 @@ export const markSolo = (roomId: string): void => {
   rev.value++
 }
 export const unmarkSolo = (roomId: string): void => {
-  safeStorage.set(KEY, read().filter((r) => r !== roomId))
+  safeStorage.set(
+    KEY,
+    read().filter((r) => r !== roomId),
+  )
   rev.value++
 }

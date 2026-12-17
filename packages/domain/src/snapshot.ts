@@ -2,7 +2,17 @@ import type { AgendaState } from './facilitation/agenda'
 import type { BoardState, Peer, Snapshot, SnapshotGroup, SnapshotNote } from './shared/types'
 import { isFrozenNote } from './ideation/freeze'
 import { rotiSummary } from './facilitation/roti'
-import { choiceOf, clusterDowners, clusterVoters, counted, countOf, downsOf, isUpDown, votability, votesUsedBy } from './voting/policy'
+import {
+  choiceOf,
+  clusterDowners,
+  clusterVoters,
+  counted,
+  countOf,
+  downsOf,
+  isUpDown,
+  votability,
+  votesUsedBy,
+} from './voting/policy'
 import { countsHidden } from './voting/sealed'
 
 export interface Viewer {
@@ -12,10 +22,17 @@ export interface Viewer {
 }
 
 /** Hidden columns come back when the agenda reaches the closing phase (or has ended). */
-const closing = (a: AgendaState | null): boolean => !!a && (a.current >= a.phases.length || a.phases[a.current]?.kind === 'close')
+const closing = (a: AgendaState | null): boolean =>
+  !!a && (a.current >= a.phases.length || a.phases[a.current]?.kind === 'close')
 
 /** The only place where server state is turned into what a client may see. */
-export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], now: number, names: Readonly<Record<string, string>> = {}): Snapshot {
+export function buildSnapshot(
+  state: BoardState,
+  viewer: Viewer,
+  peers: Peer[],
+  now: number,
+  names: Readonly<Record<string, string>> = {},
+): Snapshot {
   // Hidden counts: only until the facilitator closes voting, then everyone sees them at once.
   const secret = countsHidden(state.settings)
   const updown = isUpDown(state)
@@ -33,7 +50,13 @@ export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], 
       groupId: n.groupId,
       // An idea whose column is not votable shows no count; its votes come back with the column.
       votes: secret ? null : counted(state, n) ? n.voters.length - (updown ? downsOf(n).length : 0) : 0,
-      ...(updown ? { ups: secret ? null : counted(state, n) ? n.voters.length : 0, downs: secret ? null : counted(state, n) ? downsOf(n).length : 0, myChoice: counted(state, n) ? choiceOf(n, viewer.cid) : null } : {}),
+      ...(updown
+        ? {
+            ups: secret ? null : counted(state, n) ? n.voters.length : 0,
+            downs: secret ? null : counted(state, n) ? downsOf(n).length : 0,
+            myChoice: counted(state, n) ? choiceOf(n, viewer.cid) : null,
+          }
+        : {}),
       voted: counted(state, n) && n.voters.includes(viewer.cid),
       myVotes: counted(state, n) ? countOf(n.voters, viewer.cid) : 0,
       // Stryker disable next-line StringLiteral: votability only tests for 'cluster', so any other kind reads as a note
@@ -50,9 +73,17 @@ export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], 
     const voters = clusterVoters(state, g.id)
     const downs = updown ? clusterDowners(state, g).length : 0
     return {
-      id: g.id, columnId: g.columnId, title: g.title,
+      id: g.id,
+      columnId: g.columnId,
+      title: g.title,
       votes: secret ? null : counted(state, g) ? voters.length - downs : 0,
-      ...(updown ? { ups: secret ? null : counted(state, g) ? voters.length : 0, downs: secret ? null : counted(state, g) ? downs : 0, myChoice: counted(state, g) ? choiceOf(g, viewer.cid) : null } : {}),
+      ...(updown
+        ? {
+            ups: secret ? null : counted(state, g) ? voters.length : 0,
+            downs: secret ? null : counted(state, g) ? downs : 0,
+            myChoice: counted(state, g) ? choiceOf(g, viewer.cid) : null,
+          }
+        : {}),
       myVotes: counted(state, g) ? countOf(g.voters, viewer.cid) : 0,
       votable: votability(state, 'cluster', g.id) === null,
       ...(g.frozen ? { frozen: true } : {}),
@@ -75,9 +106,19 @@ export function buildSnapshot(state: BoardState, viewer: Viewer, peers: Peer[], 
     talk: state.talk,
     reveal: state.reveal ?? null,
     roti: rotiSummary(state, viewer.cid),
-    chat: (state.chat ?? []).map((m) => ({ id: m.id, name: m.name ?? null, mine: m.cid === viewer.cid, at: m.at, text: m.text ?? '', ...(m.edited ? { edited: true as const } : {}), ...(m.removed ? { removed: m.removed } : {}) })),
+    chat: (state.chat ?? []).map((m) => ({
+      id: m.id,
+      name: m.name ?? null,
+      mine: m.cid === viewer.cid,
+      at: m.at,
+      text: m.text ?? '',
+      ...(m.edited ? { edited: true as const } : {}),
+      ...(m.removed ? { removed: m.removed } : {}),
+    })),
     turn: state.turn ?? null,
-    presenting: state.presenting ? { name: state.presenting.name, mine: state.presenting.cid === viewer.cid, at: state.presenting.at } : null,
+    presenting: state.presenting
+      ? { name: state.presenting.name, mine: state.presenting.cid === viewer.cid, at: state.presenting.at }
+      : null,
     peers,
     votesLeft: Math.max(0, state.settings.voteLimit - used),
   }

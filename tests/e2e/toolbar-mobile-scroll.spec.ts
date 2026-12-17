@@ -9,7 +9,13 @@ test('on a phone the toolbar tools slide sideways on one row and leave the colum
   // Two rows at most: brand and clock, then the tools.
   const h = (await toolbar.boundingBox())!.height
   expect(h).toBeLessThanOrEqual(150)
-  const m = await tools.evaluate((el) => ({ wrap: getComputedStyle(el).flexWrap, ox: getComputedStyle(el).overflowX, sw: el.scrollWidth, cw: el.clientWidth, h: el.getBoundingClientRect().height }))
+  const m = await tools.evaluate((el) => ({
+    wrap: getComputedStyle(el).flexWrap,
+    ox: getComputedStyle(el).overflowX,
+    sw: el.scrollWidth,
+    cw: el.clientWidth,
+    h: el.getBoundingClientRect().height,
+  }))
   expect(m.wrap).toBe('nowrap')
   expect(m.ox).toBe('auto')
   expect(m.sw).toBeGreaterThan(m.cw)

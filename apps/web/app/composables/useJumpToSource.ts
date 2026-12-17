@@ -29,7 +29,13 @@ export function useJumpToSource() {
     el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' })
     el.focus({ preventScroll: true })
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      el.animate([{ outlineColor: 'var(--accent)', outlineWidth: '4px', outlineStyle: 'solid', outlineOffset: '4px' }, { outlineColor: 'transparent', outlineWidth: '4px', outlineStyle: 'solid', outlineOffset: '4px' }], { duration: 1400 })
+      el.animate(
+        [
+          { outlineColor: 'var(--accent)', outlineWidth: '4px', outlineStyle: 'solid', outlineOffset: '4px' },
+          { outlineColor: 'transparent', outlineWidth: '4px', outlineStyle: 'solid', outlineOffset: '4px' },
+        ],
+        { duration: 1400 },
+      )
     }
   }
   return { sourceText, jump }

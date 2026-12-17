@@ -19,10 +19,30 @@ const live = async (page: Page, name: string) => {
 for (const variant of ['light', 'dark'] as const) {
   for (const { id: theme } of THEMES) {
     test(`poker contrast, ${theme}, ${variant} (change poker-design-v2)`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: variant, reducedMotion: 'reduce', locale: 'en-US' })
-      await ctx.addInitScript(([id, v]) => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced', defaultTheme: id, variant: v })) } catch { /* ignore */ } }, [theme, variant])
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+        colorScheme: variant,
+        reducedMotion: 'reduce',
+        locale: 'en-US',
+      })
+      await ctx.addInitScript(
+        ([id, v]) => {
+          try {
+            localStorage.setItem(
+              'retroboard:settings',
+              JSON.stringify({ uiMode: 'advanced', defaultTheme: id, variant: v }),
+            )
+          } catch {
+            /* ignore */
+          }
+        },
+        [theme, variant],
+      )
       const [a, b, c] = await Promise.all([ctx.newPage(), ctx.newPage(), ctx.newPage()])
-      const check = async (page: Page, where: string) => { await settle(page); expect(await lowContrast(page, EDGES), `${theme} ${variant}: ${where}`).toEqual([]) }
+      const check = async (page: Page, where: string) => {
+        await settle(page)
+        expect(await lowContrast(page, EDGES), `${theme} ${variant}: ${where}`).toEqual([])
+      }
 
       await a.goto('/new?kind=poker')
       await check(a, 'start page')
@@ -32,15 +52,34 @@ for (const variant of ['light', 'dark'] as const) {
       await live(a, 'Ann')
       await check(a, 'lobby')
       // Two more people sit down: the round is being voted (nobody has voted yet).
-      for (const [page, name] of [[b, 'Bob'], [c, 'Cy']] as const) { await page.goto(participantLink(a)); await live(page, name) }
+      for (const [page, name] of [
+        [b, 'Bob'],
+        [c, 'Cy'],
+      ] as const) {
+        await page.goto(participantLink(a))
+        await live(page, name)
+      }
       await expect(a.getByTestId('poker-seat')).toHaveCount(3)
       await check(a, 'voting')
       await a.getByTestId('poker-card-4').check({ force: true })
       await expect(a.locator('[data-testid="poker-seat"][data-voted="true"]')).toHaveCount(1)
       await check(a, 'waiting')
       // The card back is the accent of the active theme (light or dark): nothing in the room has a colour of its own.
-      const accent = await a.evaluate(() => { const probe = document.createElement('i'); probe.style.color = 'var(--accent)'; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c })
-      expect(await a.locator('.pcard.back').first().evaluate((el) => getComputedStyle(el, '::before').backgroundImage), `${theme} ${variant}: the back follows the accent`).toContain(accent)
+      const accent = await a.evaluate(() => {
+        const probe = document.createElement('i')
+        probe.style.color = 'var(--accent)'
+        document.body.append(probe)
+        const c = getComputedStyle(probe).color
+        probe.remove()
+        return c
+      })
+      expect(
+        await a
+          .locator('.pcard.back')
+          .first()
+          .evaluate((el) => getComputedStyle(el, '::before').backgroundImage),
+        `${theme} ${variant}: the back follows the accent`,
+      ).toContain(accent)
       await check(b, 'voting, a guest')
       await b.getByTestId('poker-card-4').check({ force: true })
       await c.getByTestId('poker-card-6').check({ force: true })

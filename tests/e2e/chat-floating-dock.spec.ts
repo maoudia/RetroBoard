@@ -11,7 +11,10 @@ const minimise = async (page: Page) => {
   await expect(page.getByTestId('chat-panel')).toHaveCount(0)
   await page.waitForTimeout(450) // the drawer slides out and the button pops in
 }
-const centre = async (el: Locator) => { const b = (await el.boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+const centre = async (el: Locator) => {
+  const b = (await el.boundingBox())!
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
 const dragTo = async (page: Page, x: number, y: number) => {
   const from = await centre(page.getByTestId('chat-bubble'))
   await page.mouse.move(from.x, from.y)
@@ -35,10 +38,17 @@ const onScreen = async (page: Page) => {
 test.describe('phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
-  test('snaps to the nearest edge or corner, keeps its place after a reload and a rotation, and never leaves the screen', async ({ page }) => {
+  test('snaps to the nearest edge or corner, keeps its place after a reload and a rotation, and never leaves the screen', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     await minimise(page)
-    for (const [x, y, edge] of [[60, 380, 'left'], [300, 380, 'right'], [180, 150, 'top'], [180, 640, 'bottom']] as const) {
+    for (const [x, y, edge] of [
+      [60, 380, 'left'],
+      [300, 380, 'right'],
+      [180, 150, 'top'],
+      [180, 640, 'bottom'],
+    ] as const) {
       await dragTo(page, x, y)
       expect((await stored(page)).chatPlace).toMatchObject({ mode: 'snap', edge })
       const b = await onScreen(page)
@@ -88,7 +98,9 @@ test.describe('phone', () => {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('free mode rests where it is dropped, also after a reload; reset goes back to the right edge', async ({ page }) => {
+  test('free mode rests where it is dropped, also after a reload; reset goes back to the right edge', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     await minimise(page)
     await page.getByTestId('chat-bubble').focus()
@@ -114,7 +126,9 @@ test.describe('desktop', () => {
     expect((await page.getByTestId('chat-bubble').boundingBox())!.x).toBeGreaterThan(1200)
   })
 
-  test('keyboard only: menu, Move, arrows, Enter drops, Escape cancels, announced politely, axe clean', async ({ page }) => {
+  test('keyboard only: menu, Move, arrows, Enter drops, Escape cancels, announced politely, axe clean', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     await minimise(page)
     const bubble = page.getByTestId('chat-bubble')
@@ -123,8 +137,17 @@ test.describe('desktop', () => {
     const menu = page.getByTestId('chat-bubble-menu')
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('menuitem').first()).toBeFocused()
-    for (const item of await menu.getByRole('menuitem').all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    expect((await axe(page).include('[data-testid="chat-bubble-menu"]').include('[data-testid="chat-bubble"]').disableRules(['region']).analyze()).violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([])
+    for (const item of await menu.getByRole('menuitem').all())
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    expect(
+      (
+        await axe(page)
+          .include('[data-testid="chat-bubble-menu"]')
+          .include('[data-testid="chat-bubble"]')
+          .disableRules(['region'])
+          .analyze()
+      ).violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+    ).toEqual([])
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(bubble).toBeFocused()
@@ -154,7 +177,9 @@ test.describe('desktop', () => {
     expect(Math.abs((await bubble.boundingBox())!.y - dropped.y)).toBeLessThan(3)
   })
 
-  test('the profile picker, the snap or free choice and the reset work and pass axe in light and dark', async ({ page }) => {
+  test('the profile picker, the snap or free choice and the reset work and pass axe in light and dark', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     await minimise(page)
     await page.getByTestId('btn-profile').click()
@@ -171,8 +196,17 @@ test.describe('desktop', () => {
     await expect(page.getByTestId('chat-place-top-left')).toHaveAttribute('aria-checked', 'true')
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
-      await page.evaluate((v) => { document.documentElement.dataset.variant = v }, scheme)
-      expect((await axe(page).include('[data-testid="chat-button-setting"]').include('[data-testid="chat-places"]').analyze()).violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([])
+      await page.evaluate((v) => {
+        document.documentElement.dataset.variant = v
+      }, scheme)
+      expect(
+        (
+          await axe(page)
+            .include('[data-testid="chat-button-setting"]')
+            .include('[data-testid="chat-places"]')
+            .analyze()
+        ).violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+      ).toEqual([])
     }
     await page.getByTestId('chat-dock-free').click()
     expect((await stored(page)).chatDock).toBe('free')
@@ -185,7 +219,9 @@ test.describe('desktop', () => {
   })
 
   test('the old pixel position is converted once and the old key is removed', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('retroboard:chat-bubble', JSON.stringify({ x: 30, y: 400 })) })
+    await page.addInitScript(() => {
+      localStorage.setItem('retroboard:chat-bubble', JSON.stringify({ x: 30, y: 400 }))
+    })
     await createBoard(page, { template: 'start-stop-continue' })
     await minimise(page)
     expect(await page.evaluate(() => localStorage.getItem('retroboard:chat-bubble'))).toBeNull()

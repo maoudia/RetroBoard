@@ -2,7 +2,13 @@ import { fromBase64Url, toBase64Url } from '@retroboard/crypto'
 import { describe, expect, it } from 'vitest'
 import type { JoinMsg } from '../app/utils/join-code'
 import { commitBundle, commitKey } from '../app/utils/join-code'
-import { type ChannelHandlers, createJoiner, createJoinHost, type HostState, type JoinerState } from '../app/utils/join-flow'
+import {
+  type ChannelHandlers,
+  createJoiner,
+  createJoinHost,
+  type HostState,
+  type JoinerState,
+} from '../app/utils/join-flow'
 
 /** A host and a joiner wired to each other through a fake side room; `tap` can drop or rewrite a message in flight, as a hostile relay would. */
 function wire(tap: (from: 'host' | 'joiner', m: JoinMsg) => JoinMsg | null = (_f, m) => m) {
@@ -15,13 +21,23 @@ function wire(tap: (from: 'host' | 'joiner', m: JoinMsg) => JoinMsg | null = (_f
     if (!out) return
     queueMicrotask(() => (from === 'host' ? joinerHandlers : hostHandlers)?.onMessage(out))
   }
-  const hostOpen = async (_code: string, h: ChannelHandlers) => { hostHandlers = h; return { send: (m: JoinMsg) => deliver('host', m), close: () => {} } }
-  const joinerOpen = async (_code: string, h: ChannelHandlers) => { joinerHandlers = h; queueMicrotask(() => h.onOpen?.()); return { send: (m: JoinMsg) => deliver('joiner', m), close: () => {} } }
+  const hostOpen = async (_code: string, h: ChannelHandlers) => {
+    hostHandlers = h
+    return { send: (m: JoinMsg) => deliver('host', m), close: () => {} }
+  }
+  const joinerOpen = async (_code: string, h: ChannelHandlers) => {
+    joinerHandlers = h
+    queueMicrotask(() => h.onOpen?.())
+    return { send: (m: JoinMsg) => deliver('joiner', m), close: () => {} }
+  }
   return { hostOpen, joinerOpen, log }
 }
 
 const hostState = (): HostState => ({ code: null, expiresAt: 0, knocks: [], connected: false, imitation: false })
-const until = async (cond: () => boolean) => { for (let i = 0; i < 1500 && !cond(); i++) await new Promise((r) => setTimeout(r, 4)); expect(cond()).toBe(true) }
+const until = async (cond: () => boolean) => {
+  for (let i = 0; i < 1500 && !cond(); i++) await new Promise((r) => setTimeout(r, 4))
+  expect(cond()).toBe(true)
+}
 const PQ_LINK = 'https://retroboard.test/boards#q=AAAAAAAAAAAAAAAAAAAAAA' + 'k'.repeat(43)
 const OLD_LINK = 'https://retroboard.test/boards#c=AAAAAAAAAAAAAAAAAAAAAA' + 'k'.repeat(22)
 
@@ -55,7 +71,9 @@ describe('join by code on a post-quantum board', () => {
   })
 
   it('never answers a knock that carries no commitment to a hybrid bundle: an older client is told to update', async () => {
-    const { w, state } = await run(PQ_LINK, (from, m) => (from === 'joiner' && m.t === 'knock2' ? { ...m, cq: undefined } : m))
+    const { w, state } = await run(PQ_LINK, (from, m) =>
+      from === 'joiner' && m.t === 'knock2' ? { ...m, cq: undefined } : m,
+    )
     await new Promise((r) => setTimeout(r, 150))
     expect(state.knocks).toHaveLength(0)
     expect(w.log.some((x) => x.m.t === 'challenge')).toBe(false)
@@ -65,25 +83,33 @@ describe('join by code on a post-quantum board', () => {
     const other = await run(PQ_LINK)
     await until(() => other.state.knocks.length === 1)
     const foreign = other.w.log.find((x) => x.m.t === 'reveal')!.m as Extract<JoinMsg, { t: 'reveal' }>
-    const { state } = await run(PQ_LINK, (from, m) => (from === 'joiner' && m.t === 'reveal' ? { ...m, bundle: foreign.bundle } : m))
+    const { state } = await run(PQ_LINK, (from, m) =>
+      from === 'joiner' && m.t === 'reveal' ? { ...m, bundle: foreign.bundle } : m,
+    )
     await new Promise((r) => setTimeout(r, 250))
     expect(state.knocks).toHaveLength(0)
   })
 
   it('drops a reveal that carries no bundle at all', async () => {
-    const { state } = await run(PQ_LINK, (from, m) => (from === 'joiner' && m.t === 'reveal' ? { t: 'reveal', n: m.n, pub: m.pub } : m))
+    const { state } = await run(PQ_LINK, (from, m) =>
+      from === 'joiner' && m.t === 'reveal' ? { t: 'reveal', n: m.n, pub: m.pub } : m,
+    )
     await new Promise((r) => setTimeout(r, 250))
     expect(state.knocks).toHaveLength(0)
   })
 
   it('a relay that strips the post-quantum flag makes the two numbers differ, so the person refuses', async () => {
-    const { state, ui } = await run(PQ_LINK, (from, m) => (from === 'host' && m.t === 'challenge' ? { t: 'challenge', n: m.n, h: m.h } : m))
+    const { state, ui } = await run(PQ_LINK, (from, m) =>
+      from === 'host' && m.t === 'challenge' ? { t: 'challenge', n: m.n, h: m.h } : m,
+    )
     await until(() => state.knocks.length === 1 && !!ui.number)
     expect(ui.number).not.toBe(state.knocks[0]!.number)
   })
 
   it('a hybrid blob is refused by a joiner that was talked into the classical mode', async () => {
-    const { state, host, ui, result } = await run(PQ_LINK, (from, m) => (from === 'host' && m.t === 'challenge' ? { t: 'challenge', n: m.n, h: m.h } : m))
+    const { state, host, ui, result } = await run(PQ_LINK, (from, m) =>
+      from === 'host' && m.t === 'challenge' ? { t: 'challenge', n: m.n, h: m.h } : m,
+    )
     await until(() => state.knocks.length === 1 && !!ui.number)
     await host.admit(state.knocks[0]!)
     expect(await result).toBeNull()

@@ -12,11 +12,94 @@
  * Outbound: build event -> preview fold (local rule check) -> sign -> seal -> publish.
  * Every peer runs the same fold, so all replicas converge without a server reducer.
  */
-import { type AgentInviteRequest, EventLog, type HistoryEntry, historyOf, type RecoveredDraft, recoveredDrafts, type LogBase, type MoveResult, type OwnCursor, type OwnFocus, type ReplicaStorePort, type RewindPlan, rewindPlan, type SignedEvent, type SignedSnapshot, type SignerPort, signEvent, signSnapshot, type VerifierPort, verifyEvent, verifySnapshot } from '@retroboard/application'
-import { deriveFileKey, deriveFileKeyPq, fromBase64Url, fromUtf8, open, seal, signingKeyPair, toBase64Url, utf8 } from '@retroboard/crypto'
-import { type AgentSession, buildSnapshot, canSteer, formatAgentInvite, type Command, type ErrorCode, type EventBody, formatInvite, type IgnoreReason, isAgentKey, isPrivileged, type KeyRing, type ParticipantKind, type Peer, participantRing, type Role, roleOf, type RoleBody, signingRoom, meetsFloor } from '@retroboard/domain'
+import {
+  type AgentInviteRequest,
+  EventLog,
+  type HistoryEntry,
+  historyOf,
+  type RecoveredDraft,
+  recoveredDrafts,
+  type LogBase,
+  type MoveResult,
+  type OwnCursor,
+  type OwnFocus,
+  type ReplicaStorePort,
+  type RewindPlan,
+  rewindPlan,
+  type SignedEvent,
+  type SignedSnapshot,
+  type SignerPort,
+  signEvent,
+  signSnapshot,
+  type VerifierPort,
+  verifyEvent,
+  verifySnapshot,
+} from '@retroboard/application'
+import {
+  deriveFileKey,
+  deriveFileKeyPq,
+  fromBase64Url,
+  fromUtf8,
+  open,
+  seal,
+  signingKeyPair,
+  toBase64Url,
+  utf8,
+} from '@retroboard/crypto'
+import {
+  type AgentSession,
+  buildSnapshot,
+  canSteer,
+  formatAgentInvite,
+  type Command,
+  type ErrorCode,
+  type EventBody,
+  formatInvite,
+  type IgnoreReason,
+  isAgentKey,
+  isPrivileged,
+  type KeyRing,
+  type ParticipantKind,
+  type Peer,
+  participantRing,
+  type Role,
+  roleOf,
+  type RoleBody,
+  signingRoom,
+  meetsFloor,
+} from '@retroboard/domain'
 import { chunks, HybridClock, isFullMesh, seederOf, SeenSet, ulid } from '@retroboard/sync'
-import { BOARD_FILE_FORMAT, type BoardFile, boardFileAad, chunk, type Envelope, envelopeAad, FramePacer, HAVE_CHUNK, isRefusalCode, MAX_SNAPSHOT_CT_CHARS, PEER_ENV_CHUNK, PROTOCOL_VERSION, parseBoardFile, parseEnvelope, parseEnvelopes, parseLive, parsePeerFrame, parseRelayFrame, parseEventOrUnknown, parseSignal, parseSnapshot, parseSnapshotEnvelope, SNAP_CHUNK_CHARS, type Live, type PeerFrame, type Presence, type RelayFrame, type Signal, type SnapshotEnvelope } from '@retroboard/protocol'
+import {
+  BOARD_FILE_FORMAT,
+  type BoardFile,
+  boardFileAad,
+  chunk,
+  type Envelope,
+  envelopeAad,
+  FramePacer,
+  HAVE_CHUNK,
+  isRefusalCode,
+  MAX_SNAPSHOT_CT_CHARS,
+  PEER_ENV_CHUNK,
+  PROTOCOL_VERSION,
+  parseBoardFile,
+  parseEnvelope,
+  parseEnvelopes,
+  parseLive,
+  parsePeerFrame,
+  parseRelayFrame,
+  parseEventOrUnknown,
+  parseSignal,
+  parseSnapshot,
+  parseSnapshotEnvelope,
+  SNAP_CHUNK_CHARS,
+  type Live,
+  type PeerFrame,
+  type Presence,
+  type RelayFrame,
+  type Signal,
+  type SnapshotEnvelope,
+} from '@retroboard/protocol'
 import type { BoardTransport, ConnectionStatus, Identity, TransportHandlers } from './types'
 import { backoffDelay } from './backoff'
 import { moveRecipients, openMoved, sealMoved, type SessionAgreement } from './room-move'
@@ -70,14 +153,26 @@ export const MOVE_SETTLE_MS = 2_500
 export const UPGRADE_ASK_MS = 1_500
 
 const toError = (reason: IgnoreReason): ErrorCode =>
-  reason === 'rate-limited' ? 'limit-reached'
-    : reason === 'hidden' || reason === 'closed' ? 'forbidden'
-    : reason === 'not-facilitator' || reason === 'no-genesis' || reason === 'bad-genesis' || reason === 'duplicate-genesis' ? 'forbidden'
-    : reason === 'agent-revoked' || reason === 'agent-expired' || reason === 'agent-scope' || reason === 'agent-quota' ? 'forbidden' : reason
+  reason === 'rate-limited'
+    ? 'limit-reached'
+    : reason === 'hidden' || reason === 'closed'
+      ? 'forbidden'
+      : reason === 'not-facilitator' ||
+          reason === 'no-genesis' ||
+          reason === 'bad-genesis' ||
+          reason === 'duplicate-genesis'
+        ? 'forbidden'
+        : reason === 'agent-revoked' ||
+            reason === 'agent-expired' ||
+            reason === 'agent-scope' ||
+            reason === 'agent-quota'
+          ? 'forbidden'
+          : reason
 
 /** An event sealed for a room: the same bytes of the event, a header and a key of that room. */
 /** `env` frames of a data channel: at most PEER_ENV_CHUNK envelopes and never more than a frame holds (an event of a hybrid facilitator is large). */
-const peerPages = (envs: readonly Envelope[]): Envelope[][] => chunk(envs).flatMap((page) => chunks(page, PEER_ENV_CHUNK))
+const peerPages = (envs: readonly Envelope[]): Envelope[][] =>
+  chunk(envs).flatMap((page) => chunks(page, PEER_ENV_CHUNK))
 
 async function sealEventFor(e: SignedEvent, room: string, contentKey: Uint8Array): Promise<Envelope> {
   const head = { v: PROTOCOL_VERSION, room, id: e.id, hlc: e.at } as const
@@ -86,7 +181,12 @@ async function sealEventFor(e: SignedEvent, room: string, contentKey: Uint8Array
 }
 
 /** `cap`: the participant cap the invitation carries (change board-creation-v2); the relay refuses the socket when the room already holds that many. */
-export function buildWs2Url(base: string, roomId: string, loc: Pick<Location, 'protocol' | 'host'>, cap?: number): string {
+export function buildWs2Url(
+  base: string,
+  roomId: string,
+  loc: Pick<Location, 'protocol' | 'host'>,
+  cap?: number,
+): string {
   const origin = base || `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}`
   return `${origin.replace(/\/$/, '')}/ws2?room=${encodeURIComponent(roomId)}${cap === undefined ? '' : `&cap=${cap}`}`
 }
@@ -104,7 +204,10 @@ export class EncryptedRelayTransport implements BoardTransport {
   /** The newest verified snapshot I hold (made by me, adopted, or received): served to joiners with an empty log. */
   private latest: { snap: SignedSnapshot; env: SnapshotEnvelope } | null = null
   /** Chunks of a snapshot being received, by link. */
-  private readonly snapParts = new Map<string, { sid: string; hlc: number; n: number; parts: string[]; chars: number }>()
+  private readonly snapParts = new Map<
+    string,
+    { sid: string; hlc: number; n: number; parts: string[]; chars: number }
+  >()
   /** Links that asked me for a snapshot; links I asked. */
   private readonly snapWanted = new Set<string>()
   private readonly snapAsked = new Set<string>()
@@ -177,17 +280,20 @@ export class EncryptedRelayTransport implements BoardTransport {
     this.identity = identity
     this.closed = false
     this.setStatus('connecting')
-    void this.depsReady.then((deps) => {
-      this.deps = deps
-      this.WS = deps.WS ?? WebSocket
-      this.now = deps.now ?? Date.now
-      this.hlc = new HybridClock(this.now)
-      this.enqueue(async () => {
-        await this.loadReplica()
-        this.heldAtStart = this.known
-        if (!this.closed) this.open()
-      })
-    }, () => this.handlers.onError('invalid'))
+    void this.depsReady.then(
+      (deps) => {
+        this.deps = deps
+        this.WS = deps.WS ?? WebSocket
+        this.now = deps.now ?? Date.now
+        this.hlc = new HybridClock(this.now)
+        this.enqueue(async () => {
+          await this.loadReplica()
+          this.heldAtStart = this.known
+          if (!this.closed) this.open()
+        })
+      },
+      () => this.handlers.onError('invalid'),
+    )
   }
 
   private setStatus(status: ConnectionStatus): void {
@@ -219,7 +325,12 @@ export class EncryptedRelayTransport implements BoardTransport {
     // Local first: once the board is known the command is folded and saved at once, and delivered
     // as soon as a path exists (links on open, the relay at the next welcome).
     if (this.closed || !this.known || !this.identity) return false
-    const body: EventBody = { t: 'cmd', cmd: command, name: this.identity.name || null, showName: this.identity.showName }
+    const body: EventBody = {
+      t: 'cmd',
+      cmd: command,
+      name: this.identity.name || null,
+      showName: this.identity.showName,
+    }
     this.enqueue(() => this.publishLocal(body))
     return true
   }
@@ -241,21 +352,39 @@ export class EncryptedRelayTransport implements BoardTransport {
     const pair = await signingKeyPair()
     const key = toBase64Url(pair.publicKey)
     const exp = this.now() + invite.minutes * 60_000
-    this.enqueue(() => this.publishLocal({ t: 'agent.invite', key, name: invite.name, scopes: invite.scopes, maxIdeas: invite.maxIdeas, exp }))
+    this.enqueue(() =>
+      this.publishLocal({
+        t: 'agent.invite',
+        key,
+        name: invite.name,
+        scopes: invite.scopes,
+        maxIdeas: invite.maxIdeas,
+        exp,
+      }),
+    )
     await this.queue
     return this.log.ledger.agents?.[key] ? formatAgentInvite(this.ring, toBase64Url(pair.privateKey)) : null
   }
 
   changeAgent(key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }): boolean {
     if (this.closed || !this.known || !this.holdsFacilitatorKey()) return false
-    this.enqueue(() => this.publishLocal(change.t === 'stop' ? { t: 'agent.revoke', key } : { t: 'agent.extend', key, exp: this.now() + change.minutes * 60_000 }))
+    this.enqueue(() =>
+      this.publishLocal(
+        change.t === 'stop'
+          ? { t: 'agent.revoke', key }
+          : { t: 'agent.extend', key, exp: this.now() + change.minutes * 60_000 },
+      ),
+    )
     return true
   }
 
   /** Invitations need the facilitator capability even on a board everyone facilitates. */
   private holdsFacilitatorKey(): boolean {
     const keys = this.log.ledger.facilitators
-    return keys.includes(this.deps.session.publicKey) || (!!this.deps.facilitator && keys.includes(this.deps.facilitator.publicKey))
+    return (
+      keys.includes(this.deps.session.publicKey) ||
+      (!!this.deps.facilitator && keys.includes(this.deps.facilitator.publicKey))
+    )
   }
 
   /** The agent invitations, for the facilitators. */
@@ -280,7 +409,9 @@ export class EncryptedRelayTransport implements BoardTransport {
     const size = this.log.size
     if (this.recoveredMemo?.size === size) return this.recoveredMemo.value
     const events = this.log.all()
-    const value = events.some((e) => e.body.t === 'cmd' && e.body.cmd.t === 'note.unpublish') ? recoveredDrafts(signingRoom(this.ring), events, this.actorKey, this.log.base?.ledger) : []
+    const value = events.some((e) => e.body.t === 'cmd' && e.body.cmd.t === 'note.unpublish')
+      ? recoveredDrafts(signingRoom(this.ring), events, this.actorKey, this.log.base?.ledger)
+      : []
     this.recoveredMemo = { size, value }
     return value
   }
@@ -310,7 +441,14 @@ export class EncryptedRelayTransport implements BoardTransport {
   }
 
   private recipientsOf(removing: string | null, pq = this.ring.pq === true) {
-    return moveRecipients(this.log.ledger, this.presence, this.moveRoster ?? new Set(this.conns), { conn: this.conn, key: this.deps.session.publicKey }, removing, pq)
+    return moveRecipients(
+      this.log.ledger,
+      this.presence,
+      this.moveRoster ?? new Set(this.conns),
+      { conn: this.conn, key: this.deps.session.publicKey },
+      removing,
+      pq,
+    )
   }
 
   /**
@@ -341,34 +479,59 @@ export class EncryptedRelayTransport implements BoardTransport {
   async moveToFreshLink(removing: string | null, ring: KeyRing): Promise<MoveResult | null> {
     // The new room gets every event of my log: one that starts from a snapshot holds only the tail, so rebuild the full log first.
     if (this.log.base && !(await this.fillLog())) return null
-    return new Promise((resolve) => this.enqueue(async () => {
-      const signer = this.moveSigner
-      if (this.closed || !this.known || !signer || !this.deps.contentKeyFor || this.moving || ring.roomId === this.ring.roomId || ring.signRoomId !== signingRoom(this.ring)) return resolve(null)
-      this.moving = true
-      try {
-        const recipients = this.recipientsOf(removing, ring.pq === true)
-        // An upgrade says so in the frame: the recipient opens it with the hybrid key it announced when asked.
-        const upgrade = ring.pq === true && this.ring.pq !== true
-        this.moveRoster = null
-        // The board is kept in the new room on this device first: it opens from it, whatever happens to the relay.
-        await this.keepCopy(ring)
-        const link = formatInvite(participantRing(ring))
-        let sent = 0
-        for (const to of recipients) {
-          const ct = await sealMoved(signer, this.ring.roomId, ring, to, link)
-          if (ct && this.conn) { await this.sendEph({ t: 'room.moved', conn: this.conn, to: to.conn, ct, ...(upgrade ? { pq: true as const } : {}) }); sent++ }
+    return new Promise((resolve) =>
+      this.enqueue(async () => {
+        const signer = this.moveSigner
+        if (
+          this.closed ||
+          !this.known ||
+          !signer ||
+          !this.deps.contentKeyFor ||
+          this.moving ||
+          ring.roomId === this.ring.roomId ||
+          ring.signRoomId !== signingRoom(this.ring)
+        )
+          return resolve(null)
+        this.moving = true
+        try {
+          const recipients = this.recipientsOf(removing, ring.pq === true)
+          // An upgrade says so in the frame: the recipient opens it with the hybrid key it announced when asked.
+          const upgrade = ring.pq === true && this.ring.pq !== true
+          this.moveRoster = null
+          // The board is kept in the new room on this device first: it opens from it, whatever happens to the relay.
+          await this.keepCopy(ring)
+          const link = formatInvite(participantRing(ring))
+          let sent = 0
+          for (const to of recipients) {
+            const ct = await sealMoved(signer, this.ring.roomId, ring, to, link)
+            if (ct && this.conn) {
+              await this.sendEph({
+                t: 'room.moved',
+                conn: this.conn,
+                to: to.conn,
+                ct,
+                ...(upgrade ? { pq: true as const } : {}),
+              })
+              sent++
+            }
+          }
+          // The frames come first; then the old room is closed for good, for whoever still holds its link.
+          await new Promise((r) => setTimeout(r, MOVE_SETTLE_MS))
+          await this.publishLocal({
+            t: 'cmd',
+            cmd: { t: 'board.destroy' },
+            name: this.identity?.name || null,
+            showName: this.identity?.showName ?? false,
+          })
+          await this.flush()
+          resolve({ hash: formatInvite(ring, ring.facilitatorSecret ? 'facilitator' : 'participant'), moved: sent })
+        } catch {
+          resolve(null)
+        } finally {
+          this.moving = false
         }
-        // The frames come first; then the old room is closed for good, for whoever still holds its link.
-        await new Promise((r) => setTimeout(r, MOVE_SETTLE_MS))
-        await this.publishLocal({ t: 'cmd', cmd: { t: 'board.destroy' }, name: this.identity?.name || null, showName: this.identity?.showName ?? false })
-        await this.flush()
-        resolve({ hash: formatInvite(ring, ring.facilitatorSecret ? 'facilitator' : 'participant'), moved: sent })
-      } catch {
-        resolve(null)
-      } finally {
-        this.moving = false
-      }
-    }))
+      }),
+    )
   }
 
   /** The events of my log sealed under `ring`, kept in this device's copy of that room. False when there is nowhere to keep them. */
@@ -378,9 +541,14 @@ export class EncryptedRelayTransport implements BoardTransport {
     try {
       const key = await contentKeyFor(ring)
       const envs = await Promise.all(this.log.all().map((e) => sealEventFor(e, ring.roomId, key)))
-      await replica.append(ring.roomId, envs.map((e) => ({ id: e.id, data: JSON.stringify(e) })))
+      await replica.append(
+        ring.roomId,
+        envs.map((e) => ({ id: e.id, data: JSON.stringify(e) })),
+      )
       return true
-    } catch { return false }
+    } catch {
+      return false
+    }
   }
 
   /** A hand-off addressed to my connection: opened, checked against my own ledger, then the page opens the new link. */
@@ -388,7 +556,15 @@ export class EncryptedRelayTransport implements BoardTransport {
     const agreement = this.deps.agreement
     if (this.closed || this.moving || !agreement || !this.known) return
     const leads = (key: string) => key === this.log.ledger.lead || key === this.log.ledger.facilitatorKey
-    const opened = await openMoved(agreement, this.deps.verifier, this.ring.roomId, signingRoom(this.ring), leads, ct, this.ring.pq === true || upgrade)
+    const opened = await openMoved(
+      agreement,
+      this.deps.verifier,
+      this.ring.roomId,
+      signingRoom(this.ring),
+      leads,
+      ct,
+      this.ring.pq === true || upgrade,
+    )
     if (!opened || this.moving) return
     this.moving = true
     await this.keepCopy(opened.ring)
@@ -399,7 +575,14 @@ export class EncryptedRelayTransport implements BoardTransport {
     // A renamed participant: the signed notes already on the board follow the new name (#229).
     const before = this.identity
     const nameOf = (i: Identity | null | undefined) => (i?.showName ? i.name.trim() : '')
-    if (before && this.known && !this.closed && nameOf(before) && nameOf(identity) && nameOf(before) !== nameOf(identity)) {
+    if (
+      before &&
+      this.known &&
+      !this.closed &&
+      nameOf(before) &&
+      nameOf(identity) &&
+      nameOf(before) !== nameOf(identity)
+    ) {
       const name = nameOf(identity)
       this.enqueue(() => this.publishLocal({ t: 'participant.self', name }))
     }
@@ -444,34 +627,48 @@ export class EncryptedRelayTransport implements BoardTransport {
    * the local replica and re-published so the relay and the other participants get them back.
    */
   importBoardFile(text: string): Promise<number | null> {
-    return new Promise((resolve) => this.enqueue(async () => {
-      let raw: unknown
-      try { raw = JSON.parse(text) } catch { return resolve(null) }
-      const file = parseBoardFile(raw)
-      if (!this.deps || !file || file.room !== this.ring.roomId) return resolve(null)
-      const key = await (this.ring.pq ? deriveFileKeyPq : deriveFileKey)(this.deps.contentKey, this.ring.roomId)
-      const ct = fromBase64Url(file.ct)
-      const pt = ct && await open(key, ct, utf8(boardFileAad(file.room)))
-      if (!pt) return resolve(null)
-      let inner: unknown
-      try { inner = JSON.parse(fromUtf8(pt)) } catch { return resolve(null) }
-      const envs = parseEnvelopes(inner)
-      if (!envs) return resolve(null)
-      const added = await this.ingest(envs)
-      if (added.length) {
-        this.publish(added)
-        this.push(added) // a restored board is backed up on the relay too (memory only), whoever is here
-        this.emit()
-      }
-      resolve(added.length)
-    }))
+    return new Promise((resolve) =>
+      this.enqueue(async () => {
+        let raw: unknown
+        try {
+          raw = JSON.parse(text)
+        } catch {
+          return resolve(null)
+        }
+        const file = parseBoardFile(raw)
+        if (!this.deps || !file || file.room !== this.ring.roomId) return resolve(null)
+        const key = await (this.ring.pq ? deriveFileKeyPq : deriveFileKey)(this.deps.contentKey, this.ring.roomId)
+        const ct = fromBase64Url(file.ct)
+        const pt = ct && (await open(key, ct, utf8(boardFileAad(file.room))))
+        if (!pt) return resolve(null)
+        let inner: unknown
+        try {
+          inner = JSON.parse(fromUtf8(pt))
+        } catch {
+          return resolve(null)
+        }
+        const envs = parseEnvelopes(inner)
+        if (!envs) return resolve(null)
+        const added = await this.ingest(envs)
+        if (added.length) {
+          this.publish(added)
+          this.push(added) // a restored board is backed up on the relay too (memory only), whoever is here
+          this.emit()
+        }
+        resolve(added.length)
+      }),
+    )
   }
 
   /** Signing key used as the actor of this session's content (notes, votes). */
-  get actorKey(): string { return this.deps.session.publicKey }
+  get actorKey(): string {
+    return this.deps.session.publicKey
+  }
 
   private enqueue(job: () => Promise<void>): void {
-    this.queue = this.queue.then(job).catch(() => { /* a failed job must not block the next ones */ })
+    this.queue = this.queue.then(job).catch(() => {
+      /* a failed job must not block the next ones */
+    })
   }
 
   private async publishLocal(body: EventBody): Promise<void> {
@@ -504,9 +701,13 @@ export class EncryptedRelayTransport implements BoardTransport {
   private async openEnvelope(env: Envelope): Promise<unknown> {
     if (env.room !== this.ring.roomId) return null
     const ct = fromBase64Url(env.ct)
-    const pt = ct && await open(this.deps.contentKey, ct, utf8(envelopeAad(env)))
+    const pt = ct && (await open(this.deps.contentKey, ct, utf8(envelopeAad(env))))
     if (!pt) return null
-    try { return JSON.parse(fromUtf8(pt)) as unknown } catch { return null }
+    try {
+      return JSON.parse(fromUtf8(pt)) as unknown
+    } catch {
+      return null
+    }
   }
 
   /** Set once the board is destroyed: the local copy is deleted and nothing is stored again. */
@@ -517,7 +718,9 @@ export class EncryptedRelayTransport implements BoardTransport {
     clearTimeout(this.replicaTimer)
     this.replicaTimer = undefined
     this.pendingReplica = []
-    void this.deps.replica?.delete(this.ring.roomId).catch(() => { /* best effort */ })
+    void this.deps.replica?.delete(this.ring.roomId).catch(() => {
+      /* best effort */
+    })
   }
 
   private pendingReplica: Envelope[] = []
@@ -531,11 +734,20 @@ export class EncryptedRelayTransport implements BoardTransport {
   private remember(envs: readonly Envelope[], now = false): void {
     const replica = this.deps.replica
     if (!replica || envs.length === 0 || this.forgotten) return
-    if (this.log.ledger.board.settings.destroyed) { this.forgetReplica(); return }
+    if (this.log.ledger.board.settings.destroyed) {
+      this.forgetReplica()
+      return
+    }
     this.pendingReplica.push(...envs)
-    if (now) { void this.flush(); return }
+    if (now) {
+      void this.flush()
+      return
+    }
     if (this.replicaTimer) return
-    this.replicaTimer = setTimeout(() => { this.replicaTimer = undefined; void this.flush() }, 250)
+    this.replicaTimer = setTimeout(() => {
+      this.replicaTimer = undefined
+      void this.flush()
+    }, 250)
   }
 
   /** Writes what is pending. Failures are retried once, then reported to the page (never silent). */
@@ -543,7 +755,10 @@ export class EncryptedRelayTransport implements BoardTransport {
     const replica = this.deps?.replica
     clearTimeout(this.replicaTimer)
     this.replicaTimer = undefined
-    if (!replica || this.forgotten) { this.pendingReplica = []; return this.replicaWrites }
+    if (!replica || this.forgotten) {
+      this.pendingReplica = []
+      return this.replicaWrites
+    }
     const batch = this.pendingReplica.splice(0)
     if (batch.length === 0) return this.replicaWrites
     const records = batch.map((e) => ({ id: e.id, data: JSON.stringify(e) }))
@@ -551,7 +766,12 @@ export class EncryptedRelayTransport implements BoardTransport {
       try {
         await replica.append(this.ring.roomId, records)
       } catch {
-        try { await replica.append(this.ring.roomId, records) } catch { this.setReplica(true); return }
+        try {
+          await replica.append(this.ring.roomId, records)
+        } catch {
+          this.setReplica(true)
+          return
+        }
       }
       this.setReplica(false)
     }
@@ -571,7 +791,13 @@ export class EncryptedRelayTransport implements BoardTransport {
     let envs: Envelope[]
     const snaps: SnapshotEnvelope[] = []
     try {
-      const json = (data: string): unknown => { try { return JSON.parse(data) as unknown } catch { return null } }
+      const json = (data: string): unknown => {
+        try {
+          return JSON.parse(data) as unknown
+        } catch {
+          return null
+        }
+      }
       envs = (await replica.load(this.ring.roomId)).flatMap((r) => {
         if (r.id.startsWith(SNAPSHOT_RECORD)) {
           const snap = parseSnapshotEnvelope(json(r.data))
@@ -581,7 +807,10 @@ export class EncryptedRelayTransport implements BoardTransport {
         const env = parseEnvelope(json(r.data))
         return env ? [env] : []
       })
-    } catch { this.handlers.onLocalCopy?.(null); return }
+    } catch {
+      this.handlers.onLocalCopy?.(null)
+      return
+    }
     this.handlers.onLocalCopy?.(envs.length)
     // Already stored: ingest without re-remembering.
     if ((await this.ingest(envs, false)).length) this.emit()
@@ -684,13 +913,17 @@ export class EncryptedRelayTransport implements BoardTransport {
   /** Swaps in the full log once it holds a genesis and no event arrived for FULL_QUIET_MS. */
   private armFull(): void {
     clearTimeout(this.fullTimer)
-    this.fullTimer = setTimeout(() => this.enqueue(async () => {
-      const full = this.rebuilt
-      if (!full || this.closed || full.ledger.facilitatorKey === null) return
-      this.log = full
-      this.rebuilt = null
-      this.emit()
-    }), FULL_QUIET_MS)
+    this.fullTimer = setTimeout(
+      () =>
+        this.enqueue(async () => {
+          const full = this.rebuilt
+          if (!full || this.closed || full.ledger.facilitatorKey === null) return
+          this.log = full
+          this.rebuilt = null
+          this.emit()
+        }),
+      FULL_QUIET_MS,
+    )
   }
 
   /** Asks the peers for the history a snapshot-based log lacks, and waits (bounded) for it. */
@@ -721,13 +954,16 @@ export class EncryptedRelayTransport implements BoardTransport {
         this.lastAdvance = agenda.current
         this.handlers.onNotice({ kind: 'phase.auto', by: null, phase })
       }
-    }
-    else if (c.t === 'agenda.next') {
+    } else if (c.t === 'agenda.next') {
       const agenda = board.agenda
       const phase = agenda?.phases[agenda.current]?.kind
       if (phase) this.handlers.onNotice({ kind: 'phase.next', by, phase })
-    }
-    else if (c.t === 'column.reset') this.handlers.onNotice({ kind: 'reset.column', by, column: c.id ? (board.columns.find((x) => x.id === c.id)?.title) : undefined })
+    } else if (c.t === 'column.reset')
+      this.handlers.onNotice({
+        kind: 'reset.column',
+        by,
+        column: c.id ? board.columns.find((x) => x.id === c.id)?.title : undefined,
+      })
   }
 
   /**
@@ -738,7 +974,10 @@ export class EncryptedRelayTransport implements BoardTransport {
    */
   private push(envs: readonly Envelope[]): void {
     if (this.ws?.readyState !== 1) return
-    for (const e of envs) { this.relayHas.add(e.id); this.pushQueue.set(e.id, e) }
+    for (const e of envs) {
+      this.relayHas.add(e.id)
+      this.pushQueue.set(e.id, e)
+    }
     this.drainPush()
   }
 
@@ -748,7 +987,10 @@ export class EncryptedRelayTransport implements BoardTransport {
     if (this.ws?.readyState !== 1 || this.pushQueue.size === 0) return
     for (const page of chunk([...this.pushQueue.values()])) {
       const wait = this.pace.wait(this.now())
-      if (wait > 0) { this.pushTimer = setTimeout(() => this.drainPush(), wait); return }
+      if (wait > 0) {
+        this.pushTimer = setTimeout(() => this.drainPush(), wait)
+        return
+      }
       this.pace.record(this.now())
       for (const e of page) this.pushQueue.delete(e.id)
       this.ws.send(JSON.stringify({ t: 'pub', envs: page }))
@@ -796,18 +1038,22 @@ export class EncryptedRelayTransport implements BoardTransport {
    */
   private publish(envs: readonly Envelope[], from?: string): void {
     if (!envs.length) return
-    if (this.mesh) for (const part of peerPages(envs)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), from)
+    if (this.mesh)
+      for (const part of peerPages(envs))
+        this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), from)
     if (this.relayNeeded) this.push(envs)
   }
 
   private async sealedAll(): Promise<Envelope[]> {
-    const folded = await Promise.all(this.log.all().map(async (e) => {
-      const known = this.sealed.get(e.id)
-      if (known) return known
-      const env = await this.sealEvent(e)
-      this.sealed.set(env.id, env)
-      return env
-    }))
+    const folded = await Promise.all(
+      this.log.all().map(async (e) => {
+        const known = this.sealed.get(e.id)
+        if (known) return known
+        const env = await this.sealEvent(e)
+        this.sealed.set(env.id, env)
+        return env
+      }),
+    )
     return [...folded, ...[...this.newer].map((id) => this.sealed.get(id)!)]
   }
 
@@ -835,19 +1081,33 @@ export class EncryptedRelayTransport implements BoardTransport {
   /** The lowest connection id among the participants that hold the board uploads it when someone joins. */
   private get isSeeder(): boolean {
     if (!this.conn || this.log.size === 0) return false
-    const holders = [this.conn, ...[...this.presence.values()].filter((p) => p.ready && this.conns.includes(p.conn)).map((p) => p.conn)]
+    const holders = [
+      this.conn,
+      ...[...this.presence.values()].filter((p) => p.ready && this.conns.includes(p.conn)).map((p) => p.conn),
+    ]
     return seederOf(holders) === this.conn
   }
 
   private async announce(): Promise<void> {
     if (!this.conn || !this.identity) return
     const p: Presence = {
-      t: 'presence', conn: this.conn, name: this.identity.showName ? this.identity.name || null : null, showName: this.identity.showName, ...(this.identity.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity.persona ? { persona: this.identity.persona } : {}), ...(this.identity.look ? { look: this.identity.look } : {}), key: this.deps.session.publicKey,
-      ...(this.deps.facilitator ? { fkey: this.deps.facilitator.publicKey } : {}), ...(this.log.size > 0 ? { ready: true } : {}),
+      t: 'presence',
+      conn: this.conn,
+      name: this.identity.showName ? this.identity.name || null : null,
+      showName: this.identity.showName,
+      ...(this.identity.hue !== undefined ? { hue: this.identity.hue } : {}),
+      ...(this.identity.persona ? { persona: this.identity.persona } : {}),
+      ...(this.identity.look ? { look: this.identity.look } : {}),
+      key: this.deps.session.publicKey,
+      ...(this.deps.facilitator ? { fkey: this.deps.facilitator.publicKey } : {}),
+      ...(this.log.size > 0 ? { ready: true } : {}),
       // A post-quantum board announces the hybrid key (id and bundle) and no X25519 key: nothing is ever handed to the classical half alone.
       // An old board keeps its X25519 key and adds the hybrid one only after the facilitator asked for it.
       ...(this.deps.agreement && !this.ring.pq ? { xkey: this.deps.agreement.publicKey } : {}),
-      ...(this.deps.agreement?.hybrid ? { kid: this.deps.agreement.hybrid.keyId, bundle: this.deps.agreement.hybrid.bundle } : {}), unpublish: true,
+      ...(this.deps.agreement?.hybrid
+        ? { kid: this.deps.agreement.hybrid.keyId, bundle: this.deps.agreement.hybrid.bundle }
+        : {}),
+      unpublish: true,
     }
     await this.sendEph(p)
   }
@@ -895,13 +1155,45 @@ export class EncryptedRelayTransport implements BoardTransport {
 
   private onLive(live: Live): void {
     if (!this.conns.includes(live.conn) || live.conn === this.conn) return
-    if (live.t === 'presence') { this.presence.set(live.conn, live); this.claimHeld(live); this.emit(); return }
-    if (live.t === 'room.moved') { if (live.to === this.conn) this.enqueue(() => this.onMoved(live.ct, live.pq === true)); return }
-    if (live.t === 'pq.ask') { this.enqueue(() => this.onPqAsk()); return }
+    if (live.t === 'presence') {
+      this.presence.set(live.conn, live)
+      this.claimHeld(live)
+      this.emit()
+      return
+    }
+    if (live.t === 'room.moved') {
+      if (live.to === this.conn) this.enqueue(() => this.onMoved(live.ct, live.pq === true))
+      return
+    }
+    if (live.t === 'pq.ask') {
+      this.enqueue(() => this.onPqAsk())
+      return
+    }
     const name = this.liveName(live.conn)
     if (name === undefined) return
-    if (live.t === 'cursor') this.handlers.onCursor?.({ conn: live.conn, anchor: live.anchor, x: live.x, y: live.y, drag: live.drag, ...(live.laser ? { laser: true } : {}) }, name)
-    else this.handlers.onFocus?.({ conn: live.conn, column: live.column, note: live.note, typing: live.typing, ...(live.editing ? { editing: true as const } : {}) }, name)
+    if (live.t === 'cursor')
+      this.handlers.onCursor?.(
+        {
+          conn: live.conn,
+          anchor: live.anchor,
+          x: live.x,
+          y: live.y,
+          drag: live.drag,
+          ...(live.laser ? { laser: true } : {}),
+        },
+        name,
+      )
+    else
+      this.handlers.onFocus?.(
+        {
+          conn: live.conn,
+          column: live.column,
+          note: live.note,
+          typing: live.typing,
+          ...(live.editing ? { editing: true as const } : {}),
+        },
+        name,
+      )
   }
 
   // ----- Mesh -----
@@ -928,18 +1220,27 @@ export class EncryptedRelayTransport implements BoardTransport {
     this.forgetPeerState()
     clearTimeout(this.p2pTimer)
     const canP2p = this.deps.p2p !== false && typeof (this.deps.RTC ?? globalThis.RTCPeerConnection) === 'function'
-    if (!canP2p || !this.conn) { this.reportLinks(); return }
+    if (!canP2p || !this.conn) {
+      this.reportLinks()
+      return
+    }
     this.mesh = new PeerMesh({
       me: this.conn,
       iceServers: this.deps.iceServers ?? [],
       RTC: this.deps.RTC,
       signal: (to, kind, sdp) => this.enqueue(() => this.sendSignal(to, kind, sdp)),
       onOpen: (c) => this.enqueue(() => this.onPeerOpen(c)),
-      onClose: (c) => { this.forgetPeer(c); this.heldKeys.delete(c); this.reportLinks() },
+      onClose: (c) => {
+        this.forgetPeer(c)
+        this.heldKeys.delete(c)
+        this.reportLinks()
+      },
       onReliable: (c, data) => this.onPeerData(c, data),
       onLive: (c, data) => this.onPeerData(c, data),
       deferCall: (c) => this.heldKeys.size > 0 && !this.presence.has(c),
-      onHoldEnd: () => { this.mesh?.update(this.conns) },
+      onHoldEnd: () => {
+        this.mesh?.update(this.conns)
+      },
     })
     this.mesh.update(this.conns)
     this.reportLinks()
@@ -988,7 +1289,11 @@ export class EncryptedRelayTransport implements BoardTransport {
   /** What the page shows: direct links when there are some (or nobody to link with), the relay otherwise. */
   private reportLinks(): void {
     const linked = this.mesh?.linked.length ?? 0
-    this.handlers.onLinks?.({ p2p: this.mesh !== null && (linked > 0 || this.others === 0), peers: linked, direct: this.mesh ? [...this.mesh.linked] : [] })
+    this.handlers.onLinks?.({
+      p2p: this.mesh !== null && (linked > 0 || this.others === 0),
+      peers: linked,
+      direct: this.mesh ? [...this.mesh.linked] : [],
+    })
   }
 
   /**
@@ -997,10 +1302,14 @@ export class EncryptedRelayTransport implements BoardTransport {
    */
   private armSyncTimer(): void {
     clearTimeout(this.p2pTimer)
-    this.p2pTimer = setTimeout(() => this.enqueue(async () => {
-      if (this.closed || this.synced || !this.histDone) return
-      await this.onSynced(true)
-    }), P2P_WAIT_MS)
+    this.p2pTimer = setTimeout(
+      () =>
+        this.enqueue(async () => {
+          if (this.closed || this.synced || !this.histDone) return
+          await this.onSynced(true)
+        }),
+      P2P_WAIT_MS,
+    )
   }
 
   private async onPeerOpen(conn: string): Promise<void> {
@@ -1022,12 +1331,21 @@ export class EncryptedRelayTransport implements BoardTransport {
     const ids = [...(this.rebuilt ?? this.log).knownIds(), ...this.newer]
     const parts = chunks(ids, HAVE_CHUNK)
     if (!parts.length) parts.push([])
-    parts.forEach((part, i) => this.mesh?.sendReliable(conn, JSON.stringify({ t: 'have', ids: part, done: i === parts.length - 1 } satisfies PeerFrame)))
+    parts.forEach((part, i) =>
+      this.mesh?.sendReliable(
+        conn,
+        JSON.stringify({ t: 'have', ids: part, done: i === parts.length - 1 } satisfies PeerFrame),
+      ),
+    )
   }
 
   private onPeerData(conn: string, data: string): void {
     let raw: unknown
-    try { raw = JSON.parse(data) } catch { return }
+    try {
+      raw = JSON.parse(data)
+    } catch {
+      return
+    }
     const frame = parsePeerFrame(raw)
     if (frame) this.enqueue(() => this.onPeerFrame(conn, frame))
   }
@@ -1045,7 +1363,8 @@ export class EncryptedRelayTransport implements BoardTransport {
         const covered = offer ? new Set(offer.snap.ids) : null
         const missing = (await this.sealedAll()).filter((e) => !have.has(e.id) && !covered?.has(e.id))
         if (offer) for (const frame of this.snapFrames(offer.env)) this.mesh?.sendReliable(conn, frame)
-        for (const part of peerPages(missing)) this.mesh?.sendReliable(conn, JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
+        for (const part of peerPages(missing))
+          this.mesh?.sendReliable(conn, JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
         this.mesh?.sendReliable(conn, JSON.stringify({ t: 'synced' } satisfies PeerFrame))
         return
       }
@@ -1055,7 +1374,8 @@ export class EncryptedRelayTransport implements BoardTransport {
         if (!added.length) return
         // Partial mesh: flood new events to my other links. Bridge: also to relay-only participants.
         if (this.mesh && !isFullMesh(this.conns.length)) {
-          for (const part of peerPages(added)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), conn)
+          for (const part of peerPages(added))
+            this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame), conn)
         }
         this.emit()
         return
@@ -1081,7 +1401,10 @@ export class EncryptedRelayTransport implements BoardTransport {
         this.onLive(live)
         // Partial mesh: focus reaches peers I am not linked with (cursors stay direct).
         if (live.t === 'focus' && frame.hop < 2 && !isFullMesh(this.conns.length)) {
-          this.mesh?.broadcastLive(JSON.stringify({ t: 'eph', env: frame.env, hop: frame.hop + 1 } satisfies PeerFrame), conn)
+          this.mesh?.broadcastLive(
+            JSON.stringify({ t: 'eph', env: frame.env, hop: frame.hop + 1 } satisfies PeerFrame),
+            conn,
+          )
         }
       }
     }
@@ -1089,7 +1412,16 @@ export class EncryptedRelayTransport implements BoardTransport {
 
   private snapFrames(env: SnapshotEnvelope): string[] {
     const n = Math.max(1, Math.ceil(env.ct.length / SNAP_CHUNK_CHARS))
-    return Array.from({ length: n }, (_, i) => JSON.stringify({ t: 'snap', sid: env.id, hlc: env.hlc, i, n, part: env.ct.slice(i * SNAP_CHUNK_CHARS, (i + 1) * SNAP_CHUNK_CHARS) } satisfies PeerFrame))
+    return Array.from({ length: n }, (_, i) =>
+      JSON.stringify({
+        t: 'snap',
+        sid: env.id,
+        hlc: env.hlc,
+        i,
+        n,
+        part: env.ct.slice(i * SNAP_CHUNK_CHARS, (i + 1) * SNAP_CHUNK_CHARS),
+      } satisfies PeerFrame),
+    )
   }
 
   /** The link did not deliver a usable snapshot: ask it again for the event log (a `have` without `snapreq`). */
@@ -1101,14 +1433,26 @@ export class EncryptedRelayTransport implements BoardTransport {
   private async onSnapChunk(conn: string, frame: Extract<PeerFrame, { t: 'snap' }>): Promise<void> {
     let buf = this.snapParts.get(conn)
     if (frame.i === 0) buf = { sid: frame.sid, hlc: frame.hlc, n: frame.n, parts: [], chars: 0 }
-    if (!buf || buf.sid !== frame.sid || buf.n !== frame.n || frame.i !== buf.parts.length) { this.snapRefused(conn); return }
+    if (!buf || buf.sid !== frame.sid || buf.n !== frame.n || frame.i !== buf.parts.length) {
+      this.snapRefused(conn)
+      return
+    }
     buf.parts.push(frame.part)
     buf.chars += frame.part.length
-    if (buf.chars > MAX_SNAPSHOT_CT_CHARS) { this.snapRefused(conn); return }
+    if (buf.chars > MAX_SNAPSHOT_CT_CHARS) {
+      this.snapRefused(conn)
+      return
+    }
     this.snapParts.set(conn, buf)
     if (buf.parts.length < buf.n) return
     this.snapParts.delete(conn)
-    await this.onSnapshot(conn, { v: PROTOCOL_VERSION, room: this.ring.roomId, id: buf.sid, hlc: buf.hlc, ct: buf.parts.join('') })
+    await this.onSnapshot(conn, {
+      v: PROTOCOL_VERSION,
+      room: this.ring.roomId,
+      id: buf.sid,
+      hlc: buf.hlc,
+      ct: buf.parts.join(''),
+    })
   }
 
   /**
@@ -1121,13 +1465,20 @@ export class EncryptedRelayTransport implements BoardTransport {
     const opened = await this.openSnapshot(env)
     // Whoever already knows the board knows its facilitator key: a snapshot rooted in another genesis is never kept nor passed on.
     const root = this.log.ledger.facilitatorKey
-    if (!opened || (root !== null && opened.snap.author !== root)) { if (asked) this.sendHave(conn); return }
+    if (!opened || (root !== null && opened.snap.author !== root)) {
+      if (asked) this.sendHave(conn)
+      return
+    }
     if (asked && !this.known && !this.rebuilt) {
       this.received += 1
       this.persistSnapshot(env)
       this.adopt(opened, env)
     }
-    if (!this.latest || (opened.snap.cut.at > this.latest.snap.cut.at && opened.snap.ids.length > this.latest.snap.ids.length)) this.latest = { snap: opened.snap, env }
+    if (
+      !this.latest ||
+      (opened.snap.cut.at > this.latest.snap.cut.at && opened.snap.ids.length > this.latest.snap.ids.length)
+    )
+      this.latest = { snap: opened.snap, env }
     // Partial mesh: pass a snapshot on once, like events.
     if (this.mesh && !isFullMesh(this.conns.length) && this.seenSnap.add(env.id)) {
       for (const frame of this.snapFrames(env)) this.mesh.broadcastReliable(frame, conn)
@@ -1140,15 +1491,29 @@ export class EncryptedRelayTransport implements BoardTransport {
     if (!replica || this.forgotten) return
     const records = [{ id: `${SNAPSHOT_RECORD}${env.id}`, data: JSON.stringify(env) }]
     this.replicaWrites = this.replicaWrites.then(async () => {
-      try { await replica.append(this.ring.roomId, records) } catch { this.setReplica(true) }
+      try {
+        await replica.append(this.ring.roomId, records)
+      } catch {
+        this.setReplica(true)
+      }
     })
   }
 
   /** The facilitator capability signs a snapshot once enough events lie beyond the previous one (ADR-0037). */
   private scheduleSnapshot(): void {
     const cfg = this.deps.snapshot ?? { every: SNAPSHOT_EVERY, lagMs: SNAPSHOT_LAG_MS }
-    if (this.snapTimer || this.closed || !this.deps.facilitator || this.log.base || this.log.size - this.snapCount < cfg.every) return
-    this.snapTimer = setTimeout(() => { this.snapTimer = undefined; this.enqueue(() => this.makeSnapshot(cfg)) }, 2_000)
+    if (
+      this.snapTimer ||
+      this.closed ||
+      !this.deps.facilitator ||
+      this.log.base ||
+      this.log.size - this.snapCount < cfg.every
+    )
+      return
+    this.snapTimer = setTimeout(() => {
+      this.snapTimer = undefined
+      this.enqueue(() => this.makeSnapshot(cfg))
+    }, 2_000)
   }
 
   private async makeSnapshot(cfg: { every: number; lagMs: number }): Promise<void> {
@@ -1157,7 +1522,11 @@ export class EncryptedRelayTransport implements BoardTransport {
     const checkpoint = this.log.checkpointBefore(this.now() - cfg.lagMs, this.snapCount, cfg.every)
     if (!checkpoint) {
       // The newest events are too recent to cut at: look again once they are old enough.
-      if (this.log.lastAt > this.now() - cfg.lagMs && !this.snapTimer) this.snapTimer = setTimeout(() => { this.snapTimer = undefined; this.enqueue(() => this.makeSnapshot(cfg)) }, cfg.lagMs + 1_000)
+      if (this.log.lastAt > this.now() - cfg.lagMs && !this.snapTimer)
+        this.snapTimer = setTimeout(() => {
+          this.snapTimer = undefined
+          this.enqueue(() => this.makeSnapshot(cfg))
+        }, cfg.lagMs + 1_000)
       return
     }
     const genesis = this.log.all().find((e) => e.body.t === 'genesis' && e.author === fac.publicKey)
@@ -1184,7 +1553,10 @@ export class EncryptedRelayTransport implements BoardTransport {
   private async onFrame(frame: RelayFrame): Promise<void> {
     switch (frame.t) {
       case 'welcome':
-        if (this.full) { this.full = false; this.handlers.onRoomFull?.(false) }
+        if (this.full) {
+          this.full = false
+          this.handlers.onRoomFull?.(false)
+        }
         this.conn = frame.conn
         this.conns = frame.peers
         this.synced = false
@@ -1218,7 +1590,9 @@ export class EncryptedRelayTransport implements BoardTransport {
           // The backoff starts over once this connection held STABLE_MS past the history, not on open: a relay that
           // closes right after accepting (restart loop, refused upload) is not hammered.
           clearTimeout(this.stableTimer)
-          this.stableTimer = setTimeout(() => { this.attempts = 0 }, STABLE_MS)
+          this.stableTimer = setTimeout(() => {
+            this.attempts = 0
+          }, STABLE_MS)
           // Upload what the relay history lacked: my events written offline, or a board it forgot.
           this.scheduleReseed(false)
           await this.maybeSynced()
@@ -1233,7 +1607,8 @@ export class EncryptedRelayTransport implements BoardTransport {
         if (added.length) {
           // Large boards (partial mesh): pass them on to the direct links as well.
           if (this.mesh && !isFullMesh(this.conns.length)) {
-            for (const part of peerPages(added)) this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
+            for (const part of peerPages(added))
+              this.mesh.broadcastReliable(JSON.stringify({ t: 'env', envs: part } satisfies PeerFrame))
           }
           if (!this.synced && this.histDone) await this.maybeSynced()
           this.emit()
@@ -1255,7 +1630,11 @@ export class EncryptedRelayTransport implements BoardTransport {
         this.scheduleReseed(true)
         return
       case 'err':
-        if (frame.code === 'full') { this.full = true; this.handlers.onRoomFull?.(true); return }
+        if (frame.code === 'full') {
+          this.full = true
+          this.handlers.onRoomFull?.(true)
+          return
+        }
         this.handlers.onError('invalid')
     }
   }
@@ -1311,8 +1690,15 @@ export class EncryptedRelayTransport implements BoardTransport {
     this.synced = true
     clearTimeout(this.p2pTimer)
     // Only the tab that created the board (or a facilitator who chose to start a new one) writes a genesis.
-    const create = mayCreate && !this.known && !!this.deps.facilitator && (this.deps.creator === true || this.startRequested)
-    if (create) await this.publishLocal({ t: 'genesis', roomId: signingRoom(this.ring), facilitatorKey: this.deps.facilitator!.publicKey, ...(this.ring.maxParticipants !== undefined ? { maxParticipants: this.ring.maxParticipants } : {}) })
+    const create =
+      mayCreate && !this.known && !!this.deps.facilitator && (this.deps.creator === true || this.startRequested)
+    if (create)
+      await this.publishLocal({
+        t: 'genesis',
+        roomId: signingRoom(this.ring),
+        facilitatorKey: this.deps.facilitator!.publicKey,
+        ...(this.ring.maxParticipants !== undefined ? { maxParticipants: this.ring.maxParticipants } : {}),
+      })
     await this.announce() // "ready" for the seeder rule
     this.setStatus(this.known ? 'open' : 'waiting')
     this.emit()
@@ -1338,7 +1724,10 @@ export class EncryptedRelayTransport implements BoardTransport {
     const fac = this.deps.facilitator
     const ledger = this.log.ledger
     if (this.sessionDelegated || !fac || this.closed || ledger.facilitatorKey === null) return
-    if (roleOf(ledger, this.deps.session.publicKey) !== 'participant') { this.sessionDelegated = true; return }
+    if (roleOf(ledger, this.deps.session.publicKey) !== 'participant') {
+      this.sessionDelegated = true
+      return
+    }
     if (!ledger.board.settings.initialized) return
     if (!ledger.board.settings.openFacilitation && ledger.lead !== fac.publicKey) return
     this.sessionDelegated = true
@@ -1348,15 +1737,27 @@ export class EncryptedRelayTransport implements BoardTransport {
   /** My best role: as this tab's session key, or through the facilitator key of my link. */
   private myRole(): Role {
     const ledger = this.log.ledger
-    const roles = [roleOf(ledger, this.deps.session.publicKey), ...(this.deps.facilitator ? [roleOf(ledger, this.deps.facilitator.publicKey)] : [])]
-    return roles.includes('facilitator') ? 'facilitator' : roles.includes('co-facilitator') ? 'co-facilitator' : 'participant'
+    const roles = [
+      roleOf(ledger, this.deps.session.publicKey),
+      ...(this.deps.facilitator ? [roleOf(ledger, this.deps.facilitator.publicKey)] : []),
+    ]
+    return roles.includes('facilitator')
+      ? 'facilitator'
+      : roles.includes('co-facilitator')
+        ? 'co-facilitator'
+        : 'participant'
   }
 
   private peers(): Peer[] {
     const ledger = this.log.ledger
     const rank: Record<Role, number> = { facilitator: 2, 'co-facilitator': 1, participant: 0 }
-    const best = (keys: (string | undefined)[]): Role => keys.filter((k): k is string => !!k).map((k) => roleOf(ledger, k)).sort((a, b) => rank[b] - rank[a])[0] ?? 'participant'
-    const describe = (key: string | undefined, fkey?: string) => (key ? { key, role: best([key, fkey]), hidden: ledger.hidden.includes(key) } : {})
+    const best = (keys: (string | undefined)[]): Role =>
+      keys
+        .filter((k): k is string => !!k)
+        .map((k) => roleOf(ledger, k))
+        .sort((a, b) => rank[b] - rank[a])[0] ?? 'participant'
+    const describe = (key: string | undefined, fkey?: string) =>
+      key ? { key, role: best([key, fkey]), hidden: ledger.hidden.includes(key) } : {}
     // A facilitator-set name wins over the participant's own (and shows even for an anonymous one in the list).
     const named = (key: string | undefined, own: string | null): { name: string | null; renamed?: boolean } => {
       const set = key ? ledger.names[key] : undefined
@@ -1365,11 +1766,41 @@ export class EncryptedRelayTransport implements BoardTransport {
     const mine = this.deps.session.publicKey
     const myOwn = this.identity?.showName ? this.identity.name || null : null
     const list: Peer[] = this.conns.map((c) => {
-      if (c === this.conn) return { ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), conn: c, unpublish: true, ...this.kindOf(mine), ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}), ...(this.identity?.persona ? { persona: this.identity.persona } : {}), ...(this.identity?.look ? { look: this.identity.look } : {}) }
+      if (c === this.conn)
+        return {
+          ...named(mine, myOwn),
+          me: true,
+          key: mine,
+          role: this.myRole(),
+          conn: c,
+          unpublish: true,
+          ...this.kindOf(mine),
+          ...(this.identity?.hue !== undefined ? { hue: this.identity.hue } : {}),
+          ...(this.identity?.persona ? { persona: this.identity.persona } : {}),
+          ...(this.identity?.look ? { look: this.identity.look } : {}),
+        }
       const p = this.presence.get(c)
-      return { ...named(p?.key, p?.showName ? p.name : null), me: false, conn: c, ...(p?.hue !== undefined ? { hue: p.hue } : {}), ...(p?.persona ? { persona: p.persona } : {}), ...(p?.look ? { look: p.look } : {}), ...(p?.unpublish ? { unpublish: true as const } : {}), ...this.kindOf(p?.key), ...describe(p?.key, p?.fkey) }
+      return {
+        ...named(p?.key, p?.showName ? p.name : null),
+        me: false,
+        conn: c,
+        ...(p?.hue !== undefined ? { hue: p.hue } : {}),
+        ...(p?.persona ? { persona: p.persona } : {}),
+        ...(p?.look ? { look: p.look } : {}),
+        ...(p?.unpublish ? { unpublish: true as const } : {}),
+        ...this.kindOf(p?.key),
+        ...describe(p?.key, p?.fkey),
+      }
     })
-    if (!list.some((p) => p.me)) list.unshift({ ...named(mine, myOwn), me: true, key: mine, role: this.myRole(), unpublish: true, ...this.kindOf(mine) })
+    if (!list.some((p) => p.me))
+      list.unshift({
+        ...named(mine, myOwn),
+        me: true,
+        key: mine,
+        role: this.myRole(),
+        unpublish: true,
+        ...this.kindOf(mine),
+      })
     return list.sort((x, y) => Number(y.me) - Number(x.me) || (x.name ?? '').localeCompare(y.name ?? ''))
   }
 
@@ -1387,15 +1818,38 @@ export class EncryptedRelayTransport implements BoardTransport {
     if (this.lastStatus === 'waiting') this.setStatus('open')
     const ledger = this.log.ledger
     // A poker room opened as a board: the page sends the person to the poker room page, once.
-    if (ledger.kind === 'poker' && !this.pokerNoticed) { this.pokerNoticed = true; this.handlers.onNotice?.({ kind: 'poker-room', by: null }) }
+    if (ledger.kind === 'poker' && !this.pokerNoticed) {
+      this.pokerNoticed = true
+      this.handlers.onNotice?.({ kind: 'poker-room', by: null })
+    }
     // Closed for good, or removed by the facilitator: the encrypted copy goes from this device.
     if (ledger.board.settings.destroyed || ledger.removed.includes(this.deps.session.publicKey)) this.forgetReplica()
     this.delegateSessionToLink()
     this.scheduleSnapshot()
     const role = this.myRole()
-    const lead = ledger.lead === this.deps.session.publicKey || (!!this.deps.facilitator && (ledger.lead === this.deps.facilitator.publicKey || ledger.facilitatorKey === this.deps.facilitator.publicKey))
-    const access = { role, canSteer: role !== 'participant' || canSteer(ledger, this.deps.session.publicKey), bypassesPhase: role !== 'participant', canManageRoles: lead, isLead: ledger.lead === this.deps.session.publicKey, removed: ledger.removed.includes(this.deps.session.publicKey) }
-    this.handlers.onSnapshot({ ...buildSnapshot(ledger.board, { cid: this.actorKey, moderator: roleOf(ledger, this.actorKey) !== 'participant' }, this.peers(), this.now(), { ...ledger.selfNames, ...ledger.names }), ...this.agentSessions(), access })
+    const lead =
+      ledger.lead === this.deps.session.publicKey ||
+      (!!this.deps.facilitator &&
+        (ledger.lead === this.deps.facilitator.publicKey || ledger.facilitatorKey === this.deps.facilitator.publicKey))
+    const access = {
+      role,
+      canSteer: role !== 'participant' || canSteer(ledger, this.deps.session.publicKey),
+      bypassesPhase: role !== 'participant',
+      canManageRoles: lead,
+      isLead: ledger.lead === this.deps.session.publicKey,
+      removed: ledger.removed.includes(this.deps.session.publicKey),
+    }
+    this.handlers.onSnapshot({
+      ...buildSnapshot(
+        ledger.board,
+        { cid: this.actorKey, moderator: roleOf(ledger, this.actorKey) !== 'participant' },
+        this.peers(),
+        this.now(),
+        { ...ledger.selfNames, ...ledger.names },
+      ),
+      ...this.agentSessions(),
+      access,
+    })
   }
 
   private open(): void {
@@ -1404,12 +1858,18 @@ export class EncryptedRelayTransport implements BoardTransport {
     this.ws = ws
     ws.onopen = () => {
       clearInterval(this.heartbeat)
-      this.heartbeat = setInterval(() => { if (ws.readyState === 1) ws.send('ping') }, 25_000)
+      this.heartbeat = setInterval(() => {
+        if (ws.readyState === 1) ws.send('ping')
+      }, 25_000)
     }
     ws.onmessage = (ev: MessageEvent) => {
       if (ev.data === 'pong' || this.ws !== ws) return
       let raw: unknown
-      try { raw = JSON.parse(String(ev.data)) } catch { return }
+      try {
+        raw = JSON.parse(String(ev.data))
+      } catch {
+        return
+      }
       const frame = parseRelayFrame(raw)
       if (frame) this.enqueue(() => this.onFrame(frame))
     }
@@ -1426,8 +1886,13 @@ export class EncryptedRelayTransport implements BoardTransport {
       clearTimeout(this.reseedTimer)
       this.reportLinks()
       this.setStatus('reconnecting')
-      this.reconnectTimer = setTimeout(() => { this.attempts++; this.open() }, this.retryDelay(ev?.code))
+      this.reconnectTimer = setTimeout(() => {
+        this.attempts++
+        this.open()
+      }, this.retryDelay(ev?.code))
     }
-    ws.onerror = () => { /* onclose follows */ }
+    ws.onerror = () => {
+      /* onclose follows */
+    }
   }
 }

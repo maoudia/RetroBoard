@@ -6,14 +6,23 @@ import { LIMITS } from '@retroboard/domain'
 import { type ClientFrame, MAX_FRAME_BYTES, parseClientFrame } from './envelope'
 
 /** Sliding window rate limit, stored in the socket attachment. */
-export interface RateWindow { windowStart: number; count: number }
+export interface RateWindow {
+  windowStart: number
+  count: number
+}
 export function allow(w: RateWindow, now: number, max: number, windowMs: number): boolean {
-  if (now - w.windowStart > windowMs) { w.windowStart = now; w.count = 0 }
+  if (now - w.windowStart > windowMs) {
+    w.windowStart = now
+    w.count = 0
+  }
   return ++w.count <= max
 }
 
 /** Per-socket budgets: board frames, and live frames (presence, cursors, focus) on their own. */
-export interface Budgets extends RateWindow { eph?: RateWindow; sig?: RateWindow }
+export interface Budgets extends RateWindow {
+  eph?: RateWindow
+  sig?: RateWindow
+}
 /** v2 frames are batched, so the budget is in frames, not commands. */
 export const FRAME_MAX = LIMITS.rateMax * 2
 /** Cursors at 4 Hz plus focus and presence fit; excess live frames are dropped, never fatal. */
@@ -54,7 +63,10 @@ export const PUB_PACE_MAX = LIMITS.rateMax
 /** Client side of the frame budget: a sliding window of the moments the last frames went out. */
 export class FramePacer {
   private readonly sent: number[] = []
-  constructor(private readonly max: number = PUB_PACE_MAX, private readonly windowMs: number = LIMITS.rateWindowMs) {}
+  constructor(
+    private readonly max: number = PUB_PACE_MAX,
+    private readonly windowMs: number = LIMITS.rateWindowMs,
+  ) {}
 
   /** Milliseconds to wait before the next frame may go (0: now). Mirrors `allow`: a window is `windowMs` long inclusive. */
   wait(now: number): number {
@@ -63,7 +75,9 @@ export class FramePacer {
   }
 
   /** Records a frame sent at `now`. */
-  record(now: number): void { this.sent.push(now) }
+  record(now: number): void {
+    this.sent.push(now)
+  }
 }
 
 export type FrameCheck =
@@ -75,7 +89,11 @@ export type FrameCheck =
 export function checkFrame(b: Budgets, data: unknown, now: number, windowMs: number): FrameCheck {
   if (typeof data !== 'string' || data.length > MAX_FRAME_BYTES) return { verdict: 'close', ...CLOSE_TOO_LARGE }
   let raw: unknown
-  try { raw = JSON.parse(data) } catch { /* not JSON: parses as no frame */ }
+  try {
+    raw = JSON.parse(data)
+  } catch {
+    /* not JSON: parses as no frame */
+  }
   const frame = parseClientFrame(raw)
   // Stryker disable next-line StringLiteral: admit treats every kind other than live and sig as a board frame
   const verdict = admit(b, frame?.t === 'eph' ? 'live' : frame?.t === 'sig' ? 'sig' : 'board', now, windowMs)

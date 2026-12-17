@@ -7,7 +7,10 @@ import { createBoard, publishNote } from './helpers'
  * The regression is on the geometry the screen class promises (sizes and boxes), not on pixels: a picture baseline taken on
  * a laptop would not match the Linux runners, and no screenshot baseline workflow exists in this repository.
  */
-const SIZES = [{ width: 2560, height: 1440 }, { width: 3840, height: 2160 }] as const
+const SIZES = [
+  { width: 2560, height: 1440 },
+  { width: 3840, height: 2160 },
+] as const
 
 for (const size of SIZES) {
   test(`a five-column board fits ${size.width} px with readable notes`, async ({ page }) => {
@@ -20,20 +23,34 @@ for (const size of SIZES) {
     await publishNote(page, 0, 'Un retour assez long pour que la carte passe a la ligne et se lise du fond de la salle')
     await expect(page.locator('html')).toHaveAttribute('data-screen', 'tv')
 
-    const fonts = await page.getByTestId('note-text').evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+    const fonts = await page
+      .getByTestId('note-text')
+      .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
     expect(fonts.length).toBeGreaterThan(0)
     for (const px of fonts) expect(px).toBeGreaterThanOrEqual(24)
 
-    const cols = await page.locator('section[data-testid^="column-"]').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width } }))
+    const cols = await page.locator('section[data-testid^="column-"]').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { left: r.left, right: r.right, width: r.width }
+      }),
+    )
     expect(cols).toHaveLength(5)
     // All columns are on screen at once, side by side and of a similar width.
-    for (const c of cols) { expect(c.left).toBeGreaterThanOrEqual(0); expect(c.right).toBeLessThanOrEqual(size.width) }
+    for (const c of cols) {
+      expect(c.left).toBeGreaterThanOrEqual(0)
+      expect(c.right).toBeLessThanOrEqual(size.width)
+    }
     for (let i = 1; i < cols.length; i++) expect(cols[i]!.left).toBeGreaterThanOrEqual(cols[i - 1]!.right - 1)
     const widths = cols.map((c) => c.width)
     expect(Math.max(...widths) / Math.min(...widths)).toBeLessThan(1.25)
     expect(Math.min(...widths)).toBeGreaterThan(size.width * 0.1)
 
-    const scroll = await page.evaluate(() => ({ page: document.documentElement.scrollWidth - document.documentElement.clientWidth, board: (document.querySelector('main.board') as HTMLElement | null)?.scrollWidth, boardBox: (document.querySelector('main.board') as HTMLElement | null)?.clientWidth }))
+    const scroll = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      board: (document.querySelector('main.board') as HTMLElement | null)?.scrollWidth,
+      boardBox: (document.querySelector('main.board') as HTMLElement | null)?.clientWidth,
+    }))
     expect(scroll.page).toBeLessThanOrEqual(1)
     expect(scroll.board).toBeLessThanOrEqual(scroll.boardBox! + 1)
   })

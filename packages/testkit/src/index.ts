@@ -1,4 +1,4 @@
-import { createBoard, reduce  } from '@retroboard/domain'
+import { createBoard, reduce } from '@retroboard/domain'
 import { type Command, parseCommand } from '@retroboard/protocol'
 import type { Actor, BoardState } from '@retroboard/domain'
 
@@ -23,10 +23,16 @@ export function harness() {
     return out
   }
   return {
-    get state(): BoardState { return state },
+    get state(): BoardState {
+      return state
+    },
     run,
-    tick: (ms: number) => { now += ms },
-    get now() { return now },
+    tick: (ms: number) => {
+      now += ms
+    },
+    get now() {
+      return now
+    },
     col: (i: number) => state.columns[i]!.id,
   }
 }

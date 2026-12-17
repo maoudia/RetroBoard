@@ -1,4 +1,12 @@
-import { attentionFromTimer, overtimeNudge, retroClosed, sampleAgenda, sampleCountdown, type TimerSample, timerEvents } from '@retroboard/application'
+import {
+  attentionFromTimer,
+  overtimeNudge,
+  retroClosed,
+  sampleAgenda,
+  sampleCountdown,
+  type TimerSample,
+  timerEvents,
+} from '@retroboard/application'
 import type { AgendaState, PhaseKind } from '@retroboard/domain'
 import { chime } from '~/utils/sound'
 import { raiseAttention } from '~/utils/attention-bus'
@@ -47,19 +55,34 @@ export function usePhaseEnd() {
 
   function step() {
     const snap = board.snapshot
-    if (!snap) { agendaPrev = null; countPrev = null; agendaState = null; return }
+    if (!snap) {
+      agendaPrev = null
+      countPrev = null
+      agendaState = null
+      return
+    }
     const now = Date.now() + board.skew
     const agenda = (snap.agenda ?? null) as AgendaState | null
     const a = sampleAgenda(agenda, now)
     for (const e of timerEvents(agendaPrev, a)) {
       if (e === 'warning') warn(agenda?.phases[agenda.current]?.kind ?? null)
       else if (agenda) {
-        announce({ id: ++seq, source: 'agenda', phase: agenda.phases[agenda.current]?.kind ?? null, next: agenda.phases[agenda.current + 1]?.kind ?? null })
+        announce({
+          id: ++seq,
+          source: 'agenda',
+          phase: agenda.phases[agenda.current]?.kind ?? null,
+          next: agenda.phases[agenda.current + 1]?.kind ?? null,
+        })
       }
     }
     // Facilitator bot (change local-ai-companion): a nudge for every two minutes over, the wrap-up once the retro closes.
     const over = overtimeNudge(agendaPrev, a)
-    if (over !== null && settings.s.phaseWarning) push(t('bot.overtime', { phase: phaseName(agenda?.phases[agenda.current]?.kind ?? null), minutes: over }), 'warn', 5000)
+    if (over !== null && settings.s.phaseWarning)
+      push(
+        t('bot.overtime', { phase: phaseName(agenda?.phases[agenda.current]?.kind ?? null), minutes: over }),
+        'warn',
+        5000,
+      )
     if (retroClosed(agendaState, agenda) && board.access.canSteer) wrapUp.value = true
     agendaState = agenda
     agendaPrev = a
@@ -73,7 +96,18 @@ export function usePhaseEnd() {
     if (ended.value?.source === 'agenda' && (!a || a.remainingMs > 0)) ended.value = null
   }
 
-  onMounted(() => { tick = setInterval(step, 500) })
+  onMounted(() => {
+    tick = setInterval(step, 500)
+  })
   onBeforeUnmount(() => clearInterval(tick))
-  return { ended, dismiss: () => { ended.value = null }, wrapUp, dismissWrapUp: () => { wrapUp.value = false } }
+  return {
+    ended,
+    dismiss: () => {
+      ended.value = null
+    },
+    wrapUp,
+    dismissWrapUp: () => {
+      wrapUp.value = false
+    },
+  }
 }

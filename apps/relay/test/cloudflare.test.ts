@@ -3,7 +3,10 @@ import { LIMITS } from '@retroboard/domain'
 
 vi.mock('cloudflare:workers', () => ({
   DurableObject: class {
-    constructor(readonly ctx: unknown, readonly env: unknown) {}
+    constructor(
+      readonly ctx: unknown,
+      readonly env: unknown,
+    ) {}
   },
 }))
 
@@ -16,58 +19,98 @@ class FakeSocket {
   accepted = false
   attachment: unknown = null
   failClose = false
-  send(text: string) { this.sent.push(text) }
+  send(text: string) {
+    this.sent.push(text)
+  }
   close(code?: number, reason?: string) {
     if (this.failClose) throw new Error('already closed')
     this.closed = { code, reason }
   }
-  accept() { this.accepted = true }
-  serializeAttachment(value: unknown) { this.attachment = structuredClone(value) }
-  deserializeAttachment() { return this.attachment }
-  frames() { return this.sent.map((s) => JSON.parse(s) as { t: string }) }
+  accept() {
+    this.accepted = true
+  }
+  serializeAttachment(value: unknown) {
+    this.attachment = structuredClone(value)
+  }
+  deserializeAttachment() {
+    return this.attachment
+  }
+  frames() {
+    return this.sent.map((s) => JSON.parse(s) as { t: string })
+  }
 }
 
 class FakeContext {
   sockets: FakeSocket[] = []
   autoResponse: unknown = null
-  setWebSocketAutoResponse(pair: unknown) { this.autoResponse = pair }
-  getWebSockets() { return this.sockets }
-  acceptWebSocket(ws: FakeSocket) { this.sockets.push(ws) }
+  setWebSocketAutoResponse(pair: unknown) {
+    this.autoResponse = pair
+  }
+  getWebSockets() {
+    return this.sockets
+  }
+  acceptWebSocket(ws: FakeSocket) {
+    this.sockets.push(ws)
+  }
 }
 
 let pairs: { client: FakeSocket; server: FakeSocket }[] = []
 
 beforeEach(() => {
   pairs = []
-  vi.stubGlobal('WebSocketRequestResponsePair', class { constructor(readonly request: string, readonly response: string) {} })
-  vi.stubGlobal('WebSocketPair', class {
-    0: FakeSocket
-    1: FakeSocket
-    constructor() {
-      const pair = { client: new FakeSocket(), server: new FakeSocket() }
-      pairs.push(pair)
-      this[0] = pair.client
-      this[1] = pair.server
-    }
-  })
+  vi.stubGlobal(
+    'WebSocketRequestResponsePair',
+    class {
+      constructor(
+        readonly request: string,
+        readonly response: string,
+      ) {}
+    },
+  )
+  vi.stubGlobal(
+    'WebSocketPair',
+    class {
+      0: FakeSocket
+      1: FakeSocket
+      constructor() {
+        const pair = { client: new FakeSocket(), server: new FakeSocket() }
+        pairs.push(pair)
+        this[0] = pair.client
+        this[1] = pair.server
+      }
+    },
+  )
   // The runtime answers an upgrade with status 101 and a socket; Node's Response refuses both.
-  vi.stubGlobal('Response', class {
-    readonly status: number
-    readonly webSocket: unknown
-    constructor(readonly body: unknown, init: { status?: number; webSocket?: unknown } = {}) {
-      this.status = init.status ?? 200
-      this.webSocket = init.webSocket
-    }
-    text() { return Promise.resolve(String(this.body)) }
-  })
+  vi.stubGlobal(
+    'Response',
+    class {
+      readonly status: number
+      readonly webSocket: unknown
+      constructor(
+        readonly body: unknown,
+        init: { status?: number; webSocket?: unknown } = {},
+      ) {
+        this.status = init.status ?? 200
+        this.webSocket = init.webSocket
+      }
+      text() {
+        return Promise.resolve(String(this.body))
+      }
+    },
+  )
 })
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 async function room() {
   const { RelayRoom } = await import('../src/adapters/cloudflare')
   const ctx = new FakeContext()
   const object = new RelayRoom(ctx as unknown as DurableObjectState, {} as never)
-  const upgrade = (headers: Record<string, string> = { Upgrade: 'websocket' }, url = `https://relay.invalid/ws2?room=${ROOM}`) => object.fetch(new Request(url, { headers }))
+  const upgrade = (
+    headers: Record<string, string> = { Upgrade: 'websocket' },
+    url = `https://relay.invalid/ws2?room=${ROOM}`,
+  ) => object.fetch(new Request(url, { headers }))
   return { object, ctx, upgrade }
 }
 
@@ -179,15 +222,28 @@ describe('Worker entry', () => {
       ASSETS: { fetch: async () => new Response('<p>site</p>') },
       RELAY: {
         idFromName: (name: string) => ({ name }),
-        get: (id: { name: string }) => ({ fetch: async (request: Request) => { forwarded.push({ name: id.name, request }); return new Response('relayed') } }),
+        get: (id: { name: string }) => ({
+          fetch: async (request: Request) => {
+            forwarded.push({ name: id.name, request })
+            return new Response('relayed')
+          },
+        }),
       },
     }
     vi.unstubAllGlobals()
     const { default: worker, RelayRoom } = await import('../src/index')
     expect(RelayRoom).toBeTypeOf('function')
-    const res = await worker.fetch(new Request('https://retroboard.example/healthz', { headers: { 'CF-Connecting-IP': '203.0.113.7' } }) as never, env as never)
+    const res = await worker.fetch(
+      new Request('https://retroboard.example/healthz', { headers: { 'CF-Connecting-IP': '203.0.113.7' } }) as never,
+      env as never,
+    )
     expect(await res.text()).toBe('ok')
-    const upgrade = await worker.fetch(new Request(`https://retroboard.example/ws2?room=${ROOM}`, { headers: { Upgrade: 'websocket', Origin: 'https://retroboard.example' } }) as never, env as never)
+    const upgrade = await worker.fetch(
+      new Request(`https://retroboard.example/ws2?room=${ROOM}`, {
+        headers: { Upgrade: 'websocket', Origin: 'https://retroboard.example' },
+      }) as never,
+      env as never,
+    )
     expect(await upgrade.text()).toBe('relayed')
     expect(forwarded).toHaveLength(1)
     expect(forwarded[0]!.name).toBe(ROOM)

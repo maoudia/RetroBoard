@@ -7,7 +7,18 @@
  * Relay messages carry envelopes and connection ids, never board content.
  */
 import * as v from 'valibot'
-import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, BUNDLE_RE, CURSOR_SCALE, KEY_RE, LIMITS, MIN_PARTICIPANTS, ROOM_ID_RE, HYBRID_PROOF_CHARS, isIdentityKey } from '@retroboard/domain'
+import {
+  AGENT_MAX_IDEAS_LIMIT,
+  AGENT_SCOPES,
+  BUNDLE_RE,
+  CURSOR_SCALE,
+  KEY_RE,
+  LIMITS,
+  MIN_PARTICIPANTS,
+  ROOM_ID_RE,
+  HYBRID_PROOF_CHARS,
+  isIdentityKey,
+} from '@retroboard/domain'
 import { POKER_COMMAND_TAGS, PokerCommandSchema } from './poker'
 import { CommandSchema } from './v1'
 
@@ -37,7 +48,8 @@ export const EnvelopeSchema = v.strictObject({
 export type Envelope = v.InferOutput<typeof EnvelopeSchema>
 
 /** Additional authenticated data: binds the ciphertext to its room, id and clock. */
-export const envelopeAad = (e: Pick<Envelope, 'v' | 'room' | 'id' | 'hlc'>): string => `${e.v}|${e.room}|${e.id}|${e.hlc}`
+export const envelopeAad = (e: Pick<Envelope, 'v' | 'room' | 'id' | 'hlc'>): string =>
+  `${e.v}|${e.room}|${e.id}|${e.hlc}`
 
 const Envelopes = v.pipe(v.array(EnvelopeSchema), v.maxLength(MAX_ENVELOPES_PER_MESSAGE))
 
@@ -75,14 +87,44 @@ const Proof = v.pipe(v.string(), v.regex(B64URL_RE), v.length(HYBRID_PROOF_CHARS
 const Name = v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.displayName)))
 
 const EventBodySchema = v.variant('t', [
-  v.strictObject({ t: v.literal('genesis'), roomId: v.pipe(v.string(), v.regex(ROOM_ID_RE)), facilitatorKey: Identity, kind: v.optional(v.literal('poker')), maxParticipants: v.optional(v.pipe(v.number(), v.integer(), v.minValue(MIN_PARTICIPANTS), v.maxValue(LIMITS.maxConnections))) }),
+  v.strictObject({
+    t: v.literal('genesis'),
+    roomId: v.pipe(v.string(), v.regex(ROOM_ID_RE)),
+    facilitatorKey: Identity,
+    kind: v.optional(v.literal('poker')),
+    maxParticipants: v.optional(
+      v.pipe(v.number(), v.integer(), v.minValue(MIN_PARTICIPANTS), v.maxValue(LIMITS.maxConnections)),
+    ),
+  }),
   v.strictObject({ t: v.literal('cmd'), cmd: CommandSchema, name: Name, showName: v.boolean() }),
-  v.strictObject({ t: v.picklist(['role.delegate', 'role.revoke', 'role.handover', 'role.claim', 'participant.hide', 'participant.unhide', 'participant.remove']), key: Identity }),
-  v.strictObject({ t: v.literal('participant.rename'), key: Identity, name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
+  v.strictObject({
+    t: v.picklist([
+      'role.delegate',
+      'role.revoke',
+      'role.handover',
+      'role.claim',
+      'participant.hide',
+      'participant.unhide',
+      'participant.remove',
+    ]),
+    key: Identity,
+  }),
+  v.strictObject({
+    t: v.literal('participant.rename'),
+    key: Identity,
+    name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)),
+  }),
   v.strictObject({ t: v.literal('participant.self'), name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
   v.strictObject({ t: v.literal('participant.kind'), kind: v.picklist(['human', 'agent']) }),
   v.strictObject({ t: v.literal('poker'), cmd: PokerCommandSchema }),
-  v.strictObject({ t: v.literal('agent.invite'), key: Key, name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.displayName)), scopes: v.pipe(v.array(v.picklist(AGENT_SCOPES)), v.minLength(1), v.maxLength(AGENT_SCOPES.length)), maxIdeas: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(AGENT_MAX_IDEAS_LIMIT)), exp: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
+  v.strictObject({
+    t: v.literal('agent.invite'),
+    key: Key,
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.displayName)),
+    scopes: v.pipe(v.array(v.picklist(AGENT_SCOPES)), v.minLength(1), v.maxLength(AGENT_SCOPES.length)),
+    maxIdeas: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(AGENT_MAX_IDEAS_LIMIT)),
+    exp: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  }),
   v.strictObject({ t: v.literal('agent.revoke'), key: Key }),
   v.strictObject({ t: v.literal('agent.extend'), key: Key, exp: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
 ])
@@ -98,22 +140,37 @@ export const SignedEventSchema = v.strictObject({
 })
 
 /** Tags of the event bodies and of the commands this version understands. */
-const tagsOf = (options: readonly { readonly entries: { readonly t: { readonly type: string; readonly literal?: unknown; readonly options?: readonly unknown[] } } }[]): ReadonlySet<string> =>
-  new Set(options.flatMap((o) => (o.entries.t.type === 'literal' ? [o.entries.t.literal as string] : (o.entries.t.options as readonly string[]))))
+const tagsOf = (
+  options: readonly {
+    readonly entries: {
+      readonly t: { readonly type: string; readonly literal?: unknown; readonly options?: readonly unknown[] }
+    }
+  }[],
+): ReadonlySet<string> =>
+  new Set(
+    options.flatMap((o) =>
+      o.entries.t.type === 'literal' ? [o.entries.t.literal as string] : (o.entries.t.options as readonly string[]),
+    ),
+  )
 const BODY_TAGS = tagsOf(EventBodySchema.options)
 const COMMAND_TAGS = tagsOf(CommandSchema.options)
 
-const unknownBodyEvent = <B extends v.GenericSchema>(body: B) => v.strictObject({
-  id: v.pipe(v.string(), v.regex(EVENT_ID_RE)),
-  at: Hlc,
-  author: Identity,
-  body,
-  sig: v.pipe(v.string(), v.regex(B64URL_RE), v.length(86)),
-  pq: v.optional(Proof),
-})
+const unknownBodyEvent = <B extends v.GenericSchema>(body: B) =>
+  v.strictObject({
+    id: v.pipe(v.string(), v.regex(EVENT_ID_RE)),
+    at: Hlc,
+    author: Identity,
+    body,
+    sig: v.pipe(v.string(), v.regex(B64URL_RE), v.length(86)),
+    pq: v.optional(Proof),
+  })
 /** The outline of a signed event whose body this version may not know: every key of the body is kept so the signature still checks. */
-const UnknownCommandEventSchema = unknownBodyEvent(v.looseObject({ t: v.literal('cmd'), cmd: v.looseObject({ t: v.string() }), name: Name, showName: v.boolean() }))
-const UnknownPokerEventSchema = unknownBodyEvent(v.looseObject({ t: v.literal('poker'), cmd: v.looseObject({ t: v.string() }) }))
+const UnknownCommandEventSchema = unknownBodyEvent(
+  v.looseObject({ t: v.literal('cmd'), cmd: v.looseObject({ t: v.string() }), name: Name, showName: v.boolean() }),
+)
+const UnknownPokerEventSchema = unknownBodyEvent(
+  v.looseObject({ t: v.literal('poker'), cmd: v.looseObject({ t: v.string() }) }),
+)
 const UnknownTagEventSchema = unknownBodyEvent(v.looseObject({ t: v.string() }))
 
 /** A signed event written by a version that has a body or a command this one lacks. The signature covers `body` as received. */
@@ -132,9 +189,11 @@ export function parseEventOrUnknown(input: unknown): ParsedEvent | null {
   const known = v.safeParse(SignedEventSchema, input)
   if (known.success) return { kind: 'known', event: known.output }
   const command = v.safeParse(UnknownCommandEventSchema, input)
-  if (command.success) return COMMAND_TAGS.has(command.output.body.cmd.t) ? null : { kind: 'unknown', event: command.output }
+  if (command.success)
+    return COMMAND_TAGS.has(command.output.body.cmd.t) ? null : { kind: 'unknown', event: command.output }
   const poker = v.safeParse(UnknownPokerEventSchema, input)
-  if (poker.success) return POKER_COMMAND_TAGS.has(poker.output.body.cmd.t) ? null : { kind: 'unknown', event: poker.output }
+  if (poker.success)
+    return POKER_COMMAND_TAGS.has(poker.output.body.cmd.t) ? null : { kind: 'unknown', event: poker.output }
   const other = v.safeParse(UnknownTagEventSchema, input)
   return other.success && !BODY_TAGS.has(other.output.body.t) ? { kind: 'unknown', event: other.output } : null
 }
@@ -153,7 +212,11 @@ const LedgerShape = v.looseObject({
   names: v.record(Identity, v.string()),
   selfNames: v.record(Identity, v.string()),
   agentKeys: v.optional(v.array(Key)),
-  board: v.looseObject({ notes: v.record(v.string(), v.unknown()), columns: v.array(v.unknown()), settings: v.looseObject({}) }),
+  board: v.looseObject({
+    notes: v.record(v.string(), v.unknown()),
+    columns: v.array(v.unknown()),
+    settings: v.looseObject({}),
+  }),
   applied: v.pipe(v.number(), v.integer(), v.minValue(0)),
   recent: v.record(v.string(), v.array(v.number())),
 })
@@ -310,7 +373,11 @@ export const PEER_ENV_CHUNK = 50
  * one carries `eph` (cursors, focus) with a hop count for forwarding in partial meshes.
  */
 export const PeerFrameSchema = v.variant('t', [
-  v.strictObject({ t: v.literal('have'), ids: v.pipe(v.array(v.pipe(v.string(), v.regex(EVENT_ID_RE))), v.maxLength(HAVE_CHUNK)), done: v.boolean() }),
+  v.strictObject({
+    t: v.literal('have'),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.regex(EVENT_ID_RE))), v.maxLength(HAVE_CHUNK)),
+    done: v.boolean(),
+  }),
   v.strictObject({ t: v.literal('env'), envs: v.pipe(Envelopes, v.maxLength(PEER_ENV_CHUNK)) }),
   v.strictObject({ t: v.literal('synced') }),
   /** A joiner with an empty log asks for a snapshot before its `have`; peers that do not know the frame ignore it (ADR-0037). */
@@ -324,15 +391,21 @@ export const PeerFrameSchema = v.variant('t', [
     n: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_SNAPSHOT_CHUNKS)),
     part: v.pipe(v.string(), v.regex(B64URL_RE), v.maxLength(SNAP_CHUNK_CHARS)),
   }),
-  v.strictObject({ t: v.literal('eph'), env: EnvelopeSchema, hop: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3)) }),
+  v.strictObject({
+    t: v.literal('eph'),
+    env: EnvelopeSchema,
+    hop: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3)),
+  }),
 ])
 export type PeerFrame = v.InferOutput<typeof PeerFrameSchema>
 export type Live = v.InferOutput<typeof LiveSchema>
 
-const parser = <S extends v.GenericSchema>(schema: S) => (input: unknown): v.InferOutput<S> | null => {
-  const r = v.safeParse(schema, input)
-  return r.success ? r.output : null
-}
+const parser =
+  <S extends v.GenericSchema>(schema: S) =>
+  (input: unknown): v.InferOutput<S> | null => {
+    const r = v.safeParse(schema, input)
+    return r.success ? r.output : null
+  }
 export const parseEnvelope = parser(EnvelopeSchema)
 export const parseClientFrame = parser(ClientFrameSchema)
 export const parseRelayFrame = parser(RelayFrameSchema)

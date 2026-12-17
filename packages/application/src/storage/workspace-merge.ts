@@ -53,16 +53,26 @@ export function mergeWorkspace(a: WorkspaceDoc, b: WorkspaceDoc): WorkspaceDoc {
   // The newest per team, as `saveRetro` keeps them: the cap of the union equals the union of the caps.
   const retros = [...byBoard.values()].sort(byRecency)
   const perTeam = new Map<string, number>()
-  const kept = retros.filter((r) => { const n = (perTeam.get(r.teamId) ?? 0) + 1; perTeam.set(r.teamId, n); return n <= MAX_RETROS_PER_TEAM })
+  const kept = retros.filter((r) => {
+    const n = (perTeam.get(r.teamId) ?? 0) + 1
+    perTeam.set(r.teamId, n)
+    return n <= MAX_RETROS_PER_TEAM
+  })
   const owners: string[] = []
   for (const o of [...a.owners, ...b.owners].sort(byName)) if (!owners.some((x) => same(x, o))) owners.push(o)
   return { teams: mergeStamped(a.teams, b.teams), retros: kept, owners: owners.slice(0, MAX_OWNERS) }
 }
 
 /** The synced view of a local workspace; teams that were never stamped get `fallback`. */
-export function toWorkspaceDoc(ws: Workspace, stamps: Readonly<Record<string, Stamped<Team>['stamp']>>, fallback: Stamped<Team>['stamp']): WorkspaceDoc {
+export function toWorkspaceDoc(
+  ws: Workspace,
+  stamps: Readonly<Record<string, Stamped<Team>['stamp']>>,
+  fallback: Stamped<Team>['stamp'],
+): WorkspaceDoc {
   return {
-    teams: Object.fromEntries(ws.teams.map((t) => [t.id, { value: t, stamp: Object.hasOwn(stamps, t.id) ? stamps[t.id]! : fallback }])),
+    teams: Object.fromEntries(
+      ws.teams.map((t) => [t.id, { value: t, stamp: Object.hasOwn(stamps, t.id) ? stamps[t.id]! : fallback }]),
+    ),
     retros: ws.retros,
     owners: ws.owners,
   }
@@ -71,6 +81,14 @@ export function toWorkspaceDoc(ws: Workspace, stamps: Readonly<Record<string, St
 /** Puts a merged document into a local workspace, keeping what stays on this device (last team, board assignments). */
 export function applyWorkspaceDoc(ws: Workspace, doc: WorkspaceDoc): Workspace {
   const order = new Map(ws.teams.map((t, i) => [t.id, i]))
-  const teams = Object.values(doc.teams).map((s) => s.value).sort(byLocalOrder(order))
-  return { ...ws, teams, retros: [...doc.retros], owners: [...doc.owners], lastTeamId: teams.some((t) => t.id === ws.lastTeamId) ? ws.lastTeamId : (teams[0]?.id ?? null) }
+  const teams = Object.values(doc.teams)
+    .map((s) => s.value)
+    .sort(byLocalOrder(order))
+  return {
+    ...ws,
+    teams,
+    retros: [...doc.retros],
+    owners: [...doc.owners],
+    lastTeamId: teams.some((t) => t.id === ws.lastTeamId) ? ws.lastTeamId : (teams[0]?.id ?? null),
+  }
 }

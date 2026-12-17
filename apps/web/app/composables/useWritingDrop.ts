@@ -21,16 +21,24 @@ export function useWritingDrop(columnId: () => string) {
     if (!n) return
     const r = rights.edit(n)
     if (!r.shown) return
-    if (r.reason) { push(rights.reasonText(r.reason)!, 'warn'); return }
+    if (r.reason) {
+      push(rights.reasonText(r.reason)!, 'warn')
+      return
+    }
     ui.editInComposer(id, columnId())
   }
   const target = (over: Ref<boolean>, can: ComputedRef<boolean>, act: (id: string) => void) => ({
     onDragover: (e: DragEvent) => {
       if (!ui.dragNoteId) return
       e.stopPropagation()
-      if (can.value) { e.preventDefault(); over.value = true }
+      if (can.value) {
+        e.preventDefault()
+        over.value = true
+      }
     },
-    onDragleave: (e: DragEvent) => { if (!(e.currentTarget as Node).contains(e.relatedTarget as Node)) over.value = false },
+    onDragleave: (e: DragEvent) => {
+      if (!(e.currentTarget as Node).contains(e.relatedTarget as Node)) over.value = false
+    },
     onDrop: (e: DragEvent) => {
       const id = ui.dragNoteId
       if (!id) return
@@ -43,7 +51,12 @@ export function useWritingDrop(columnId: () => string) {
     },
   })
   return {
-    overZone, overStack, dragged, canEdit, canUnpublish, openEdit,
+    overZone,
+    overStack,
+    dragged,
+    canEdit,
+    canUnpublish,
+    openEdit,
     zone: target(overZone, canEdit, openEdit),
     stack: target(overStack, canUnpublish, (id) => unpublish.request(id)),
   }

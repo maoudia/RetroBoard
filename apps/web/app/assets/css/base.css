@@ -3,313 +3,1068 @@
  * `applyTheme`; the values below are only a fallback for the first paint.
  */
 :root {
-  --bg: #07080f; --bg2: #151238; --surface: #0f1224; --surface2: #181c36; --border: #2b3263;
-  --text: #e9eeff; --muted: #a0a9d6; --accent: #2ee6ff; --accent2: #ff4df0; --accent-ink: #03161a;
-  --danger: #ff6b8b; --success: #6dffb0; --note-ink: #0a0c18;
+  --bg: #07080f;
+  --bg2: #151238;
+  --surface: #0f1224;
+  --surface2: #181c36;
+  --border: #2b3263;
+  --text: #e9eeff;
+  --muted: #a0a9d6;
+  --accent: #2ee6ff;
+  --accent2: #ff4df0;
+  --accent-ink: #03161a;
+  --danger: #ff6b8b;
+  --success: #6dffb0;
+  --note-ink: #0a0c18;
   --warn: #b86e00; /* relay-only dot: 3:1 on light and dark surfaces, the shape also differs */
-  --f-display: system-ui, sans-serif; --f-body: system-ui, sans-serif; --f-mono: ui-monospace, monospace;
-  --r-card: 14px; --r-control: 10px; --r-pill: 999px;
+  --f-display: system-ui, sans-serif;
+  --f-body: system-ui, sans-serif;
+  --f-mono: ui-monospace, monospace;
+  --r-card: 14px;
+  --r-control: 10px;
+  --r-pill: 999px;
   /* Shared scales (docs/design-system.md): type, small radii, spacing, motion. Themes change colour, fonts and --r-*; never these steps. */
-  --fs-xs: .75rem; --fs-sm: .875rem; --fs-md: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.25rem; --fs-2xl: 1.5rem; --fs-3xl: 2rem;
-  --r-xs: 6px; --r-sm: 8px;
-  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.5rem;
+  --fs-3xl: 2rem;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
   /* List panels (history, activity, participants): one width, padding and row gap, one row anatomy (.panel-row). */
-  --panel-w: min(92vw, 22rem); --panel-pad: var(--sp-2) var(--sp-3); --row-gap: var(--sp-2);
-  --dur-fast: .15s; --dur-base: .25s; --dur-slow: .4s; --dur-cele: 1.2s; --dur-cele-static: .6s;
+  --panel-w: min(92vw, 22rem);
+  --panel-pad: var(--sp-2) var(--sp-3);
+  --row-gap: var(--sp-2);
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
+  --dur-slow: 0.4s;
+  --dur-cele: 1.2s;
+  --dur-cele-static: 0.6s;
   --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
   --glass: color-mix(in oklab, var(--surface) 72%, transparent);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / .18), 0 4px 14px rgb(0 0 0 / .14);
-  --shadow-2: 0 2px 4px rgb(0 0 0 / .2), 0 18px 40px rgb(0 0 0 / .28);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.18), 0 4px 14px rgb(0 0 0 / 0.14);
+  --shadow-2: 0 2px 4px rgb(0 0 0 / 0.2), 0 18px 40px rgb(0 0 0 / 0.28);
   --toolbar-h: 64px;
   color-scheme: dark;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
 body {
-  margin: 0; min-height: 100dvh; color: var(--text); font-family: var(--f-body); font-size: var(--fs-md); line-height: 1.45;
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: var(--fs-md);
+  line-height: 1.45;
   background-color: var(--bg);
   background-image:
     radial-gradient(60rem 36rem at 90% -10%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
     radial-gradient(48rem 30rem at -5% 105%, color-mix(in oklab, var(--accent2) 18%, transparent), transparent 70%),
     linear-gradient(180deg, var(--bg), var(--bg2));
   background-attachment: fixed;
-  transition: background-color .4s, color .4s;
+  transition:
+    background-color 0.4s,
+    color 0.4s;
 }
-h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 600; margin: 0; line-height: 1.1; text-wrap: balance; }
-p { margin: 0; }
-a { color: var(--accent); }
-button, input, select, textarea { font: inherit; color: inherit; }
-::selection { background: color-mix(in oklab, var(--accent) 40%, transparent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
-[data-search-hidden] { display: none !important; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--f-display);
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+::selection {
+  background: color-mix(in oklab, var(--accent) 40%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+[data-search-hidden] {
+  display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Buttons */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; cursor: pointer;
-  padding: .55rem 1rem; border-radius: var(--r-pill); border: 1px solid var(--border);
-  background: var(--surface2); color: var(--text); font-weight: 600; line-height: 1.1;
-  transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.55rem 1rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.1;
+  transition:
+    transform 0.15s,
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 /* Read by screen readers only: the live regions and text-only labels never show on screen (the phase and vote history lives in the activity feed). */
-.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 /* An icon never shrinks away inside a tight flex row (#273: the Copy icon collapsed to 0 and pushed the label off-centre). */
-.btn > svg, .btn > .iconify { flex: none; }
-.btn:hover:not(:disabled) { border-color: color-mix(in oklab, var(--accent) 60%, var(--border)); transform: translateY(-1px); }
-.btn:active:not(:disabled) { transform: translateY(0) scale(.98); }
-.btn:disabled { opacity: .6; cursor: not-allowed; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 22px -6px var(--accent); }
-.btn-primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.06); }
-.btn-danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 50%, var(--border)); }
-.btn-ghost { background: transparent; border-color: transparent; }
-.btn-ghost:hover:not(:disabled) { background: var(--accent-soft); border-color: transparent; }
-.btn-sm { padding: .35rem .7rem; font-size: var(--fs-sm); }
+.btn > svg,
+.btn > .iconify {
+  flex: none;
+}
+.btn:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--accent) 60%, var(--border));
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 22px -6px var(--accent);
+}
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent);
+  filter: brightness(1.06);
+}
+.btn-danger {
+  color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 50%, var(--border));
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: var(--fs-sm);
+}
 
 .icon-btn {
-  position: relative; display: inline-grid; place-items: center; gap: 2px; min-width: 58px; padding: .4rem .5rem;
-  border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); cursor: pointer;
-  font-size: var(--fs-xs); font-weight: 600; transition: background .15s, transform .15s;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  gap: 2px;
+  min-width: 58px;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    transform 0.15s;
 }
-.icon-btn:hover { background: var(--accent-soft); }
-.icon-btn:active { transform: scale(.95); }
-.icon-btn .ico { font-size: var(--fs-2xl); }
+.icon-btn:hover {
+  background: var(--accent-soft);
+}
+.icon-btn:active {
+  transform: scale(0.95);
+}
+.icon-btn .ico {
+  font-size: var(--fs-2xl);
+}
 /* Pressed: the label keeps the text colour (accent on its own tint is under 4.5:1 in 11 theme variants); an accent underline carries the state. */
-.icon-btn[aria-pressed="true"], .icon-btn[aria-expanded="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+.icon-btn[aria-pressed='true'],
+.icon-btn[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
 .badge {
-  position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-  display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 700; background: var(--accent2); color: var(--accent-ink);
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  background: var(--accent2);
+  color: var(--accent-ink);
 }
 /* Windows High Contrast and other forced palettes replace backgrounds and shadows: boundaries and states must come from borders and outlines. */
 @media (forced-colors: active) {
-  article.note { border: 1px solid CanvasText; }
-  .icon-btn[aria-pressed="true"], .icon-btn[aria-expanded="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .btn-primary { border: 2px solid ButtonText; }
+  article.note {
+    border: 1px solid CanvasText;
+  }
+  .icon-btn[aria-pressed='true'],
+  .icon-btn[aria-expanded='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .btn-primary {
+    border: 2px solid ButtonText;
+  }
 }
-.panel-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--row-gap); align-items: start; padding: var(--sp-1) 0; }
-.panel-row > .meta { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
-.panel-row > .body { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: 1.5; }
-.panel-empty { margin: 0; font-size: var(--fs-sm); }
-.panel-row > .act { white-space: nowrap; }
+.panel-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--row-gap);
+  align-items: start;
+  padding: var(--sp-1) 0;
+}
+.panel-row > .meta {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.panel-row > .body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.panel-empty {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.panel-row > .act {
+  white-space: nowrap;
+}
 .mini-btn {
-  display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--r-pill);
-  background: transparent; color: inherit; cursor: pointer; transition: background .15s;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
 }
-.mini-btn:hover { background: color-mix(in oklab, currentColor 14%, transparent); }
+.mini-btn:hover {
+  background: color-mix(in oklab, currentColor 14%, transparent);
+}
 
 /* Fields */
 .field {
-  width: 100%; padding: .6rem .8rem; border-radius: var(--r-control); border: 1px solid var(--control, var(--border));
-  background: color-mix(in oklab, var(--bg) 60%, var(--surface)); color: var(--text);
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--r-control);
+  border: 1px solid var(--control, var(--border));
+  background: color-mix(in oklab, var(--bg) 60%, var(--surface));
+  color: var(--text);
 }
-.field::placeholder { color: var(--muted); opacity: 1; }
-.field:focus-visible { outline-offset: 0; border-color: var(--accent); }
-textarea.field { resize: vertical; min-height: 4.5rem; }
+.field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.field:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+textarea.field {
+  resize: vertical;
+  min-height: 4.5rem;
+}
 /* Select lists share the button language (change toast-notifications-v2): a pill, bold label, a drawn chevron, an accent ring when open. */
 select.field {
-  appearance: none; -webkit-appearance: none; min-height: 40px; padding: .45rem 2.4rem .45rem 1rem; border-radius: 999px; font-weight: 600; cursor: pointer;
-  border: 1px solid var(--control, var(--border)); background-color: var(--surface2); color: var(--text); text-overflow: ellipsis;
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: calc(100% - 1.15rem) 52%, calc(100% - .8rem) 52%; background-size: .35rem .35rem; background-repeat: no-repeat;
-  transition: border-color .15s, background-color .15s, box-shadow .15s;
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  padding: 0.45rem 2.4rem 0.45rem 1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--control, var(--border));
+  background-color: var(--surface2);
+  color: var(--text);
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) 52%,
+    calc(100% - 0.8rem) 52%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
 }
-select.field:hover { border-color: var(--accent); background-color: var(--accent-soft); }
-select.field:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-select.field option { font-weight: 500; background: var(--surface); color: var(--text); }
+select.field:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+select.field:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+select.field option {
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--text);
+}
 /* Toggle chip: a check in a pill, the input stays a real checkbox laid over it. */
-.chip { position: relative; display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--control, var(--border)); background: var(--surface2); font-weight: 600; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
-.chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.chip:hover { border-color: var(--accent); }
-.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.chip:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
-label.lbl { display: grid; gap: .35rem; font-weight: 600; font-size: var(--fs-sm); color: var(--muted); }
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--control, var(--border));
+  background: var(--surface2);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.chip:hover {
+  border-color: var(--accent);
+}
+.chip:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--accent);
+}
+label.lbl {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
 
 /* Surfaces */
 /* A link to the user guide inside a dialog or a panel. */
-.guide-line { margin: 0 0 var(--sp-2); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-1); }
-.glass.float { background: color-mix(in oklab, var(--surface) 94%, transparent); } /* floating over the board: readable, never see-through */
-.glass { background: var(--glass); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); }
-.pill { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .65rem; border-radius: 999px; background: var(--accent-soft); color: color-mix(in oklab, var(--accent) 80%, var(--text)); font-weight: 700; font-size: var(--fs-xs); }
+.guide-line {
+  margin: 0 0 var(--sp-2);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+}
+.glass.float {
+  background: color-mix(in oklab, var(--surface) 94%, transparent);
+} /* floating over the board: readable, never see-through */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: color-mix(in oklab, var(--accent) 80%, var(--text));
+  font-weight: 700;
+  font-size: var(--fs-xs);
+}
 /* The pill text leans towards --text: accent on accent-soft fell under 4.5:1 on the phone sheets. */
-.muted { color: var(--muted); }
+.muted {
+  color: var(--muted);
+}
 
 .dd-item {
-  display: flex; align-items: center; gap: .6rem; width: 100%; padding: .5rem .65rem; border: 0; border-radius: var(--r-sm);
-  background: transparent; text-align: left; cursor: pointer; font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 500;
 }
 /* Menu rows: the same round, icon-led look as the buttons; the checked row is a lit pill. */
-.dd-item { border-radius: 999px; padding: .5rem .85rem; font-weight: 600; transition: background-color .12s, color .12s; }
-.dd-item:hover, .dd-item:focus-visible { background: var(--accent-soft); }
-.dd-item[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); }
-.dd-item:disabled { opacity: .5; cursor: default; }
-.dd-item.danger { color: var(--danger); }
-.dd-sep { height: 1px; background: var(--border); margin: .25rem 0; }
-@keyframes dd-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+.dd-item {
+  border-radius: 999px;
+  padding: 0.5rem 0.85rem;
+  font-weight: 600;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.dd-item:hover,
+.dd-item:focus-visible {
+  background: var(--accent-soft);
+}
+.dd-item[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.dd-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dd-item.danger {
+  color: var(--danger);
+}
+.dd-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 0.25rem 0;
+}
+@keyframes dd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
 
 dialog.dlg {
-  width: min(94vw, var(--dlg-w, 520px)); max-height: 90dvh; padding: 0; border: 1px solid var(--border);
-  border-radius: calc(var(--r-card) + 6px); background: var(--surface); color: var(--text); box-shadow: var(--shadow-2);
+  width: min(94vw, var(--dlg-w, 520px));
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--r-card) + 6px);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
   overflow: hidden;
 }
-dialog.dlg[open] { animation: dlg-in .22s cubic-bezier(.2,.9,.3,1.1); display: flex; flex-direction: column; }
+dialog.dlg[open] {
+  animation: dlg-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  display: flex;
+  flex-direction: column;
+}
 /* TV and projector: dialogs scale up 1.5x so their text is readable from the room; the viewport caps are divided by the zoom so they still fit the screen. */
-:root[data-screen="tv"] dialog.dlg { zoom: 1.5; width: min(calc(94vw / 1.5), var(--dlg-w, 520px)); max-height: calc(90dvh / 1.5); }
-dialog.dlg::backdrop { background: rgb(5 5 12 / .62); backdrop-filter: blur(3px); animation: fade-in .2s; }
-@keyframes dlg-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
-@keyframes fade-in { from { opacity: 0; } }
+:root[data-screen='tv'] dialog.dlg {
+  zoom: 1.5;
+  width: min(calc(94vw / 1.5), var(--dlg-w, 520px));
+  max-height: calc(90dvh / 1.5);
+}
+dialog.dlg::backdrop {
+  background: rgb(5 5 12 / 0.62);
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.2s;
+}
+@keyframes dlg-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 
 @media (max-width: 720px) {
-  :root { --toolbar-h: 56px; }
+  :root {
+    --toolbar-h: 56px;
+  }
 }
 
 /* Local settings (profile) */
 /* Density and zoom of the notes (change postit-visual-system, tasks 1.2 and 1.3): personal, kept per screen class.
    They scale the column width, the text size, the gaps and the lines kept before "read more"; the text never goes under --fs-sm (below). */
-:root { --zoom: 1; --dens-w: 1; --dens-fs: 1; --dens-gap: .9rem; --dens-lines: 8; }
-:root[data-density="compact"] { --dens-w: .85; --dens-fs: .94; --dens-gap: .6rem; --dens-lines: 5; }
-:root[data-density="dense"] { --dens-w: .75; --dens-fs: .875; --dens-gap: .4rem; --dens-lines: 3; }
-:root[data-zoom="80"] { --zoom: .8; }
-:root[data-zoom="90"] { --zoom: .9; }
-:root[data-zoom="115"] { --zoom: 1.15; }
-:root[data-zoom="130"] { --zoom: 1.3; }
-:root[data-zoom="150"] { --zoom: 1.5; }
+:root {
+  --zoom: 1;
+  --dens-w: 1;
+  --dens-fs: 1;
+  --dens-gap: 0.9rem;
+  --dens-lines: 8;
+}
+:root[data-density='compact'] {
+  --dens-w: 0.85;
+  --dens-fs: 0.94;
+  --dens-gap: 0.6rem;
+  --dens-lines: 5;
+}
+:root[data-density='dense'] {
+  --dens-w: 0.75;
+  --dens-fs: 0.875;
+  --dens-gap: 0.4rem;
+  --dens-lines: 3;
+}
+:root[data-zoom='80'] {
+  --zoom: 0.8;
+}
+:root[data-zoom='90'] {
+  --zoom: 0.9;
+}
+:root[data-zoom='115'] {
+  --zoom: 1.15;
+}
+:root[data-zoom='130'] {
+  --zoom: 1.3;
+}
+:root[data-zoom='150'] {
+  --zoom: 1.5;
+}
 /* Presentation uses the whole screen: wider notes and a text size that grows with it (change toast-notifications-v2). */
-:root[data-presenter] .col { max-width: none; }
-:root[data-presenter] .note { font-size: clamp(1.25rem, .85rem + .9vw, 2.6rem); border: 2px solid color-mix(in oklab, var(--note-ink, currentColor) 45%, transparent); }
+:root[data-presenter] .col {
+  max-width: none;
+}
+:root[data-presenter] .note {
+  font-size: clamp(1.25rem, 0.85rem + 0.9vw, 2.6rem);
+  border: 2px solid color-mix(in oklab, var(--note-ink, currentColor) 45%, transparent);
+}
 
-:root[data-presenter] .col h2 { font-size: var(--fs-2xl); }
+:root[data-presenter] .col h2 {
+  font-size: var(--fs-2xl);
+}
 /* Presenter space (change feedback-wave-5): the focused column gets wide notes, a long idea takes the whole row and wraps
    in a readable measure instead of a narrow strip; the vote chip stays a small chip whatever the note text size. */
-:root[data-presenter] .col { --note-w: clamp(240px, 24vw, 520px); }
-:root[data-focus] .col[data-focused] .grid { column-width: clamp(16rem, 28vw, 32rem); }
-:root[data-presenter] .grid > .note[data-long] { column-span: all; max-width: min(100%, 64rem); }
-:root[data-presenter] .note .text { text-wrap: pretty; overflow-wrap: break-word; hyphens: auto; }
-:root[data-presenter] [data-walk] { outline: 4px solid var(--accent); outline-offset: 4px; box-shadow: 0 0 0 10px var(--accent-soft), var(--shadow-2); z-index: 3; transition: box-shadow .3s; }
-:root[data-presenter] .note .vote { min-height: 0; padding: .15em .6em; font-size: clamp(.95rem, .8rem + .35vw, 1.35rem); font-variant-numeric: tabular-nums; border-width: 1.5px; }
-:root[data-presenter] .note .vote.voted { background: color-mix(in oklab, var(--note-ink) 85%, transparent); }
+:root[data-presenter] .col {
+  --note-w: clamp(240px, 24vw, 520px);
+}
+:root[data-focus] .col[data-focused] .grid {
+  column-width: clamp(16rem, 28vw, 32rem);
+}
+:root[data-presenter] .grid > .note[data-long] {
+  column-span: all;
+  max-width: min(100%, 64rem);
+}
+:root[data-presenter] .note .text {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+:root[data-presenter] [data-walk] {
+  outline: 4px solid var(--accent);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 10px var(--accent-soft),
+    var(--shadow-2);
+  z-index: 3;
+  transition: box-shadow 0.3s;
+}
+:root[data-presenter] .note .vote {
+  min-height: 0;
+  padding: 0.15em 0.6em;
+  font-size: clamp(0.95rem, 0.8rem + 0.35vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+  border-width: 1.5px;
+}
+:root[data-presenter] .note .vote.voted {
+  background: color-mix(in oklab, var(--note-ink) 85%, transparent);
+}
 /* Column focus (presenter-mode-v2): centre zoom shrinks the others around the focused column; accordion folds them. */
-:root[data-focus] .board { padding-bottom: 76px; }
-:root[data-focus="centre"] .board { justify-content: safe center; }
-:root[data-focus="centre"] .board > .col { transition: transform .35s var(--ease), opacity .35s; }
-:root[data-focus="centre"] .board > .col:not([data-focused]) { transform: scale(.84); opacity: .55; }
-:root[data-focus="centre"] .board > .col[data-focused] { transform: scale(1.04); z-index: 2; box-shadow: var(--shadow-2); }
+:root[data-focus] .board {
+  padding-bottom: 76px;
+}
+:root[data-focus='centre'] .board {
+  justify-content: safe center;
+}
+:root[data-focus='centre'] .board > .col {
+  transition:
+    transform 0.35s var(--ease),
+    opacity 0.35s;
+}
+:root[data-focus='centre'] .board > .col:not([data-focused]) {
+  transform: scale(0.84);
+  opacity: 0.55;
+}
+:root[data-focus='centre'] .board > .col[data-focused] {
+  transform: scale(1.04);
+  z-index: 2;
+  box-shadow: var(--shadow-2);
+}
 /* Accordion (change presenter-accordion-motion): the focused column unfolds, the others fold to labelled spines.
    CSS only: flex sizes and opacity animate, so it stays on the compositor-friendly path; reduced motion switches instantly. */
-:root[data-focus="accordion"] .board > .col {
-  overflow: hidden; cursor: default;
-  transition: flex-grow .65s var(--spring, cubic-bezier(.22, 1, .36, 1)), flex-basis .65s var(--spring, cubic-bezier(.22, 1, .36, 1)), min-width .65s var(--spring, cubic-bezier(.22, 1, .36, 1)), opacity .45s, box-shadow .45s, background .45s;
+:root[data-focus='accordion'] .board > .col {
+  overflow: hidden;
+  cursor: default;
+  transition:
+    flex-grow 0.65s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    flex-basis 0.65s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    min-width 0.65s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 0.45s,
+    box-shadow 0.45s,
+    background 0.45s;
 }
-:root[data-focus="accordion"] .board > .col:not([data-focused]) { flex: 0 0 84px; min-width: 0; opacity: .85; cursor: pointer; }
-:root[data-focus="accordion"] .board > .col:not([data-focused]):hover { opacity: 1; box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-1); }
-:root[data-focus="accordion"] .board > .col[data-focused] { flex: 1 1 0; min-width: min(520px, 70vw); max-width: none; box-shadow: var(--shadow-2); }
+:root[data-focus='accordion'] .board > .col:not([data-focused]) {
+  flex: 0 0 84px;
+  min-width: 0;
+  opacity: 0.85;
+  cursor: pointer;
+}
+:root[data-focus='accordion'] .board > .col:not([data-focused]):hover {
+  opacity: 1;
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    var(--shadow-1);
+}
+:root[data-focus='accordion'] .board > .col[data-focused] {
+  flex: 1 1 0;
+  min-width: min(520px, 70vw);
+  max-width: none;
+  box-shadow: var(--shadow-2);
+}
 /* Folded content fades first and leaves the tab order once invisible; it fades back in after the column has opened. */
-:root[data-focus="accordion"] .board > .col > :not(header) { transition: opacity .3s, visibility 0s linear .3s; }
-:root[data-focus="accordion"] .board > .col:not([data-focused]) > :not(header) { opacity: 0; visibility: hidden; pointer-events: none; }
-:root[data-focus="accordion"] .board > .col[data-focused] > :not(header) { animation: acc-in .55s .18s var(--spring, cubic-bezier(.22, 1, .36, 1)) both; transition: opacity .3s .15s, visibility 0s; }
-:root[data-focus="accordion"] .board > .col:not([data-focused]) header > :not(.badge-ico):not(.titles) { display: none; }
-:root[data-focus="accordion"] .board > .col:not([data-focused]) .titles p { display: none; }
-:root[data-focus="accordion"] .board > .col:not([data-focused]) header { flex-direction: column; align-items: center; gap: .9rem; }
-:root[data-focus="accordion"] .board > .col:not([data-focused]) h2 { writing-mode: vertical-rl; font-size: var(--fs-xl); animation: spine-in .5s .3s ease-out both; }
-:root[data-focus="accordion"] .board > .col[data-focused] .badge-ico { animation: acc-pop .5s .2s var(--spring, cubic-bezier(.22, 1, .36, 1)) both; }
-@keyframes acc-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes spine-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-@keyframes acc-pop { from { transform: scale(.6) rotate(-12deg); } to { transform: none; } }
+:root[data-focus='accordion'] .board > .col > :not(header) {
+  transition:
+    opacity 0.3s,
+    visibility 0s linear 0.3s;
+}
+:root[data-focus='accordion'] .board > .col:not([data-focused]) > :not(header) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+:root[data-focus='accordion'] .board > .col[data-focused] > :not(header) {
+  animation: acc-in 0.55s 0.18s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  transition:
+    opacity 0.3s 0.15s,
+    visibility 0s;
+}
+:root[data-focus='accordion'] .board > .col:not([data-focused]) header > :not(.badge-ico):not(.titles) {
+  display: none;
+}
+:root[data-focus='accordion'] .board > .col:not([data-focused]) .titles p {
+  display: none;
+}
+:root[data-focus='accordion'] .board > .col:not([data-focused]) header {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+:root[data-focus='accordion'] .board > .col:not([data-focused]) h2 {
+  writing-mode: vertical-rl;
+  font-size: var(--fs-xl);
+  animation: spine-in 0.5s 0.3s ease-out both;
+}
+:root[data-focus='accordion'] .board > .col[data-focused] .badge-ico {
+  animation: acc-pop 0.5s 0.2s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes acc-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes spine-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes acc-pop {
+  from {
+    transform: scale(0.6) rotate(-12deg);
+  }
+  to {
+    transform: none;
+  }
+}
 /* Phones: the focused column takes the screen next to thin spines; no snap, so going backward never leaves a column clipped (change ux-irritants-wave-3). */
 @media (max-width: 600px) {
-  :root[data-focus="accordion"] .board { scroll-snap-type: none; }
-  :root[data-focus="accordion"] .board > .col[data-focused] { flex: 0 0 calc(100% - 64px) !important; min-width: 0 !important; scroll-snap-align: none; }
-  :root[data-focus="accordion"] .board > .col:not([data-focused]) { flex: 0 0 52px !important; min-width: 0 !important; scroll-snap-align: none; }
+  :root[data-focus='accordion'] .board {
+    scroll-snap-type: none;
+  }
+  :root[data-focus='accordion'] .board > .col[data-focused] {
+    flex: 0 0 calc(100% - 64px) !important;
+    min-width: 0 !important;
+    scroll-snap-align: none;
+  }
+  :root[data-focus='accordion'] .board > .col:not([data-focused]) {
+    flex: 0 0 52px !important;
+    min-width: 0 !important;
+    scroll-snap-align: none;
+  }
 }
-@media (prefers-reduced-motion: reduce) { :root[data-focus] .board > .col, :root[data-focus] .board > .col * { transition: none !important; animation: none !important; } }
-:root[data-density="compact"] .note { min-height: 80px; padding: .5rem .6rem .35rem; }
-:root[data-density="dense"] .note { min-height: 56px; padding: .35rem .5rem .25rem; gap: .25rem; transform: none; }
-:root[data-density="dense"] .note:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-focus] .board > .col,
+  :root[data-focus] .board > .col * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+:root[data-density='compact'] .note {
+  min-height: 80px;
+  padding: 0.5rem 0.6rem 0.35rem;
+}
+:root[data-density='dense'] .note {
+  min-height: 56px;
+  padding: 0.35rem 0.5rem 0.25rem;
+  gap: 0.25rem;
+  transform: none;
+}
+:root[data-density='dense'] .note:hover {
+  transform: translateY(-2px);
+}
 
 /* Text fitting (change postit-visual-system, task 1.2): the text is never smaller than --fs-sm. A long note first steps down to
    87.5 % of its size (still floored), then keeps a few lines (--dens-lines) and offers "read more"; the NoteCard sets data-fit. */
-.note .text { font-size: max(var(--fs-sm), 1em); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--dens-lines); line-clamp: var(--dens-lines); overflow: hidden; }
-.note .text[data-fit="min"] { font-size: max(var(--fs-sm), .875em); }
-.note .text.open { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+.note .text {
+  font-size: max(var(--fs-sm), 1em);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--dens-lines);
+  line-clamp: var(--dens-lines);
+  overflow: hidden;
+}
+.note .text[data-fit='min'] {
+  font-size: max(var(--fs-sm), 0.875em);
+}
+.note .text.open {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
 /* Presentation shows the whole idea to the room: nothing is clipped and there is nobody to press "read more". */
-:root[data-presenter] .note .text { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
-:root[data-presenter] .note .more { display: none; }
-:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+:root[data-presenter] .note .text {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+:root[data-presenter] .note .more {
+  display: none;
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
 
 /* "Similar idea" link: the existing note blinks once. */
-.note.flash { animation: flash 1.2s var(--ease) 1; }
-@keyframes flash { 30% { box-shadow: 0 0 0 4px var(--accent); } }
+.note.flash {
+  animation: flash 1.2s var(--ease) 1;
+}
+@keyframes flash {
+  30% {
+    box-shadow: 0 0 0 4px var(--accent);
+  }
+}
 
 /* Report printing: only the report copy is printed (export/ReportPane). */
-.report-print { display: none; }
+.report-print {
+  display: none;
+}
 @media print {
-  :root[data-print="report"] body > :not(.report-print) { display: none !important; }
-  :root[data-print="report"] .report-print { display: block; padding: 0 1rem; color: #000; background: #fff; }
-  :root[data-print="report"] .report-print :is(h2, h3) { break-after: avoid; }
-  :root[data-print="report"] .report-print :is(tr, li) { break-inside: avoid; }
-  :root[data-print="report"] .report-print thead { display: table-header-group; }
+  :root[data-print='report'] body > :not(.report-print) {
+    display: none !important;
+  }
+  :root[data-print='report'] .report-print {
+    display: block;
+    padding: 0 1rem;
+    color: #000;
+    background: #fff;
+  }
+  :root[data-print='report'] .report-print :is(h2, h3) {
+    break-after: avoid;
+  }
+  :root[data-print='report'] .report-print :is(tr, li) {
+    break-inside: avoid;
+  }
+  :root[data-print='report'] .report-print thead {
+    display: table-header-group;
+  }
 }
 
 /* Phase-gated controls (change phase-availability-cues): one look for everything a phase rule closes.
    Derived from the theme tokens, so every theme and variant gets a matching grey. */
-:root { --gated-bg: color-mix(in oklab, var(--surface) 78%, var(--border)); --gated-line: color-mix(in oklab, var(--border) 80%, var(--muted)); }
+:root {
+  --gated-bg: color-mix(in oklab, var(--surface) 78%, var(--border));
+  --gated-line: color-mix(in oklab, var(--border) 80%, var(--muted));
+}
 
 /* WCAG 2.2: a focused element is never hidden under the sticky toolbar or the bottom bars (2.4.11),
    and every button-like target is at least 24 px (2.5.8). */
-html { scroll-padding-top: calc(var(--toolbar-actual, var(--toolbar-h, 64px)) + 1rem); scroll-padding-bottom: 6rem; }
-.btn, .icon-btn, .dd-item, summary { min-block-size: 24px; min-inline-size: 24px; }
-main:focus { outline: none; }
+html {
+  scroll-padding-top: calc(var(--toolbar-actual, var(--toolbar-h, 64px)) + 1rem);
+  scroll-padding-bottom: 6rem;
+}
+.btn,
+.icon-btn,
+.dd-item,
+summary {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+main:focus {
+  outline: none;
+}
 
 /* Personal placement of toasts and the time-up popup (setting notifyPos). Centre is the default. */
-:root[data-notify="left"] .toasts { left: 16px; translate: 0 0; }
-:root[data-notify="right"] .toasts { left: auto; right: 16px; translate: 0 0; }
-:root[data-notify="left"] .end.end { left: 16px; translate: 0 0; animation: none; }
-:root[data-notify="right"] .end.end { left: auto; right: 16px; translate: 0 0; animation: none; }
+:root[data-notify='left'] .toasts {
+  left: 16px;
+  translate: 0 0;
+}
+:root[data-notify='right'] .toasts {
+  left: auto;
+  right: 16px;
+  translate: 0 0;
+}
+:root[data-notify='left'] .end.end {
+  left: 16px;
+  translate: 0 0;
+  animation: none;
+}
+:root[data-notify='right'] .end.end {
+  left: auto;
+  right: 16px;
+  translate: 0 0;
+  animation: none;
+}
 
 /* Segmented choice (one shared style; change ui-coherence-pass removes the per-component copies). */
-.pick-seg { display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: var(--r-pill); overflow: hidden; }
-.pick-seg button { padding: .4rem .75rem; border: 0; border-right: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font-weight: 600; font-size: var(--fs-sm); }
-.pick-seg button:last-child { border-right: 0; }
+.pick-seg {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.pick-seg button {
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.pick-seg button:last-child {
+  border-right: 0;
+}
 /* A longer language never pushes the choices past their container: the buttons share the width and wrap their label. */
-.pick-seg { max-width: 100%; }
-.pick-seg button { min-width: 24px; flex: 1 1 auto; white-space: normal; text-align: center; }
-@media (max-width: 420px) { .pick-seg button { padding-inline: .45rem; } }
-.pick-seg button.on { background: var(--accent); color: var(--accent-ink); }
+.pick-seg {
+  max-width: 100%;
+}
+.pick-seg button {
+  min-width: 24px;
+  flex: 1 1 auto;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  .pick-seg button {
+    padding-inline: 0.45rem;
+  }
+}
+.pick-seg button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
 /* Icon-only size controls (change feedback-wave-7): outlined rectangles, the selected one is filled with the accent on a tinted button.
    Same look for the writing size and the column width, readable in every theme (no ink-on-accent mix, no shadow). */
-.seg-rects button { display: grid; place-items: center; padding: 0; width: 38px; min-height: 32px; background: var(--surface); color: var(--muted); }
-.seg-rects button:hover:not(.on) { color: var(--text); background: var(--surface2); }
-.seg-rects button.on { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--accent); }
-.rect { display: block; width: var(--rw, 14px); height: var(--rh, 10px); border: 1.75px solid currentColor; border-radius: 3px; box-sizing: border-box; }
-.seg-rects button.on .rect { background: currentColor; }
-.rect.small { --rw: 10px; --rh: 7px; }
-.rect.normal { --rw: 15px; --rh: 10px; }
-.rect.large { --rw: 21px; --rh: 14px; }
-.rect.narrow { --rw: 9px; --rh: 13px; }
-.rect.wide { --rw: 19px; --rh: 13px; }
-.rect.full { --rw: 27px; --rh: 13px; }
-
+.seg-rects button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 38px;
+  min-height: 32px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.seg-rects button:hover:not(.on) {
+  color: var(--text);
+  background: var(--surface2);
+}
+.seg-rects button.on {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+}
+.rect {
+  display: block;
+  width: var(--rw, 14px);
+  height: var(--rh, 10px);
+  border: 1.75px solid currentColor;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+.seg-rects button.on .rect {
+  background: currentColor;
+}
+.rect.small {
+  --rw: 10px;
+  --rh: 7px;
+}
+.rect.normal {
+  --rw: 15px;
+  --rh: 10px;
+}
+.rect.large {
+  --rw: 21px;
+  --rh: 14px;
+}
+.rect.narrow {
+  --rw: 9px;
+  --rh: 13px;
+}
+.rect.wide {
+  --rw: 19px;
+  --rh: 13px;
+}
+.rect.full {
+  --rw: 27px;
+  --rh: 13px;
+}
 
 /* Phones: every toolbar label is visually hidden, also inside child menus (Participants, Export, Activity). */
 @media (max-width: 720px) {
-  .tools .icon-btn:not(.more-menu *) > span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tools .icon-btn:not(.more-menu *) > span:not(.badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Touch screens: small controls keep their look and layout but answer to a 44 px square (WCAG 2.5.5 target size), by growing the hit area outwards. */
 @media (pointer: coarse) {
-  .mini-btn, .ui-ibtn, .icon-btn, .tools .avatar, .logo, .go, .info, .ring, .votebar .btn, .state { position: relative; }
-  .pick-seg button { min-block-size: 44px; }
-  .mini-btn::after, .ui-ibtn::after, .icon-btn::after, .tools .avatar::after, .logo::after, .go::after, .info::after, .ring::after, .votebar .btn::after, .state::after {
-    content: ''; position: absolute; inset-block: calc((100% - max(100%, 44px)) / 2); inset-inline: calc((100% - max(100%, 44px)) / 2);
+  .mini-btn,
+  .ui-ibtn,
+  .icon-btn,
+  .tools .avatar,
+  .logo,
+  .go,
+  .info,
+  .ring,
+  .votebar .btn,
+  .state {
+    position: relative;
+  }
+  .pick-seg button {
+    min-block-size: 44px;
+  }
+  .mini-btn::after,
+  .ui-ibtn::after,
+  .icon-btn::after,
+  .tools .avatar::after,
+  .logo::after,
+  .go::after,
+  .info::after,
+  .ring::after,
+  .votebar .btn::after,
+  .state::after {
+    content: '';
+    position: absolute;
+    inset-block: calc((100% - max(100%, 44px)) / 2);
+    inset-inline: calc((100% - max(100%, 44px)) / 2);
   }
 }
 
 /* TV and projector (change responsive-and-i18n-hardening, task 2.3): the note text never goes under 24 px, whatever text size the facilitator chose. */
-:root[data-screen="tv"] .note .text { font-size: clamp(1.5rem, 1em, 4rem); }
+:root[data-screen='tv'] .note .text {
+  font-size: clamp(1.5rem, 1em, 4rem);
+}
 
 /* Touch drag (change responsive-and-i18n-hardening, task 3.2): a long press lifts a note or a cluster, a picture of it follows the finger. */
-[data-lifted] { opacity: .4; }
-.touch-ghost { position: fixed !important; inset: 0 auto auto 0; z-index: 200; margin: 0 !important; pointer-events: none; opacity: .92; box-shadow: var(--shadow-2); transition: none; }
-.note, .stack { -webkit-touch-callout: none; }
+[data-lifted] {
+  opacity: 0.4;
+}
+.touch-ghost {
+  position: fixed !important;
+  inset: 0 auto auto 0;
+  z-index: 200;
+  margin: 0 !important;
+  pointer-events: none;
+  opacity: 0.92;
+  box-shadow: var(--shadow-2);
+  transition: none;
+}
+.note,
+.stack {
+  -webkit-touch-callout: none;
+}

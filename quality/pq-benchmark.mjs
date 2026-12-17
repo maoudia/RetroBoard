@@ -53,14 +53,26 @@ const dir = mkdtempSync(join(tmpdir(), 'pq-bench-'))
 const entry = join(dir, 'bench.js')
 writeFileSync(entry, BENCH)
 const resolveDir = new URL('../packages/crypto/', import.meta.url).pathname
-const bundle = async (code, format) => (await build({ stdin: { contents: code, resolveDir }, bundle: true, minify: true, write: false, format, platform: format === 'esm' ? 'node' : 'browser', logLevel: 'silent' })).outputFiles[0].text
+const bundle = async (code, format) =>
+  (
+    await build({
+      stdin: { contents: code, resolveDir },
+      bundle: true,
+      minify: true,
+      write: false,
+      format,
+      platform: format === 'esm' ? 'node' : 'browser',
+      logLevel: 'silent',
+    })
+  ).outputFiles[0].text
 
 const sizes = {}
 for (const [name, imports] of Object.entries({
   mlkem1024: "import { ml_kem1024 } from '@noble/post-quantum/ml-kem.js'; globalThis.x = ml_kem1024",
   mldsa65: "import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'; globalThis.x = ml_dsa65",
   mldsa87: "import { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js'; globalThis.x = ml_dsa87",
-})) sizes[name] = Math.round(gzipSync(await bundle(imports, 'iife')).length / 102.4) / 10
+}))
+  sizes[name] = Math.round(gzipSync(await bundle(imports, 'iife')).length / 102.4) / 10
 
 const iife = await bundle(BENCH, 'iife')
 const nodeRun = new Function('globalThis', `${iife}; return globalThis.__bench()`)({ ...globalThis, performance })
@@ -76,7 +88,9 @@ try {
     results[`chromium${rate === 1 ? '' : `x${rate}`}`] = await page.evaluate(() => globalThis.__bench())
     await page.close()
   }
-} finally { await browser.close() }
+} finally {
+  await browser.close()
+}
 
 const check = {
   handoffAt6x: { ms: results.chromiumx6.derived.handoffMs, limit: THRESHOLDS.handoffMsAt6x },
@@ -84,7 +98,8 @@ const check = {
 }
 for (const c of Object.values(check)) c.ok = c.ms <= c.limit
 const out = {
-  comment: 'Median milliseconds per operation. node = this machine; chromium, chromiumx4, chromiumx6 = headless Chromium with the CPU throttled 1x, 4x, 6x (a mid-range phone stand-in; measure a real phone and add a "phone" entry). gzipKb = size of each algorithm bundled alone. Regenerate with: node quality/pq-benchmark.mjs --write',
+  comment:
+    'Median milliseconds per operation. node = this machine; chromium, chromiumx4, chromiumx6 = headless Chromium with the CPU throttled 1x, 4x, 6x (a mid-range phone stand-in; measure a real phone and add a "phone" entry). gzipKb = size of each algorithm bundled alone. Regenerate with: node quality/pq-benchmark.mjs --write',
   date: new Date().toISOString().slice(0, 10),
   library: '@noble/post-quantum 0.7.1',
   thresholds: THRESHOLDS,
@@ -92,7 +107,11 @@ const out = {
   gzipKb: sizes,
   ...results,
 }
-for (const [k, c] of Object.entries(check)) console.log(`${k.padEnd(16)} ${c.ms} ms (limit ${c.limit}) ${c.ok ? 'ok' : 'OVER'}`)
-console.log(`node: hand-off ${results.node.derived.handoffMs} ms, session key ${results.node.derived.sessionKeyMs} ms; ML-KEM-1024 ${sizes.mlkem1024} kB gzip, ML-DSA-65 ${sizes.mldsa65} kB, ML-DSA-87 ${sizes.mldsa87} kB`)
-if (process.argv.includes('--write')) writeFileSync(new URL('./pq-benchmark.json', import.meta.url), `${JSON.stringify(out, null, 2)}\n`)
+for (const [k, c] of Object.entries(check))
+  console.log(`${k.padEnd(16)} ${c.ms} ms (limit ${c.limit}) ${c.ok ? 'ok' : 'OVER'}`)
+console.log(
+  `node: hand-off ${results.node.derived.handoffMs} ms, session key ${results.node.derived.sessionKeyMs} ms; ML-KEM-1024 ${sizes.mlkem1024} kB gzip, ML-DSA-65 ${sizes.mldsa65} kB, ML-DSA-87 ${sizes.mldsa87} kB`,
+)
+if (process.argv.includes('--write'))
+  writeFileSync(new URL('./pq-benchmark.json', import.meta.url), `${JSON.stringify(out, null, 2)}\n`)
 if (Object.values(check).some((c) => !c.ok)) process.exit(1)

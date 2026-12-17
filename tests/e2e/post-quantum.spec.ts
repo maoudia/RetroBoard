@@ -3,14 +3,19 @@ import { axe, closeShare, createBoard, enterName, settle } from './helpers'
 
 /** Post-quantum key establishment for new boards (change post-quantum-encryption, group 1): the link, the shield, the hand-off, the home page and the security page. */
 
-test('a new board has a post-quantum link and its shield says so; a board of an older link never does', async ({ page, browser }) => {
+test('a new board has a post-quantum link and its shield says so; a board of an older link never does', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   expect(new URL(page.url()).hash).toMatch(/^#q=[A-Za-z0-9_-]{108}&s=2$/)
   await page.keyboard.press('Escape')
   const shield = page.getByTestId('encryption-badge')
   await expect(shield).toHaveAttribute('data-state', 'pq')
   await shield.click()
-  await expect(page.getByTestId('encryption-explain')).toContainText(/Post-quantum encrypted|Chiffrement post-quantique/)
+  await expect(page.getByTestId('encryption-explain')).toContainText(
+    /Post-quantum encrypted|Chiffrement post-quantique/,
+  )
   await expect(page.getByTestId('encryption-security-link')).toHaveAttribute('href', /\/(en\/)?security$/)
 
   // A link of the compact, 128-bit syntax is still understood (the unit tests cover its shield: never the post-quantum state).
@@ -23,14 +28,20 @@ test('a new board has a post-quantum link and its shield says so; a board of an 
   await ctx.close()
 })
 
-test('joining a post-quantum board by code: the number matches and the board opens sealed under the hybrid key', async ({ page, browser }) => {
+test('joining a post-quantum board by code: the number matches and the board opens sealed under the hybrid key', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   await page.getByTestId('join-code-show').click()
   const code = (await page.getByTestId('join-code-value').textContent())!.trim()
   const frames: string[] = []
   const ctx = await browser.newContext()
   const bob = await ctx.newPage()
-  bob.on('websocket', (ws) => { ws.on('framesent', (f) => frames.push(String(f.payload))); ws.on('framereceived', (f) => frames.push(String(f.payload))) })
+  bob.on('websocket', (ws) => {
+    ws.on('framesent', (f) => frames.push(String(f.payload)))
+    ws.on('framereceived', (f) => frames.push(String(f.payload)))
+  })
   await bob.goto('/')
   await bob.getByTestId('join-input').fill(code)
   await bob.getByTestId('join-go').click()
@@ -58,7 +69,10 @@ test('the home page says it, in both languages, and the security page backs it u
   await expect(page.getByTestId('security-page')).toBeVisible()
   await expect(page.getByTestId('security-row-sign')).toContainText(/Classical|Classique/)
 
-  for (const [path, lang, word] of [['/security', 'fr', 'post-quantique'], ['/en/security', 'en', 'post-quantum']] as const) {
+  for (const [path, lang, word] of [
+    ['/security', 'fr', 'post-quantique'],
+    ['/en/security', 'en', 'post-quantum'],
+  ] as const) {
     const res = await page.goto(path)
     expect(res?.status()).toBe(200)
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
@@ -75,7 +89,10 @@ test('the security page is in the HTML as served, with no script needed', async 
   expect(html).toContain('X25519')
 })
 
-test('a facilitator upgrades a board of an earlier version and the people there follow (group 5)', async ({ page, browser }) => {
+test('a facilitator upgrades a board of an earlier version and the people there follow (group 5)', async ({
+  page,
+  browser,
+}) => {
   // A board of the old syntax: its facilitator link, and the board started from the waiting page, as a restored old board would be.
   const room = 'UpGrAdEmEoLdBoArDlInKx'
   const key = 'k'.repeat(22)

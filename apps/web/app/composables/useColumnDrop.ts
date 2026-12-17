@@ -8,8 +8,15 @@ export function useColumnDrop(columnId: Ref<string> | (() => string)) {
   return {
     over,
     bind: {
-      onDragover: (e: DragEvent) => { if (ui.dragNoteId || ui.dragGroupId) { e.preventDefault(); over.value = true } },
-      onDragleave: (e: DragEvent) => { if (!(e.currentTarget as Node).contains(e.relatedTarget as Node)) over.value = false },
+      onDragover: (e: DragEvent) => {
+        if (ui.dragNoteId || ui.dragGroupId) {
+          e.preventDefault()
+          over.value = true
+        }
+      },
+      onDragleave: (e: DragEvent) => {
+        if (!(e.currentTarget as Node).contains(e.relatedTarget as Node)) over.value = false
+      },
       onDrop: (e: DragEvent) => {
         e.preventDefault()
         over.value = false

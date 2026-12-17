@@ -18,7 +18,10 @@ const RECONNECT_MS = 1_000
 const ICE_WAIT_MS = 1_500
 
 export async function pairingRoomId(channel: string): Promise<string> {
-  return toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(`rb-pair-room|${channel}`)))).slice(0, 22)
+  return toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(`rb-pair-room|${channel}`)))).slice(
+    0,
+    22,
+  )
 }
 // The channel is public: this seal only gives the frames the shape of every other envelope. The secrets are inside, sealed
 // with the keys of the exchange.
@@ -37,7 +40,12 @@ function iceDone(pc: RTCPeerConnection): Promise<void> {
   if (pc.iceGatheringState === 'complete') return Promise.resolve()
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ICE_WAIT_MS)
-    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve() } })
+    pc.addEventListener('icegatheringstatechange', () => {
+      if (pc.iceGatheringState === 'complete') {
+        clearTimeout(timer)
+        resolve()
+      }
+    })
   })
 }
 
@@ -55,7 +63,9 @@ export function pairingChannelOpener(options: PairingChannelOptions): OpenPairin
     let pc: RTCPeerConnection | null = null
     let direct: RTCDataChannel | null = null
 
-    const receive = (m: PairingMessage | null) => { if (m && !closed) handlers.onMessage(m) }
+    const receive = (m: PairingMessage | null) => {
+      if (m && !closed) handlers.onMessage(m)
+    }
 
     async function post(message: PairingMessage) {
       const head = { v: PROTOCOL_VERSION, room, id: ulid(), hlc: Date.now() } as const
@@ -65,14 +75,25 @@ export function pairingChannelOpener(options: PairingChannelOptions): OpenPairin
     function drain() {
       const next = waiting.shift()
       if (next) void post(next)
-      else { clearInterval(pacing); pacing = undefined }
+      else {
+        clearInterval(pacing)
+        pacing = undefined
+      }
     }
 
     function bind(channel: RTCDataChannel) {
-      channel.onopen = () => { direct = channel }
-      channel.onclose = () => { if (direct === channel) direct = null }
+      channel.onopen = () => {
+        direct = channel
+      }
+      channel.onclose = () => {
+        if (direct === channel) direct = null
+      }
       channel.onmessage = (ev: MessageEvent) => {
-        try { receive(parsePairingMessage(JSON.parse(String(ev.data)))) } catch { /* not ours */ }
+        try {
+          receive(parsePairingMessage(JSON.parse(String(ev.data))))
+        } catch {
+          /* not ours */
+        }
       }
     }
 
@@ -91,31 +112,47 @@ export function pairingChannelOpener(options: PairingChannelOptions): OpenPairin
           await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp })
           await pc.setLocalDescription(await pc.createAnswer())
         } else {
-          if (m.type === 'answer' && typeof m.sdp === 'string') await pc?.setRemoteDescription({ type: 'answer', sdp: m.sdp })
+          if (m.type === 'answer' && typeof m.sdp === 'string')
+            await pc?.setRemoteDescription({ type: 'answer', sdp: m.sdp })
           return true
         }
         await iceDone(pc)
         send({ k: 'rtc', type: pc.localDescription!.type, sdp: pc.localDescription!.sdp })
         return true
-      } catch { return false }
+      } catch {
+        return false
+      }
     }
 
     function connect() {
       ws = new WS(buildWs2Url(options.wsUrl, room, options.location))
       ws.onmessage = onFrame
-      ws.onclose = () => { if (!closed) retry = setTimeout(connect, RECONNECT_MS) }
-      ws.onerror = () => { /* onclose follows */ }
+      ws.onclose = () => {
+        if (!closed) retry = setTimeout(connect, RECONNECT_MS)
+      }
+      ws.onerror = () => {
+        /* onclose follows */
+      }
     }
     const onFrame = (ev: MessageEvent) => {
       let raw: unknown
-      try { raw = JSON.parse(String(ev.data)) } catch { return }
+      try {
+        raw = JSON.parse(String(ev.data))
+      } catch {
+        return
+      }
       const frame = parseRelayFrame(raw)
       if (!frame) return
       if (frame.t === 'welcome') handlers.onOpen()
       if (frame.t !== 'eph') return
       const sealed = fromBase64Url(frame.env.ct)
       void (sealed ? open(key, sealed, utf8(envelopeAad(frame.env))) : Promise.resolve(null)).then((plain) => {
-        if (plain) try { receive(parsePairingMessage(JSON.parse(fromUtf8(plain)))) } catch { /* not ours */ }
+        if (plain)
+          try {
+            receive(parsePairingMessage(JSON.parse(fromUtf8(plain))))
+          } catch {
+            /* not ours */
+          }
       })
     }
 
@@ -139,7 +176,14 @@ export function pairingChannelOpener(options: PairingChannelOptions): OpenPairin
         closed = true
         clearInterval(pacing)
         clearTimeout(retry)
-        setTimeout(() => { try { ws.close() } catch { /* already closed */ } pc?.close() }, 500)
+        setTimeout(() => {
+          try {
+            ws.close()
+          } catch {
+            /* already closed */
+          }
+          pc?.close()
+        }, 500)
       },
     }
     return channel

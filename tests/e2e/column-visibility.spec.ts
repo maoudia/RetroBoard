@@ -42,7 +42,9 @@ test('a facilitator hides a column for everyone and shows it again', async ({ pa
 
 test('the last visible column cannot be hidden', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
-  const ids = (await page.locator('section[data-testid^="column-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('column-', ''))))
+  const ids = await page
+    .locator('section[data-testid^="column-"]')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('column-', '')))
   for (const id of ids.slice(0, 2)) {
     await page.getByTestId(`col-menu-${id}`).click()
     await page.getByTestId(`col-hide-${id}`).click()

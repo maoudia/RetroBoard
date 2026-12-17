@@ -1,6 +1,14 @@
 /** The refusals of the fake servers (change user-drive-storage): an adapter test means little if its fake says yes to everything. */
 import { describe, expect, it } from 'vitest'
-import { type FakeRemote, createFakeDropbox, createFakeGdrive, createFakeGithub, createFakeHttpStore, createFakeS3, createFakeWebdav } from '../src'
+import {
+  type FakeRemote,
+  createFakeDropbox,
+  createFakeGdrive,
+  createFakeGithub,
+  createFakeHttpStore,
+  createFakeS3,
+  createFakeWebdav,
+} from '../src'
 
 const status = async (fake: FakeRemote, url: string, init: RequestInit = {}) => (await fake.fetch(url, init)).status
 const auth = (value: string, extra: Record<string, string> = {}) => ({ headers: { Authorization: value, ...extra } })
@@ -19,7 +27,8 @@ describe('the WebDAV fake', () => {
   it('refuses what a server refuses', async () => {
     const fake = createFakeWebdav()
     const ok = `Basic ${btoa('ann:app-password')}`
-    const call = (path: string, method: string, headers: Record<string, string> = {}) => status(fake, `${fake.url}${path}`, { method, headers: { Authorization: ok, ...headers } })
+    const call = (path: string, method: string, headers: Record<string, string> = {}) =>
+      status(fake, `${fake.url}${path}`, { method, headers: { Authorization: ok, ...headers } })
     expect(await status(fake, fake.url, { method: 'PROPFIND' })).toBe(401)
     expect(await status(fake, 'https://dav.test/elsewhere', { method: 'PROPFIND', ...auth(ok) })).toBe(403)
     expect(await call('/a/b', 'MKCOL')).toBe(409)
@@ -67,10 +76,14 @@ describe('the GitHub fake', () => {
     const repo = `${fake.api}/repos/${fake.repository}`
     expect(await status(fake, repo)).toBe(401)
     expect(await status(fake, `${fake.api}/repos/someone/else`, ok)).toBe(404)
-    for (const path of ['/git/commits/nope', '/git/trees/nope', '/git/blobs/nope', '/unknown']) expect(await status(fake, `${repo}${path}`, ok), path).toBe(404)
-    const post = (path: string, body: unknown, method = 'POST') => fake.fetch(`${repo}${path}`, { method, body: JSON.stringify(body), ...ok })
+    for (const path of ['/git/commits/nope', '/git/trees/nope', '/git/blobs/nope', '/unknown'])
+      expect(await status(fake, `${repo}${path}`, ok), path).toBe(404)
+    const post = (path: string, body: unknown, method = 'POST') =>
+      fake.fetch(`${repo}${path}`, { method, body: JSON.stringify(body), ...ok })
     expect((await post('/git/trees', { base_tree: 'nope', tree: [{ path: 'gone', sha: null }] })).status).toBe(422)
-    const orphan = (await (await post('/git/commits', { message: 'm', tree: 't', parents: [] })).json()) as { sha: string }
+    const orphan = (await (await post('/git/commits', { message: 'm', tree: 't', parents: [] })).json()) as {
+      sha: string
+    }
     expect((await post('/git/refs/heads/main', { sha: orphan.sha }, 'PATCH')).status).toBe(422)
     expect((await post('/git/refs/heads/main', {}, 'PUT')).status).toBe(404)
     expect([fake.commits(), fake.objects().size]).toEqual([['init'], 0])
@@ -83,7 +96,11 @@ describe('the Dropbox and Google Drive fakes', () => {
     expect(await status(dropbox, `${dropbox.api}/2/files/list_folder`, { method: 'POST' })).toBe(401)
     const ok = { method: 'POST', ...auth('Bearer dropbox-access') }
     expect(await status(dropbox, `${dropbox.api}/2/files/unknown`, ok)).toBe(404)
-    await dropbox.fetch(`${dropbox.content}/2/files/upload`, { method: 'POST', body: 'x', headers: { ...ok.headers, 'Dropbox-API-Arg': JSON.stringify({ path: '/a', mode: 'add' }) } })
+    await dropbox.fetch(`${dropbox.content}/2/files/upload`, {
+      method: 'POST',
+      body: 'x',
+      headers: { ...ok.headers, 'Dropbox-API-Arg': JSON.stringify({ path: '/a', mode: 'add' }) },
+    })
     expect([...dropbox.objects().keys()]).toEqual(['a'])
     const drive = createFakeGdrive()
     const bearer = auth('Bearer drive-access')
@@ -93,7 +110,11 @@ describe('the Dropbox and Google Drive fakes', () => {
     expect(await status(drive, `${drive.api}/upload/drive/v3/files/nope`, { method: 'PATCH', ...bearer })).toBe(404)
     expect(await (await drive.fetch(`${drive.api}/drive/v3/files`, bearer)).json()).toEqual({ files: [] })
     const part = (type: string, body: string) => `--b\r\nContent-Type: ${type}\r\n\r\n${body}\r\n`
-    await drive.fetch(`${drive.api}/upload/drive/v3/files`, { method: 'POST', headers: { ...bearer.headers, 'Content-Type': 'multipart/related; boundary=b' }, body: `${part('application/json', '{"name":"a"}')}${part('application/octet-stream', 'x')}--b--` })
+    await drive.fetch(`${drive.api}/upload/drive/v3/files`, {
+      method: 'POST',
+      headers: { ...bearer.headers, 'Content-Type': 'multipart/related; boundary=b' },
+      body: `${part('application/json', '{"name":"a"}')}${part('application/octet-stream', 'x')}--b--`,
+    })
     expect([...drive.objects().keys()]).toEqual(['a'])
   })
 })

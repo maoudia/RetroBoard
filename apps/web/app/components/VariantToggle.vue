@@ -9,7 +9,9 @@ const { t } = useT()
 const settings = useSettingsStore()
 const dark = ref(false)
 let watcher: MutationObserver | undefined
-const read = () => { dark.value = document.documentElement.dataset.variant === 'dark' }
+const read = () => {
+  dark.value = document.documentElement.dataset.variant === 'dark'
+}
 onMounted(() => {
   read()
   watcher = new MutationObserver(read)
@@ -20,7 +22,10 @@ onBeforeUnmount(() => watcher?.disconnect())
 
 <template>
   <button
-    class="icon-btn" type="button" data-testid="btn-variant" :aria-pressed="dark"
+    class="icon-btn"
+    type="button"
+    data-testid="btn-variant"
+    :aria-pressed="dark"
     :aria-label="t(dark ? 'toolbar.variant.toLight' : 'toolbar.variant.toDark')"
     @click="settings.patch({ variant: dark ? 'light' : 'dark' })"
   >

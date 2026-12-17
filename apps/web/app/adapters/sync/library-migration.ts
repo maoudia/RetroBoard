@@ -11,17 +11,28 @@ import { inviteFromHash } from '~/utils/invite'
 export const LEGACY_RECENTS_KEY = 'retroboard:recents'
 export const LEGACY_SOLO_KEY = 'retroboard:solo'
 
-interface StoredRecent { id: string; themeId: string; at: number; sealed?: string; title?: string; hash?: string }
+interface StoredRecent {
+  id: string
+  themeId: string
+  at: number
+  sealed?: string
+  title?: string
+  hash?: string
+}
 
 function parseSealed(plain: string | null): { title: string; hash: string } | null {
   try {
     const v = (plain ? JSON.parse(plain) : null) as { title?: unknown; hash?: unknown } | null
     return v && typeof v.title === 'string' && typeof v.hash === 'string' ? { title: v.title, hash: v.hash } : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /** Decodes the legacy list: sealed entries through `open`, entries written in clear by older versions as they are. */
-export async function readLegacyRecents(open: (sealed: string) => Promise<string | null>): Promise<{ id: string; title: string; hash: string; themeId: string; at: number }[]> {
+export async function readLegacyRecents(
+  open: (sealed: string) => Promise<string | null>,
+): Promise<{ id: string; title: string; hash: string; themeId: string; at: number }[]> {
   const stored = safeStorage.get<StoredRecent[]>(LEGACY_RECENTS_KEY, [])
   const out: { id: string; title: string; hash: string; themeId: string; at: number }[] = []
   for (const r of Array.isArray(stored) ? stored : []) {
@@ -37,7 +48,10 @@ export async function readLegacyRecents(open: (sealed: string) => Promise<string
 }
 
 export async function migrateLegacyLibrary(
-  store: LibraryStorePort, open: (sealed: string) => Promise<string | null>, now: number, device: string,
+  store: LibraryStorePort,
+  open: (sealed: string) => Promise<string | null>,
+  now: number,
+  device: string,
 ): Promise<number> {
   const legacy = await readLegacyRecents(open)
   if (!legacy.length) return 0
@@ -50,10 +64,23 @@ export async function migrateLegacyLibrary(
       if (Object.hasOwn(next, r.id) || getEntry(next, r.id)) continue
       const invite = inviteFromHash(r.hash)
       const created = invite?.kind === 'legacy' || !!invite?.ring.facilitatorSecret
-      next = saveEntry(next, {
-        boardId: r.id, title: r.title, themeId: r.themeId, role: created ? 'facilitator' : 'participant', origin: created ? 'created' : 'joined',
-        fragment: r.hash, hasPasscode: !!(invite?.kind === 'encrypted' && invite.ring.passcode), solo: solo.has(r.id), createdAt: r.at, lastActivityAt: r.at,
-      }, now, device)
+      next = saveEntry(
+        next,
+        {
+          boardId: r.id,
+          title: r.title,
+          themeId: r.themeId,
+          role: created ? 'facilitator' : 'participant',
+          origin: created ? 'created' : 'joined',
+          fragment: r.hash,
+          hasPasscode: !!(invite?.kind === 'encrypted' && invite.ring.passcode),
+          solo: solo.has(r.id),
+          createdAt: r.at,
+          lastActivityAt: r.at,
+        },
+        now,
+        device,
+      )
       imported++
     }
     return next

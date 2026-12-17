@@ -1,7 +1,19 @@
 <script setup lang="ts">
 import {
-  DEFAULT_PASSPHRASE, DEFAULT_RANDOM, MAX_LENGTH, MIN_LENGTH, READABLE_BITS, estimateBits, passphrase, passphraseBits, randomBits, randomPasscode, readablePasscode, strengthOf,
-  type PassphraseOptions, type RandomOptions,
+  DEFAULT_PASSPHRASE,
+  DEFAULT_RANDOM,
+  MAX_LENGTH,
+  MIN_LENGTH,
+  READABLE_BITS,
+  estimateBits,
+  passphrase,
+  passphraseBits,
+  randomBits,
+  randomPasscode,
+  readablePasscode,
+  strengthOf,
+  type PassphraseOptions,
+  type RandomOptions,
 } from '@retroboard/application'
 import { secureRandomInt } from '~/utils/random'
 
@@ -29,10 +41,14 @@ function generate() {
   else if (style.value === 'passphrase') model.value = passphrase(secureRandomInt, words)
   else model.value = readablePasscode(secureRandomInt)
 }
-const planned = computed(() => style.value === 'random' ? randomBits(random) : style.value === 'passphrase' ? passphraseBits(words) : READABLE_BITS)
+const planned = computed(() =>
+  style.value === 'random' ? randomBits(random) : style.value === 'passphrase' ? passphraseBits(words) : READABLE_BITS,
+)
 const copy = () => actions.copy({ text: model.value, done: t('setup.passcode.copied') })
 // A fresh form starts with a readable passcode (the field is empty only when the person clears it on purpose).
-onMounted(() => { if (!model.value) generate() })
+onMounted(() => {
+  if (!model.value) generate()
+})
 watch(style, generate)
 </script>
 
@@ -41,8 +57,27 @@ watch(style, generate)
   <section v-if="!advanced" class="pass" data-testid="passcode-block" :aria-label="t('setup.passcode.auto')">
     <label class="lbl" for="setup-passcode">{{ t('setup.passcode.auto') }}</label>
     <div class="row">
-      <input id="setup-passcode" :value="model" class="field mono" type="text" readonly spellcheck="false" aria-describedby="pass-hint" data-testid="setup-passcode" />
-      <button class="mini-btn" type="button" :disabled="!model" :aria-label="t('setup.passcode.copy')" :title="t('setup.passcode.copy')" data-testid="passcode-copy" @click="copy"><Icon name="lucide:copy" /></button>
+      <input
+        id="setup-passcode"
+        :value="model"
+        class="field mono"
+        type="text"
+        readonly
+        spellcheck="false"
+        aria-describedby="pass-hint"
+        data-testid="setup-passcode"
+      />
+      <button
+        class="mini-btn"
+        type="button"
+        :disabled="!model"
+        :aria-label="t('setup.passcode.copy')"
+        :title="t('setup.passcode.copy')"
+        data-testid="passcode-copy"
+        @click="copy"
+      >
+        <Icon name="lucide:copy" />
+      </button>
     </div>
     <p id="pass-hint" class="muted small">{{ t('setup.passcode.auto.hint') }}</p>
   </section>
@@ -50,12 +85,48 @@ watch(style, generate)
     <label class="lbl" for="setup-passcode">{{ t('setup.passcode') }}</label>
     <div class="row">
       <input
-        id="setup-passcode" v-model="model" class="field mono" :type="shown ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" autocapitalize="off"
-        :aria-describedby="'pass-hint pass-meter'" data-testid="setup-passcode"
+        id="setup-passcode"
+        v-model="model"
+        class="field mono"
+        :type="shown ? 'text' : 'password'"
+        autocomplete="new-password"
+        spellcheck="false"
+        autocapitalize="off"
+        :aria-describedby="'pass-hint pass-meter'"
+        data-testid="setup-passcode"
       />
-      <button class="mini-btn" type="button" :aria-label="t('setup.passcode.regen')" :title="t('setup.passcode.regen')" data-testid="passcode-regen" @click="generate"><Icon name="lucide:refresh-cw" /></button>
-      <button class="mini-btn" type="button" :aria-pressed="shown" :aria-label="shown ? t('setup.passcode.hide') : t('setup.passcode.show')" :title="shown ? t('setup.passcode.hide') : t('setup.passcode.show')" data-testid="passcode-reveal" @click="shown = !shown"><Icon :name="shown ? 'lucide:eye-off' : 'lucide:eye'" /></button>
-      <button class="mini-btn" type="button" :disabled="!model" :aria-label="t('setup.passcode.copy')" :title="t('setup.passcode.copy')" data-testid="passcode-copy" @click="copy"><Icon name="lucide:copy" /></button>
+      <button
+        class="mini-btn"
+        type="button"
+        :aria-label="t('setup.passcode.regen')"
+        :title="t('setup.passcode.regen')"
+        data-testid="passcode-regen"
+        @click="generate"
+      >
+        <Icon name="lucide:refresh-cw" />
+      </button>
+      <button
+        class="mini-btn"
+        type="button"
+        :aria-pressed="shown"
+        :aria-label="shown ? t('setup.passcode.hide') : t('setup.passcode.show')"
+        :title="shown ? t('setup.passcode.hide') : t('setup.passcode.show')"
+        data-testid="passcode-reveal"
+        @click="shown = !shown"
+      >
+        <Icon :name="shown ? 'lucide:eye-off' : 'lucide:eye'" />
+      </button>
+      <button
+        class="mini-btn"
+        type="button"
+        :disabled="!model"
+        :aria-label="t('setup.passcode.copy')"
+        :title="t('setup.passcode.copy')"
+        data-testid="passcode-copy"
+        @click="copy"
+      >
+        <Icon name="lucide:copy" />
+      </button>
     </div>
     <p id="pass-hint" class="muted small">{{ model ? t('setup.passcode.hint') : t('setup.passcode.none') }}</p>
     <p id="pass-meter" class="meter" :data-strength="model ? strength : 'none'" data-testid="passcode-strength">
@@ -67,28 +138,84 @@ watch(style, generate)
     <details class="gen" data-testid="passcode-generator">
       <summary>{{ t('setup.passcode.generator') }}</summary>
       <div class="pick-seg" role="group" :aria-label="t('setup.passcode.style')">
-        <button v-for="s in (['readable', 'random', 'passphrase'] as const)" :key="s" type="button" :class="{ on: style === s }" :aria-pressed="style === s" :data-testid="`passcode-style-${s}`" @click="style = s">{{ t(`setup.passcode.style.${s}`) }}</button>
+        <button
+          v-for="s in ['readable', 'random', 'passphrase'] as const"
+          :key="s"
+          type="button"
+          :class="{ on: style === s }"
+          :aria-pressed="style === s"
+          :data-testid="`passcode-style-${s}`"
+          @click="style = s"
+        >
+          {{ t(`setup.passcode.style.${s}`) }}
+        </button>
       </div>
       <div v-if="style === 'random'" class="opts">
-        <label class="line">{{ t('setup.passcode.length') }}
-          <input v-model.number="random.length" type="range" :min="MIN_LENGTH" :max="MAX_LENGTH" data-testid="passcode-length" @input="generate" />
+        <label class="line"
+          >{{ t('setup.passcode.length') }}
+          <input
+            v-model.number="random.length"
+            type="range"
+            :min="MIN_LENGTH"
+            :max="MAX_LENGTH"
+            data-testid="passcode-length"
+            @input="generate"
+          />
           <output>{{ random.length }}</output>
         </label>
-        <ToggleSwitch v-for="k in (['lower', 'upper', 'digits', 'symbols', 'extended'] as const)" :key="k" v-model="random[k]" plain :data-testid="`passcode-class-${k}`" :label="t(`setup.passcode.class.${k}`)" @update:model-value="generate" />
-        <ToggleSwitch v-model="random.excludeLookalikes" plain data-testid="passcode-lookalikes" :label="t('setup.passcode.lookalikes')" @update:model-value="generate" />
-        <ToggleSwitch v-model="random.everyClass" plain data-testid="passcode-every" :label="t('setup.passcode.every')" @update:model-value="generate" />
+        <ToggleSwitch
+          v-for="k in ['lower', 'upper', 'digits', 'symbols', 'extended'] as const"
+          :key="k"
+          v-model="random[k]"
+          plain
+          :data-testid="`passcode-class-${k}`"
+          :label="t(`setup.passcode.class.${k}`)"
+          @update:model-value="generate"
+        />
+        <ToggleSwitch
+          v-model="random.excludeLookalikes"
+          plain
+          data-testid="passcode-lookalikes"
+          :label="t('setup.passcode.lookalikes')"
+          @update:model-value="generate"
+        />
+        <ToggleSwitch
+          v-model="random.everyClass"
+          plain
+          data-testid="passcode-every"
+          :label="t('setup.passcode.every')"
+          @update:model-value="generate"
+        />
       </div>
       <div v-else-if="style === 'passphrase'" class="opts">
-        <label class="line">{{ t('setup.passcode.words') }}
-          <input v-model.number="words.words" type="range" min="3" max="10" data-testid="passcode-words" @input="generate" />
+        <label class="line"
+          >{{ t('setup.passcode.words') }}
+          <input
+            v-model.number="words.words"
+            type="range"
+            min="3"
+            max="10"
+            data-testid="passcode-words"
+            @input="generate"
+          />
           <output>{{ words.words }}</output>
         </label>
-        <label class="line">{{ t('setup.passcode.separator') }}
+        <label class="line"
+          >{{ t('setup.passcode.separator') }}
           <select v-model="words.separator" class="field" data-testid="passcode-separator" @change="generate">
-            <option value="-">-</option><option value=".">.</option><option value="_">_</option><option value=" ">{{ t('setup.passcode.space') }}</option>
+            <option value="-">-</option>
+            <option value=".">.</option>
+            <option value="_">_</option>
+            <option value=" ">{{ t('setup.passcode.space') }}</option>
           </select>
         </label>
-        <ToggleSwitch v-model="words.capitalize" plain data-testid="passcode-capitalize" :label="t('setup.passcode.capitalize')" @update:model-value="generate" />
+        <ToggleSwitch
+          v-model="words.capitalize"
+          plain
+          data-testid="passcode-capitalize"
+          :label="t('setup.passcode.capitalize')"
+          @update:model-value="generate"
+        />
       </div>
       <p class="muted small">{{ t('setup.passcode.planned', { n: planned }) }}</p>
     </details>
@@ -96,20 +223,81 @@ watch(style, generate)
 </template>
 
 <style scoped>
-.pass { display: grid; gap: .5rem; }
-.row { display: flex; gap: .4rem; align-items: center; }
-.row .field { flex: 1; min-width: 0; letter-spacing: .04em; }
-.small { margin: 0; font-size: var(--fs-sm); }
-.meter { margin: 0; display: flex; align-items: center; gap: .6rem; font-size: var(--fs-sm); }
-.bar { flex: none; width: 7rem; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
-.meter[data-strength='weak'] .bar i { background: var(--danger, #c0392b); }
-.meter[data-strength='none'] .bar i { width: 0 !important; }
-.gen { display: grid; gap: .6rem; padding: .6rem .8rem; border: 1px solid var(--border); border-radius: var(--r-card, 12px); }
-.gen:not([open]) { gap: 0; } /* the closed content is a zero-height row: its gap would add blank space under the summary */
-.gen summary { cursor: pointer; font-weight: 700; }
-.opts { display: grid; gap: .4rem; }
-.line { display: flex; align-items: center; gap: .6rem; }
-.line input[type='range'] { flex: 1; }
-.opt { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.pass {
+  display: grid;
+  gap: 0.5rem;
+}
+.row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.row .field {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.04em;
+}
+.small {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.meter {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--fs-sm);
+}
+.bar {
+  flex: none;
+  width: 7rem;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.meter[data-strength='weak'] .bar i {
+  background: var(--danger, #c0392b);
+}
+.meter[data-strength='none'] .bar i {
+  width: 0 !important;
+}
+.gen {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card, 12px);
+}
+.gen:not([open]) {
+  gap: 0;
+} /* the closed content is a zero-height row: its gap would add blank space under the summary */
+.gen summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.opts {
+  display: grid;
+  gap: 0.4rem;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.line input[type='range'] {
+  flex: 1;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
 </style>

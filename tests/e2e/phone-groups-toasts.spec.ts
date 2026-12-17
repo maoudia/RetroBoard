@@ -3,7 +3,9 @@ import { createBoard, noteByText, publishNote, settle } from './helpers'
 
 test.use({ viewport: { width: 360, height: 740 } })
 
-test('publishing three ideas in a row shows one toast with one Undo for all of them (change stabilise-main)', async ({ page }) => {
+test('publishing three ideas in a row shows one toast with one Undo for all of them (change stabilise-main)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue' })
   for (const w of ['First idea', 'Second idea', 'Third idea']) await publishNote(page, 0, w)
   const toasts = page.getByTestId('toasts').locator('.toast')
@@ -16,7 +18,9 @@ test('publishing three ideas in a row shows one toast with one Undo for all of t
   for (const w of ['First idea', 'Second idea', 'Third idea']) await expect(noteByText(page, w)).toHaveCount(0)
 })
 
-test('a group card fills its cell so its vote and count stay on the card on a phone (change stabilise-main)', async ({ page }) => {
+test('a group card fills its cell so its vote and count stay on the card on a phone (change stabilise-main)', async ({
+  page,
+}) => {
   // 800 px high: the tab bar at the foot takes 56 px, and a column that scrolls folds the menus mid-drag (change responsive-and-i18n-hardening).
   await page.setViewportSize({ width: 360, height: 800 })
   await createBoard(page, { template: 'start-stop-continue' })

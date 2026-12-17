@@ -5,7 +5,13 @@ import { MIN, phaseClock } from '../src'
 describe('previous phase', () => {
   it('resumes the earlier phase with the time it had left', () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 10 }, { kind: 'group', minutes: 5 }] })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 10 },
+        { kind: 'group', minutes: 5 },
+      ],
+    })
     h.run({ t: 'agenda.start' })
     h.tick(7 * MIN)
     h.run({ t: 'agenda.next' })
@@ -18,11 +24,19 @@ describe('previous phase', () => {
 
   it('works from the ended agenda and refuses before the first phase', () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 4 }, { kind: 'vote', minutes: 4 }] })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 4 },
+        { kind: 'vote', minutes: 4 },
+      ],
+    })
     expect(h.run({ t: 'agenda.prev' })).toEqual({ ok: false, error: 'invalid' })
     h.run({ t: 'agenda.start' })
     expect(h.run({ t: 'agenda.prev' })).toEqual({ ok: false, error: 'invalid' })
-    h.run({ t: 'agenda.next' }); h.tick(MIN); h.run({ t: 'agenda.end' })
+    h.run({ t: 'agenda.next' })
+    h.tick(MIN)
+    h.run({ t: 'agenda.end' })
     expect(h.state.agenda!.current).toBe(2)
     expect(h.run({ t: 'agenda.prev' }).ok).toBe(true)
     expect(h.state.agenda!.current).toBe(1)
@@ -34,8 +48,17 @@ describe('partial resets', () => {
   it('column.reset empties one column only, with its clusters', () => {
     const h = harness()
     const [c0, c1] = [h.col(0), h.col(1)]
-    h.run({ t: 'note.addMany', items: [{ columnId: c0, text: 'a' }, { columnId: c0, text: 'b' }, { columnId: c1, text: 'c' }] })
-    const [a, b] = Object.values(h.state.notes).filter((n) => n.columnId === c0).map((n) => n.id)
+    h.run({
+      t: 'note.addMany',
+      items: [
+        { columnId: c0, text: 'a' },
+        { columnId: c0, text: 'b' },
+        { columnId: c1, text: 'c' },
+      ],
+    })
+    const [a, b] = Object.values(h.state.notes)
+      .filter((n) => n.columnId === c0)
+      .map((n) => n.id)
     h.run({ t: 'note.group', id: a!, ontoId: b! })
     expect(Object.keys(h.state.groups)).toHaveLength(1)
     expect(h.run({ t: 'column.reset', id: c0 }).ok).toBe(true)

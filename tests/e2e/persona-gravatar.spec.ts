@@ -40,17 +40,29 @@ test('a chosen persona follows me to the other participant, and axe stays quiet'
   await bob.ctx.close()
 })
 
-const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
 
-test('nothing is asked of Gravatar until it is turned on, and the picture stays mine', async ({ page, browser, browserName }) => {
+test('nothing is asked of Gravatar until it is turned on, and the picture stays mine', async ({
+  page,
+  browser,
+  browserName,
+}) => {
   test.skip(browserName !== 'chromium', 'only Chromium routes the requests of a dedicated worker through the test')
   const asked: string[] = []
-  await page.context().route((url) => isGravatar(url.hostname), (route) => {
-    asked.push(route.request().url())
-    return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL })
-  })
+  await page.context().route(
+    (url) => isGravatar(url.hostname),
+    (route) => {
+      asked.push(route.request().url())
+      return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL })
+    },
+  )
   const violations: string[] = []
-  page.on('console', (m) => { if (/Content.Security.Policy/i.test(m.text())) violations.push(m.text()) })
+  page.on('console', (m) => {
+    if (/Content.Security.Policy/i.test(m.text())) violations.push(m.text())
+  })
 
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-profile').click()
@@ -76,9 +88,13 @@ test('nothing is asked of Gravatar until it is turned on, and the picture stays 
   const url = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
   const bob = await join(browser, url, 'Bob')
-  bob.page.on('request', (r) => { if (isGravatar(new URL(r.url()).hostname)) asks.push(r.url()) })
+  bob.page.on('request', (r) => {
+    if (isGravatar(new URL(r.url()).hostname)) asks.push(r.url())
+  })
   await bob.page.getByTestId('btn-participants').click()
-  await expect(bob.page.getByTestId('peers').locator('li', { hasText: 'Alice' }).locator('[data-face="initial"]')).toBeVisible()
+  await expect(
+    bob.page.getByTestId('peers').locator('li', { hasText: 'Alice' }).locator('[data-face="initial"]'),
+  ).toBeVisible()
   expect(asks).toEqual([])
   await bob.ctx.close()
 

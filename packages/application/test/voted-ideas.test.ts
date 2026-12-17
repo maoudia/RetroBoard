@@ -2,16 +2,44 @@ import type { AgendaState, Snapshot } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
 import { ownerChoices, VOTED_SORTS, votedIdeas, votingOver } from '../src'
 
-const note = (id: string, columnId: string, votes: number | null, over: Partial<Snapshot['notes'][number]> = {}): Snapshot['notes'][number] => ({
-  id, columnId, text: `text ${id}`, color: 0, author: null, groupId: null, votes, voted: false, myVotes: 0, votable: true, mine: false, createdAt: 0, ...over,
+const note = (
+  id: string,
+  columnId: string,
+  votes: number | null,
+  over: Partial<Snapshot['notes'][number]> = {},
+): Snapshot['notes'][number] => ({
+  id,
+  columnId,
+  text: `text ${id}`,
+  color: 0,
+  author: null,
+  groupId: null,
+  votes,
+  voted: false,
+  myVotes: 0,
+  votable: true,
+  mine: false,
+  createdAt: 0,
+  ...over,
 })
-const settings = (over: Partial<Snapshot['settings']> = {}) => ({ secretVoting: false, votingClosed: true, ...over }) as Snapshot['settings']
+const settings = (over: Partial<Snapshot['settings']> = {}) =>
+  ({ secretVoting: false, votingClosed: true, ...over }) as Snapshot['settings']
 const agenda = (current: number): AgendaState => ({
   phases: ['write', 'vote', 'actions'].map((kind, i) => ({ id: `p${i}`, kind: kind as 'write', plannedMs: 60_000 })),
-  current, startedAt: 0, pausedAt: null, rules: true, autoPublish: true,
+  current,
+  startedAt: 0,
+  pausedAt: null,
+  rules: true,
+  autoPublish: true,
 })
-const view = (notes: Snapshot['notes'], over: { settings?: Snapshot['settings']; agenda?: AgendaState | null; groups?: Snapshot['groups'] } = {}) => ({
-  settings: over.settings ?? settings(), agenda: over.agenda ?? null, notes, groups: over.groups ?? [],
+const view = (
+  notes: Snapshot['notes'],
+  over: { settings?: Snapshot['settings']; agenda?: AgendaState | null; groups?: Snapshot['groups'] } = {},
+) => ({
+  settings: over.settings ?? settings(),
+  agenda: over.agenda ?? null,
+  notes,
+  groups: over.groups ?? [],
 })
 
 describe('votingOver', () => {
@@ -20,11 +48,19 @@ describe('votingOver', () => {
     expect(votingOver({ settings: settings({ votingClosed: false }), agenda: null })).toBe(false)
   })
   it('never while a secret vote is open, even past the Vote phase', () => {
-    expect(votingOver({ settings: settings({ secretVoting: true, votingClosed: false }), agenda: agenda(2) })).toBe(false)
+    expect(votingOver({ settings: settings({ secretVoting: true, votingClosed: false }), agenda: agenda(2) })).toBe(
+      false,
+    )
     expect(votingOver({ settings: settings({ secretVoting: true, votingClosed: true }), agenda: agenda(1) })).toBe(true)
   })
   it('handles a Vote phase placed first and the sort list', () => {
-    const first = (current: number): AgendaState => ({ ...agenda(current), phases: [{ id: 'v', kind: 'vote', plannedMs: 1 }, { id: 'w', kind: 'write', plannedMs: 1 }] })
+    const first = (current: number): AgendaState => ({
+      ...agenda(current),
+      phases: [
+        { id: 'v', kind: 'vote', plannedMs: 1 },
+        { id: 'w', kind: 'write', plannedMs: 1 },
+      ],
+    })
     const open = settings({ votingClosed: false })
     expect(votingOver({ settings: open, agenda: first(0) })).toBe(false)
     expect(votingOver({ settings: open, agenda: first(1) })).toBe(true)
@@ -37,7 +73,9 @@ describe('votingOver', () => {
     expect(votingOver({ settings: open, agenda: agenda(1) })).toBe(false)
     expect(votingOver({ settings: open, agenda: agenda(2) })).toBe(true)
     expect(votingOver({ settings: open, agenda: agenda(3) })).toBe(true)
-    expect(votingOver({ settings: open, agenda: { ...agenda(2), phases: [{ id: 'x', kind: 'write', plannedMs: 1 }] } })).toBe(false)
+    expect(
+      votingOver({ settings: open, agenda: { ...agenda(2), phases: [{ id: 'x', kind: 'write', plannedMs: 1 }] } }),
+    ).toBe(false)
   })
 })
 
@@ -74,10 +112,19 @@ describe('votedIdeas', () => {
   })
 
   it('lists a cluster as one idea with its newest note date', () => {
-    const grouped = [note('a', 'c1', 1, { groupId: 'g', createdAt: 10 }), note('b', 'c1', 1, { groupId: 'g', createdAt: 99 }), note('c', 'c1', 0, { createdAt: 50 }), note('z', 'c1', 0, { createdAt: 500 })]
+    const grouped = [
+      note('a', 'c1', 1, { groupId: 'g', createdAt: 10 }),
+      note('b', 'c1', 1, { groupId: 'g', createdAt: 99 }),
+      note('c', 'c1', 0, { createdAt: 50 }),
+      note('z', 'c1', 0, { createdAt: 500 }),
+    ]
     const groups = [{ id: 'g', columnId: 'c1', title: 'Cluster', votes: 3, myVotes: 0, votable: true }]
     const ideas = votedIdeas(view(grouped, { groups }), 'newest')!
-    expect(ideas.map((i) => [i.id, i.kind, i.createdAt, i.author])).toEqual([['z', 'note', 500, null], ['g', 'cluster', 99, null], ['c', 'note', 50, null]])
+    expect(ideas.map((i) => [i.id, i.kind, i.createdAt, i.author])).toEqual([
+      ['z', 'note', 500, null],
+      ['g', 'cluster', 99, null],
+      ['c', 'note', 50, null],
+    ])
   })
 
   it('does not mutate or leak: same input, same output', () => {
@@ -88,7 +135,14 @@ describe('votedIdeas', () => {
 })
 
 describe('ownerChoices', () => {
-  const peers = [{ name: 'Bob', me: false }, { name: 'Carol', me: false }, { name: null, me: false }, { name: 'Dan', me: false, hidden: true }, { name: 'Alice', me: true }, { name: 'bob', me: false }]
+  const peers = [
+    { name: 'Bob', me: false },
+    { name: 'Carol', me: false },
+    { name: null, me: false },
+    { name: 'Dan', me: false, hidden: true },
+    { name: 'Alice', me: true },
+    { name: 'bob', me: false },
+  ]
   const actions = [{ owner: 'Erin' }, { owner: 'Bob' }, { owner: '' }, { owner: 'Frank' }] as Snapshot['actions']
 
   it('lists connected shown names first, anonymous and hidden excluded, no duplicates', () => {

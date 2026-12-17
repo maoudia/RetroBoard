@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { createBoard } from './helpers'
 
-test('joining with a short code: knock, safety number, let in (change short-links-and-join)', async ({ page, browser }) => {
+test('joining with a short code: knock, safety number, let in (change short-links-and-join)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   await page.getByTestId('join-code-show').click()
   const code = (await page.getByTestId('join-code-value').textContent())!.trim()

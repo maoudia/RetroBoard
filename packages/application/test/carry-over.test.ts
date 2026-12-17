@@ -5,10 +5,14 @@ import { actionsFromCsv, actionsFromJson, mapStatus, parseCsv, suggestOwners } f
 describe('owner suggestions', () => {
   it('lists present people first, then history, then the typed text last', () => {
     expect(suggestOwners('', ['Ana', 'Bob'], ['Carla', 'ana'])).toEqual([
-      { name: 'Ana', source: 'present' }, { name: 'Bob', source: 'present' }, { name: 'Carla', source: 'history' },
+      { name: 'Ana', source: 'present' },
+      { name: 'Bob', source: 'present' },
+      { name: 'Carla', source: 'history' },
     ])
     expect(suggestOwners('car', ['Ana'], ['Carla', 'Oscar'])).toEqual([
-      { name: 'Carla', source: 'history' }, { name: 'Oscar', source: 'history' }, { name: 'car', source: 'custom' },
+      { name: 'Carla', source: 'history' },
+      { name: 'Oscar', source: 'history' },
+      { name: 'car', source: 'custom' },
     ])
   })
 
@@ -29,18 +33,31 @@ describe('owner suggestions', () => {
 
 describe('status mapping', () => {
   it.each([
-    ['To Do', 'todo'], ['In Progress', 'doing'], ['En cours', 'doing'], ['Done', 'done'], ['Terminé', 'done'],
-    ['Blocked', 'blocked'], ['Bloqué', 'blocked'], ["Won't Do", 'dropped'], ['Abandonné', 'dropped'], ['', 'todo'], ['weird', 'todo'],
+    ['To Do', 'todo'],
+    ['In Progress', 'doing'],
+    ['En cours', 'doing'],
+    ['Done', 'done'],
+    ['Terminé', 'done'],
+    ['Blocked', 'blocked'],
+    ['Bloqué', 'blocked'],
+    ["Won't Do", 'dropped'],
+    ['Abandonné', 'dropped'],
+    ['', 'todo'],
+    ['weird', 'todo'],
   ])('%s -> %s', (raw, status) => expect(mapStatus(raw)).toBe(status))
 })
 
 describe('CSV', () => {
   it('parses quotes, doubled quotes, newlines in quotes, CRLF, semicolons and a BOM', () => {
-    expect(parseCsv('﻿a,"b ""q""",c\r\n"multi\nline";x;y\n\n')).toEqual([['a', 'b "q"', 'c'], ['multi\nline', 'x', 'y']])
+    expect(parseCsv('﻿a,"b ""q""",c\r\n"multi\nline";x;y\n\n')).toEqual([
+      ['a', 'b "q"', 'c'],
+      ['multi\nline', 'x', 'y'],
+    ])
   })
 
   it('reads a Jira export and keeps open actions only on request', () => {
-    const csv = 'Issue key,Summary,Assignee,Status,Due Date\nRB-1,Fix flaky tests,Ana,In Progress,2026-11-02\nRB-2,Old thing,Bob,Done,\nRB-3,,Bob,To Do,\n'
+    const csv =
+      'Issue key,Summary,Assignee,Status,Due Date\nRB-1,Fix flaky tests,Ana,In Progress,2026-11-02\nRB-2,Old thing,Bob,Done,\nRB-3,,Bob,To Do,\n'
     expect(actionsFromCsv(csv, { from: 'Sprint 42' })).toEqual([
       { text: 'Fix flaky tests', owner: 'Ana', status: 'doing', due: '2026-11-02', from: 'Sprint 42' },
       { text: 'Old thing', owner: 'Bob', status: 'done', from: 'Sprint 42' },
@@ -61,7 +78,8 @@ describe('CSV', () => {
 describe('JSON', () => {
   it('accepts a bare array (older exports with done only) and refuses other shapes', () => {
     expect(actionsFromJson('[{"text":"a","owner":"x","done":true},{"text":"b"},{"nope":1}]')).toEqual([
-      { text: 'a', owner: 'x', status: 'done' }, { text: 'b', owner: '', status: 'todo' },
+      { text: 'a', owner: 'x', status: 'done' },
+      { text: 'b', owner: '', status: 'todo' },
     ])
     expect(actionsFromJson('{"notes":[]}')).toBeNull()
     expect(actionsFromJson('not json')).toBeNull()

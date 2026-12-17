@@ -14,10 +14,16 @@ const panel = async (page: Page, testid: string) => {
   await page.getByTestId(testid).click()
   await page.keyboard.press('Escape')
 }
-const toReview = async (page: Page) => { await panel(page, 'agenda-start'); await panel(page, 'agenda-next') }
+const toReview = async (page: Page) => {
+  await panel(page, 'agenda-start')
+  await panel(page, 'agenda-next')
+}
 
 test.describe('empty Previous actions phase', () => {
-  test('a card for everyone, a button for who steers, a toast once, one click to the next phase', async ({ page, browser }) => {
+  test('a card for everyone, a button for who steers, a toast once, one click to the next phase', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const bob = await join(browser, await shareLink(page), 'Bob')
     await toReview(page)
@@ -27,7 +33,9 @@ test.describe('empty Previous actions phase', () => {
     await expect(bob.page.getByTestId('review-nudge')).toBeVisible()
     await expect(bob.page.getByTestId('review-nudge-start')).toHaveCount(0)
     await expect(bob.page.getByTestId('review-nudge-wait')).toBeVisible()
-    expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+    expect(
+      (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
+    ).toEqual([])
 
     // The second, lighter suggestion arrives after six seconds, for who can act on it; nothing advances by itself.
     await expect(page.getByTestId('review-nudge-toast-start')).toBeVisible({ timeout: 12_000 })
@@ -90,7 +98,8 @@ test.describe('empty Previous actions phase', () => {
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
     await goStep(page, 'actions')
     await page.getByTestId('carry-file').setInputFiles({
-      name: 'jira.csv', mimeType: 'text/csv',
+      name: 'jira.csv',
+      mimeType: 'text/csv',
       buffer: Buffer.from('Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\n'),
     })
     await goStep(page, 'review')
@@ -101,7 +110,9 @@ test.describe('empty Previous actions phase', () => {
     await page.getByTestId('review-close').click()
     await closeShare(page)
     await toReview(page)
-    await expect(page.getByTestId('review-nudge-title')).toContainText(/All previous actions are done|Toutes les actions précédentes/)
+    await expect(page.getByTestId('review-nudge-title')).toContainText(
+      /All previous actions are done|Toutes les actions précédentes/,
+    )
     await expect(page.getByTestId('review-nudge-start')).toBeVisible()
   })
 
@@ -113,7 +124,8 @@ test.describe('empty Previous actions phase', () => {
     if ((await auto.count()) && (await auto.isChecked())) await auto.uncheck()
     await goStep(page, 'actions')
     await page.getByTestId('carry-file').setInputFiles({
-      name: 'jira.csv', mimeType: 'text/csv',
+      name: 'jira.csv',
+      mimeType: 'text/csv',
       buffer: Buffer.from('Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\n'),
     })
     await goStep(page, 'review')
@@ -136,7 +148,10 @@ test.describe('writing areas hidden when going back', () => {
     await panel(page, 'agenda-prev') // Previous actions
   }
 
-  test('back to Previous actions collapses the areas, one banner shows them again, later phases are unchanged', async ({ page, browser }) => {
+  test('back to Previous actions collapses the areas, one banner shows them again, later phases are unchanged', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const bob = await join(browser, await shareLink(page), 'Bob')
     const colId = await columnId(bob.page, 0)
@@ -145,7 +160,9 @@ test.describe('writing areas hidden when going back', () => {
     await expect(bob.page.getByTestId('writing-hidden')).toContainText(/Writing is closed|L'écriture est fermée/)
     await expect(bob.page.getByTestId(`draft-${colId}`)).toBeHidden()
     await expect(bob.page.getByTestId('live-polite')).toContainText(/hidden|masquées/)
-    expect((await axe(bob.page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+    expect(
+      (await axe(bob.page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
+    ).toEqual([])
 
     // Show anyway: this person only, still closed by the phase rules, until the phase changes.
     await bob.page.getByTestId('writing-hidden-show').click()
@@ -183,7 +200,10 @@ test.describe('writing areas hidden when going back', () => {
     await bob.ctx.close()
   })
 
-  test('the board option turns it off for everyone, a participant sees the facilitator choice', async ({ page, browser }) => {
+  test('the board option turns it off for everyone, a participant sees the facilitator choice', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const bob = await join(browser, await shareLink(page), 'Bob')
     const colId = await columnId(bob.page, 0)

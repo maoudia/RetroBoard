@@ -3,7 +3,13 @@
  * `DELETE` on `<base>/<path>`, preconditions as `If-Match` and `If-None-Match: *`, and a listing `GET <base>/?prefix=<p>` that
  * answers JSON `[{ "path", "size", "etag" }]`. A store without a listing is refused: the vault needs it.
  */
-import { type ObjectInfo, type ObjectPath, type SyncTargetPort, TargetError, isObjectPath } from '@retroboard/application'
+import {
+  type ObjectInfo,
+  type ObjectPath,
+  type SyncTargetPort,
+  TargetError,
+  isObjectPath,
+} from '@retroboard/application'
 import { type RemoteDeps, bytesOf, checkPath, checkPrefix, createSender, jsonOf, refusal, serverUrl } from './shared'
 
 export interface HttpSettings {
@@ -16,7 +22,10 @@ export interface HttpSettings {
 
 const HEADER = /^[A-Za-z][A-Za-z0-9-]{0,63}$/
 
-export function createHttpTarget(settings: HttpSettings, deps: RemoteDeps): SyncTargetPort & { check(): Promise<void> } {
+export function createHttpTarget(
+  settings: HttpSettings,
+  deps: RemoteDeps,
+): SyncTargetPort & { check(): Promise<void> } {
   const base = serverUrl(settings.url)
   if (!base || !HEADER.test(settings.header)) throw new TargetError('unsupported')
   const send = createSender(deps)
@@ -29,12 +38,21 @@ export function createHttpTarget(settings: HttpSettings, deps: RemoteDeps): Sync
     if (res.status === 404 || res.status === 405) throw new TargetError('unsupported')
     if (!res.ok) throw refusal(res.status)
     let rows: unknown
-    try { rows = await res.json() } catch { throw new TargetError('unsupported') }
+    try {
+      rows = await res.json()
+    } catch {
+      throw new TargetError('unsupported')
+    }
     if (!Array.isArray(rows)) throw new TargetError('unsupported')
     return rows.flatMap((row) => {
       const r = row as { path?: unknown; size?: unknown; etag?: unknown } | null
-      return typeof r?.path === 'string' && isObjectPath(r.path) && r.path.startsWith(prefix) && Number.isSafeInteger(r.size) && typeof r.etag === 'string'
-        ? [{ path: r.path, size: r.size as number, etag: r.etag }] : []
+      return typeof r?.path === 'string' &&
+        isObjectPath(r.path) &&
+        r.path.startsWith(prefix) &&
+        Number.isSafeInteger(r.size) &&
+        typeof r.etag === 'string'
+        ? [{ path: r.path, size: r.size as number, etag: r.etag }]
+        : []
     })
   }
 
@@ -45,7 +63,12 @@ export function createHttpTarget(settings: HttpSettings, deps: RemoteDeps): Sync
 
   return {
     kind: 'http',
-    capabilities: { conditionalPut: 'etag', atomicPut: true, listsModifiedTime: false, maxObjectBytes: 64 * 1024 * 1024 },
+    capabilities: {
+      conditionalPut: 'etag',
+      atomicPut: true,
+      listsModifiedTime: false,
+      maxObjectBytes: 64 * 1024 * 1024,
+    },
     async *list(prefix) {
       checkPrefix(prefix)
       yield* await listing(prefix)
@@ -63,7 +86,11 @@ export function createHttpTarget(settings: HttpSettings, deps: RemoteDeps): Sync
       const match = opts?.ifMatch
       const res = await send(urlOf(path), {
         method: 'PUT',
-        headers: { ...auth, 'Content-Type': 'application/octet-stream', ...(match === undefined ? {} : match === 'absent' ? { 'If-None-Match': '*' } : { 'If-Match': match }) },
+        headers: {
+          ...auth,
+          'Content-Type': 'application/octet-stream',
+          ...(match === undefined ? {} : match === 'absent' ? { 'If-None-Match': '*' } : { 'If-Match': match }),
+        },
         body: bytes as BodyInit,
       })
       if (res.status === 404 && match !== undefined) throw new TargetError('precondition-failed')
@@ -79,6 +106,8 @@ export function createHttpTarget(settings: HttpSettings, deps: RemoteDeps): Sync
       if (!res.ok && res.status !== 404) throw refusal(res.status)
     },
     stat,
-    async check() { await listing('') },
+    async check() {
+      await listing('')
+    },
   }
 }

@@ -15,10 +15,16 @@ export interface RightsContext {
 }
 
 export type Refusal = 'frozen' | 'locked' | 'voting-closed'
-export interface Rights { /** The item is offered to this person. */ shown: boolean; /** Why it is disabled, null when it can be used. */ reason: Refusal | null }
+export interface Rights {
+  /** The item is offered to this person. */ shown: boolean
+  /** Why it is disabled, null when it can be used. */ reason: Refusal | null
+}
 
 /** "Edit" is for the author and the facilitators; frozen ideas refuse, a locked board refuses all but facilitators. */
-export function editRights(note: Pick<SnapshotNote, 'mine' | 'frozen'>, c: Pick<RightsContext, 'moderator' | 'locked'>): Rights {
+export function editRights(
+  note: Pick<SnapshotNote, 'mine' | 'frozen'>,
+  c: Pick<RightsContext, 'moderator' | 'locked'>,
+): Rights {
   const shown = note.mine || c.moderator
   if (note.frozen) return { shown, reason: 'frozen' }
   if (c.locked && !c.moderator) return { shown, reason: 'locked' }
@@ -26,7 +32,11 @@ export function editRights(note: Pick<SnapshotNote, 'mine' | 'frozen'>, c: Pick<
 }
 
 /** Votes an unpublish takes away, and votes the idea or its cluster holds (what closed voting protects). */
-export function unpublishVotes(note: Pick<SnapshotNote, 'id' | 'groupId' | 'votes'>, notes: readonly Pick<SnapshotNote, 'groupId' | 'votes'>[], groups: readonly Pick<SnapshotGroup, 'id' | 'votes'>[]): { removed: number; held: number } {
+export function unpublishVotes(
+  note: Pick<SnapshotNote, 'id' | 'groupId' | 'votes'>,
+  notes: readonly Pick<SnapshotNote, 'groupId' | 'votes'>[],
+  groups: readonly Pick<SnapshotGroup, 'id' | 'votes'>[],
+): { removed: number; held: number } {
   const own = note.votes ?? 0
   const g = groups.find((x) => x.id === note.groupId)
   if (!g) return { removed: own, held: own }
@@ -46,4 +56,5 @@ export function unpublishRights(note: Pick<SnapshotNote, 'mine' | 'frozen'>, c: 
 }
 
 /** Whether to ask before sending an idea back: it carries votes, is pinned, or is someone else's. */
-export const unpublishNeedsConfirm = (note: Pick<SnapshotNote, 'mine' | 'pinned'>, removed: number): boolean => removed > 0 || !!note.pinned || !note.mine
+export const unpublishNeedsConfirm = (note: Pick<SnapshotNote, 'mine' | 'pinned'>, removed: number): boolean =>
+  removed > 0 || !!note.pinned || !note.mine

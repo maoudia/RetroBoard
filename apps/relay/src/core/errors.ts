@@ -29,7 +29,13 @@ export function wantsHtml(request: Request): boolean {
  */
 export function pickErrorResponse(request: Request, status: number, branded: Response | null, text: string): Response {
   if (branded && wantsHtml(request)) {
-    return new Response(request.method === 'HEAD' ? null : branded.body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
+    return new Response(request.method === 'HEAD' ? null : branded.body, {
+      status,
+      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+    })
   }
-  return new Response(request.method === 'HEAD' ? null : text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })
+  return new Response(request.method === 'HEAD' ? null : text, {
+    status,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  })
 }

@@ -171,10 +171,21 @@ export interface ChatMessage {
   removed?: 'author' | 'moderator'
 }
 
-export interface SnapshotChatMessage { id: string; name: string | null; mine: boolean; at: number; text: string; edited?: true; removed?: 'author' | 'moderator' }
+export interface SnapshotChatMessage {
+  id: string
+  name: string | null
+  mine: boolean
+  at: number
+  text: string
+  edited?: true
+  removed?: 'author' | 'moderator'
+}
 
 /** One sealed vote: who cast it (public, it is what makes the per-person budget checkable) and the ciphertext. */
-export interface SealedBallot { cid: string; sealed: string }
+export interface SealedBallot {
+  cid: string
+  sealed: string
+}
 
 export interface BoardState {
   settings: BoardSettings
@@ -229,12 +240,22 @@ export interface Dirty {
 }
 
 export type ErrorCode =
-  | 'locked' | 'not-found' | 'forbidden' | 'vote-limit' | 'limit-reached' | 'not-empty'
-  | 'last-column' | 'invalid' | 'same-column-required' | 'voting-closed' | 'not-votable' | 'item-limit' | 'phase' | 'frozen'
+  | 'locked'
+  | 'not-found'
+  | 'forbidden'
+  | 'vote-limit'
+  | 'limit-reached'
+  | 'not-empty'
+  | 'last-column'
+  | 'invalid'
+  | 'same-column-required'
+  | 'voting-closed'
+  | 'not-votable'
+  | 'item-limit'
+  | 'phase'
+  | 'frozen'
 
-export type Outcome =
-  | { ok: true; state: BoardState; dirty: Dirty }
-  | { ok: false; error: ErrorCode }
+export type Outcome = { ok: true; state: BoardState; dirty: Dirty } | { ok: false; error: ErrorCode }
 
 /** What a client receives. Voter identities, owner ids and secret counts are removed. */
 export interface SnapshotNote {
@@ -349,7 +370,14 @@ export interface Snapshot {
   /** Encrypted boards, facilitators only: the agent invitations. Absent when there is none. */
   agents?: AgentSession[]
   /** Encrypted boards: my role and whether I may steer. Absent on legacy boards (everyone steers). */
-  access?: { role: 'facilitator' | 'co-facilitator' | 'participant'; canSteer: boolean; bypassesPhase: boolean; canManageRoles: boolean; /** This tab is the lead facilitator (one-facilitator boards). */ isLead: boolean; /** The facilitator removed this session: it leaves the board. */ removed?: boolean }
+  access?: {
+    role: 'facilitator' | 'co-facilitator' | 'participant'
+    canSteer: boolean
+    bypassesPhase: boolean
+    canManageRoles: boolean
+    /** This tab is the lead facilitator (one-facilitator boards). */ isLead: boolean
+    /** The facilitator removed this session: it leaves the board. */ removed?: boolean
+  }
 }
 
 export interface ServerError {

@@ -42,12 +42,16 @@ describe('up and down votes, exact behaviour', () => {
 
   it('reports exactly the item that changed', () => {
     const { h, id } = board()
-    const n = h.run({ t: 'vote.up', kind: 'note', id: id('a') }) as unknown as { dirty: { notes: string[]; groups: string[] } }
+    const n = h.run({ t: 'vote.up', kind: 'note', id: id('a') }) as unknown as {
+      dirty: { notes: string[]; groups: string[] }
+    }
     expect(n.dirty.notes).toEqual([id('a')])
     expect(n.dirty.groups).toEqual([])
     h.run({ t: 'note.group', id: id('a'), ontoId: id('b') })
     const gid = Object.keys(h.state.groups)[0]!
-    const g = h.run({ t: 'vote.down', kind: 'cluster', id: gid }) as unknown as { dirty: { notes: string[]; groups: string[] } }
+    const g = h.run({ t: 'vote.down', kind: 'cluster', id: gid }) as unknown as {
+      dirty: { notes: string[]; groups: string[] }
+    }
     expect(g.dirty.groups).toEqual([gid])
     expect(g.dirty.notes).toEqual([])
   })
@@ -87,7 +91,10 @@ describe('up and down votes, exact behaviour', () => {
   it('the sealed ballot and the up and down style exclude each other in both orders', () => {
     const key = 'A'.repeat(43)
     const a = board()
-    expect(a.h.run({ t: 'settings.update', sealedBallot: true, ballotKey: key })).toEqual({ ok: false, error: 'invalid' })
+    expect(a.h.run({ t: 'settings.update', sealedBallot: true, ballotKey: key })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     const b = board('dots')
     expect(b.h.run({ t: 'settings.update', sealedBallot: true, ballotKey: key }).ok).toBe(true)
     expect(b.h.run({ t: 'settings.update', voteStyle: 'updown' })).toEqual({ ok: false, error: 'invalid' })

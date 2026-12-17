@@ -3,27 +3,66 @@ import { describe, expect, it } from 'vitest'
 import { type BoardChannel, createBoardCommands } from '../src'
 
 type View = Record<string, unknown>
-const baseView = (over: View = {}): Snapshot => ({
-  settings: { locked: false, votingClosed: false, maxVotesPerItem: 2, talkMode: 'ring', talkSelfStart: true, ...((over.settings as object) ?? {}) },
-  columns: [{ id: 'c1' }, { id: 'c2' }],
-  notes: [{ id: 'n1', columnId: 'c1', text: 'old', color: 1, groupId: null, mine: true, votable: true, myVotes: 0 }, { id: 'n2', columnId: 'c1', text: 'two', color: 0, groupId: null, mine: true, votable: true, myVotes: 0 }],
-  groups: [{ id: 'g1', columnId: 'c1', title: 'Old', votable: true, myVotes: 0 }],
-  votesLeft: 3,
-  ...over,
-  ...(over.settings ? { settings: { locked: false, votingClosed: false, maxVotesPerItem: 2, talkMode: 'ring', talkSelfStart: true, ...(over.settings as object) } } : {}),
-}) as unknown as Snapshot
+const baseView = (over: View = {}): Snapshot =>
+  ({
+    settings: {
+      locked: false,
+      votingClosed: false,
+      maxVotesPerItem: 2,
+      talkMode: 'ring',
+      talkSelfStart: true,
+      ...((over.settings as object) ?? {}),
+    },
+    columns: [{ id: 'c1' }, { id: 'c2' }],
+    notes: [
+      { id: 'n1', columnId: 'c1', text: 'old', color: 1, groupId: null, mine: true, votable: true, myVotes: 0 },
+      { id: 'n2', columnId: 'c1', text: 'two', color: 0, groupId: null, mine: true, votable: true, myVotes: 0 },
+    ],
+    groups: [{ id: 'g1', columnId: 'c1', title: 'Old', votable: true, myVotes: 0 }],
+    votesLeft: 3,
+    ...over,
+    ...(over.settings
+      ? {
+          settings: {
+            locked: false,
+            votingClosed: false,
+            maxVotesPerItem: 2,
+            talkMode: 'ring',
+            talkSelfStart: true,
+            ...(over.settings as object),
+          },
+        }
+      : {}),
+  }) as unknown as Snapshot
 
 function rig(view: Snapshot | null = baseView(), online = true) {
   const sent: Command[] = []
   const sizes: [number, number][] = []
-  const channel: BoardChannel = { connect() {}, updateIdentity() {}, close() {}, send: (c) => (online ? (sent.push(c), true) : false) }
-  const commands = createBoardCommands({ channel: () => channel, view: () => view, onHistory: (u, r) => sizes.push([u, r]) })
+  const channel: BoardChannel = {
+    connect() {},
+    updateIdentity() {},
+    close() {},
+    send: (c) => (online ? (sent.push(c), true) : false),
+  }
+  const commands = createBoardCommands({
+    channel: () => channel,
+    view: () => view,
+    onHistory: (u, r) => sizes.push([u, r]),
+  })
   return { sent, sizes, commands }
 }
 
 describe('chat edit and delete use cases (change chat-message-controls)', () => {
-  const line = (id: string, mine: boolean, removed?: 'author') => ({ id, name: null, mine, at: 1, text: 't', ...(removed ? { removed } : {}) })
-  const chatView = (canSteer: boolean) => baseView({ chat: [line('m1', true), line('m2', false), line('m3', true, 'author')], access: { canSteer } })
+  const line = (id: string, mine: boolean, removed?: 'author') => ({
+    id,
+    name: null,
+    mine,
+    at: 1,
+    text: 't',
+    ...(removed ? { removed } : {}),
+  })
+  const chatView = (canSteer: boolean) =>
+    baseView({ chat: [line('m1', true), line('m2', false), line('m3', true, 'author')], access: { canSteer } })
 
   it('sends the trimmed edit of my own line', () => {
     const { sent, commands } = rig(chatView(false))
@@ -42,7 +81,7 @@ describe('chat edit and delete use cases (change chat-message-controls)', () => 
     expect(sent).toHaveLength(1)
   })
 
-  it('deletes my own line, and any line for a facilitator, never another\'s for a participant', () => {
+  it("deletes my own line, and any line for a facilitator, never another's for a participant", () => {
     const participant = rig(chatView(false))
     expect(participant.commands.deleteChatMessage('m1')).toEqual({ ok: true })
     expect(participant.commands.deleteChatMessage('m2')).toEqual({ ok: false, error: 'forbidden' })
@@ -67,7 +106,10 @@ describe('chat edit and delete use cases (change chat-message-controls)', () => 
     const early = rig(null)
     expect(early.commands.editChatMessage('m1', 'x')).toEqual({ ok: true })
     expect(early.commands.deleteChatMessage('m1')).toEqual({ ok: true })
-    expect(early.sent).toStrictEqual([{ t: 'chat.edit', id: 'm1', text: 'x' }, { t: 'chat.delete', id: 'm1' }])
+    expect(early.sent).toStrictEqual([
+      { t: 'chat.edit', id: 'm1', text: 'x' },
+      { t: 'chat.delete', id: 'm1' },
+    ])
     expect(rig(chatView(true), false).commands.deleteChatMessage('m1')).toEqual({ ok: false, error: 'offline' })
   })
 })
@@ -101,9 +143,21 @@ describe('use cases that send one command, exactly', () => {
     ['previousPhase', (c) => c.previousPhase(), { t: 'agenda.prev' }],
     ['resetColumn', (c) => c.resetColumn('c1'), { t: 'column.reset', id: 'c1' }],
     ['resetVotes', (c) => c.resetVotes(), { t: 'vote.reset' }],
-    ['addAction with a due date', (c) => c.addAction('Fix', 'Bob', '2027-01-01'), { t: 'action.add', text: 'Fix', owner: 'Bob', due: '2027-01-01' }],
-    ['addAction with everything', (c) => c.addAction('Fix', 'Bob', '2027-01-01', 'n1'), { t: 'action.add', text: 'Fix', owner: 'Bob', due: '2027-01-01', sourceNote: 'n1' }],
-    ['resetTimer with the agenda clock', (c) => c.resetTimer(5, true), { t: 'timer.reset', minutes: 5, agendaClock: true }],
+    [
+      'addAction with a due date',
+      (c) => c.addAction('Fix', 'Bob', '2027-01-01'),
+      { t: 'action.add', text: 'Fix', owner: 'Bob', due: '2027-01-01' },
+    ],
+    [
+      'addAction with everything',
+      (c) => c.addAction('Fix', 'Bob', '2027-01-01', 'n1'),
+      { t: 'action.add', text: 'Fix', owner: 'Bob', due: '2027-01-01', sourceNote: 'n1' },
+    ],
+    [
+      'resetTimer with the agenda clock',
+      (c) => c.resetTimer(5, true),
+      { t: 'timer.reset', minutes: 5, agendaClock: true },
+    ],
   ]
   it.each(cases)('%s', (_name, run, expected) => {
     const { sent, commands } = rig()
@@ -113,7 +167,11 @@ describe('use cases that send one command, exactly', () => {
 
   it('cuts the imports and the phases to the protocol limits, and sends nothing for no import', () => {
     const { sent, commands } = rig()
-    const items = Array.from({ length: LIMITS.maxImport + 5 }, (_, i) => ({ text: `a${i}`, owner: '', status: 'todo' as const }))
+    const items = Array.from({ length: LIMITS.maxImport + 5 }, (_, i) => ({
+      text: `a${i}`,
+      owner: '',
+      status: 'todo' as const,
+    }))
     commands.importActions(items)
     expect((sent[0] as { items: unknown[] }).items).toHaveLength(LIMITS.maxImport)
     sent.length = 0
@@ -147,7 +205,17 @@ describe('editing on a locked board', () => {
 describe('locked boards, exactly', () => {
   const locked = () => rig(baseView({ settings: { locked: true } }))
   it('refuses the writes that are guarded, and still lets colours and cluster titles through', () => {
-    const guarded: ((c: ReturnType<typeof rig>['commands']) => unknown)[] = [(c) => c.editNote('n1', 'x'), (c) => c.deleteNote('n1'), (c) => c.unpublishNote('n1'), (c) => c.moveNote('n1', 'c2'), (c) => c.groupNotes('n1', 'n2'), (c) => c.ungroupNote('n1'), (c) => c.dissolveGroup('g1'), (c) => c.moveGroup('g1', 'c2'), (c) => c.mergeGroups('g1', 'g2')]
+    const guarded: ((c: ReturnType<typeof rig>['commands']) => unknown)[] = [
+      (c) => c.editNote('n1', 'x'),
+      (c) => c.deleteNote('n1'),
+      (c) => c.unpublishNote('n1'),
+      (c) => c.moveNote('n1', 'c2'),
+      (c) => c.groupNotes('n1', 'n2'),
+      (c) => c.ungroupNote('n1'),
+      (c) => c.dissolveGroup('g1'),
+      (c) => c.moveGroup('g1', 'c2'),
+      (c) => c.mergeGroups('g1', 'g2'),
+    ]
     for (const run of guarded) {
       const { sent, commands } = locked()
       expect(run(commands)).toEqual({ ok: false, error: 'locked' })
@@ -212,7 +280,11 @@ describe('undo and redo, exactly', () => {
     const sent: Command[] = []
     const sizes: [number, number][] = []
     const channel: BoardChannel = { connect() {}, updateIdentity() {}, close() {}, send: (c) => (sent.push(c), true) }
-    const commands = createBoardCommands({ channel: () => channel, view: () => view, onHistory: (u, r) => sizes.push([u, r]) })
+    const commands = createBoardCommands({
+      channel: () => channel,
+      view: () => view,
+      onHistory: (u, r) => sizes.push([u, r]),
+    })
     commands.editNote('n1', 'new')
     commands.editNote('n2', 'new')
     sent.length = 0
@@ -233,7 +305,11 @@ describe('undo and redo, exactly', () => {
     let online = true
     const sizes: [number, number][] = []
     const channel: BoardChannel = { connect() {}, updateIdentity() {}, close() {}, send: () => online }
-    const commands = createBoardCommands({ channel: () => channel, view: () => baseView(), onHistory: (u, r) => sizes.push([u, r]) })
+    const commands = createBoardCommands({
+      channel: () => channel,
+      view: () => baseView(),
+      onHistory: (u, r) => sizes.push([u, r]),
+    })
     commands.editNote('n1', 'new')
     online = false
     expect(commands.undo()).toEqual({ result: { ok: false, error: 'offline' }, label: 'edit' })
@@ -273,7 +349,11 @@ describe('publishing, exactly', () => {
     const commands = createBoardCommands({ channel: () => channel, view: () => view })
     commands.editNote('n1', 'new')
     commands.undo()
-    view = baseView({ notes: [{ id: 'n1', columnId: 'c1', text: 'new', color: 1, groupId: null, mine: true, votable: true, myVotes: 0 }] })
+    view = baseView({
+      notes: [
+        { id: 'n1', columnId: 'c1', text: 'new', color: 1, groupId: null, mine: true, votable: true, myVotes: 0 },
+      ],
+    })
     commands.redo()
     expect(commands.canUndo()).toBe(false)
   })
@@ -282,17 +362,45 @@ describe('publishing, exactly', () => {
 describe('history and rewind, exactly', () => {
   it('lists the history of the channel, nothing without a channel or without a history', () => {
     const entry = { id: 'e1' } as never
-    const withHistory = createBoardCommands({ channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: () => true, history: () => [entry] }), view: () => null })
+    const withHistory = createBoardCommands({
+      channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: () => true, history: () => [entry] }),
+      view: () => null,
+    })
     expect(withHistory.history()).toEqual([entry])
     expect(createBoardCommands({ channel: () => null, view: () => null }).history()).toEqual([])
-    expect(createBoardCommands({ channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: () => true }), view: () => null }).history()).toEqual([])
+    expect(
+      createBoardCommands({
+        channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: () => true }),
+        view: () => null,
+      }).history(),
+    ).toEqual([])
   })
 
   it('is offline without a channel, and tells the steps after a rewind', () => {
-    expect(createBoardCommands({ channel: () => null, view: () => null }).rewind('e')).toEqual({ result: { ok: false, error: 'offline' }, sent: 0, skipped: 0 })
-    const plan = { commands: [{ t: 'note.ungroup', id: 'n1' }, { t: 'note.ungroup', id: 'n2' }], skipped: 4, tooMany: false }
+    expect(createBoardCommands({ channel: () => null, view: () => null }).rewind('e')).toEqual({
+      result: { ok: false, error: 'offline' },
+      sent: 0,
+      skipped: 0,
+    })
+    const plan = {
+      commands: [
+        { t: 'note.ungroup', id: 'n1' },
+        { t: 'note.ungroup', id: 'n2' },
+      ],
+      skipped: 4,
+      tooMany: false,
+    }
     const sent: Command[] = []
-    const commands = createBoardCommands({ channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: (c) => (sent.push(c), true), rewindPlan: () => plan as never }), view: () => baseView() })
+    const commands = createBoardCommands({
+      channel: () => ({
+        connect() {},
+        updateIdentity() {},
+        close() {},
+        send: (c) => (sent.push(c), true),
+        rewindPlan: () => plan as never,
+      }),
+      view: () => baseView(),
+    })
     expect(commands.rewind('e')).toEqual({ result: { ok: true }, sent: 2, skipped: 4 })
     expect(sent).toEqual(plan.commands)
   })
@@ -347,25 +455,45 @@ describe('talk time and columns, exactly', () => {
   })
 
   it('gives the floor unless talk time is off', () => {
-    expect(rig(baseView({ settings: { talkMode: 'off' } })).commands.giveFloor('Ann', null)).toEqual({ ok: false, error: 'invalid' })
+    expect(rig(baseView({ settings: { talkMode: 'off' } })).commands.giveFloor('Ann', null)).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     expect(rig(null).commands.giveFloor('Ann', null)).toEqual({ ok: true })
     expect(rig(baseView({ settings: { talkMode: 'popup' } })).commands.giveFloor('Ann', null)).toEqual({ ok: true })
   })
 
   it('lets a participant take the floor only when talk time is on and self start is allowed', () => {
-    expect(rig(baseView({ settings: { talkMode: 'off', talkSelfStart: true } })).commands.takeFloor()).toEqual({ ok: false, error: 'forbidden' })
-    expect(rig(baseView({ settings: { talkMode: 'ring', talkSelfStart: false } })).commands.takeFloor()).toEqual({ ok: false, error: 'forbidden' })
-    expect(rig(baseView({ settings: { talkMode: 'off', talkSelfStart: false } })).commands.takeFloor()).toEqual({ ok: false, error: 'forbidden' })
-    expect(rig(baseView({ settings: { talkMode: 'ring', talkSelfStart: true } })).commands.takeFloor()).toEqual({ ok: true })
+    expect(rig(baseView({ settings: { talkMode: 'off', talkSelfStart: true } })).commands.takeFloor()).toEqual({
+      ok: false,
+      error: 'forbidden',
+    })
+    expect(rig(baseView({ settings: { talkMode: 'ring', talkSelfStart: false } })).commands.takeFloor()).toEqual({
+      ok: false,
+      error: 'forbidden',
+    })
+    expect(rig(baseView({ settings: { talkMode: 'off', talkSelfStart: false } })).commands.takeFloor()).toEqual({
+      ok: false,
+      error: 'forbidden',
+    })
+    expect(rig(baseView({ settings: { talkMode: 'ring', talkSelfStart: true } })).commands.takeFloor()).toEqual({
+      ok: true,
+    })
     expect(rig(null).commands.takeFloor()).toEqual({ ok: true })
   })
 
   it('keeps one column at least and the limit at most, and trusts a missing view', () => {
     const many = Array.from({ length: LIMITS.maxColumns }, (_, i) => ({ id: `c${i}` }))
-    expect(rig(baseView({ columns: many })).commands.addColumn({ title: 'x' })).toEqual({ ok: false, error: 'limit-reached' })
+    expect(rig(baseView({ columns: many })).commands.addColumn({ title: 'x' })).toEqual({
+      ok: false,
+      error: 'limit-reached',
+    })
     expect(rig(baseView({ columns: many.slice(1) })).commands.addColumn({ title: 'x' })).toEqual({ ok: true })
     expect(rig(null).commands.addColumn({ title: 'x' })).toEqual({ ok: true })
-    expect(rig(baseView({ columns: [{ id: 'c1' }] })).commands.deleteColumn('c1')).toEqual({ ok: false, error: 'last-column' })
+    expect(rig(baseView({ columns: [{ id: 'c1' }] })).commands.deleteColumn('c1')).toEqual({
+      ok: false,
+      error: 'last-column',
+    })
     expect(rig(baseView({ columns: [{ id: 'c1' }, { id: 'c2' }] })).commands.deleteColumn('c1')).toEqual({ ok: true })
     expect(rig(null).commands.deleteColumn('c1')).toEqual({ ok: true })
   })

@@ -1,10 +1,20 @@
 import { alice, bob, harness } from '@retroboard/testkit'
 import { describe, expect, it } from 'vitest'
-import { CHAT_MAX_MESSAGES, createBoard, DEFAULT_COLUMN_ICON, DEFAULT_THEME_ID, DISPLAY_SCALES, type Outcome } from '../src'
+import {
+  CHAT_MAX_MESSAGES,
+  createBoard,
+  DEFAULT_COLUMN_ICON,
+  DEFAULT_THEME_ID,
+  DISPLAY_SCALES,
+  type Outcome,
+} from '../src'
 import { clean } from '../src/shared/outcome'
 
 const CLEAN = { meta: false, notes: [], groups: [], actions: [], wipe: false }
-const ok = (o: Outcome) => { if (!o.ok) throw new Error(o.error); return o }
+const ok = (o: Outcome) => {
+  if (!o.ok) throw new Error(o.error)
+  return o
+}
 
 describe('what a command reports as changed, exactly', () => {
   it('a clean outcome starts with nothing changed, and every list is its own', () => {
@@ -63,7 +73,9 @@ describe('what a command reports as changed, exactly', () => {
       const h = harness()
       const first = ok(h.run({ t: 'chat.post', text: ' hello ' }, alice))
       expect(first.dirty).toEqual({ ...CLEAN, meta: true })
-      expect(first.state.chat).toEqual([{ id: expect.any(String), cid: alice.cid, name: 'Alice', at: h.now, text: 'hello' }])
+      expect(first.state.chat).toEqual([
+        { id: expect.any(String), cid: alice.cid, name: 'Alice', at: h.now, text: 'hello' },
+      ])
       for (let i = 0; i < CHAT_MAX_MESSAGES + 5; i++) h.run({ t: 'chat.post', text: `line ${i}` }, bob)
       expect(h.state.chat).toHaveLength(CHAT_MAX_MESSAGES)
       expect(h.state.chat!.at(-1)!.text).toBe(`line ${CHAT_MAX_MESSAGES + 4}`)

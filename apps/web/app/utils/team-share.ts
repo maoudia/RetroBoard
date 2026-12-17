@@ -27,15 +27,22 @@ export async function teamFromHash(hash: string): Promise<TeamShare | null> {
   if (!key || !sealed || extra.length || key.length !== 32) return null
   const plain = await open(key, sealed, AAD)
   if (!plain) return null
-  try { return parseTeamShare(JSON.parse(fromUtf8(plain))) } catch { return null }
+  try {
+    return parseTeamShare(JSON.parse(fromUtf8(plain)))
+  } catch {
+    return null
+  }
 }
 
-export const buildTeamFile = (share: TeamShare): string => `${JSON.stringify({ format: TEAM_FILE_FORMAT, version: 1, team: share }, null, 2)}\n`
+export const buildTeamFile = (share: TeamShare): string =>
+  `${JSON.stringify({ format: TEAM_FILE_FORMAT, version: 1, team: share }, null, 2)}\n`
 
 /** The team of a `.retroteam` file, or null when the file is not one of this version. */
 export function parseTeamFile(text: string): TeamShare | null {
   try {
     const f = JSON.parse(text) as { format?: unknown; version?: unknown; team?: unknown } | null
     return f && f.format === TEAM_FILE_FORMAT && f.version === 1 ? parseTeamShare(f.team) : null
-  } catch { return null }
+  } catch {
+    return null
+  }
 }

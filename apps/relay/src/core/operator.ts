@@ -15,7 +15,9 @@ const clean = (value: string | undefined): string => (value ?? '').replace(/\s+/
 /** `/operator.json`: the configured operator, or `{}` for the hosted defaults. Public text, read by the legal pages. */
 export function operatorResponse(settings: OperatorSettings, head: boolean): Response {
   const name = clean(settings.OPERATOR_NAME)
-  const body = name ? { name, address: clean(settings.OPERATOR_ADDRESS), contact: clean(settings.OPERATOR_CONTACT) } : {}
+  const body = name
+    ? { name, address: clean(settings.OPERATOR_ADDRESS), contact: clean(settings.OPERATOR_CONTACT) }
+    : {}
   return new Response(head ? null : JSON.stringify(body), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   })

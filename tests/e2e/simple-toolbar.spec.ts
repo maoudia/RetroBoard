@@ -11,7 +11,17 @@ async function simpleBoard(page: Page, autoAgenda = false) {
 }
 
 const IN_MORE = ['btn-redo', 'btn-history', 'btn-filter', 'btn-writing', 'btn-activity', 'btn-boards', 'btn-variant']
-const IN_VIEW = ['btn-share', 'btn-participants', 'btn-actions', 'btn-chat', 'btn-presenter', 'btn-export', 'btn-options', 'btn-more', 'btn-profile']
+const IN_VIEW = [
+  'btn-share',
+  'btn-participants',
+  'btn-actions',
+  'btn-chat',
+  'btn-presenter',
+  'btn-export',
+  'btn-options',
+  'btn-more',
+  'btn-profile',
+]
 
 /** Deleting a note is the shortest action that can be taken back, by undo and from the history. */
 async function deleteNote(page: Page, text: string) {
@@ -24,7 +34,10 @@ async function deleteNote(page: Page, text: string) {
 }
 
 /** Buttons a person can see in the toolbar tools, the closed menus left out. */
-const inView = (page: Page) => page.locator('nav.tools button:visible').evaluateAll((els) => els.filter((e) => !e.closest('[popover]')).map((e) => e.getAttribute('data-testid')))
+const inView = (page: Page) =>
+  page
+    .locator('nav.tools button:visible')
+    .evaluateAll((els) => els.filter((e) => !e.closest('[popover]')).map((e) => e.getAttribute('data-testid')))
 
 test('simple mode keeps the essential tools in view, advanced keeps every button', async ({ page }) => {
   await simpleBoard(page)
@@ -36,7 +49,11 @@ test('simple mode keeps the essential tools in view, advanced keeps every button
   for (const id of IN_MORE) await expect(more.getByTestId(id)).toBeVisible()
   for (const id of IN_MORE) await expect(more.getByTestId(id)).toHaveText(/\p{L}/u)
   await expect(more.getByTestId('btn-redo')).toBeDisabled()
-  expect((await axe(page).include('header.toolbar').analyze()).violations.map((v) => `${v.id} ${v.nodes.map((n) => n.html).join(' ')}`)).toEqual([])
+  expect(
+    (await axe(page).include('header.toolbar').analyze()).violations.map(
+      (v) => `${v.id} ${v.nodes.map((n) => n.html).join(' ')}`,
+    ),
+  ).toEqual([])
   await page.keyboard.press('Escape')
   await expect(more).toBeHidden()
   await expect(page.getByTestId('btn-more')).toBeFocused()
@@ -45,7 +62,8 @@ test('simple mode keeps the essential tools in view, advanced keeps every button
   await setMode(page.getByRole('dialog'), 'advanced')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('btn-more')).toHaveCount(0)
-  for (const id of ['btn-history', 'btn-filter', 'btn-writing', 'btn-activity', 'btn-boards', 'btn-variant']) await expect(page.getByTestId(id)).toBeVisible()
+  for (const id of ['btn-history', 'btn-filter', 'btn-writing', 'btn-activity', 'btn-boards', 'btn-variant'])
+    await expect(page.getByTestId(id)).toBeVisible()
 })
 
 test('the More menu works from the keyboard, one level of Escape at a time', async ({ page }) => {
@@ -134,15 +152,26 @@ test('the tools never cover the agenda timer', async ({ page }) => {
   await deleteNote(page, 'Alpha') // undo joins the tools
   for (const width of [1101, 1180, 1280, 1366, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 })
-    await expect.poll(() => page.evaluate(() => {
-      const timer = document.querySelector('header.toolbar .timer-slot')!
-      const right = Math.max(...[timer, ...timer.querySelectorAll('*')].map((e) => e.getBoundingClientRect().right))
-      return Math.round(document.querySelector('[data-testid="btn-share"]')!.getBoundingClientRect().left - right)
-    }), `gap at ${width}`).toBeGreaterThanOrEqual(0)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const timer = document.querySelector('header.toolbar .timer-slot')!
+            const right = Math.max(
+              ...[timer, ...timer.querySelectorAll('*')].map((e) => e.getBoundingClientRect().right),
+            )
+            return Math.round(document.querySelector('[data-testid="btn-share"]')!.getBoundingClientRect().left - right)
+          }),
+        `gap at ${width}`,
+      )
+      .toBeGreaterThanOrEqual(0)
   }
 })
 
-for (const [name, size] of [['phone', { width: 360, height: 740 }], ['TV', { width: 2560, height: 1440 }]] as const) {
+for (const [name, size] of [
+  ['phone', { width: 360, height: 740 }],
+  ['TV', { width: 2560, height: 1440 }],
+] as const) {
   test(`the More menu fits on a ${name}`, async ({ page }) => {
     await simpleBoard(page)
     await page.setViewportSize(size)

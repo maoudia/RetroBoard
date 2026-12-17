@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BUTTON, DEFAULT_PLACE, MARGIN, NO_INSETS, PLACES, badgeSide, convert, dock, drawerSide, fromPixels, keyboardHeight, mirror, nextPlace, placeKey, placeOf, position,
-  rest, span, stepFree, validMode, validPlace, type Box, type Insets, type Place,
+  BUTTON,
+  DEFAULT_PLACE,
+  MARGIN,
+  NO_INSETS,
+  PLACES,
+  badgeSide,
+  convert,
+  dock,
+  drawerSide,
+  fromPixels,
+  keyboardHeight,
+  mirror,
+  nextPlace,
+  placeKey,
+  placeOf,
+  position,
+  rest,
+  span,
+  stepFree,
+  validMode,
+  validPlace,
+  type Box,
+  type Insets,
+  type Place,
 } from '../app/utils/chat-dock'
 
 const SIZES = { phone: { w: 360, h: 740 }, laptop: { w: 1280, h: 800 }, wide: { w: 2560, h: 1440 } } as const
@@ -152,7 +174,16 @@ describe('validation of stored values', () => {
     expect(validPlace({ mode: 'free', x: 0.2, y: 0.9 })).toEqual({ mode: 'free', x: 0.2, y: 0.9 })
   })
   it('falls back to the default on anything else', () => {
-    for (const bad of [null, 3, 'x', {}, { mode: 'snap', edge: 'middle', at: 0.5 }, { mode: 'snap', edge: 'left' }, { mode: 'free', x: 'a', y: 1 }, { mode: 'snap', edge: 'left', at: Number.NaN }]) {
+    for (const bad of [
+      null,
+      3,
+      'x',
+      {},
+      { mode: 'snap', edge: 'middle', at: 0.5 },
+      { mode: 'snap', edge: 'left' },
+      { mode: 'free', x: 'a', y: 1 },
+      { mode: 'snap', edge: 'left', at: Number.NaN },
+    ]) {
       expect(validPlace(bad)).toEqual(DEFAULT_PLACE)
     }
   })
@@ -182,7 +213,10 @@ describe('move mode', () => {
       const k = placeKey(p)
       if (!k || depth > 6) return
       seen.add(k)
-      for (const d of ['left', 'right', 'up', 'down'] as const) { const n = nextPlace(p, d); if (JSON.stringify(n) !== JSON.stringify(p)) walk(n, depth + 1) }
+      for (const d of ['left', 'right', 'up', 'down'] as const) {
+        const n = nextPlace(p, d)
+        if (JSON.stringify(n) !== JSON.stringify(p)) walk(n, depth + 1)
+      }
     }
     walk(placeOf('right'), 0)
     expect([...seen].sort()).toEqual(PLACES.map((p) => p.key).sort())

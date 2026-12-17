@@ -73,7 +73,9 @@ export function useLiveCarryOver() {
 
     try {
       // Create a channel factory and transport for this board
-      const channelFactory = $ports.encryptedChannelFactory(invite.ring, undefined, { solo: isSolo(invite.ring.roomId) })
+      const channelFactory = $ports.encryptedChannelFactory(invite.ring, undefined, {
+        solo: isSolo(invite.ring.roomId),
+      })
       const { randomId } = await import('~/utils/storage')
 
       return await new Promise<ImportedAction[] | null>((resolve) => {

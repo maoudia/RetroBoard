@@ -12,19 +12,31 @@ export function useGroupActions(item: () => GroupItem) {
   const board = useBoardStore()
   const ui = useUiStore()
   const gate = computed(() => board.availability('action.add'))
-  const mergeTargets = computed(() => board.itemsFor(item().group.columnId, 'time').filter((i): i is GroupItem => i.kind === 'group' && i.group.id !== item().group.id))
+  const mergeTargets = computed(() =>
+    board
+      .itemsFor(item().group.columnId, 'time')
+      .filter((i): i is GroupItem => i.kind === 'group' && i.group.id !== item().group.id),
+  )
   const otherColumns = computed(() => board.columns.filter((c) => c.id !== item().group.columnId))
-  const entries = computed(() => groupActions({
-    locked: board.locked,
-    frozen: !!item().group.frozen,
-    pinned: !!item().group.pinned,
-    canSteer: board.access.canSteer,
-    actionAllowed: gate.value.allowed,
-    mergeTargets: mergeTargets.value.length,
-    otherColumns: otherColumns.value.length,
-  }))
+  const entries = computed(() =>
+    groupActions({
+      locked: board.locked,
+      frozen: !!item().group.frozen,
+      pinned: !!item().group.pinned,
+      canSteer: board.access.canSteer,
+      actionAllowed: gate.value.allowed,
+      mergeTargets: mergeTargets.value.length,
+      otherColumns: otherColumns.value.length,
+    }),
+  )
   const has = (id: GroupActionId) => entries.value.some((e) => e.id === id)
-  const actionTitle = computed(() => (gate.value.allowed ? undefined : t('gated.actions.closed', { phase: gate.value.closedBy ? t(`agenda.phase.${gate.value.closedBy}` as never) : '' })))
+  const actionTitle = computed(() =>
+    gate.value.allowed
+      ? undefined
+      : t('gated.actions.closed', {
+          phase: gate.value.closedBy ? t(`agenda.phase.${gate.value.closedBy}` as never) : '',
+        }),
+  )
   /** A voted group asks before it is dissolved. */
   const voted = computed(() => (item().group.votes ?? 0) > 0 || item().group.myVotes > 0 || item().votes > 0)
   const dissolveAsk = ref(false)
@@ -49,7 +61,29 @@ export function useGroupActions(item: () => GroupItem) {
     board.commands.mergeGroups(item().group.id, targetId)
     ui.openGroup(target?.group.columnId ?? item().group.columnId, targetId)
   }
-  const dissolve = () => { if (voted.value) dissolveAsk.value = true; else doDissolve() }
+  const dissolve = () => {
+    if (voted.value) dissolveAsk.value = true
+    else doDissolve()
+  }
   const doDissolve = () => board.commands.dissolveGroup(item().group.id)
-  return { entries, has, mergeTargets, otherColumns, actionTitle, voted, dissolveAsk, open, rename, recolor, morePalette, togglePin, toggleFreeze, toAction, moveTo, mergeInto, dissolve, doDissolve }
+  return {
+    entries,
+    has,
+    mergeTargets,
+    otherColumns,
+    actionTitle,
+    voted,
+    dissolveAsk,
+    open,
+    rename,
+    recolor,
+    morePalette,
+    togglePin,
+    toggleFreeze,
+    toAction,
+    moveTo,
+    mergeInto,
+    dissolve,
+    doDissolve,
+  }
 }

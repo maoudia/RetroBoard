@@ -7,7 +7,10 @@ import { buildSnapshot } from '../src'
 function board() {
   const h = harness()
   h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' })
-  const add = (text: string, col = 0) => { h.run({ t: 'note.add', columnId: h.col(col), text }); return Object.values(h.state.notes).find((n) => n.text === text)!.id }
+  const add = (text: string, col = 0) => {
+    h.run({ t: 'note.add', columnId: h.col(col), text })
+    return Object.values(h.state.notes).find((n) => n.text === text)!.id
+  }
   const snap = (viewer = alice) => buildSnapshot(h.state, { cid: viewer.cid }, [], 1_000)
   return { h, add, snap }
 }

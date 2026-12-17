@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test'
 import { closeShare, createBoard, join, noteByText, phoneLayout, publishNote } from './helpers'
 
 /** Owner feedback 2026-11-03 (change feedback-wave-4): ten screenshots of UX defects. */
-async function twoPeople(page: import('@playwright/test').Page, browser: import('@playwright/test').Browser, template = 'start-stop-continue') {
+async function twoPeople(
+  page: import('@playwright/test').Page,
+  browser: import('@playwright/test').Browser,
+  template = 'start-stop-continue',
+) {
   await createBoard(page, { template, name: 'Alice', keepShare: true })
   const link = await page.getByTestId('share-url').inputValue()
   await closeShare(page)
@@ -11,7 +15,10 @@ async function twoPeople(page: import('@playwright/test').Page, browser: import(
 }
 
 test.describe('feedback wave 4', () => {
-  test('hide for now works for everybody when all users are facilitators, and a refusal is never silent', async ({ page, browser }) => {
+  test('hide for now works for everybody when all users are facilitators, and a refusal is never silent', async ({
+    page,
+    browser,
+  }) => {
     const bob = await twoPeople(page, browser)
     const cols = (p: typeof page) => p.locator('section[data-testid^="column-"]')
     await expect(cols(bob.page)).toHaveCount(3)
@@ -23,7 +30,10 @@ test.describe('feedback wave 4', () => {
     await bob.ctx.close()
   })
 
-  test('the chat is opaque, shows the status line by default and uses each author colour', async ({ page, browser }) => {
+  test('the chat is opaque, shows the status line by default and uses each author colour', async ({
+    page,
+    browser,
+  }) => {
     const bob = await twoPeople(page, browser)
     // Bob picks his avatar colour: Alice sees it in the participants menu and in the chat.
     await bob.page.getByTestId('btn-profile').click()
@@ -31,7 +41,10 @@ test.describe('feedback wave 4', () => {
     const hue = Number((await bob.page.locator('.hue').nth(4).getAttribute('aria-label'))!.replace(/\D/g, ''))
     await bob.page.keyboard.press('Escape')
     await page.getByTestId('btn-participants').click()
-    await expect(page.locator('li[data-testid^="peer-"]', { hasText: 'Bob' }).locator('.av')).toHaveAttribute('data-hue', String(hue))
+    await expect(page.locator('li[data-testid^="peer-"]', { hasText: 'Bob' }).locator('.av')).toHaveAttribute(
+      'data-hue',
+      String(hue),
+    )
     await page.keyboard.press('Escape')
 
     await bob.page.getByTestId('btn-chat').click()
@@ -65,11 +78,19 @@ test.describe('feedback wave 4', () => {
     await expect(area).toHaveValue('')
   })
 
-  test('the writing size is set in place: S M L, a link for all columns, and Write only shows or hides', async ({ page, isMobile }) => {
-    test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'a phone has no writing area to resize: it writes in the bottom sheet')
+  test('the writing size is set in place: S M L, a link for all columns, and Write only shows or hides', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(
+      phoneLayout({ isMobile, viewport: page.viewportSize() }),
+      'a phone has no writing area to resize: it writes in the bottom sheet',
+    )
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await expect(page.getByTestId('btn-writing-sizes')).toHaveCount(0)
-    const ids = await page.locator('section[data-testid^="column-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('column-', '')))
+    const ids = await page
+      .locator('section[data-testid^="column-"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('column-', '')))
     await page.getByTestId(`area-large-${ids[0]}`).click()
     await expect(page.getByTestId(`area-large-${ids[0]}`)).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId(`area-large-${ids[1]}`)).toHaveAttribute('aria-pressed', 'false')
@@ -122,7 +143,9 @@ test.describe('feedback wave 4', () => {
   })
 })
 
-test('a person can spend all votes on one idea when the board allows it (change vote-all-on-one-idea)', async ({ page }) => {
+test('a person can spend all votes on one idea when the board allows it (change vote-all-on-one-idea)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Une seule idee')
   await page.getByTestId('btn-options').click()
@@ -151,10 +174,14 @@ test('settings can be exported to a file and imported back (change export-destin
   const text = readFileSync(path!, 'utf8')
   expect(JSON.parse(text)).toMatchObject({ format: 'retroboard-settings', version: 1, settings: { sound: false } })
   await sound.check()
-  await page.getByTestId('settings-import-file').setInputFiles({ name: 'retroboard-settings.json', mimeType: 'application/json', buffer: Buffer.from(text) })
+  await page
+    .getByTestId('settings-import-file')
+    .setInputFiles({ name: 'retroboard-settings.json', mimeType: 'application/json', buffer: Buffer.from(text) })
   await expect(sound).not.toBeChecked()
   // A foreign file is refused.
-  await page.getByTestId('settings-import-file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') })
+  await page
+    .getByTestId('settings-import-file')
+    .setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') })
   await expect(page.getByText(/pas un fichier de réglages RetroBoard/)).toBeVisible()
 
   // Protected by a passphrase: the file does not read, and imports back only with the passphrase.
@@ -174,7 +201,10 @@ test('settings can be exported to a file and imported back (change export-destin
   await page.getByTestId('settings-import-file').setInputFiles(upload)
   await expect(sound).not.toBeChecked()
   // The same passphrase gives the plain file back.
-  const [opened] = await Promise.all([page.waitForEvent('download'), page.getByTestId('my-data-protected-file').setInputFiles(upload)])
+  const [opened] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('my-data-protected-file').setInputFiles(upload),
+  ])
   expect(opened.suggestedFilename()).toMatch(/^retroboard-settings-\d{4}-\d{2}-\d{2}\.json$/)
   expect(readFileSync((await opened.path())!, 'utf8')).toContain('"sound": false')
 })

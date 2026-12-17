@@ -1,27 +1,84 @@
 import { alice, harness } from '@retroboard/testkit'
 import { describe, expect, it } from 'vitest'
-import { type AgendaState, type BoardState, type Command, columnsFromTemplate, createBoard, DEFAULT_COLUMN_ICON, getTemplate, LIMITS, MIN, NOTE_TEXT_MIN, type Outcome, reduce } from '../src'
+import {
+  type AgendaState,
+  type BoardState,
+  type Command,
+  columnsFromTemplate,
+  createBoard,
+  DEFAULT_COLUMN_ICON,
+  getTemplate,
+  LIMITS,
+  MIN,
+  NOTE_TEXT_MIN,
+  type Outcome,
+  reduce,
+} from '../src'
 
 const CLEAN = { meta: false, notes: [], groups: [], actions: [], wipe: false }
 const META = { ...CLEAN, meta: true }
 let n = 0
 /** Straight to the reducer, with a fixed clock, so the wire schema cannot refuse first. */
-const run = (state: BoardState, command: unknown, now = 10_000): Outcome => reduce(state, command as Command, alice, { now, newId: () => `id${n++}` })
-const ok = (o: Outcome) => { if (!o.ok) throw new Error(o.error); return o }
+const run = (state: BoardState, command: unknown, now = 10_000): Outcome =>
+  reduce(state, command as Command, alice, { now, newId: () => `id${n++}` })
+const ok = (o: Outcome) => {
+  if (!o.ok) throw new Error(o.error)
+  return o
+}
 const fresh = () => createBoard({ newId: () => `c${n++}` })
-const phase = (id: string, kind: AgendaState['phases'][number]['kind'], minutes: number, actualMs?: number) => ({ id, kind, plannedMs: minutes * MIN, ...(actualMs === undefined ? {} : { actualMs }) })
-const withAgenda = (state: BoardState, over: Partial<AgendaState> = {}): BoardState => ({ ...state, agenda: { phases: [phase('p0', 'write', 10), phase('p1', 'group', 10), phase('p2', 'close', 5)], current: 0, startedAt: 0, pausedAt: null, rules: true, autoPublish: true, ...over } })
+const phase = (id: string, kind: AgendaState['phases'][number]['kind'], minutes: number, actualMs?: number) => ({
+  id,
+  kind,
+  plannedMs: minutes * MIN,
+  ...(actualMs === undefined ? {} : { actualMs }),
+})
+const withAgenda = (state: BoardState, over: Partial<AgendaState> = {}): BoardState => ({
+  ...state,
+  agenda: {
+    phases: [phase('p0', 'write', 10), phase('p1', 'group', 10), phase('p2', 'close', 5)],
+    current: 0,
+    startedAt: 0,
+    pausedAt: null,
+    rules: true,
+    autoPublish: true,
+    ...over,
+  },
+})
 
 describe('setting up a board, exactly', () => {
   it('needs an empty board and a template that exists', () => {
     const done = { ...fresh(), settings: { ...fresh().settings, initialized: true } }
-    expect(run(done, { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' })).toEqual({ ok: false, error: 'not-empty' })
-    expect(run(fresh(), { t: 'board.init', templateId: 'nope', themeId: 'studio' })).toEqual({ ok: false, error: 'not-found' })
+    expect(run(done, { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' })).toEqual({
+      ok: false,
+      error: 'not-empty',
+    })
+    expect(run(fresh(), { t: 'board.init', templateId: 'nope', themeId: 'studio' })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
   })
 
   it('takes the columns of the template, the theme, the title and the options it is given, and says the board was wiped', () => {
-    const out = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel', title: 'Sprint 9', locale: 'en', openFacilitation: true, announceArrivals: false }))
-    expect(out.state.settings).toMatchObject({ initialized: true, templateId: 'start-stop-continue', themeId: 'noel', title: 'Sprint 9', locale: 'en', openFacilitation: true, announceArrivals: false })
+    const out = ok(
+      run(fresh(), {
+        t: 'board.init',
+        templateId: 'start-stop-continue',
+        themeId: 'noel',
+        title: 'Sprint 9',
+        locale: 'en',
+        openFacilitation: true,
+        announceArrivals: false,
+      }),
+    )
+    expect(out.state.settings).toMatchObject({
+      initialized: true,
+      templateId: 'start-stop-continue',
+      themeId: 'noel',
+      title: 'Sprint 9',
+      locale: 'en',
+      openFacilitation: true,
+      announceArrivals: false,
+    })
     expect(out.state.columns).toHaveLength(getTemplate('start-stop-continue')!.columns.length)
     expect(out.dirty).toEqual({ ...META, wipe: true })
     const plain = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' }))
@@ -33,12 +90,21 @@ describe('setting up a board, exactly', () => {
   it('records the publish announcement at creation only when it is given (change publish-announcements)', () => {
     const plain = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' }))
     expect(plain.state.settings).not.toHaveProperty('announcePublish')
-    expect(ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', announcePublish: true })).state.settings.announcePublish).toBe(true)
-    expect(ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', announcePublish: false })).state.settings.announcePublish).toBe(false)
+    expect(
+      ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', announcePublish: true }))
+        .state.settings.announcePublish,
+    ).toBe(true)
+    expect(
+      ok(
+        run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', announcePublish: false }),
+      ).state.settings.announcePublish,
+    ).toBe(false)
   })
 
   it('changes the publish announcement later, and leaves it absent (off) otherwise (change publish-announcements)', () => {
-    expect(ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings).not.toHaveProperty('announcePublish')
+    expect(ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings).not.toHaveProperty(
+      'announcePublish',
+    )
     const on = ok(run(harness().state, { t: 'settings.update', announcePublish: true })).state
     expect(on.settings.announcePublish).toBe(true)
     expect(ok(run(on, { t: 'settings.update', announcePublish: false })).state.settings.announcePublish).toBe(false)
@@ -46,13 +112,33 @@ describe('setting up a board, exactly', () => {
   })
 
   it('takes custom columns when there are some, each with a new id, its subtitle, its icon, and its colour or vote setting only when given', () => {
-    const out = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', columns: [{ title: 'One' }, { title: 'Two', subtitle: 'sub', icon: 'bug', color: 0, votable: false }, { title: 'Three', votable: true }] }))
+    const out = ok(
+      run(fresh(), {
+        t: 'board.init',
+        templateId: 'start-stop-continue',
+        themeId: 'studio',
+        columns: [
+          { title: 'One' },
+          { title: 'Two', subtitle: 'sub', icon: 'bug', color: 0, votable: false },
+          { title: 'Three', votable: true },
+        ],
+      }),
+    )
     const [one, two, three] = out.state.columns
     expect(one).toStrictEqual({ id: expect.any(String), title: 'One', subtitle: '', icon: DEFAULT_COLUMN_ICON })
-    expect(two).toStrictEqual({ id: expect.any(String), title: 'Two', subtitle: 'sub', icon: 'bug', color: 0, votable: false })
+    expect(two).toStrictEqual({
+      id: expect.any(String),
+      title: 'Two',
+      subtitle: 'sub',
+      icon: 'bug',
+      color: 0,
+      votable: false,
+    })
     expect(three).toStrictEqual({ id: expect.any(String), title: 'Three', subtitle: '', icon: DEFAULT_COLUMN_ICON })
     expect(new Set(out.state.columns.map((c) => c.id)).size).toBe(3)
-    const none = ok(run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', columns: [] }))
+    const none = ok(
+      run(fresh(), { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', columns: [] }),
+    )
     expect(none.state.columns).toHaveLength(getTemplate('start-stop-continue')!.columns.length)
   })
 })
@@ -71,7 +157,10 @@ describe('changing the format, exactly', () => {
   it('wipes the board when asked to (mode or the old flag), or when there is nothing to keep', () => {
     const h = harness()
     h.run({ t: 'note.add', columnId: h.col(0), text: 'x' }, alice)
-    for (const cmd of [{ t: 'template.apply', templateId: 'daki', mode: 'wipe' }, { t: 'template.apply', templateId: 'daki', wipe: true }]) {
+    for (const cmd of [
+      { t: 'template.apply', templateId: 'daki', mode: 'wipe' },
+      { t: 'template.apply', templateId: 'daki', wipe: true },
+    ]) {
       const out = ok(run(h.state, cmd))
       expect(out.state.notes).toEqual({})
       expect(out.state.groups).toEqual({})
@@ -88,7 +177,10 @@ describe('changing the format, exactly', () => {
     h.run({ t: 'board.init', templateId: 'starfish', themeId: 'studio' })
     const cols = h.state.columns.map((c) => c.id)
     expect(cols).toHaveLength(many.columns.length)
-    const add = (text: string, col: number) => { h.run({ t: 'note.add', columnId: cols[col]!, text }, alice); return Object.values(h.state.notes).find((x) => x.text === text)!.id }
+    const add = (text: string, col: number) => {
+      h.run({ t: 'note.add', columnId: cols[col]!, text }, alice)
+      return Object.values(h.state.notes).find((x) => x.text === text)!.id
+    }
     const first = add('first', 0)
     const last = add('last', cols.length - 1)
     const second = add('second', 1)
@@ -103,7 +195,12 @@ describe('changing the format, exactly', () => {
     expect(out.state.groups[g]!.columnId).toBe(ids[1])
     expect(out.dirty.meta).toBe(true)
     expect(out.dirty.wipe).toBe(false)
-    expect([...out.dirty.notes].sort()).toEqual(Object.values(h.state.notes).filter((x) => out.state.notes[x.id]!.columnId !== x.columnId).map((x) => x.id).sort())
+    expect([...out.dirty.notes].sort()).toEqual(
+      Object.values(h.state.notes)
+        .filter((x) => out.state.notes[x.id]!.columnId !== x.columnId)
+        .map((x) => x.id)
+        .sort(),
+    )
     expect(out.dirty.notes).not.toContain(first)
     expect(out.dirty.groups).toEqual([])
     expect(out.state.settings.templateId).toBe('start-stop-continue')
@@ -130,7 +227,11 @@ describe('changing the format, exactly', () => {
     const h = harness()
     h.run({ t: 'note.add', columnId: h.col(0), text: 'a' }, alice)
     const [id] = Object.keys(h.state.notes) as [string]
-    const state = { ...h.state, notes: { ...h.state.notes, [id]: { ...h.state.notes[id]!, columnId: 'ghost' } }, groups: { g: { id: 'g', columnId: 'ghost', title: '', voters: [] } } } as unknown as BoardState
+    const state = {
+      ...h.state,
+      notes: { ...h.state.notes, [id]: { ...h.state.notes[id]!, columnId: 'ghost' } },
+      groups: { g: { id: 'g', columnId: 'ghost', title: '', voters: [] } },
+    } as unknown as BoardState
     const out = ok(run(state, { t: 'template.apply', templateId: 'start-stop-continue', mode: 'migrate' }))
     const last = out.state.columns[out.state.columns.length - 1]!.id
     expect(out.state.notes[id]!.columnId).toBe(last)
@@ -150,27 +251,93 @@ describe('settings, exactly', () => {
   const settings = harness().state.settings
 
   it('keeps every setting that is not named', () => {
-    const base = { ...harness().state, settings: { ...settings, title: 'T', voteLimit: 4, maxVotesPerItem: 2, votable: 'clusters' as const, secretVoting: true, locked: true, browserAgentsAllowed: true, openFacilitation: true, actionMode: 'workflow' as const, themeId: 'noel', talkMode: 'ring' as const, talkBudgetMs: 90_000, talkSelfStart: true, noteMaxLength: 80 } }
+    const base = {
+      ...harness().state,
+      settings: {
+        ...settings,
+        title: 'T',
+        voteLimit: 4,
+        maxVotesPerItem: 2,
+        votable: 'clusters' as const,
+        secretVoting: true,
+        locked: true,
+        browserAgentsAllowed: true,
+        openFacilitation: true,
+        actionMode: 'workflow' as const,
+        themeId: 'noel',
+        talkMode: 'ring' as const,
+        talkBudgetMs: 90_000,
+        talkSelfStart: true,
+        noteMaxLength: 80,
+      },
+    }
     const out = ok(run(base, { t: 'settings.update' }))
     expect(out.state.settings).toEqual(base.settings)
     expect(out.dirty).toEqual(META)
   })
 
   it('applies every setting that is named, the talk budget in seconds', () => {
-    const out = ok(run(harness().state, { t: 'settings.update', title: 'New', voteLimit: 7, maxVotesPerItem: 3, votable: 'notes', secretVoting: true, locked: true, browserAgentsAllowed: true, openFacilitation: true, actionMode: 'workflow', themeId: 'sakura', talkMode: 'popup', talkBudgetSec: 45, talkSelfStart: true, noteMaxLength: 100 }))
-    expect(out.state.settings).toMatchObject({ title: 'New', voteLimit: 7, maxVotesPerItem: 3, votable: 'notes', secretVoting: true, locked: true, browserAgentsAllowed: true, openFacilitation: true, actionMode: 'workflow', themeId: 'sakura', talkMode: 'popup', talkBudgetMs: 45_000, talkSelfStart: true, noteMaxLength: 100 })
+    const out = ok(
+      run(harness().state, {
+        t: 'settings.update',
+        title: 'New',
+        voteLimit: 7,
+        maxVotesPerItem: 3,
+        votable: 'notes',
+        secretVoting: true,
+        locked: true,
+        browserAgentsAllowed: true,
+        openFacilitation: true,
+        actionMode: 'workflow',
+        themeId: 'sakura',
+        talkMode: 'popup',
+        talkBudgetSec: 45,
+        talkSelfStart: true,
+        noteMaxLength: 100,
+      }),
+    )
+    expect(out.state.settings).toMatchObject({
+      title: 'New',
+      voteLimit: 7,
+      maxVotesPerItem: 3,
+      votable: 'notes',
+      secretVoting: true,
+      locked: true,
+      browserAgentsAllowed: true,
+      openFacilitation: true,
+      actionMode: 'workflow',
+      themeId: 'sakura',
+      talkMode: 'popup',
+      talkBudgetMs: 45_000,
+      talkSelfStart: true,
+      noteMaxLength: 100,
+    })
   })
 
   it('never lets the cap on one item go above the budget of a person, whichever is changed', () => {
     const base = { ...harness().state, settings: { ...settings, voteLimit: 6, maxVotesPerItem: 4 } }
-    expect(ok(run(base, { t: 'settings.update', voteLimit: 2 })).state.settings).toMatchObject({ voteLimit: 2, maxVotesPerItem: 2 })
-    expect(ok(run(base, { t: 'settings.update', maxVotesPerItem: 9 })).state.settings).toMatchObject({ voteLimit: 6, maxVotesPerItem: 6 })
-    expect(ok(run(base, { t: 'settings.update', voteLimit: 9, maxVotesPerItem: 1 })).state.settings).toMatchObject({ voteLimit: 9, maxVotesPerItem: 1 })
+    expect(ok(run(base, { t: 'settings.update', voteLimit: 2 })).state.settings).toMatchObject({
+      voteLimit: 2,
+      maxVotesPerItem: 2,
+    })
+    expect(ok(run(base, { t: 'settings.update', maxVotesPerItem: 9 })).state.settings).toMatchObject({
+      voteLimit: 6,
+      maxVotesPerItem: 6,
+    })
+    expect(ok(run(base, { t: 'settings.update', voteLimit: 9, maxVotesPerItem: 1 })).state.settings).toMatchObject({
+      voteLimit: 9,
+      maxVotesPerItem: 1,
+    })
   })
 
   it('takes a note length from the minimum to the maximum, whole numbers only', () => {
-    for (const good of [NOTE_TEXT_MIN, LIMITS.noteText, 100]) expect(run(harness().state, { t: 'settings.update', noteMaxLength: good }).ok, String(good)).toBe(true)
-    for (const bad of [NOTE_TEXT_MIN - 1, LIMITS.noteText + 1, 50.5, Number.NaN, -1]) expect(run(harness().state, { t: 'settings.update', noteMaxLength: bad }), String(bad)).toEqual({ ok: false, error: 'invalid' })
+    for (const good of [NOTE_TEXT_MIN, LIMITS.noteText, 100])
+      expect(run(harness().state, { t: 'settings.update', noteMaxLength: good }).ok, String(good)).toBe(true)
+    for (const bad of [NOTE_TEXT_MIN - 1, LIMITS.noteText + 1, 50.5, Number.NaN, -1])
+      expect(run(harness().state, { t: 'settings.update', noteMaxLength: bad }), String(bad)).toEqual({
+        ok: false,
+        error: 'invalid',
+      })
   })
 
   it('records whether voting is enabled when it is said or was said before, and nothing otherwise', () => {
@@ -187,8 +354,12 @@ describe('settings, exactly', () => {
   it('records hideWritingOnReturn only when it is given (change phase-transition-guidance)', () => {
     const plain = ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings
     expect(plain).not.toHaveProperty('hideWritingOnReturn')
-    expect(ok(run(harness().state, { t: 'settings.update', hideWritingOnReturn: false })).state.settings.hideWritingOnReturn).toBe(false)
-    expect(ok(run(harness().state, { t: 'settings.update', hideWritingOnReturn: true })).state.settings.hideWritingOnReturn).toBe(true)
+    expect(
+      ok(run(harness().state, { t: 'settings.update', hideWritingOnReturn: false })).state.settings.hideWritingOnReturn,
+    ).toBe(false)
+    expect(
+      ok(run(harness().state, { t: 'settings.update', hideWritingOnReturn: true })).state.settings.hideWritingOnReturn,
+    ).toBe(true)
   })
 
   it('records progressBar only when it is given; an old board and an old event leave it absent (change column-defaults-and-collapse)', () => {
@@ -204,8 +375,12 @@ describe('settings, exactly', () => {
   it('records arrivals and display sizes only when they are given, and only valid sizes', () => {
     const plain = ok(run(harness().state, { t: 'settings.update', title: 'x' })).state.settings
     for (const key of ['announceArrivals', 'noteSize', 'noteText']) expect(plain, key).not.toHaveProperty(key)
-    expect(ok(run(harness().state, { t: 'settings.update', announceArrivals: false })).state.settings.announceArrivals).toBe(false)
-    expect(ok(run(harness().state, { t: 'settings.update', noteSize: 'large', noteText: 'small' })).state.settings).toMatchObject({ noteSize: 'large', noteText: 'small' })
+    expect(
+      ok(run(harness().state, { t: 'settings.update', announceArrivals: false })).state.settings.announceArrivals,
+    ).toBe(false)
+    expect(
+      ok(run(harness().state, { t: 'settings.update', noteSize: 'large', noteText: 'small' })).state.settings,
+    ).toMatchObject({ noteSize: 'large', noteText: 'small' })
     const bad = ok(run(harness().state, { t: 'settings.update', noteSize: 'huge', noteText: 'tiny' })).state.settings
     expect(bad).not.toHaveProperty('noteSize')
     expect(bad).not.toHaveProperty('noteText')
@@ -214,7 +389,8 @@ describe('settings, exactly', () => {
 
 describe('the reveal countdown and the timer, exactly', () => {
   it('counts down from 3 to 30 seconds, 5 by default, whole seconds, and marks the room as changed', () => {
-    const at = (seconds?: number) => ok(run(harness().state, { t: 'drafts.reveal', ...(seconds === undefined ? {} : { seconds }) }, 1_000))
+    const at = (seconds?: number) =>
+      ok(run(harness().state, { t: 'drafts.reveal', ...(seconds === undefined ? {} : { seconds }) }, 1_000))
     expect(at().state.reveal).toEqual({ endsAt: 6_000 })
     expect(at(10).state.reveal).toEqual({ endsAt: 11_000 })
     expect(at(1).state.reveal).toEqual({ endsAt: 4_000 })
@@ -226,9 +402,18 @@ describe('the reveal countdown and the timer, exactly', () => {
   it('starts from what was left, else the whole length, and does nothing when it already runs', () => {
     const base = harness().state
     const idle = { ...base, timer: { running: false, endsAt: 0, remaining: 0, length: 300_000 } }
-    expect(ok(run(idle, { t: 'timer.start' }, 1_000)).state.timer).toEqual({ running: true, endsAt: 301_000, remaining: 300_000, length: 300_000 })
+    expect(ok(run(idle, { t: 'timer.start' }, 1_000)).state.timer).toEqual({
+      running: true,
+      endsAt: 301_000,
+      remaining: 300_000,
+      length: 300_000,
+    })
     const paused = { ...base, timer: { running: false, endsAt: 0, remaining: 40_000, length: 300_000 } }
-    expect(ok(run(paused, { t: 'timer.start' }, 1_000)).state.timer).toMatchObject({ running: true, endsAt: 41_000, remaining: 40_000 })
+    expect(ok(run(paused, { t: 'timer.start' }, 1_000)).state.timer).toMatchObject({
+      running: true,
+      endsAt: 41_000,
+      remaining: 40_000,
+    })
     const running = { ...base, timer: { running: true, endsAt: 9_000, remaining: 1, length: 300_000 } }
     const again = ok(run(running, { t: 'timer.start' }))
     expect(again.dirty).toEqual(CLEAN)
@@ -238,7 +423,12 @@ describe('the reveal countdown and the timer, exactly', () => {
   it('pauses with what is left, never below zero, and does nothing when it is not running', () => {
     const base = harness().state
     const running = { ...base, timer: { running: true, endsAt: 9_000, remaining: 1, length: 300_000 } }
-    expect(ok(run(running, { t: 'timer.pause' }, 4_000)).state.timer).toEqual({ running: false, endsAt: 0, remaining: 5_000, length: 300_000 })
+    expect(ok(run(running, { t: 'timer.pause' }, 4_000)).state.timer).toEqual({
+      running: false,
+      endsAt: 0,
+      remaining: 5_000,
+      length: 300_000,
+    })
     expect(ok(run(running, { t: 'timer.pause' }, 20_000)).state.timer.remaining).toBe(0)
     const idle = ok(run(base, { t: 'timer.pause' }))
     expect(idle.dirty).toEqual(CLEAN)
@@ -247,18 +437,37 @@ describe('the reveal countdown and the timer, exactly', () => {
 
   it('resets to the length asked for, or the last one, stopped', () => {
     const base = { ...harness().state, timer: { running: true, endsAt: 9_000, remaining: 1, length: 300_000 } }
-    expect(ok(run(base, { t: 'timer.reset', minutes: 2 })).state.timer).toEqual({ running: false, endsAt: 0, remaining: 120_000, length: 120_000 })
-    expect(ok(run(base, { t: 'timer.reset' })).state.timer).toEqual({ running: false, endsAt: 0, remaining: 300_000, length: 300_000 })
+    expect(ok(run(base, { t: 'timer.reset', minutes: 2 })).state.timer).toEqual({
+      running: false,
+      endsAt: 0,
+      remaining: 120_000,
+      length: 120_000,
+    })
+    expect(ok(run(base, { t: 'timer.reset' })).state.timer).toEqual({
+      running: false,
+      endsAt: 0,
+      remaining: 300_000,
+      length: 300_000,
+    })
     expect(ok(run(base, { t: 'timer.reset' })).dirty).toEqual(META)
   })
 
   it('restarts the clock of the running phase with the timer when asked, a paused phase staying paused', () => {
     const running = withAgenda(harness().state, { startedAt: 500, pausedAt: null })
     const paused = withAgenda(harness().state, { startedAt: 500, pausedAt: 700 })
-    expect(ok(run(running, { t: 'timer.reset', agendaClock: true }, 9_000)).state.agenda).toMatchObject({ startedAt: 9_000, pausedAt: null })
-    expect(ok(run(paused, { t: 'timer.reset', agendaClock: true }, 9_000)).state.agenda).toMatchObject({ startedAt: 9_000, pausedAt: 9_000 })
+    expect(ok(run(running, { t: 'timer.reset', agendaClock: true }, 9_000)).state.agenda).toMatchObject({
+      startedAt: 9_000,
+      pausedAt: null,
+    })
+    expect(ok(run(paused, { t: 'timer.reset', agendaClock: true }, 9_000)).state.agenda).toMatchObject({
+      startedAt: 9_000,
+      pausedAt: 9_000,
+    })
     expect(ok(run(running, { t: 'timer.reset' }, 9_000)).state.agenda).toMatchObject({ startedAt: 500, pausedAt: null })
-    expect(ok(run(withAgenda(harness().state, { current: -1 }), { t: 'timer.reset', agendaClock: true }, 9_000)).state.agenda).toMatchObject({ startedAt: 0 })
+    expect(
+      ok(run(withAgenda(harness().state, { current: -1 }), { t: 'timer.reset', agendaClock: true }, 9_000)).state
+        .agenda,
+    ).toMatchObject({ startedAt: 0 })
     expect(ok(run(harness().state, { t: 'timer.reset', agendaClock: true })).state.agenda).toBeNull()
   })
 })
@@ -303,9 +512,25 @@ describe('emptying and closing, exactly', () => {
   it('resets the board: content, actions and clocks go, and the agenda starts over', () => {
     const { h } = filled()
     h.run({ t: 'action.add', text: 'x', owner: '' })
-    const state = withAgenda({ ...h.state, timer: { running: true, endsAt: 99, remaining: 1, length: 600_000 }, reveal: { endsAt: 5 }, roti: { x: 3 } }, { current: 1, startedAt: 7, pausedAt: 8 })
+    const state = withAgenda(
+      {
+        ...h.state,
+        timer: { running: true, endsAt: 99, remaining: 1, length: 600_000 },
+        reveal: { endsAt: 5 },
+        roti: { x: 3 },
+      },
+      { current: 1, startedAt: 7, pausedAt: 8 },
+    )
     const out = ok(run(state, { t: 'board.reset' }))
-    expect(out.state).toMatchObject({ notes: {}, groups: {}, actions: {}, reveal: null, roti: {}, timer: { running: false, endsAt: 0, remaining: 600_000, length: 600_000 }, agenda: { current: -1, startedAt: 0, pausedAt: null } })
+    expect(out.state).toMatchObject({
+      notes: {},
+      groups: {},
+      actions: {},
+      reveal: null,
+      roti: {},
+      timer: { running: false, endsAt: 0, remaining: 600_000, length: 600_000 },
+      agenda: { current: -1, startedAt: 0, pausedAt: null },
+    })
     expect(out.state.talk).toEqual({ active: null, totals: {}, queue: [] })
     expect(out.dirty).toEqual({ ...META, wipe: true })
     expect(ok(run(h.state, { t: 'board.reset' })).state.agenda).toBeNull()
@@ -314,7 +539,13 @@ describe('emptying and closing, exactly', () => {
   it('destroys the board for good: locked, destroyed, empty, no agenda', () => {
     const state = withAgenda(filled().h.state)
     const out = ok(run(state, { t: 'board.destroy' }))
-    expect(out.state).toMatchObject({ notes: {}, groups: {}, actions: {}, agenda: null, settings: { locked: true, destroyed: true } })
+    expect(out.state).toMatchObject({
+      notes: {},
+      groups: {},
+      actions: {},
+      agenda: null,
+      settings: { locked: true, destroyed: true },
+    })
     expect(out.dirty).toEqual({ ...META, wipe: true })
   })
 })
@@ -324,23 +555,45 @@ describe('the agenda, exactly', () => {
   const agendaOf = (o: Outcome) => ok(o).state.agenda!
 
   it('sets phases before the start or after the end, never while it runs, with the options given', () => {
-    const phases = [{ kind: 'write', minutes: 5 }, { kind: 'close', minutes: 2 }]
+    const phases = [
+      { kind: 'write', minutes: 5 },
+      { kind: 'close', minutes: 2 },
+    ]
     expect(run(idle(), { t: 'agenda.set', phases })).toEqual({ ok: false, error: 'invalid' })
     for (const current of [-1, 3]) {
       const out = ok(run(idle({ current }), { t: 'agenda.set', phases, rules: false, autoPublish: false, chain: true }))
       expect(out.state.agenda).toMatchObject({ current: -1, rules: false, autoPublish: false, chain: true })
-      expect(out.state.agenda!.phases.map((p) => [p.kind, p.plannedMs])).toEqual([['write', 5 * MIN], ['close', 2 * MIN]])
+      expect(out.state.agenda!.phases.map((p) => [p.kind, p.plannedMs])).toEqual([
+        ['write', 5 * MIN],
+        ['close', 2 * MIN],
+      ])
       expect(out.dirty).toEqual(META)
     }
-    expect(ok(run(harness().state, { t: 'agenda.set', phases })).state.agenda).toMatchObject({ rules: true, autoPublish: true, chain: false })
+    expect(ok(run(harness().state, { t: 'agenda.set', phases })).state.agenda).toMatchObject({
+      rules: true,
+      autoPublish: true,
+      chain: false,
+    })
   })
 
   it('changes each option on its own, and says when there is no agenda', () => {
     expect(run(harness().state, { t: 'agenda.options', rules: false })).toEqual({ ok: false, error: 'not-found' })
     const base = idle({ rules: true, autoPublish: true, chain: false })
-    expect(agendaOf(run(base, { t: 'agenda.options', rules: false }))).toMatchObject({ rules: false, autoPublish: true, chain: false })
-    expect(agendaOf(run(base, { t: 'agenda.options', autoPublish: false }))).toMatchObject({ rules: true, autoPublish: false, chain: false })
-    expect(agendaOf(run(base, { t: 'agenda.options', chain: true }))).toMatchObject({ rules: true, autoPublish: true, chain: true })
+    expect(agendaOf(run(base, { t: 'agenda.options', rules: false }))).toMatchObject({
+      rules: false,
+      autoPublish: true,
+      chain: false,
+    })
+    expect(agendaOf(run(base, { t: 'agenda.options', autoPublish: false }))).toMatchObject({
+      rules: true,
+      autoPublish: false,
+      chain: false,
+    })
+    expect(agendaOf(run(base, { t: 'agenda.options', chain: true }))).toMatchObject({
+      rules: true,
+      autoPublish: true,
+      chain: true,
+    })
     expect(agendaOf(run(base, { t: 'agenda.options' }))).toMatchObject({ rules: true, autoPublish: true, chain: false })
     expect(ok(run(base, { t: 'agenda.options', chain: true })).dirty).toEqual(META)
   })
@@ -435,7 +688,11 @@ describe('the agenda, exactly', () => {
     other.agenda!.phases[0]!.actualMs = 7 * MIN
     other.agenda!.phases[1]!.actualMs = 2 * MIN
     other.agenda!.phases[2]!.actualMs = 9 * MIN
-    expect(ok(run(other, { t: 'agenda.prev' })).state.agenda!.phases.map((p) => p.actualMs)).toEqual([undefined, undefined, 9 * MIN])
+    expect(ok(run(other, { t: 'agenda.prev' })).state.agenda!.phases.map((p) => p.actualMs)).toEqual([
+      undefined,
+      undefined,
+      9 * MIN,
+    ])
     const capped = idle({ current: 1 })
     capped.agenda!.phases[0]!.actualMs = 99 * MIN
     expect(ok(run(capped, { t: 'agenda.prev' }, 500 * MIN)).state.agenda!.startedAt).toBe(500 * MIN - 10 * MIN)
@@ -444,12 +701,17 @@ describe('the agenda, exactly', () => {
   })
 
   it('lengthens the running phase, borrowing from the following ones when asked, and refuses when nothing runs', () => {
-    expect(run(idle({ current: -1 }), { t: 'agenda.extend', minutes: 2, borrow: false })).toEqual({ ok: false, error: 'invalid' })
+    expect(run(idle({ current: -1 }), { t: 'agenda.extend', minutes: 2, borrow: false })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     const out = ok(run(idle(), { t: 'agenda.extend', minutes: 2, borrow: false }))
     expect(out.state.agenda!.phases[0]!.plannedMs).toBe(12 * MIN)
     expect(out.state.agenda!.phases[1]!.plannedMs).toBe(10 * MIN)
     expect(out.dirty).toEqual(META)
-    expect(ok(run(idle(), { t: 'agenda.extend', minutes: 2, borrow: true })).state.agenda!.phases[1]!.plannedMs).toBeLessThan(10 * MIN)
+    expect(
+      ok(run(idle(), { t: 'agenda.extend', minutes: 2, borrow: true })).state.agenda!.phases[1]!.plannedMs,
+    ).toBeLessThan(10 * MIN)
   })
 
   it('ends the agenda, recording the running phase, closing voting and dropping the override', () => {
@@ -466,7 +728,11 @@ describe('the agenda, exactly', () => {
     expect(run(harness().state, { t: 'agenda.restart' })).toEqual({ ok: false, error: 'not-found' })
     const base = idle({ current: 2, startedAt: 7, pausedAt: 9, voteOpen: true })
     base.agenda!.phases[0]!.actualMs = 5
-    const state = { ...base, timer: { running: true, endsAt: 99, remaining: 1, length: 600_000 }, settings: { ...base.settings, votingClosed: true } }
+    const state = {
+      ...base,
+      timer: { running: true, endsAt: 99, remaining: 1, length: 600_000 },
+      settings: { ...base.settings, votingClosed: true },
+    }
     const out = ok(run(state, { t: 'agenda.restart' }, 20_000))
     expect(out.state.agenda).toMatchObject({ current: 0, startedAt: 20_000, pausedAt: null })
     expect(out.state.agenda).not.toHaveProperty('voteOpen')
@@ -502,9 +768,15 @@ describe('the agenda, exactly', () => {
       const there = ok(run(idle({ current }), { t: 'agenda.toClose' }))
       expect(there.dirty).toEqual(CLEAN)
     }
-    const noClose = { ...idle(), agenda: { ...idle().agenda!, phases: [phase('p0', 'write', 10), phase('p1', 'group', 10)] } }
+    const noClose = {
+      ...idle(),
+      agenda: { ...idle().agenda!, phases: [phase('p0', 'write', 10), phase('p1', 'group', 10)] },
+    }
     expect(run(noClose, { t: 'agenda.toClose' })).toEqual({ ok: false, error: 'not-found' })
-    const closeFirst = { ...idle(), agenda: { ...idle().agenda!, phases: [phase('p0', 'close', 10), phase('p1', 'group', 10)] } }
+    const closeFirst = {
+      ...idle(),
+      agenda: { ...idle().agenda!, phases: [phase('p0', 'close', 10), phase('p1', 'group', 10)] },
+    }
     expect(ok(run(closeFirst, { t: 'agenda.toClose' })).dirty).toEqual(CLEAN)
   })
 })

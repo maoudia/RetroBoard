@@ -1,6 +1,17 @@
 import {
-  type Library, type LibraryDeps, type LibraryEntry, type LibraryStorePort, type NewEntry, EMPTY_LIBRARY, archiveBoard, forgetBoard, libraryEntries,
-  mergeIncomingLibrary, openLibraryBoard, recordBoardActivity, saveBoardToLibrary,
+  type Library,
+  type LibraryDeps,
+  type LibraryEntry,
+  type LibraryStorePort,
+  type NewEntry,
+  EMPTY_LIBRARY,
+  archiveBoard,
+  forgetBoard,
+  libraryEntries,
+  mergeIncomingLibrary,
+  openLibraryBoard,
+  recordBoardActivity,
+  saveBoardToLibrary,
 } from '@retroboard/application'
 import { createIdbReplicaStore, openReplicaDb } from '~/adapters/replica-idb'
 import { createLocalSealer } from '~/adapters/device-key'
@@ -25,36 +36,52 @@ export const useLibraryStore = defineStore('library', () => {
   const ready = ref(false)
   const persistent = import.meta.client && typeof indexedDB !== 'undefined'
   const sealer = persistent ? createLocalSealer() : null
-  const store = persistent ? createLibraryStore(createLocalVault(createIdbTarget(), () => sealer!.derive('local-vault/v1'))) : memoryStore()
+  const store = persistent
+    ? createLibraryStore(createLocalVault(createIdbTarget(), () => sealer!.derive('local-vault/v1')))
+    : memoryStore()
   const deps: LibraryDeps = { store, clock: { now: Date.now }, device: import.meta.client ? deviceId() : '' }
   const replica = persistent ? createIdbReplicaStore(openReplicaDb()) : undefined
   // Other tabs of this browser write the same library: they say so, and this one reads again.
-  const channel = persistent && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('retroboard-library') : null
+  const channel =
+    persistent && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('retroboard-library') : null
 
   const entries = computed<LibraryEntry[]>(() => libraryEntries(records.value))
   const archived = computed<LibraryEntry[]>(() => libraryEntries(records.value, { archived: true }))
-  const get = (boardId: string): LibraryEntry | undefined => entries.value.find((e) => e.boardId === boardId) ?? archived.value.find((e) => e.boardId === boardId)
+  const get = (boardId: string): LibraryEntry | undefined =>
+    entries.value.find((e) => e.boardId === boardId) ?? archived.value.find((e) => e.boardId === boardId)
 
-  async function refresh() { records.value = await store.load() }
+  async function refresh() {
+    records.value = await store.load()
+  }
   async function changed<T>(work: Promise<T>): Promise<T> {
     const out = await work
     await refresh()
     channel?.postMessage('changed')
     return out
   }
-  channel?.addEventListener('message', () => { void refresh() })
+  channel?.addEventListener('message', () => {
+    void refresh()
+  })
 
   async function load() {
     try {
-      if (sealer && (await migrateLegacyLibrary(store, (s) => sealer.open(s), Date.now(), deps.device))) channel?.postMessage('changed')
+      if (sealer && (await migrateLegacyLibrary(store, (s) => sealer.open(s), Date.now(), deps.device)))
+        channel?.postMessage('changed')
       await refresh()
-    } catch { /* a browser that refuses IndexedDB keeps an empty, session-long library */ }
+    } catch {
+      /* a browser that refuses IndexedDB keeps an empty, session-long library */
+    }
     ready.value = true
   }
   if (import.meta.client) void load()
 
   return {
-    records, ready, entries, archived, get, refresh,
+    records,
+    ready,
+    entries,
+    archived,
+    get,
+    refresh,
     /** The library as stored, for the vault engine. */
     read: () => store.load(),
     /** Entries that came from another device: merged by last write wins, stamps clamped. */

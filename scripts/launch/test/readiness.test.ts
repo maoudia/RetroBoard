@@ -7,7 +7,8 @@ import gates from '../gates.json'
 
 const root = join(__dirname, '..', '..', '..')
 const passing = { streak: 14, lighthouse: 0.97, axe: true, archived: [...gates.archived], guide: true, skipped: [] }
-const rows = (over: Record<string, unknown> = {}) => evaluate({ ...passing, ...over }, gates) as { id: string; ok: boolean; detail: string }[]
+const rows = (over: Record<string, unknown> = {}) =>
+  evaluate({ ...passing, ...over }, gates) as { id: string; ok: boolean; detail: string }[]
 
 describe('the launch readiness gates', () => {
   it('a passing run is green on every gate and the report says ready', () => {
@@ -33,7 +34,14 @@ describe('the launch readiness gates', () => {
   it('the landing at exactly the budget passes', () => expect(rows({ lighthouse: 0.95 })[1]!.ok).toBe(true))
 
   it('reads the Lighthouse table and keeps the lowest performance of the page', () => {
-    const table = ['| Form factor | Page | Variant | performance | accessibility |', '|---|---|---|---|---|', '| mobile | landing | light | 97 | 100 |', '| mobile | landing | dark | 94 FAIL | 100 |', '| mobile | new | light | 70 | 100 |', '| desktop | landing | light | 99 | 100 |'].join('\n')
+    const table = [
+      '| Form factor | Page | Variant | performance | accessibility |',
+      '|---|---|---|---|---|',
+      '| mobile | landing | light | 97 | 100 |',
+      '| mobile | landing | dark | 94 FAIL | 100 |',
+      '| mobile | new | light | 70 | 100 |',
+      '| desktop | landing | light | 99 | 100 |',
+    ].join('\n')
     expect(lowestPerformance(table, 'mobile', 'landing')).toBe(0.94)
     expect(lowestPerformance(table, 'desktop', 'landing')).toBe(0.99)
     expect(lowestPerformance(table, 'mobile', 'format')).toBeNull()
@@ -50,7 +58,9 @@ describe('docs/roadmap.md quotes the gate values', () => {
   const roadmap = readFileSync(join(root, 'docs/roadmap.md'), 'utf8')
   it('the streak, the Lighthouse floor and the gates', () => {
     expect(roadmap).toContain(`${gates.streak.target} green nights in a row`)
-    expect(roadmap).toContain(`Lighthouse ${gates.lighthouse.formFactor} above ${Math.round(gates.lighthouse.performance * 100)} on the ${gates.lighthouse.page}`)
+    expect(roadmap).toContain(
+      `Lighthouse ${gates.lighthouse.formFactor} above ${Math.round(gates.lighthouse.performance * 100)} on the ${gates.lighthouse.page}`,
+    )
     expect(roadmap).toContain('axe without violation on the public pages')
     expect(roadmap).toContain('pnpm launch:check')
   })

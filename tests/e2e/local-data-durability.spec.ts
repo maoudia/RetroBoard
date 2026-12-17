@@ -2,10 +2,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { addDraft, axe, createBoard, publishNote, settle } from './helpers'
 
 /** The browser answers `persist()` the way the test says. */
-const stubPersistence = (page: Page, granted: boolean) => page.addInitScript((answer) => {
-  localStorage.setItem('retroboard:durability-delay', '200')
-  Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: async () => answer, persisted: async () => answer, estimate: async () => ({}) } })
-}, granted)
+const stubPersistence = (page: Page, granted: boolean) =>
+  page.addInitScript((answer) => {
+    localStorage.setItem('retroboard:durability-delay', '200')
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { persist: async () => answer, persisted: async () => answer, estimate: async () => ({}) },
+    })
+  }, granted)
 
 test('the profile says that boards are protected when the browser agreed', async ({ page }) => {
   await stubPersistence(page, true)
@@ -53,8 +57,15 @@ test('no proposal when the browser keeps the boards', async ({ page }) => {
 test('private drafts are sealed at rest and still reopen after a reload', async ({ page }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await addDraft(page, 0, 'my very private thought')
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('retroboard:drafts:')))).toBe(true)
-  const stored = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => /^retroboard:(drafts|compose):/.test(k)).map(([, v]) => v).join('\n'))
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('retroboard:drafts:'))))
+    .toBe(true)
+  const stored = await page.evaluate(() =>
+    Object.entries(localStorage)
+      .filter(([k]) => /^retroboard:(drafts|compose):/.test(k))
+      .map(([, v]) => v)
+      .join('\n'),
+  )
   expect(stored).not.toContain('private')
   await page.reload()
   await expect(page.getByTestId('board')).toBeVisible()

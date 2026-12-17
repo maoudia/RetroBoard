@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { SyncOutcome } from '@retroboard/application'
-import { BACKOFF_BASE_MS, BACKOFF_MAX_MS, BOARD_TIMER_MS, EDIT_DEBOUNCE_MS, type LockManagerLike, type SchedulerDeps, type SyncReason, TIMER_MS, createVaultScheduler } from '../app/utils/vault-scheduler'
+import {
+  BACKOFF_BASE_MS,
+  BACKOFF_MAX_MS,
+  BOARD_TIMER_MS,
+  EDIT_DEBOUNCE_MS,
+  type LockManagerLike,
+  type SchedulerDeps,
+  type SyncReason,
+  TIMER_MS,
+  createVaultScheduler,
+} from '../app/utils/vault-scheduler'
 
-const flush = () => new Promise<void>((resolve) => { setTimeout(resolve, 0) })
+const flush = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
 
 /** Fake timers and a fake lock manager: time only moves when a test says so. */
 function rig(over: Partial<SchedulerDeps> = {}) {
@@ -14,11 +27,20 @@ function rig(over: Partial<SchedulerDeps> = {}) {
   const results: SyncOutcome[] = []
   let pending: ((o: SyncOutcome) => void) | null = null
   const deps: SchedulerDeps = {
-    run: async (reason) => { runs.push(reason); return results.shift() ?? { status: 'synced' } },
+    run: async (reason) => {
+      runs.push(reason)
+      return results.shift() ?? { status: 'synced' }
+    },
     lockName: 'retroboard-vault-x',
     now: () => now,
-    setTimer: (fn, ms) => { const id = next++; timers.set(id, { at: now + ms, fn }); return id },
-    clearTimer: (h) => { timers.delete(h as number) },
+    setTimer: (fn, ms) => {
+      const id = next++
+      timers.set(id, { at: now + ms, fn })
+      return id
+    },
+    clearTimer: (h) => {
+      timers.delete(h as number)
+    },
     visible: () => true,
     boardOpen: () => false,
     onState: (s) => states.push(s),
@@ -37,8 +59,27 @@ function rig(over: Partial<SchedulerDeps> = {}) {
     now = end
     await flush()
   }
-  const hold = () => { deps.run = async (reason) => { runs.push(reason); return new Promise<SyncOutcome>((r) => { pending = r }) } }
-  return { deps, runs, states, results, advance, timers, hold, release: (o: SyncOutcome = { status: 'synced' }) => pending!(o), set: (t: number) => { now = t } }
+  const hold = () => {
+    deps.run = async (reason) => {
+      runs.push(reason)
+      return new Promise<SyncOutcome>((r) => {
+        pending = r
+      })
+    }
+  }
+  return {
+    deps,
+    runs,
+    states,
+    results,
+    advance,
+    timers,
+    hold,
+    release: (o: SyncOutcome = { status: 'synced' }) => pending!(o),
+    set: (t: number) => {
+      now = t
+    },
+  }
 }
 
 describe('vault scheduler triggers', () => {
@@ -156,7 +197,10 @@ describe('vault scheduler failures and leadership', () => {
     expect(r.runs).toEqual([])
     await s.trigger('manual')
     expect(r.runs).toEqual(['manual'])
-    for (let i = 0; i < 12; i++) { r.results.push({ status: 'needs-attention', reason: 'refused' }); await s.trigger('manual') }
+    for (let i = 0; i < 12; i++) {
+      r.results.push({ status: 'needs-attention', reason: 'refused' })
+      await s.trigger('manual')
+    }
     r.runs.length = 0
     await r.advance(BACKOFF_MAX_MS - 1)
     await s.trigger('focus')
@@ -221,7 +265,16 @@ describe('vault scheduler failures and leadership', () => {
     const held = new Set<string>()
     const requests: string[] = []
     const locks: LockManagerLike = {
-      request: async (name, _o, cb) => { requests.push(name); if (held.has(name)) return cb(null); held.add(name); try { return await cb({}) } finally { held.delete(name) } },
+      request: async (name, _o, cb) => {
+        requests.push(name)
+        if (held.has(name)) return cb(null)
+        held.add(name)
+        try {
+          return await cb({})
+        } finally {
+          held.delete(name)
+        }
+      },
     }
     const r = rig({ locks })
     const s = createVaultScheduler(r.deps)

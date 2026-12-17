@@ -22,7 +22,10 @@ async function menuOf(page: Page, text: string) {
 }
 
 test.describe('create an action from a note', () => {
-  test('the form is prefilled with the text and the shown author; the owner can be changed', async ({ page, browser }) => {
+  test('the form is prefilled with the text and the shown author; the owner can be changed', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareLink(page), 'Bob')
     await publishNote(bob.page, 0, 'Release notes are late')
@@ -65,9 +68,30 @@ test.describe('create an action from a note', () => {
     const bob = await join(browser, await shareLink(page), 'Bob')
     await publishNote(page, 0, 'Too early')
     await page.evaluate(() => {
-      const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }> } } } } }).__vue_app__
+      const app = (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: {
+            config: {
+              globalProperties: {
+                $pinia: {
+                  _s: Map<
+                    string,
+                    { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }
+                  >
+                }
+              }
+            }
+          }
+        }
+      ).__vue_app__
       const board = app.config.globalProperties.$pinia._s.get('board')!
-      board.commands.setAgenda([{ kind: 'write', minutes: 5 }, { kind: 'actions', minutes: 5 }], { rules: true, autoPublish: false })
+      board.commands.setAgenda(
+        [
+          { kind: 'write', minutes: 5 },
+          { kind: 'actions', minutes: 5 },
+        ],
+        { rules: true, autoPublish: false },
+      )
       board.commands.startAgenda()
     })
     await expect(bob.page.getByTestId('agenda-phase')).toHaveText('Écriture')
@@ -91,7 +115,10 @@ test.describe('create an action from a note', () => {
     await expect(page.getByTestId('action-source')).toBeVisible()
   })
 
-  test('the badge shows on every screen and opens the actions; the action links back to the note', async ({ page, browser }) => {
+  test('the badge shows on every screen and opens the actions; the action links back to the note', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareLink(page), 'Bob')
     await publishNote(page, 0, 'Fix the build')
@@ -106,7 +133,11 @@ test.describe('create an action from a note', () => {
     const badgeBob = noteByText(bob.page, 'Fix the build').locator('[data-testid^="action-badge-"]')
     await expect(badgeBob).toHaveText(/1 action/)
     await expect(noteByText(bob.page, 'Unrelated').locator('[data-testid^="action-badge-"]')).toHaveCount(0)
-    expect((await axe(bob.page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+    expect(
+      (await axe(bob.page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      ),
+    ).toEqual([])
 
     await badgeBob.click()
     await expect(bob.page.getByTestId('action-text')).toBeVisible()

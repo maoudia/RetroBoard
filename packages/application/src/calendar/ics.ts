@@ -7,7 +7,10 @@ import { LIMITS } from '@retroboard/domain'
 import { knownZone, localEpoch, offsetEpoch, zonedEpoch, type Wall } from './zone'
 
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
-export interface Recurrence { freq: Frequency; interval: number }
+export interface Recurrence {
+  freq: Frequency
+  interval: number
+}
 
 export interface MeetingInfo {
   title: string | null
@@ -28,7 +31,11 @@ export type IcsResult = { ok: true; meeting: MeetingInfo } | { ok: false; error:
 export const MAX_ICS_CHARS = 256 * 1024
 const FREQUENCIES: readonly Frequency[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']
 
-interface Prop { name: string; params: Map<string, string>; value: string }
+interface Prop {
+  name: string
+  params: Map<string, string>
+  value: string
+}
 
 /** Splits at every `ch` outside double quotes (a quoted parameter may hold colons and semicolons). */
 function splitOutside(s: string, ch: string): string[] {
@@ -39,7 +46,10 @@ function splitOutside(s: string, ch: string): string[] {
   for (let i = 0; i < s.length; i++) {
     const c = s.charAt(i)
     if (c === '"') quoted = !quoted
-    else if (c === ch && !quoted) { parts.push(s.slice(from, i)); from = i + 1 }
+    else if (c === ch && !quoted) {
+      parts.push(s.slice(from, i))
+      from = i + 1
+    }
   }
   parts.push(s.slice(from))
   return parts
@@ -60,7 +70,11 @@ function parseLine(line: string): Prop | null {
 }
 
 /** Text value: `\n` `\,` `\;` `\\` undone, whitespace collapsed (a title is one line). */
-const unescapeText = (v: string) => v.replace(/\\([nN,;\\])/g, (_m, c: string) => (c === 'n' || c === 'N' ? ' ' : c)).replace(/\s+/g, ' ').trim()
+const unescapeText = (v: string) =>
+  v
+    .replace(/\\([nN,;\\])/g, (_m, c: string) => (c === 'n' || c === 'N' ? ' ' : c))
+    .replace(/\s+/g, ' ')
+    .trim()
 
 /** The properties of the first VEVENT that is not an override of a recurrence (nested components such as alarms skipped). */
 function eventProps(text: string): Prop[] | null {
@@ -81,7 +95,10 @@ function eventProps(text: string): Prop[] | null {
       }
     } else if (p.name === 'END') {
       if (depth > 1) depth--
-      else if (depth === 1) { depth = 0; events.push(current) }
+      else if (depth === 1) {
+        depth = 0
+        events.push(current)
+      }
     } else if (depth === 1) current.push(p)
   }
   return events.find((e) => !e.some((x) => x.name === 'RECURRENCE-ID')) ?? events[0] ?? null
@@ -89,12 +106,23 @@ function eventProps(text: string): Prop[] | null {
 
 const DATE_TIME = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/
 
-interface Stamp { epoch: number; zone: string | null; dateOnly: boolean }
+interface Stamp {
+  epoch: number
+  zone: string | null
+  dateOnly: boolean
+}
 
 function parseStamp(p: Prop): Stamp | null {
   const m = DATE_TIME.exec(p.value.trim())
   if (!m) return null
-  const [y, mo, d, h, mi, s] = [m[1], m[2], m[3], m[4] ?? '0', m[5] ?? '0', m[6] ?? '0'].map(Number) as [number, number, number, number, number, number]
+  const [y, mo, d, h, mi, s] = [m[1], m[2], m[3], m[4] ?? '0', m[5] ?? '0', m[6] ?? '0'].map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ]
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 60) return null
   const wall: Wall = { y, mo, d, h, mi, s }
   const dateOnly = m[4] === undefined
@@ -116,7 +144,12 @@ function parseDuration(value: string): number | null {
 }
 
 export function parseRrule(value: string): Recurrence | null {
-  const rule = new Map(value.toUpperCase().split(';').map((kv) => kv.split('=') as [string, string | undefined]))
+  const rule = new Map(
+    value
+      .toUpperCase()
+      .split(';')
+      .map((kv) => kv.split('=') as [string, string | undefined]),
+  )
   const freq = FREQUENCIES.find((f) => f === rule.get('FREQ'))
   if (!freq) return null
   return { freq, interval: Math.max(1, Math.floor(Number(rule.get('INTERVAL') ?? 1)) || 1) }
@@ -133,7 +166,7 @@ export function parseIcs(text: string): IcsResult {
   const end = endProp && parseStamp(endProp)
   const durProp = find('DURATION')
   const dur = durProp ? parseDuration(durProp.value) : null
-  const span = stamp && end ? end.epoch - stamp.epoch : dur ?? (stamp?.dateOnly ? DAY : 0)
+  const span = stamp && end ? end.epoch - stamp.epoch : (dur ?? (stamp?.dateOnly ? DAY : 0))
   const summary = find('SUMMARY')
   const organizer = find('ORGANIZER')?.params.get('CN')
   const rule = find('RRULE')
@@ -145,7 +178,9 @@ export function parseIcs(text: string): IcsResult {
       durationMs: span > 0 ? span : null,
       timeZone: stamp ? stamp.zone : null,
       organizer: organizer ? unescapeText(organizer) || null : null,
-      attendees: props.filter((p) => p.name === 'ATTENDEE' && !['RESOURCE', 'ROOM'].includes(String(p.params.get('CUTYPE')).toUpperCase())).length,
+      attendees: props.filter(
+        (p) => p.name === 'ATTENDEE' && !['RESOURCE', 'ROOM'].includes(String(p.params.get('CUTYPE')).toUpperCase()),
+      ).length,
       recurrence: rule ? parseRrule(rule.value) : null,
     },
   }

@@ -37,7 +37,14 @@ describe('publishedBetween (change publish-announcements)', () => {
 
 describe('announcePublished', () => {
   it('one line per author and column up to three authors', () => {
-    expect(announcePublished([{ author: 'A', columnId: 'c1', count: 2 }, { author: 'A', columnId: 'c1', count: 2 }, { author: 'B', columnId: 'c1', count: 1 }, { author: 'C', columnId: 'c2', count: 3 }])).toEqual([
+    expect(
+      announcePublished([
+        { author: 'A', columnId: 'c1', count: 2 },
+        { author: 'A', columnId: 'c1', count: 2 },
+        { author: 'B', columnId: 'c1', count: 1 },
+        { author: 'C', columnId: 'c2', count: 3 },
+      ]),
+    ).toEqual([
       { kind: 'single', author: 'A', columnId: 'c1', count: 4 },
       { kind: 'single', author: 'B', columnId: 'c1', count: 1 },
       { kind: 'single', author: 'C', columnId: 'c2', count: 3 },
@@ -48,16 +55,29 @@ describe('announcePublished', () => {
     expect(announcePublished(items)).toEqual([{ kind: 'summary', people: 4, count: 10 }])
   })
   it('anonymous authors are one author', () => {
-    expect(announcePublished([{ author: null, columnId: 'c1', count: 1 }, { author: null, columnId: 'c1', count: 2 }])).toEqual([{ kind: 'single', author: null, columnId: 'c1', count: 3 }])
+    expect(
+      announcePublished([
+        { author: null, columnId: 'c1', count: 1 },
+        { author: null, columnId: 'c1', count: 2 },
+      ]),
+    ).toEqual([{ kind: 'single', author: null, columnId: 'c1', count: 3 }])
   })
   it('the same author in two columns is two lines, two authors in one column are two lines', () => {
-    expect(announcePublished([{ author: 'A', columnId: 'c1', count: 1 }, { author: 'A', columnId: 'c2', count: 2 }, { author: 'B', columnId: 'c1', count: 3 }])).toEqual([
+    expect(
+      announcePublished([
+        { author: 'A', columnId: 'c1', count: 1 },
+        { author: 'A', columnId: 'c2', count: 2 },
+        { author: 'B', columnId: 'c1', count: 3 },
+      ]),
+    ).toEqual([
       { kind: 'single', author: 'A', columnId: 'c1', count: 1 },
       { kind: 'single', author: 'A', columnId: 'c2', count: 2 },
       { kind: 'single', author: 'B', columnId: 'c1', count: 3 },
     ])
   })
-  it('nothing for nothing', () => { expect(announcePublished([])).toEqual([]) })
+  it('nothing for nothing', () => {
+    expect(announcePublished([])).toEqual([])
+  })
 })
 
 describe('createPublishBatcher (fake clock)', () => {
@@ -76,7 +96,9 @@ describe('createPublishBatcher (fake clock)', () => {
   it('a publish after the window closes the old one first and opens a new one', () => {
     const b = createPublishBatcher()
     b.add([{ author: 'Alex', columnId: 'w', count: 1 }], 0)
-    expect(b.add([{ author: 'Alex', columnId: 'w', count: 1 }], 3000)).toEqual([{ kind: 'single', author: 'Alex', columnId: 'w', count: 1 }])
+    expect(b.add([{ author: 'Alex', columnId: 'w', count: 1 }], 3000)).toEqual([
+      { kind: 'single', author: 'Alex', columnId: 'w', count: 1 },
+    ])
     expect(b.dueAt()).toBe(6000)
   })
 

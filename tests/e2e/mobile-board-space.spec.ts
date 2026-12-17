@@ -3,9 +3,18 @@ import { createBoard, publishNote, scrollNotes } from './helpers'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-test('scrolling a column on a phone folds the menus away and gives the board room (change mobile-board-space)', async ({ page }) => {
+test('scrolling a column on a phone folds the menus away and gives the board room (change mobile-board-space)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue' })
-  for (const w of ['Deploys take far too long on Fridays and nobody knows why they stall at the last step', 'Flaky login test again, it fails one run in five on the shared runner', 'Great pairing with the new joiner, we should keep doing it every sprint', 'Coffee machine broken all week, please someone call the supplier today', 'Standups drift into design talk and run over by a quarter of an hour']) await publishNote(page, 0, w)
+  for (const w of [
+    'Deploys take far too long on Fridays and nobody knows why they stall at the last step',
+    'Flaky login test again, it fails one run in five on the shared runner',
+    'Great pairing with the new joiner, we should keep doing it every sprint',
+    'Coffee machine broken all week, please someone call the supplier today',
+    'Standups drift into design talk and run over by a quarter of an hour',
+  ])
+    await publishNote(page, 0, w)
   const board = page.getByTestId('board')
   const before = (await board.boundingBox())!.height
   const notes = page.locator('.notes').first()
@@ -22,7 +31,9 @@ test('scrolling a column on a phone folds the menus away and gives the board roo
   await expect(page.locator('nav.tools')).toBeVisible()
 })
 
-test('a phone shows one column per screen; the tab bar follows the swipe and jumps to a column (change mobile-board-space)', async ({ page }) => {
+test('a phone shows one column per screen; the tab bar follows the swipe and jumps to a column (change mobile-board-space)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue' })
   const cols = page.locator('.board > .col')
   const board = page.getByTestId('board')
@@ -38,7 +49,9 @@ test('a phone shows one column per screen; the tab bar follows the swipe and jum
   expect((await page.getByTestId('col-tab-1').boundingBox())!.height).toBeGreaterThanOrEqual(48)
 })
 
-test('the voting bar is one compact row with the votes left as a pill on a phone (change mobile-board-space)', async ({ page }) => {
+test('the voting bar is one compact row with the votes left as a pill on a phone (change mobile-board-space)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue' })
   const bar = page.getByTestId('votebar')
   expect((await bar.boundingBox())!.height).toBeLessThan(56)
@@ -49,7 +62,9 @@ test('the voting bar is one compact row with the votes left as a pill on a phone
   await expect(page.getByTestId('votes-left')).toBeVisible()
 })
 
-test('on a phone the column width menu works and the tab bar sits below the board (changes ux-irritants-wave-2 and responsive-and-i18n-hardening)', async ({ page }) => {
+test('on a phone the column width menu works and the tab bar sits below the board (changes ux-irritants-wave-2 and responsive-and-i18n-hardening)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue' })
   const col = page.locator('.board > .col').first()
   const id = (await col.getAttribute('data-testid'))!.replace('column-', '')

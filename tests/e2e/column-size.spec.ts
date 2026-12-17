@@ -31,5 +31,7 @@ test('the writing area can be made large and keeps its size after a reload', asy
   await page.getByTestId(`area-large-${id}`).click()
   await expect(async () => expect((await area.boundingBox())!.height).toBeGreaterThan(small + 40)).toPass()
   await page.reload()
-  await expect(async () => expect((await page.getByTestId(`draft-${id}`).boundingBox())!.height).toBeGreaterThan(small + 40)).toPass()
+  await expect(async () =>
+    expect((await page.getByTestId(`draft-${id}`).boundingBox())!.height).toBeGreaterThan(small + 40),
+  ).toPass()
 })

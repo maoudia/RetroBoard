@@ -14,22 +14,70 @@ defineProps<{ parts: readonly GlyphPart[] }>()
 
 <style scoped>
 /* The card that holds the picture says how its lines end (--card-cap, --card-join, from the skin of the theme). */
-.glyph { display: block; inline-size: 100%; block-size: 100%; min-block-size: 0; fill: none; stroke-linecap: var(--card-cap, round); stroke-linejoin: var(--card-join, round); }
-.line { stroke: var(--text); stroke-width: 1.25px; }
-.accent { stroke: var(--accent); stroke-width: 1.75px; }
-.empty { stroke: var(--muted); stroke-width: 1px; }
-.soft { fill: color-mix(in oklab, var(--accent) 22%, var(--surface)); }
-.tint { fill: color-mix(in oklab, var(--accent) 60%, var(--surface)); }
-.paper { fill: var(--surface); }
-.fill { fill: var(--accent); }
-.bold { stroke-width: 2.5px; }
-.dashed { stroke-dasharray: 3 3; }
+.glyph {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  fill: none;
+  stroke-linecap: var(--card-cap, round);
+  stroke-linejoin: var(--card-join, round);
+}
+.line {
+  stroke: var(--text);
+  stroke-width: 1.25px;
+}
+.accent {
+  stroke: var(--accent);
+  stroke-width: 1.75px;
+}
+.empty {
+  stroke: var(--muted);
+  stroke-width: 1px;
+}
+.soft {
+  fill: color-mix(in oklab, var(--accent) 22%, var(--surface));
+}
+.tint {
+  fill: color-mix(in oklab, var(--accent) 60%, var(--surface));
+}
+.paper {
+  fill: var(--surface);
+}
+.fill {
+  fill: var(--accent);
+}
+.bold {
+  stroke-width: 2.5px;
+}
+.dashed {
+  stroke-dasharray: 3 3;
+}
 /* Small cards drop the detail and draw the simpler stand-in (S3, the last column of the table). The card is the size container. */
-.detail { display: none; }
-@container (min-width: 56px) { .detail { display: inline; } .compact { display: none; } }
+.detail {
+  display: none;
+}
+@container (min-width: 56px) {
+  .detail {
+    display: inline;
+  }
+  .compact {
+    display: none;
+  }
+}
 @media (forced-colors: active) {
-  .line, .accent, .empty { stroke: CanvasText; }
-  .soft, .tint, .paper { fill: Canvas; }
-  .fill { fill: CanvasText; }
+  .line,
+  .accent,
+  .empty {
+    stroke: CanvasText;
+  }
+  .soft,
+  .tint,
+  .paper {
+    fill: Canvas;
+  }
+  .fill {
+    fill: CanvasText;
+  }
 }
 </style>

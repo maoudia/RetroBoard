@@ -22,7 +22,9 @@ describe('chat button settings: local, validated, with defaults and a reset', ()
     expect(validPlace({ mode: 'snap', edge: 'nowhere', at: 1 })).toEqual(DEFAULT_PLACE)
   })
   it('resets to snap mode at the default place, through the same local patch', () => {
-    expect(store).toMatch(/function resetChatPlace\(\) \{ patch\(\{ chatDock: 'snap', chatPlace: \{ \.\.\.DEFAULT_PLACE \} \}\) \}/)
+    expect(store).toMatch(
+      /function resetChatPlace\(\) \{\s*patch\(\{ chatDock: 'snap', chatPlace: \{ \.\.\.DEFAULT_PLACE \} \}\)\s*\}/,
+    )
   })
   it('stays on this device: neither key is synced, and nothing writes them to the board or sends them', () => {
     for (const k of ['chatDock', 'chatPlace']) {

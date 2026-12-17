@@ -8,7 +8,11 @@ import { axe, createBoard, overflowing, publishNote } from './helpers'
  */
 const WIDTHS = [360, 768, 1440] as const
 /** The browser language picks fr or en; the pseudo-locale is the French interface lengthened (`?lang=pseudo`). */
-const LANGS = [{ id: 'fr', locale: 'fr-FR', query: '' }, { id: 'en', locale: 'en-US', query: '?lang=x' }, { id: 'pseudo', locale: 'fr-FR', query: '?lang=pseudo' }] as const
+const LANGS = [
+  { id: 'fr', locale: 'fr-FR', query: '' },
+  { id: 'en', locale: 'en-US', query: '?lang=x' },
+  { id: 'pseudo', locale: 'fr-FR', query: '?lang=pseudo' },
+] as const
 
 test.describe('overflow at 360, 768 and 1440 px in fr, en and pseudo (change responsive-and-i18n-hardening)', () => {
   for (const lang of LANGS) {
@@ -30,7 +34,9 @@ test.describe('overflow at 360, 768 and 1440 px in fr, en and pseudo (change res
     })
   }
 
-  test('toolbar buttons keep their labels when they fit and turn icon-only, still named, when they do not', async ({ page }) => {
+  test('toolbar buttons keep their labels when they fit and turn icon-only, still named, when they do not', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const toolbar = page.locator('header.toolbar')
@@ -48,13 +54,19 @@ test.describe('overflow at 360, 768 and 1440 px in fr, en and pseudo (change res
     expect(n).toBeGreaterThan(6)
     for (let i = 0; i < n; i++) {
       const b = buttons.nth(i)
-      const named = (await b.getAttribute('aria-label')) || (await b.getAttribute('title')) || (await b.innerText()).trim() || (await b.locator('.sr-only, span').first().textContent())?.trim()
+      const named =
+        (await b.getAttribute('aria-label')) ||
+        (await b.getAttribute('title')) ||
+        (await b.innerText()).trim() ||
+        (await b.locator('.sr-only, span').first().textContent())?.trim()
       expect(named, `tool ${i} has a name`).toBeTruthy()
       expect((await b.boundingBox())!.width, `tool ${i} is a real target`).toBeGreaterThanOrEqual(44)
     }
     // The tools fit their row: nothing scrolls.
     expect(await page.locator('nav.tools').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
-    expect((await axe(page).include('header.toolbar').withRules(['button-name', 'target-size']).analyze()).violations).toEqual([])
+    expect(
+      (await axe(page).include('header.toolbar').withRules(['button-name', 'target-size']).analyze()).violations,
+    ).toEqual([])
   })
 
   for (const width of WIDTHS) {

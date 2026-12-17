@@ -1,8 +1,20 @@
 import { createMemoryTarget } from '@retroboard/testkit'
 import { describe, expect, it } from 'vitest'
 import { PAIRING_TTL_MS, parsePairingCode } from '../src/pairing/code'
-import { PAIRING_BOX_CHARS, type PairingMessage, type PairingSessionOptions, createPairingSession, parsePairingMessage } from '../src/pairing/session'
-import { TRANSFER_CHUNK_BYTES, type TransferMessage, type TransferOptions, createTransfer, parseTransferMessage } from '../src/pairing/transfer'
+import {
+  PAIRING_BOX_CHARS,
+  type PairingMessage,
+  type PairingSessionOptions,
+  createPairingSession,
+  parsePairingMessage,
+} from '../src/pairing/session'
+import {
+  TRANSFER_CHUNK_BYTES,
+  type TransferMessage,
+  type TransferOptions,
+  createTransfer,
+  parseTransferMessage,
+} from '../src/pairing/transfer'
 import type { PairingCryptoPort, PairingKeys, PairingRole } from '../src/ports/pairing'
 
 /** Keys that are readable text, so a test can see what each side did with them. */
@@ -35,7 +47,20 @@ function side(role: PairingRole, extra: Partial<PairingSessionOptions> = {}, cry
   const sent: PairingMessage[] = []
   const log = { paired: 0, failed: [] as string[], data: [] as unknown[] }
   const session = createPairingSession({
-    role, code, crypto, send: (m) => sent.push(m), onPaired: () => { log.paired++ }, onFail: (r) => { log.failed.push(r) }, onData: (d) => { log.data.push(d) }, ...extra,
+    role,
+    code,
+    crypto,
+    send: (m) => sent.push(m),
+    onPaired: () => {
+      log.paired++
+    },
+    onFail: (r) => {
+      log.failed.push(r)
+    },
+    onData: (d) => {
+      log.data.push(d)
+    },
+    ...extra,
   })
   return { session, sent, log }
 }
@@ -52,7 +77,11 @@ async function pairedIssuer() {
 
 describe('pairing messages', () => {
   it('reads each kind and nothing else', () => {
-    expect(parsePairingMessage({ t: 'share', share: 'a', tag: 'b', x: 1 })).toEqual({ t: 'share', share: 'a', tag: 'b' })
+    expect(parsePairingMessage({ t: 'share', share: 'a', tag: 'b', x: 1 })).toEqual({
+      t: 'share',
+      share: 'a',
+      tag: 'b',
+    })
     expect(parsePairingMessage({ t: 'confirm', tag: 'b', x: 1 })).toEqual({ t: 'confirm', tag: 'b' })
     expect(parsePairingMessage({ t: 'fail', x: 1 })).toEqual({ t: 'fail' })
     expect(parsePairingMessage({ t: 'other', seq: 1, box: 'x' })).toBeNull()
@@ -123,7 +152,15 @@ describe('the guards of the handshake', () => {
   it('a share that arrives while the joiner is still starting is dropped', async () => {
     let release = () => {}
     const held = fakeCrypto()
-    const slow: PairingCryptoPort = { sid: held.port.sid, start: async (i) => { await new Promise<void>((r) => { release = r }); return held.port.start(i) } }
+    const slow: PairingCryptoPort = {
+      sid: held.port.sid,
+      start: async (i) => {
+        await new Promise<void>((r) => {
+          release = r
+        })
+        return held.port.start(i)
+      },
+    }
     const joiner = side('joiner', {}, slow)
     const starting = joiner.session.start()
     await joiner.session.receive(share)
@@ -133,7 +170,7 @@ describe('the guards of the handshake', () => {
     expect(joiner.sent).toHaveLength(1)
   })
 
-  it('tells the peer of its own failure, never of the peer\'s, and fails once', async () => {
+  it("tells the peer of its own failure, never of the peer's, and fails once", async () => {
     const wrong = side('issuer')
     await wrong.session.receive(hello)
     await wrong.session.receive({ t: 'confirm', tag: 'bad' })
@@ -191,7 +228,10 @@ describe('the guards of the handshake', () => {
     const paired = await pairedIssuer()
     await paired.session.send('a')
     await paired.session.send('b')
-    expect(paired.sent.slice(1)).toEqual([{ t: 'sealed', seq: 0, box: 'issuer|0|"a"' }, { t: 'sealed', seq: 1, box: 'issuer|1|"b"' }])
+    expect(paired.sent.slice(1)).toEqual([
+      { t: 'sealed', seq: 0, box: 'issuer|0|"a"' },
+      { t: 'sealed', seq: 1, box: 'issuer|1|"b"' },
+    ])
   })
 })
 
@@ -206,7 +246,12 @@ describe('transfer messages', () => {
     expect(have(many(61).map((p) => [p, 0]))).toBeNull()
     expect(have([['a', MAX_BYTES]])).not.toBeNull()
     expect(have([['a', MAX_BYTES + 1]])).toBeNull()
-    expect(have([['a', 1], ['B', 1]])).toBeNull()
+    expect(
+      have([
+        ['a', 1],
+        ['B', 1],
+      ]),
+    ).toBeNull()
     expect(have([], 'yes')).toBeNull()
     expect(have('a')).toBeNull()
     const want = (paths: unknown, last: unknown = true) => parseTransferMessage({ k: 'want', last, paths })
@@ -218,7 +263,8 @@ describe('transfer messages', () => {
     const ack = (i: number) => parseTransferMessage({ k: 'ack', path: 'a', i })
     expect(ack(Math.floor(MAX_BYTES / TRANSFER_CHUNK_BYTES))).not.toBeNull()
     expect(ack(MAX_CHUNKS)).toBeNull()
-    const chunk = (over: Record<string, unknown>) => parseTransferMessage({ k: 'chunk', path: 'a', i: 0, n: 1, data: '', ...over })
+    const chunk = (over: Record<string, unknown>) =>
+      parseTransferMessage({ k: 'chunk', path: 'a', i: 0, n: 1, data: '', ...over })
     expect(chunk({ n: MAX_CHUNKS })).not.toBeNull()
     expect(chunk({ n: MAX_CHUNKS + 1 })).toBeNull()
     expect(chunk({ n: 'x' })).toBeNull()
@@ -234,8 +280,17 @@ function end(extra: Partial<TransferOptions> = {}) {
   const sent: TransferMessage[] = []
   const log = { received: 0, sent: 0, progress: [] as number[][] }
   const transfer = createTransfer({
-    send: (m) => sent.push(m), source: () => store, sink: store, onReceived: () => { log.received++ }, onSent: () => { log.sent++ },
-    onProgress: (a, b) => log.progress.push([a, b]), ...extra,
+    send: (m) => sent.push(m),
+    source: () => store,
+    sink: store,
+    onReceived: () => {
+      log.received++
+    },
+    onSent: () => {
+      log.sent++
+    },
+    onProgress: (a, b) => log.progress.push([a, b]),
+    ...extra,
   })
   return { store, sent, log, transfer }
 }
@@ -243,9 +298,15 @@ function end(extra: Partial<TransferOptions> = {}) {
 async function talk(a: ReturnType<typeof end>, b: ReturnType<typeof end>) {
   for (let more = true; more;) {
     more = false
-    for (const [from, to] of [[a, b], [b, a]] as const) {
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
       const m = from.sent.shift()
-      if (m) { more = true; await to.transfer.receive(m) }
+      if (m) {
+        more = true
+        await to.transfer.receive(m)
+      }
     }
   }
 }
@@ -274,7 +335,11 @@ describe('the transfer, step by step', () => {
     await a.store.put('y', new Uint8Array([2]))
     await a.transfer.offer()
     await talk(a, b)
-    expect(a.log.progress).toEqual([[0, 2], [1, 2], [2, 2]])
+    expect(a.log.progress).toEqual([
+      [0, 2],
+      [1, 2],
+      [2, 2],
+    ])
     expect([a.log.sent, b.log.received]).toEqual([1, 1])
     await b.store.put('z', new Uint8Array([3]))
     await b.transfer.offer()
@@ -305,7 +370,10 @@ describe('the transfer, step by step', () => {
     expect(await b.store.get('x')).toBeNull()
     await b.transfer.receive({ k: 'chunk', path: 'x', i: 0, n: 1, data: b64('ab') })
     await b.transfer.receive({ k: 'chunk', path: 'x', i: 0, n: 1, data: b64('ab') })
-    expect(b.sent).toEqual([{ k: 'ack', path: 'x', i: 0 }, { k: 'ack', path: 'x', i: 0 }])
+    expect(b.sent).toEqual([
+      { k: 'ack', path: 'x', i: 0 },
+      { k: 'ack', path: 'x', i: 0 },
+    ])
     expect(await read(b, 'x')).toEqual([97, 98])
   })
 
@@ -353,7 +421,16 @@ describe('the transfer, step by step', () => {
     let release = () => {}
     const inner = createMemoryTarget()
     await inner.put('x', new Uint8Array([1]))
-    const slow = { ...inner, list: inner.list.bind(inner), get: async (p: string) => { await new Promise<void>((r) => { release = r }); return inner.get(p) } }
+    const slow = {
+      ...inner,
+      list: inner.list.bind(inner),
+      get: async (p: string) => {
+        await new Promise<void>((r) => {
+          release = r
+        })
+        return inner.get(p)
+      },
+    }
     const a = end({ source: () => slow })
     a.transfer.resend()
     expect(a.sent).toEqual([])
@@ -380,12 +457,16 @@ describe('the bounds against a hostile peer', () => {
   const MAX = 20_000
   const pages = (n: number) => {
     const paths = Array.from({ length: n }, (_, i) => `o${i}`)
-    return Array.from({ length: Math.ceil(n / 60) }, (_, i) => ({ slice: paths.slice(i * 60, (i + 1) * 60), last: (i + 1) * 60 >= n }))
+    return Array.from({ length: Math.ceil(n / 60) }, (_, i) => ({
+      slice: paths.slice(i * 60, (i + 1) * 60),
+      last: (i + 1) * 60 >= n,
+    }))
   }
 
   it('asks for no more than twenty thousand objects of an offer', async () => {
     const b = end()
-    for (const page of pages(MAX + 30)) await b.transfer.receive({ k: 'have', last: page.last, objects: page.slice.map((p) => [p, 1] as const) })
+    for (const page of pages(MAX + 30))
+      await b.transfer.receive({ k: 'have', last: page.last, objects: page.slice.map((p) => [p, 1] as const) })
     expect(b.sent.reduce((n, m) => n + (m.k === 'want' ? m.paths.length : 0), 0)).toBe(MAX)
   })
 

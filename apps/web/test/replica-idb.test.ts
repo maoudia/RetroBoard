@@ -8,8 +8,14 @@ describe('IndexedDB replica store', () => {
   it('appends idempotently and loads per room', async () => {
     const clock = { t: 1_000 }
     const store = make(clock)
-    await store.append('room-a', [{ id: '1', data: 'x' }, { id: '2', data: 'y' }])
-    await store.append('room-a', [{ id: '2', data: 'y' }, { id: '3', data: 'z' }])
+    await store.append('room-a', [
+      { id: '1', data: 'x' },
+      { id: '2', data: 'y' },
+    ])
+    await store.append('room-a', [
+      { id: '2', data: 'y' },
+      { id: '3', data: 'z' },
+    ])
     await store.append('room-b', [{ id: '1', data: 'other' }])
     expect((await store.load('room-a')).map((r) => r.id).sort()).toEqual(['1', '2', '3'])
     expect(await store.load('room-b')).toEqual([{ id: '1', data: 'other' }])

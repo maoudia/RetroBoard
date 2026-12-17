@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EMPTY_LIBRARY, type Library, type LibraryDeps, type LibraryStorePort, type ReplicaRecord, type ReplicaStorePort, archiveBoard, forgetBoard,
-  getEntry, libraryEntries, openLibraryBoard, recordBoardActivity, saveBoardToLibrary,
+  EMPTY_LIBRARY,
+  type Library,
+  type LibraryDeps,
+  type LibraryStorePort,
+  type ReplicaRecord,
+  type ReplicaStorePort,
+  archiveBoard,
+  forgetBoard,
+  getEntry,
+  libraryEntries,
+  openLibraryBoard,
+  recordBoardActivity,
+  saveBoardToLibrary,
 } from '../src'
 
 function setup(start: Library = EMPTY_LIBRARY) {
@@ -9,12 +20,34 @@ function setup(start: Library = EMPTY_LIBRARY) {
   let now = 1000
   const store: LibraryStorePort = { load: async () => library, update: async (fn) => (library = fn(library)) }
   const deps: LibraryDeps = { store, clock: { now: () => now }, device: 'dev' }
-  return { deps, tick: (n: number) => { now += n }, get library() { return library } }
+  return {
+    deps,
+    tick: (n: number) => {
+      now += n
+    },
+    get library() {
+      return library
+    },
+  }
 }
-const input = { boardId: 'room-1', title: 'Sprint 12', role: 'facilitator', origin: 'created', fragment: '#k=1', hasPasscode: true } as const
+const input = {
+  boardId: 'room-1',
+  title: 'Sprint 12',
+  role: 'facilitator',
+  origin: 'created',
+  fragment: '#k=1',
+  hasPasscode: true,
+} as const
 const replicaWith = (records: ReplicaRecord[]) => {
   const deleted: string[] = []
-  const replica: ReplicaStorePort = { load: async () => records, append: async () => {}, purge: async () => [], delete: async (id) => { deleted.push(id) } }
+  const replica: ReplicaStorePort = {
+    load: async () => records,
+    append: async () => {},
+    purge: async () => [],
+    delete: async (id) => {
+      deleted.push(id)
+    },
+  }
   return { replica, deleted }
 }
 
@@ -22,7 +55,13 @@ describe('library use cases', () => {
   it('saves a board and returns the stored entry', async () => {
     const s = setup()
     const entry = await saveBoardToLibrary(s.deps, input)
-    expect(entry).toMatchObject({ boardId: 'room-1', title: 'Sprint 12', archived: false, keepOffline: true, createdAt: 1000 })
+    expect(entry).toMatchObject({
+      boardId: 'room-1',
+      title: 'Sprint 12',
+      archived: false,
+      keepOffline: true,
+      createdAt: 1000,
+    })
     expect(getEntry(s.library, 'room-1')).toEqual(entry)
   })
   it('records activity for a listed board only', async () => {
@@ -62,10 +101,15 @@ describe('library use cases', () => {
     const s = setup()
     await saveBoardToLibrary(s.deps, input)
     s.tick(500)
-    const withCopy = await openLibraryBoard({ ...s.deps, replica: replicaWith([{ id: 'e1', data: 'x' }]).replica }, 'room-1')
+    const withCopy = await openLibraryBoard(
+      { ...s.deps, replica: replicaWith([{ id: 'e1', data: 'x' }]).replica },
+      'room-1',
+    )
     expect(withCopy).toMatchObject({ ok: true, hash: '#k=1', needsPasscode: true, hasLocalCopy: true })
     expect(getEntry(s.library, 'room-1')!.lastActivityAt).toBe(1500)
-    expect(await openLibraryBoard({ ...s.deps, replica: replicaWith([]).replica }, 'room-1')).toMatchObject({ hasLocalCopy: false })
+    expect(await openLibraryBoard({ ...s.deps, replica: replicaWith([]).replica }, 'room-1')).toMatchObject({
+      hasLocalCopy: false,
+    })
     expect(await openLibraryBoard(s.deps, 'room-1')).toMatchObject({ hasLocalCopy: false })
     expect(await openLibraryBoard(s.deps, 'nope')).toEqual({ ok: false, error: 'not-in-library' })
   })

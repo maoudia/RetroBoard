@@ -41,7 +41,15 @@ Se répète toutes les 2 semaines`
 describe('parsePastedInvitation: real invitations', () => {
   it('reads a Google Calendar mail in English', () => {
     const r = ok(GOOGLE_EN)
-    expect(r.meeting).toEqual({ title: 'Sprint 42 retro', start: utc('2026-11-03T13:00:00Z'), durationMs: 45 * 60_000, timeZone: null, organizer: null, attendees: 0, recurrence: null })
+    expect(r.meeting).toEqual({
+      title: 'Sprint 42 retro',
+      start: utc('2026-11-03T13:00:00Z'),
+      durationMs: 45 * 60_000,
+      timeZone: null,
+      organizer: null,
+      attendees: 0,
+      recurrence: null,
+    })
     expect(r.confidence).toEqual({ title: 'high', start: 'high', duration: 'high', timeZone: 'medium' })
   })
 
@@ -56,8 +64,22 @@ describe('parsePastedInvitation: real invitations', () => {
 
   it('reads an Outlook mail in English: 12-hour clock, UTC offset, every other week', () => {
     const r = ok(OUTLOOK_EN)
-    expect(r.meeting).toEqual({ title: 'Team retrospective', start: utc('2026-11-03T13:00:00Z'), durationMs: 3_600_000, timeZone: null, organizer: null, attendees: 0, recurrence: { freq: 'WEEKLY', interval: 2 } })
-    expect(r.confidence).toEqual({ title: 'high', start: 'high', duration: 'high', timeZone: 'medium', recurrence: 'medium' })
+    expect(r.meeting).toEqual({
+      title: 'Team retrospective',
+      start: utc('2026-11-03T13:00:00Z'),
+      durationMs: 3_600_000,
+      timeZone: null,
+      organizer: null,
+      attendees: 0,
+      recurrence: { freq: 'WEEKLY', interval: 2 },
+    })
+    expect(r.confidence).toEqual({
+      title: 'high',
+      start: 'high',
+      duration: 'high',
+      timeZone: 'medium',
+      recurrence: 'medium',
+    })
   })
 
   it('reads an Outlook mail in French', () => {
@@ -114,7 +136,25 @@ describe('parsePastedInvitation: fields', () => {
     expect(day('Tuesday, November 3, 2026')).toBe(utc('2026-11-03T10:00:00Z'))
     expect(day('Nov 3rd 2026')).toBe(utc('2026-11-03T10:00:00Z'))
     expect(day('Nov 3')).toBe(utc('2026-11-03T10:00:00Z'))
-    const months: [string, number][] = [['janv.', 1], ['Feb', 2], ['février', 2], ['mars', 3], ['avril', 4], ['May', 5], ['mai', 5], ['juin', 6], ['June', 6], ['juil.', 7], ['July', 7], ['août', 8], ['Aug', 8], ['sept.', 9], ['Oct', 10], ['déc.', 12], ['Dec', 12]]
+    const months: [string, number][] = [
+      ['janv.', 1],
+      ['Feb', 2],
+      ['février', 2],
+      ['mars', 3],
+      ['avril', 4],
+      ['May', 5],
+      ['mai', 5],
+      ['juin', 6],
+      ['June', 6],
+      ['juil.', 7],
+      ['July', 7],
+      ['août', 8],
+      ['Aug', 8],
+      ['sept.', 9],
+      ['Oct', 10],
+      ['déc.', 12],
+      ['Dec', 12],
+    ]
     for (const [name, mo] of months) expect(day(`15 ${name} 2026`)).toBe(Date.UTC(2026, mo - 1, 15, 10))
     expect(day('15 Jun 2026')).toBe(Date.UTC(2026, 5, 15, 10))
     expect(day('15 Jul 2026')).toBe(Date.UTC(2026, 6, 15, 10))
@@ -125,11 +165,19 @@ describe('parsePastedInvitation: fields', () => {
     expect(ok('Retro\n3 Nov 10:00 - 11:00 UTC').confidence.start).toBe('medium')
     expect(ok('Retro\n5 Jan 10:00 - 11:00 UTC').meeting.start).toBe(utc('2027-01-05T10:00:00Z'))
     // within the last 30 days it stays in this year (a retro just started)
-    expect(ok('Retro\n10 Oct 10:00 - 11:00', Date.parse('2026-10-20T08:00:00Z')).meeting.start).toBe(new Date(2026, 9, 10, 10).getTime())
-    expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(new Date(2027, 9, 9, 10).getTime())
+    expect(ok('Retro\n10 Oct 10:00 - 11:00', Date.parse('2026-10-20T08:00:00Z')).meeting.start).toBe(
+      new Date(2026, 9, 10, 10).getTime(),
+    )
+    expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(
+      new Date(2027, 9, 9, 10).getTime(),
+    )
     // exactly 30 days past is still not long past
-    expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 9, 9, 10).getTime() + 30 * 86_400_000).meeting.start).toBe(new Date(2026, 9, 9, 10).getTime())
-    expect(ok('Retro\n21 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(new Date(2026, 9, 21, 10).getTime())
+    expect(ok('Retro\n9 Oct 10:00 - 11:00', new Date(2026, 9, 9, 10).getTime() + 30 * 86_400_000).meeting.start).toBe(
+      new Date(2026, 9, 9, 10).getTime(),
+    )
+    expect(ok('Retro\n21 Oct 10:00 - 11:00', new Date(2026, 10, 20, 8).getTime()).meeting.start).toBe(
+      new Date(2026, 9, 21, 10).getTime(),
+    )
   })
 
   it('without a clock to compare to, the real now is used', () => {

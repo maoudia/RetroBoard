@@ -16,12 +16,21 @@ describe('notes', () => {
     const h = harness()
     expect(h.run({ t: 'note.add', columnId: 'nope-nope', text: 'x' })).toEqual({ ok: false, error: 'not-found' })
     for (let i = 0; i < LIMITS.maxNotes; i++) h.run({ t: 'note.add', columnId: h.col(0), text: `n${i}` })
-    expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'one too many' })).toEqual({ ok: false, error: 'limit-reached' })
+    expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'one too many' })).toEqual({
+      ok: false,
+      error: 'limit-reached',
+    })
   })
 
   it('addMany is atomic', () => {
     const h = harness()
-    const out = h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'a' }, { columnId: 'ghost-col', text: 'b' }] })
+    const out = h.run({
+      t: 'note.addMany',
+      items: [
+        { columnId: h.col(0), text: 'a' },
+        { columnId: 'ghost-col', text: 'b' },
+      ],
+    })
     expect(out.ok).toBe(false)
     expect(Object.keys(h.state.notes)).toHaveLength(0)
   })
@@ -70,7 +79,13 @@ describe('votes', () => {
   it('honours a changed vote limit', () => {
     const h = harness()
     h.run({ t: 'settings.update', voteLimit: 1 })
-    h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'a' }, { columnId: h.col(0), text: 'b' }] })
+    h.run({
+      t: 'note.addMany',
+      items: [
+        { columnId: h.col(0), text: 'a' },
+        { columnId: h.col(0), text: 'b' },
+      ],
+    })
     const [a, b] = Object.keys(h.state.notes)
     expect(h.run({ t: 'vote.toggle', id: a! }, bob).ok).toBe(true)
     expect(h.run({ t: 'vote.toggle', id: b! }, bob)).toEqual({ ok: false, error: 'vote-limit' })
@@ -160,7 +175,13 @@ describe('columns', () => {
     expect(h.state.columns.at(-1)!.title).toBe('Doutes')
     h.run({ t: 'column.move', id, toIndex: 0 })
     expect(h.state.columns[0]!.id).toBe(id)
-    h.run({ t: 'note.addMany', items: [{ columnId: id, text: 'a' }, { columnId: id, text: 'b' }] })
+    h.run({
+      t: 'note.addMany',
+      items: [
+        { columnId: id, text: 'a' },
+        { columnId: id, text: 'b' },
+      ],
+    })
     const [a, b] = Object.keys(h.state.notes)
     h.run({ t: 'note.group', id: a!, ontoId: b! })
     h.run({ t: 'column.delete', id })
@@ -181,10 +202,20 @@ describe('columns', () => {
 describe('templates and init', () => {
   it('init works once and applies template, theme and title', () => {
     const h = harness()
-    expect(h.run({ t: 'board.init', templateId: 'halloween', themeId: 'halloween', title: 'Retro 23/10' }).ok).toBe(true)
+    expect(h.run({ t: 'board.init', templateId: 'halloween', themeId: 'halloween', title: 'Retro 23/10' }).ok).toBe(
+      true,
+    )
     expect(h.state.columns).toHaveLength(5)
-    expect(h.state.settings).toMatchObject({ themeId: 'halloween', templateId: 'halloween', title: 'Retro 23/10', initialized: true })
-    expect(h.run({ t: 'board.init', templateId: 'weather', themeId: 'cyber' })).toEqual({ ok: false, error: 'not-empty' })
+    expect(h.state.settings).toMatchObject({
+      themeId: 'halloween',
+      templateId: 'halloween',
+      title: 'Retro 23/10',
+      initialized: true,
+    })
+    expect(h.run({ t: 'board.init', templateId: 'weather', themeId: 'cyber' })).toEqual({
+      ok: false,
+      error: 'not-empty',
+    })
   })
 
   it('template.apply needs wipe once notes exist', () => {
@@ -205,7 +236,9 @@ describe('templates and init', () => {
     h.run({ t: 'note.add', columnId: before[0]!, text: 'first' })
     h.run({ t: 'note.add', columnId: before[lastOld]!, text: 'last a' })
     h.run({ t: 'note.add', columnId: before[lastOld]!, text: 'last b' })
-    const [first, a, b] = ['first', 'last a', 'last b'].map((t) => Object.values(h.state.notes).find((n) => n.text === t)!.id) as [string, string, string]
+    const [first, a, b] = ['first', 'last a', 'last b'].map(
+      (t) => Object.values(h.state.notes).find((n) => n.text === t)!.id,
+    ) as [string, string, string]
     h.run({ t: 'note.group', id: a, ontoId: b })
     const g = h.state.notes[a]!.groupId!
     h.run({ t: 'vote.add', kind: 'note', id: first })
@@ -230,7 +263,10 @@ describe('templates and init', () => {
   it('template.apply migrate on an empty board just applies the format; unknown template is refused', () => {
     const h = harness()
     expect(h.run({ t: 'template.apply', templateId: 'weather', mode: 'migrate' }).ok).toBe(true)
-    expect(h.run({ t: 'template.apply', templateId: 'nope', mode: 'migrate' })).toEqual({ ok: false, error: 'not-found' })
+    expect(h.run({ t: 'template.apply', templateId: 'nope', mode: 'migrate' })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
   })
 
   it('unknown template is rejected', () => {
@@ -346,9 +382,17 @@ describe('note length limit', () => {
   it('keeps 280 for boards that never stored the setting (existing boards do not change)', () => {
     const h = harness()
     const legacy = { ...h.state, settings: { ...h.state.settings, noteMaxLength: undefined as unknown as number } }
-    const ok = reduce(legacy, { t: 'note.add', columnId: h.col(0), text: 'x'.repeat(280) }, alice, { now: h.now, newId: () => 'idlegacy1' })
+    const ok = reduce(legacy, { t: 'note.add', columnId: h.col(0), text: 'x'.repeat(280) }, alice, {
+      now: h.now,
+      newId: () => 'idlegacy1',
+    })
     expect(ok.ok).toBe(true)
-    expect(reduce(legacy, { t: 'note.add', columnId: h.col(0), text: 'x'.repeat(281) }, alice, { now: h.now, newId: () => 'idlegacy2' })).toEqual({ ok: false, error: 'invalid' })
+    expect(
+      reduce(legacy, { t: 'note.add', columnId: h.col(0), text: 'x'.repeat(281) }, alice, {
+        now: h.now,
+        newId: () => 'idlegacy2',
+      }),
+    ).toEqual({ ok: false, error: 'invalid' })
   })
 
   it('refuses a note, a batch or an edit above the limit and accepts the limit itself', () => {
@@ -356,7 +400,15 @@ describe('note length limit', () => {
     h.run({ t: 'settings.update', noteMaxLength: 100 })
     expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'x'.repeat(100) }).ok).toBe(true)
     expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'x'.repeat(300) })).toEqual({ ok: false, error: 'invalid' })
-    expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'ok' }, { columnId: h.col(0), text: 'y'.repeat(101) }] })).toEqual({ ok: false, error: 'invalid' })
+    expect(
+      h.run({
+        t: 'note.addMany',
+        items: [
+          { columnId: h.col(0), text: 'ok' },
+          { columnId: h.col(0), text: 'y'.repeat(101) },
+        ],
+      }),
+    ).toEqual({ ok: false, error: 'invalid' })
     const id = Object.keys(h.state.notes)[0]!
     expect(h.run({ t: 'note.edit', id, text: 'z'.repeat(101) }, alice)).toEqual({ ok: false, error: 'invalid' })
     expect(Object.keys(h.state.notes)).toHaveLength(1)
@@ -393,10 +445,16 @@ describe('frozen notes (note-freeze)', () => {
     h.run({ t: 'note.freeze', id })
     const col2 = h.col(1)
     for (const cmd of [
-      { t: 'note.edit', id, text: 'x' }, { t: 'note.delete', id }, { t: 'note.move', id, columnId: col2 },
-      { t: 'note.color', id, color: 1 }, { t: 'vote.toggle', id }, { t: 'vote.add', kind: 'note', id },
-      { t: 'note.group', id, ontoId: other }, { t: 'note.group', id: other, ontoId: id },
-    ] as const) expect(h.run(cmd, alice)).toEqual({ ok: false, error: 'frozen' })
+      { t: 'note.edit', id, text: 'x' },
+      { t: 'note.delete', id },
+      { t: 'note.move', id, columnId: col2 },
+      { t: 'note.color', id, color: 1 },
+      { t: 'vote.toggle', id },
+      { t: 'vote.add', kind: 'note', id },
+      { t: 'note.group', id, ontoId: other },
+      { t: 'note.group', id: other, ontoId: id },
+    ] as const)
+      expect(h.run(cmd, alice)).toEqual({ ok: false, error: 'frozen' })
     expect(h.state.notes[id]!.text).toBe('keep')
     // The other note is untouched by the freeze.
     expect(h.run({ t: 'note.edit', id: other, text: 'edited' }, alice).ok).toBe(true)
@@ -440,7 +498,10 @@ describe('hidden columns (column-visibility)', () => {
     expect(h.run({ t: 'column.hide', id: 'ghost-col' })).toEqual({ ok: false, error: 'not-found' })
     expect(h.run({ t: 'column.show', id: 'ghost-col' })).toEqual({ ok: false, error: 'not-found' })
     for (let i = 1; i < h.state.columns.length - 1; i++) h.run({ t: 'column.hide', id: h.col(i) })
-    expect(h.run({ t: 'column.hide', id: h.col(h.state.columns.length - 1) })).toEqual({ ok: false, error: 'last-column' })
+    expect(h.run({ t: 'column.hide', id: h.col(h.state.columns.length - 1) })).toEqual({
+      ok: false,
+      error: 'last-column',
+    })
   })
 
   it('"show all" restores every hidden column', () => {
@@ -492,7 +553,10 @@ describe('votable columns (change column-voting-scope)', () => {
     const on = h.state.columns.find((c) => c.votable !== false)!
     h.run({ t: 'note.add', columnId: off.id, text: 'happy' })
     h.run({ t: 'note.add', columnId: on.id, text: 'pain' })
-    const [happy, pain] = ['happy', 'pain'].map((t) => Object.values(h.state.notes).find((n) => n.text === t)!.id) as [string, string]
+    const [happy, pain] = ['happy', 'pain'].map((t) => Object.values(h.state.notes).find((n) => n.text === t)!.id) as [
+      string,
+      string,
+    ]
     expect(h.run({ t: 'vote.add', kind: 'note', id: happy })).toEqual({ ok: false, error: 'not-votable' })
     expect(h.run({ t: 'vote.add', kind: 'note', id: pain }).ok).toBe(true)
     expect(h.run({ t: 'column.update', id: off.id, votable: true }).ok).toBe(true)

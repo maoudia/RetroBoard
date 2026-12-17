@@ -10,7 +10,19 @@ describe('participant cap and the plan (change board-creation-v2)', () => {
   it('accepts only whole numbers from the smallest board to the relay limit', () => {
     expect(isParticipantCap(MIN_PARTICIPANTS)).toBe(true)
     expect(isParticipantCap(LIMITS.maxConnections)).toBe(true)
-    for (const bad of [1, 0, -2, LIMITS.maxConnections + 1, 2.5, Number.NaN, Number.POSITIVE_INFINITY, '5', null, undefined]) expect(isParticipantCap(bad), String(bad)).toBe(false)
+    for (const bad of [
+      1,
+      0,
+      -2,
+      LIMITS.maxConnections + 1,
+      2.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '5',
+      null,
+      undefined,
+    ])
+      expect(isParticipantCap(bad), String(bad)).toBe(false)
   })
 
   it('bounds the plan by the relay limit and the smallest board', () => {

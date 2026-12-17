@@ -32,7 +32,7 @@ describe('RAG export (task 3.4)', () => {
     const idea = chunks.find((c) => c.kind === 'idea')!
     expect(idea.links).toEqual([cluster.id])
     expect(chunks.find((c) => c.text === 'Flaky tests across teams')).toBeTruthy()
-    expect((chunks.find((c) => c.kind === 'action')!.links as string[])).toHaveLength(1)
+    expect(chunks.find((c) => c.kind === 'action')!.links as string[]).toHaveLength(1)
   })
 
   it('never exposes author names, only whether the idea is named', () => {

@@ -22,16 +22,24 @@ describe('board links', () => {
   })
 
   it('still reads a link of an earlier version: compact, 128-bit, never post-quantum', () => {
-    const old = { kind: 'encrypted' as const, ring: { roomId: 'Ab3dEfGhIjKlMnOpQrStUv', roomKey: 'k'.repeat(22), facilitatorSecret: 'f'.repeat(22) } }
+    const old = {
+      kind: 'encrypted' as const,
+      ring: { roomId: 'Ab3dEfGhIjKlMnOpQrStUv', roomKey: 'k'.repeat(22), facilitatorSecret: 'f'.repeat(22) },
+    }
     expect(boardHash(old, 'facilitator').startsWith('#c=')).toBe(true)
     expect(inviteFromHash(boardHash(old, 'facilitator'))).toEqual(old)
-    expect(inviteFromHash('#r=Ab3dEfGhIjKlMnOpQrStUv&k=' + 'k'.repeat(43))).toMatchObject({ ring: { roomKey: 'k'.repeat(43) } })
+    expect(inviteFromHash('#r=Ab3dEfGhIjKlMnOpQrStUv&k=' + 'k'.repeat(43))).toMatchObject({
+      ring: { roomKey: 'k'.repeat(43) },
+    })
     expect((inviteFromHash(boardHash(old)) as { ring: { pq?: true } }).ring.pq).toBeUndefined()
   })
 
   it('reads the board from the hash alone, so the path of an older link does not matter', () => {
     const hash = boardHash(invite, 'participant')
-    expect(inviteFromHash(hash)).toMatchObject({ kind: 'encrypted', ring: { roomId: invite.ring.roomId, roomKey: invite.ring.roomKey } })
+    expect(inviteFromHash(hash)).toMatchObject({
+      kind: 'encrypted',
+      ring: { roomId: invite.ring.roomId, roomKey: invite.ring.roomKey },
+    })
   })
 
   it('takes the board hash out of a scanned QR code, and nothing else', () => {
@@ -39,6 +47,14 @@ describe('board links', () => {
     expect(hashFromScan(link)).toBe(boardHash(invite, 'participant'))
     expect(hashFromScan(`  ${link}  `)).toBe(boardHash(invite, 'participant'))
     expect(hashFromScan(boardHash(invite, 'participant'))).toBe(boardHash(invite, 'participant'))
-    for (const text of ['', 'https://example.com', 'https://example.com/#hello', 'RB-7KQ2M9', 'WIFI:T:WPA;S:x;P:y;;', `${link}&x=1`]) expect(hashFromScan(text)).toBeNull()
+    for (const text of [
+      '',
+      'https://example.com',
+      'https://example.com/#hello',
+      'RB-7KQ2M9',
+      'WIFI:T:WPA;S:x;P:y;;',
+      `${link}&x=1`,
+    ])
+      expect(hashFromScan(text)).toBeNull()
   })
 })

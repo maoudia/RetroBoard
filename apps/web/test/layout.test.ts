@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { classOf, copyClass, DENSITIES, layoutOf, legacySizes, nextDensity, resetClass, setAllWrite, setColumnWrite, setColumnWriteHeight, setSize, setWrite, stepZoom, withLayout, ZOOM_STEPS } from '../app/utils/layout'
+import {
+  classOf,
+  copyClass,
+  DENSITIES,
+  layoutOf,
+  legacySizes,
+  nextDensity,
+  resetClass,
+  setAllWrite,
+  setColumnWrite,
+  setColumnWriteHeight,
+  setSize,
+  setWrite,
+  stepZoom,
+  withLayout,
+  ZOOM_STEPS,
+} from '../app/utils/layout'
 
 describe('layout per screen class', () => {
   it('classifies widths', () => {
@@ -30,7 +46,7 @@ describe('layout per screen class', () => {
   })
   it('reads the sizes saved before the change', () => {
     const store: Record<string, unknown> = { 'rb.colsize.r1': { c: 'wide' }, 'rb.writesize.r1': 'large' }
-    const get = <T,>(k: string, f: T): T => (k in store ? (store[k] as T) : f)
+    const get = <T>(k: string, f: T): T => (k in store ? (store[k] as T) : f)
     expect(legacySizes('r1', get)).toEqual({ sizes: { c: 'wide' }, write: 'large' })
     expect(legacySizes('none', get)).toEqual({ sizes: {}, write: null })
   })

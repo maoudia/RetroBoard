@@ -21,14 +21,22 @@ export const randomKey = (): Bytes => randomBytes(KEY_BYTES)
 /** HKDF-SHA-256 (RFC 5869). */
 export async function hkdf(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length = KEY_BYTES): Promise<Bytes> {
   const key = await subtle().importKey('raw', ikm as Bytes, 'HKDF', false, ['deriveBits'])
-  const bits = await subtle().deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as Bytes, info: info as Bytes }, key, length * 8)
+  const bits = await subtle().deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: salt as Bytes, info: info as Bytes },
+    key,
+    length * 8,
+  )
   return new Uint8Array(bits)
 }
 
 /** HKDF-SHA-384 (RFC 5869): the key schedule of the post-quantum suite (change post-quantum-encryption). */
 export async function hkdf384(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length = KEY_BYTES): Promise<Bytes> {
   const key = await subtle().importKey('raw', ikm as Bytes, 'HKDF', false, ['deriveBits'])
-  const bits = await subtle().deriveBits({ name: 'HKDF', hash: 'SHA-384', salt: salt as Bytes, info: info as Bytes }, key, length * 8)
+  const bits = await subtle().deriveBits(
+    { name: 'HKDF', hash: 'SHA-384', salt: salt as Bytes, info: info as Bytes },
+    key,
+    length * 8,
+  )
   return new Uint8Array(bits)
 }
 
@@ -38,9 +46,18 @@ export async function sha384(...parts: Uint8Array[]): Promise<Bytes> {
 }
 
 /** PBKDF2-HMAC-SHA-256 (RFC 8018), used to stretch a room passcode. */
-export async function pbkdf2(secret: Uint8Array, salt: Uint8Array, iterations = PBKDF2_ITERATIONS, length = KEY_BYTES): Promise<Bytes> {
+export async function pbkdf2(
+  secret: Uint8Array,
+  salt: Uint8Array,
+  iterations = PBKDF2_ITERATIONS,
+  length = KEY_BYTES,
+): Promise<Bytes> {
   const key = await subtle().importKey('raw', secret as Bytes, 'PBKDF2', false, ['deriveBits'])
-  const bits = await subtle().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as Bytes, iterations }, key, length * 8)
+  const bits = await subtle().deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: salt as Bytes, iterations },
+    key,
+    length * 8,
+  )
   return new Uint8Array(bits)
 }
 
@@ -52,7 +69,11 @@ const aesKey = (key: Uint8Array, usage: KeyUsage) => {
 /** AES-256-GCM with a random 96-bit nonce. Output: nonce || ciphertext || tag. */
 export async function seal(key: Uint8Array, plaintext: Uint8Array, aad: Uint8Array): Promise<Bytes> {
   const iv = randomBytes(NONCE_BYTES)
-  const ct = await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: aad as Bytes }, await aesKey(key, 'encrypt'), plaintext as Bytes)
+  const ct = await subtle().encrypt(
+    { name: 'AES-GCM', iv, additionalData: aad as Bytes },
+    await aesKey(key, 'encrypt'),
+    plaintext as Bytes,
+  )
   return concat(iv, new Uint8Array(ct))
 }
 
@@ -107,7 +128,9 @@ export async function agreementKeyPair(seed: Uint8Array = randomKey()): Promise<
 
 /** Raw X25519 shared secret. Rejects all-zero output (low-order public keys). */
 export async function x25519(privateKey: Uint8Array, publicKey: Uint8Array): Promise<Bytes> {
-  const shared = await (await curves()).xShared(exact(privateKey, 'X25519 private key'), exact(publicKey, 'X25519 public key'))
+  const shared = await (
+    await curves()
+  ).xShared(exact(privateKey, 'X25519 private key'), exact(publicKey, 'X25519 public key'))
   if (shared.every((b) => b === 0)) throw new Error('X25519 produced a zero shared secret')
   return shared
 }

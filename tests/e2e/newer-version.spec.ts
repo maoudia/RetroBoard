@@ -1,7 +1,15 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { envelopeAad, PROTOCOL_VERSION } from '../../packages/protocol/src'
 import { signEvent } from '../../packages/application/src'
-import { deriveContentKeyPq, fromBase64Url, seal, signingKeyPair, sign, toBase64Url, utf8 } from '../../packages/crypto/src'
+import {
+  deriveContentKeyPq,
+  fromBase64Url,
+  seal,
+  signingKeyPair,
+  sign,
+  toBase64Url,
+  utf8,
+} from '../../packages/crypto/src'
 import type { EventBody } from '../../packages/domain/src'
 import { axe, createBoard, enterName, noteByText, publishNote, settle } from './helpers'
 
@@ -23,7 +31,10 @@ async function newerVersionFrame(boardUrl: string, n = 0): Promise<string> {
   const [room, roomKey] = [compact[1]!, compact[2]!]
   const contentKey = await deriveContentKeyPq(fromBase64Url(roomKey)!, room)
   const pair = await signingKeyPair()
-  const author = { publicKey: toBase64Url(pair.publicKey), sign: async (m: string) => toBase64Url(await sign(pair.privateKey, utf8(m))) }
+  const author = {
+    publicKey: toBase64Url(pair.publicKey),
+    sign: async (m: string) => toBase64Url(await sign(pair.privateKey, utf8(m))),
+  }
   const body = { t: 'cmd', cmd: { t: 'future.command', value: 1 }, name: null, showName: false } as unknown as EventBody
   const event = await signEvent(author, room, { id: `01JFUTURE${n}${'X'.repeat(16)}`, at: Date.now(), body })
   const head = { v: PROTOCOL_VERSION, room, id: event.id, hlc: event.at } as const
@@ -43,7 +54,11 @@ async function joinWithRelayHandle(browser: Browser, url: string, scheme: 'light
   })
   const page = await ctx.newPage()
   await page.addInitScript((variant) => {
-    try { localStorage.setItem('retroboard:settings', JSON.stringify({ variant })) } catch { /* ignore */ }
+    try {
+      localStorage.setItem('retroboard:settings', JSON.stringify({ variant }))
+    } catch {
+      /* ignore */
+    }
   }, scheme)
   await page.goto(url)
   await enterName(page, 'Bob')
@@ -52,7 +67,10 @@ async function joinWithRelayHandle(browser: Browser, url: string, scheme: 'light
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`an event of a newer version offers a reload, once, and the banner passes axe (${scheme})`, async ({ page, browser }) => {
+  test(`an event of a newer version offers a reload, once, and the banner passes axe (${scheme})`, async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Before the deploy')
     const url = await shareUrl(page)
@@ -73,11 +91,16 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await settle(bob.page)
     // The banner is what is audited here: the board behind it (a remote cursor label, for one) has its own audits in a11y.spec.
-    const result = await axe(bob.page).include('[data-testid="newer-version"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    const result = await axe(bob.page)
+      .include('[data-testid="newer-version"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
 
     // "Reload" reloads the page.
-    await bob.page.evaluate(() => { (window as unknown as { stayed: boolean }).stayed = true })
+    await bob.page.evaluate(() => {
+      ;(window as unknown as { stayed: boolean }).stayed = true
+    })
     const reloaded = bob.page.waitForEvent('load')
     await bob.page.getByTestId('newer-version-reload').click()
     await reloaded

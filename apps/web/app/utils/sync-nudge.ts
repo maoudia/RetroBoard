@@ -5,7 +5,8 @@ import { safeStorage } from './storage'
 export const NUDGE_KEY = 'retroboard:sync-nudge'
 
 /** A phase is running: the agenda has started and not ended (a retro is going on). */
-export const phaseRunning = (a: AgendaState | null | undefined): boolean => !!a && a.current >= 0 && a.current < a.phases.length
+export const phaseRunning = (a: AgendaState | null | undefined): boolean =>
+  !!a && a.current >= 0 && a.current < a.phases.length
 
 export interface NudgeInput {
   /** This tab just created the board (the set-up hand-off is still there): the nudge follows the first board, never a visit. */
@@ -22,7 +23,14 @@ export interface NudgeInput {
 }
 
 export const shouldNudgeSync = (i: NudgeInput): boolean =>
-  i.creator && !i.connected && !i.dismissed && i.canRemember && !i.phaseRunning && !i.dialogOpen && !i.presenter && i.otherBoards === 0
+  i.creator &&
+  !i.connected &&
+  !i.dismissed &&
+  i.canRemember &&
+  !i.phaseRunning &&
+  !i.dialogOpen &&
+  !i.presenter &&
+  i.otherBoards === 0
 
 export const nudgeDismissed = (): boolean => safeStorage.get<boolean>(NUDGE_KEY, false)
 export const dismissNudge = (): void => safeStorage.set(NUDGE_KEY, true)
@@ -35,5 +43,7 @@ export function canRememberHere(): boolean {
     const ok = localStorage.getItem(probe) === '1'
     localStorage.removeItem(probe)
     return ok
-  } catch { return false }
+  } catch {
+    return false
+  }
 }

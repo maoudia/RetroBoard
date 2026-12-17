@@ -4,8 +4,14 @@ import { type BadgeHost, canBadge, createBadgeAdapter } from '../app/utils/app-b
 const host = (fail = false) => {
   const calls: (number | null)[] = []
   const h: BadgeHost = {
-    setAppBadge: async (n) => { if (fail) throw new Error('blocked'); calls.push(n ?? 0) },
-    clearAppBadge: async () => { if (fail) throw new Error('blocked'); calls.push(null) },
+    setAppBadge: async (n) => {
+      if (fail) throw new Error('blocked')
+      calls.push(n ?? 0)
+    },
+    clearAppBadge: async () => {
+      if (fail) throw new Error('blocked')
+      calls.push(null)
+    },
   }
   return { h, calls }
 }

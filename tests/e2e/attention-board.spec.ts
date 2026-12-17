@@ -2,10 +2,11 @@ import { expect, test } from '@playwright/test'
 import { createBoard } from './helpers'
 
 type P = import('@playwright/test').Page
-const hide = (page: P, hidden: boolean) => page.evaluate((h) => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
-  document.dispatchEvent(new Event('visibilitychange'))
-}, hidden)
+const hide = (page: P, hidden: boolean) =>
+  page.evaluate((h) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
 async function raiseOne(page: P) {
   await page.getByTestId('close-voting').click()
   await expect(page.getByTestId('voting-open')).toBeVisible()

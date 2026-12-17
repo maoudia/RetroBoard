@@ -47,26 +47,56 @@ export const useVaultStore = defineStore('vault', () => {
   const provider = computed(() => connection.value?.kind ?? pendingKind.value)
 
   let runtime: Promise<VaultRuntime> | null = null
-  const load = (): Promise<VaultRuntime> => (runtime ??= import('~/adapters/sync/vault-runtime').then((m) => m.createVaultRuntime({
-    state: { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone, stayUnlocked },
-    supported: () => supported.value,
-    library: useLibraryStore(),
-    settings: useSettingsStore(),
-    identity: useIdentityStore(),
-    team: useTeamStore(),
-    boardOpen: () => router.currentRoute.value.path.startsWith('/board'),
-    replica: () => nuxt.$ports.replica,
-  })))
+  const load = (): Promise<VaultRuntime> =>
+    (runtime ??= import('~/adapters/sync/vault-runtime').then((m) =>
+      m.createVaultRuntime({
+        state: {
+          connection,
+          status,
+          reason,
+          lastSyncAt,
+          devices,
+          step,
+          recoveryKey,
+          recoveryMode,
+          error,
+          busy,
+          pendingFolder,
+          unlocked,
+          onedrive,
+          pendingKind,
+          choice,
+          fileReady,
+          lastBackup,
+          fileDone,
+          stayUnlocked,
+        },
+        supported: () => supported.value,
+        library: useLibraryStore(),
+        settings: useSettingsStore(),
+        identity: useIdentityStore(),
+        team: useTeamStore(),
+        boardOpen: () => router.currentRoute.value.path.startsWith('/board'),
+        replica: () => nuxt.$ports.replica,
+      }),
+    ))
 
   let providers: Promise<void> | null = null
   /** Reads what this deployment offers (once). A failure leaves OneDrive out: the folder keeps working. */
   function loadProviders(): Promise<void> {
     if (!import.meta.client) return Promise.resolve()
     return (providers ??= fetch('/providers.json', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null), () => null)
+      .then(
+        (r) => (r.ok ? r.json() : null),
+        () => null,
+      )
       .then((json: unknown) => {
         remote.value = remoteProviders(json, window.location.origin)
-        onedrive.value = onedriveConfig(json, String(useRuntimeConfig().public.onedriveClientId ?? ''), window.location.origin)
+        onedrive.value = onedriveConfig(
+          json,
+          String(useRuntimeConfig().public.onedriveClientId ?? ''),
+          window.location.origin,
+        )
         if (!connection.value && status.value === 'unsupported' && supported.value) status.value = 'off'
       }))
   }
@@ -79,25 +109,61 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   return {
-    supported, folderSupported, onedrive, remote, provider, loadProviders, connection, connected, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, folderName, unlocked, choice, fileReady, lastBackup, fileDone, stayUnlocked,
+    supported,
+    folderSupported,
+    onedrive,
+    remote,
+    provider,
+    loadProviders,
+    connection,
+    connected,
+    status,
+    reason,
+    lastSyncAt,
+    devices,
+    step,
+    recoveryKey,
+    recoveryMode,
+    error,
+    busy,
+    folderName,
+    unlocked,
+    choice,
+    fileReady,
+    lastBackup,
+    fileDone,
+    stayUnlocked,
     init,
     chooseFolder: async () => (await load()).chooseFolder(),
     useFolderVault: async () => (await load()).useFolderVault(),
     createVaultHere: async () => (await load()).createVaultHere(),
     copyVaultHere: async () => (await load()).copyVaultHere(),
-    cancelChoice: () => { if (runtime) void runtime.then((r) => r.cancelChoice()); choice.value = null },
+    cancelChoice: () => {
+      if (runtime) void runtime.then((r) => r.cancelChoice())
+      choice.value = null
+    },
     requestAccess: async () => (await load()).requestAccess(),
     create: async (password: string) => (await load()).create(password),
     unlock: async (secret: Parameters<VaultRuntime['unlock']>[0]) => (await load()).unlock(secret),
     acknowledge: async () => (await load()).acknowledge(),
     reissueRecoveryKey: async (password: string) => (await load()).reissueRecoveryKey(password),
-    syncNow: async () => { if (runtime) await (await runtime).syncNow() },
+    syncNow: async () => {
+      if (runtime) await (await runtime).syncNow()
+    },
     /** Only a browser that is connected has a runtime: nothing is loaded for one that is not. */
-    fetchBoard: async (boardId: string) => { if (runtime) await (await runtime).fetchBoard(boardId) },
-    forgetBoardStream: async (boardId: string) => { if (runtime) await (await runtime).forgetBoardStream(boardId) },
+    fetchBoard: async (boardId: string) => {
+      if (runtime) await (await runtime).fetchBoard(boardId)
+    },
+    forgetBoardStream: async (boardId: string) => {
+      if (runtime) await (await runtime).forgetBoardStream(boardId)
+    },
     disconnect: async (opts: Parameters<VaultRuntime['disconnect']>[0]) => (await load()).disconnect(opts),
-    forgetConnection: async () => { if (runtime || safeStorage.get(SYNC_FLAG, false)) await (await load()).forgetConnection() },
-    cancelSetup: () => { if (runtime) void runtime.then((r) => r.cancelSetup()) },
+    forgetConnection: async () => {
+      if (runtime || safeStorage.get(SYNC_FLAG, false)) await (await load()).forgetConnection()
+    },
+    cancelSetup: () => {
+      if (runtime) void runtime.then((r) => r.cancelSetup())
+    },
     connectOnedrive: async (returnTo: string) => (await load()).connectOnedrive(returnTo),
     signInAgain: async (returnTo: string) => (await load()).signInAgain(returnTo),
     exportFile: async () => (await load()).exportFile(),
@@ -106,8 +172,14 @@ export const useVaultStore = defineStore('vault', () => {
     pairingHost: async () => (runtime ? (await runtime).pairingHost() : null),
     adoptPaired: async (...args: Parameters<VaultRuntime['adoptPaired']>) => (await load()).adoptPaired(...args),
     setStayUnlocked: async (on: boolean) => (await load()).setStayUnlocked(on),
-    cancelFile: () => { fileReady.value = false; if (runtime) void runtime.then((r) => r.cancelFile()) },
-    completeSignIn: async (search: string, hash = '') => { await loadProviders(); return (await load()).completeSignIn(search, hash) },
+    cancelFile: () => {
+      fileReady.value = false
+      if (runtime) void runtime.then((r) => r.cancelFile())
+    },
+    completeSignIn: async (search: string, hash = '') => {
+      await loadProviders()
+      return (await load()).completeSignIn(search, hash)
+    },
     connectRemote: async (...args: Parameters<VaultRuntime['connectRemote']>) => (await load()).connectRemote(...args),
     signInRemote: async (...args: Parameters<VaultRuntime['signInRemote']>) => (await load()).signInRemote(...args),
   }

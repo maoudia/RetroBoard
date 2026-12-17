@@ -2,18 +2,35 @@ import { describe, expect, it } from 'vitest'
 import { TargetError } from '@retroboard/application'
 import type { SyncTargetPort } from '@retroboard/application'
 import {
-  type ContractFault, type ContractHarness, contractChecks, createMemoryTarget, faultChecks, findPlaintext, runSyncTargetContract,
+  type ContractFault,
+  type ContractHarness,
+  contractChecks,
+  createMemoryTarget,
+  faultChecks,
+  findPlaintext,
+  runSyncTargetContract,
 } from '../src'
 
-const faults = (t: ReturnType<typeof createMemoryTarget>): ContractHarness['inject'] => (f: ContractFault) =>
-  t.failNext({ 'permission-revoked': 'permission-needed', 'token-expired': 'auth-expired', 'quota-full': 'target-full', offline: 'unreachable' }[f] as 'unreachable')
+const faults =
+  (t: ReturnType<typeof createMemoryTarget>): ContractHarness['inject'] =>
+  (f: ContractFault) =>
+    t.failNext(
+      {
+        'permission-revoked': 'permission-needed',
+        'token-expired': 'auth-expired',
+        'quota-full': 'target-full',
+        offline: 'unreachable',
+      }[f] as 'unreachable',
+    )
 
 runSyncTargetContract('in-memory fake', () => {
   const target = createMemoryTarget()
   return { target, inject: faults(target) }
 })
 
-runSyncTargetContract('in-memory fake without conditional puts', () => ({ target: createMemoryTarget({ capabilities: { conditionalPut: 'none' } }) }))
+runSyncTargetContract('in-memory fake without conditional puts', () => ({
+  target: createMemoryTarget({ capabilities: { conditionalPut: 'none' } }),
+}))
 
 const enc = new TextEncoder()
 const b64 = (s: string) => btoa(s)
@@ -49,7 +66,11 @@ describe('memory target', () => {
     const out: string[] = []
     for await (const o of t.list('s/')) out.push(o.path)
     expect(out).toEqual(['s/a/x.rbs', 's/b/x.rbs'])
-    await expect((async () => { for await (const _ of t.list('S/')) void _ })()).rejects.toMatchObject({ code: 'unsupported' })
+    await expect(
+      (async () => {
+        for await (const _ of t.list('S/')) void _
+      })(),
+    ).rejects.toMatchObject({ code: 'unsupported' })
   })
 })
 
@@ -68,7 +89,10 @@ describe('plaintext guard', () => {
   it('fails on a planted plaintext body, in every form', async () => {
     const forms: Record<string, Uint8Array> = {
       'utf-8': enc.encode(`xx${canary}yy`),
-      'utf-16le': new Uint8Array([...new Uint8Array(3), ...new Uint8Array(new Uint16Array([...canary].map((c) => c.charCodeAt(0))).buffer)]),
+      'utf-16le': new Uint8Array([
+        ...new Uint8Array(3),
+        ...new Uint8Array(new Uint16Array([...canary].map((c) => c.charCodeAt(0))).buffer),
+      ]),
       'utf-16be': new Uint8Array([0, ...[...canary].flatMap((c) => [0, c.charCodeAt(0)])]),
       'percent-encoded': enc.encode(`https://x/?q=${encodeURIComponent(canary)}`),
       base64: enc.encode(`{"v":"${b64(canary)}"}`),
@@ -105,9 +129,19 @@ describe('plaintext guard', () => {
 const broken = (defect: string): ContractHarness => {
   const inner = createMemoryTarget()
   const target: SyncTargetPort = {
-    kind: 'idb', capabilities: inner.capabilities,
-    list: (p, s) => (defect === 'list-ignores-prefix' ? inner.list('', s) : defect === 'list-one-page'
-      ? (async function* () { let n = 0; for await (const o of inner.list(p, s)) { if (n++ < 1000) yield o } })() : inner.list(p, s)),
+    kind: 'idb',
+    capabilities: inner.capabilities,
+    list: (p, s) =>
+      defect === 'list-ignores-prefix'
+        ? inner.list('', s)
+        : defect === 'list-one-page'
+          ? (async function* () {
+              let n = 0
+              for await (const o of inner.list(p, s)) {
+                if (n++ < 1000) yield o
+              }
+            })()
+          : inner.list(p, s),
     get: async (p, s) => {
       const r = await inner.get(p, s)
       return defect === 'missing-get-empty' && !r ? { bytes: new Uint8Array(0), etag: 'x' } : r
@@ -115,7 +149,10 @@ const broken = (defect: string): ContractHarness => {
     put: async (p, b, o) => {
       if (defect === 'truncates') return inner.put(p, b.slice(0, Math.max(0, b.length - 1)), o)
       if (defect === 'ignores-ifmatch') return inner.put(p, b)
-      if (defect === 'same-etag') { await inner.put(p, b, o); return { etag: 'same' } }
+      if (defect === 'same-etag') {
+        await inner.put(p, b, o)
+        return { etag: 'same' }
+      }
       if (defect === 'accepts-uppercase') return inner.put(p.toLowerCase(), b, o)
       return inner.put(p, b, o)
     },
@@ -123,9 +160,27 @@ const broken = (defect: string): ContractHarness => {
       if (defect === 'delete-throws-when-missing' && !(await inner.stat(p))) throw new TargetError('not-found')
       return inner.delete(p)
     },
-    stat: async (p) => (defect === 'missing-stat-throws' && !(await inner.get(p)) ? Promise.reject(new TargetError('not-found')) : inner.stat(p)),
+    stat: async (p) =>
+      defect === 'missing-stat-throws' && !(await inner.get(p))
+        ? Promise.reject(new TargetError('not-found'))
+        : inner.stat(p),
   }
-  return { target, inject: (f) => inner.failNext(defect === 'wrong-code' ? 'forbidden' : ({ 'permission-revoked': 'permission-needed', 'token-expired': 'auth-expired', 'quota-full': 'target-full', offline: 'unreachable' } as const)[f]) }
+  return {
+    target,
+    inject: (f) =>
+      inner.failNext(
+        defect === 'wrong-code'
+          ? 'forbidden'
+          : (
+              {
+                'permission-revoked': 'permission-needed',
+                'token-expired': 'auth-expired',
+                'quota-full': 'target-full',
+                offline: 'unreachable',
+              } as const
+            )[f],
+      ),
+  }
 }
 
 describe('a deliberately broken target fails the contract', () => {
@@ -142,11 +197,15 @@ describe('a deliberately broken target fails the contract', () => {
     ['delete-throws-when-missing', 'delete is idempotent'],
     ['accepts-uppercase', 'names are lowercase ASCII, so two names differing by case cannot coexist'],
   ]
-  it.each(cases)('%s is caught by "%s"', async (defect, name) => {
-    const check = contractChecks.find((c) => c.name === name)!
-    expect(check, name).toBeDefined()
-    await expect(check.run(broken(defect))).rejects.toThrow()
-  }, 60_000)
+  it.each(cases)(
+    '%s is caught by "%s"',
+    async (defect, name) => {
+      const check = contractChecks.find((c) => c.name === name)!
+      expect(check, name).toBeDefined()
+      await expect(check.run(broken(defect))).rejects.toThrow()
+    },
+    60_000,
+  )
   it.each(faultChecks.map((c) => c.name))('a wrong error code is caught by "%s"', async (name) => {
     await expect(faultChecks.find((c) => c.name === name)!.run(broken('wrong-code'))).rejects.toThrow()
   })

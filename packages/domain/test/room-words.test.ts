@@ -37,7 +37,12 @@ describe('room words', () => {
 
   it('the board remembers the language it was created in', () => {
     const s0 = createBoard({ newId: ids() })
-    const r = reduce(s0, { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', locale: 'en' }, { cid: 'c', name: null, showName: false }, { now: 1, newId: ids() })
+    const r = reduce(
+      s0,
+      { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', locale: 'en' },
+      { cid: 'c', name: null, showName: false },
+      { now: 1, newId: ids() },
+    )
     expect(r.ok && r.state.settings.locale).toBe('en')
   })
 })

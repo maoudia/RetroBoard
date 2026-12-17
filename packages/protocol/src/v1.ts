@@ -1,6 +1,18 @@
 /** Wire format of RetroBoard v1 (plaintext commands): valibot schemas for every message that crosses the network. */
 import * as v from 'valibot'
-import { CHAT_TEXT_MAX, COLUMN_ICONS, type Command, isSealed, isSealKey, LIMITS, MAX_REVEAL_ITEMS, NOTE_COLOR_EXTENDED, NOTE_TEXT_MIN, TALK_BUDGET_MAX_S, TALK_BUDGET_MIN_S } from '@retroboard/domain'
+import {
+  CHAT_TEXT_MAX,
+  COLUMN_ICONS,
+  type Command,
+  isSealed,
+  isSealKey,
+  LIMITS,
+  MAX_REVEAL_ITEMS,
+  NOTE_COLOR_EXTENDED,
+  NOTE_TEXT_MIN,
+  TALK_BUDGET_MAX_S,
+  TALK_BUDGET_MIN_S,
+} from '@retroboard/domain'
 
 const Id = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{4,32}$/))
 const Text = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.noteText))
@@ -14,10 +26,21 @@ const ActionOwner = v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.actionOwner)
 const ActionStatus = v.picklist(['todo', 'doing', 'done', 'blocked', 'dropped'])
 /** Calendar date, YYYY-MM-DD, and a real one (no 2026-02-31). */
 // Stryker disable next-line Regex: the calendar check on this line already refuses every string the anchors would (it parses and round-trips the date)
-const DueDate = v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/), v.check((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d)))
+const DueDate = v.pipe(
+  v.string(),
+  v.regex(/^\d{4}-\d{2}-\d{2}$/),
+  v.check((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d)),
+)
 
 /** Capabilities of a phase that differ from its preset (change phase-controls). */
-const PhasePolicyShape = v.strictObject({ write: v.optional(v.boolean()), publish: v.optional(v.boolean()), group: v.optional(v.boolean()), vote: v.optional(v.boolean()), actions: v.optional(v.boolean()), freeze: v.optional(v.boolean()) })
+const PhasePolicyShape = v.strictObject({
+  write: v.optional(v.boolean()),
+  publish: v.optional(v.boolean()),
+  group: v.optional(v.boolean()),
+  vote: v.optional(v.boolean()),
+  actions: v.optional(v.boolean()),
+  freeze: v.optional(v.boolean()),
+})
 
 /** A sealed ballot: base64url of ephemeral key, nonce, padded vote and tag (about 135 characters). */
 const Sealed = v.pipe(v.string(), v.check(isSealed))
@@ -44,7 +67,11 @@ export const CommandSchema = v.variant('t', [
   v.object({ t: v.literal('note.pin'), id: Id }),
   v.object({ t: v.literal('note.approve'), id: Id }),
   v.object({ t: v.literal('note.unpin'), id: Id }),
-  v.object({ t: v.literal('group.rename'), id: Id, title: v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.groupTitle)) }),
+  v.object({
+    t: v.literal('group.rename'),
+    id: Id,
+    title: v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.groupTitle)),
+  }),
   v.object({ t: v.literal('group.dissolve'), id: Id }),
   v.object({ t: v.literal('group.merge'), id: Id, ontoId: Id }),
   v.object({ t: v.literal('group.move'), id: Id, columnId: Id }),
@@ -58,11 +85,30 @@ export const CommandSchema = v.variant('t', [
   v.object({ t: v.literal('vote.unseal'), sealed: Sealed }),
   v.object({
     t: v.literal('vote.reveal'),
-    counts: v.pipe(v.array(v.object({ kind: v.picklist(['note', 'cluster']), id: Id, votes: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(LIMITS.maxVotes * LIMITS.maxConnections)) })), v.maxLength(MAX_REVEAL_ITEMS)),
+    counts: v.pipe(
+      v.array(
+        v.object({
+          kind: v.picklist(['note', 'cluster']),
+          id: Id,
+          votes: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(LIMITS.maxVotes * LIMITS.maxConnections)),
+        }),
+      ),
+      v.maxLength(MAX_REVEAL_ITEMS),
+    ),
   }),
-  v.object({ t: v.literal('drafts.reveal'), seconds: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(30))) }),
-  v.object({ t: v.literal('chat.post'), text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(CHAT_TEXT_MAX)) }),
-  v.object({ t: v.literal('chat.edit'), id: v.string(), text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(CHAT_TEXT_MAX)) }),
+  v.object({
+    t: v.literal('drafts.reveal'),
+    seconds: v.optional(v.pipe(v.number(), v.integer(), v.minValue(3), v.maxValue(30))),
+  }),
+  v.object({
+    t: v.literal('chat.post'),
+    text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(CHAT_TEXT_MAX)),
+  }),
+  v.object({
+    t: v.literal('chat.edit'),
+    id: v.string(),
+    text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(CHAT_TEXT_MAX)),
+  }),
   v.object({ t: v.literal('chat.delete'), id: v.string() }),
   v.object({ t: v.literal('chat.clear') }),
   v.object({ t: v.literal('turn.set'), columnId: v.nullable(Id) }),
@@ -70,12 +116,31 @@ export const CommandSchema = v.variant('t', [
   v.object({ t: v.literal('roti.set'), score: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(5)) }),
   v.object({ t: v.literal('vote.close') }),
   v.object({ t: v.literal('vote.reopen') }),
-  v.object({ t: v.literal('column.add'), title: ColumnTitle, subtitle: v.optional(ColumnSubtitle), icon: v.optional(Icon), color: v.optional(Color), votable: v.optional(v.boolean()) }),
-  v.object({ t: v.literal('column.update'), id: Id, title: v.optional(ColumnTitle), subtitle: v.optional(ColumnSubtitle), icon: v.optional(Icon), color: v.optional(Color), votable: v.optional(v.boolean()) }),
+  v.object({
+    t: v.literal('column.add'),
+    title: ColumnTitle,
+    subtitle: v.optional(ColumnSubtitle),
+    icon: v.optional(Icon),
+    color: v.optional(Color),
+    votable: v.optional(v.boolean()),
+  }),
+  v.object({
+    t: v.literal('column.update'),
+    id: Id,
+    title: v.optional(ColumnTitle),
+    subtitle: v.optional(ColumnSubtitle),
+    icon: v.optional(Icon),
+    color: v.optional(Color),
+    votable: v.optional(v.boolean()),
+  }),
   v.object({ t: v.literal('column.delete'), id: Id }),
   v.object({ t: v.literal('column.hide'), id: Id }),
   v.object({ t: v.literal('column.show'), id: v.nullable(Id) }),
-  v.object({ t: v.literal('column.move'), id: Id, toIndex: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.maxColumns - 1)) }),
+  v.object({
+    t: v.literal('column.move'),
+    id: Id,
+    toIndex: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.maxColumns - 1)),
+  }),
   v.object({
     t: v.literal('board.init'),
     templateId: v.pipe(v.string(), v.maxLength(40)),
@@ -87,9 +152,29 @@ export const CommandSchema = v.variant('t', [
     announcePublish: v.optional(v.boolean()),
     voteStyle: v.optional(v.picklist(['dots', 'updown'])),
     votable: v.optional(v.pipe(v.array(v.boolean()), v.maxLength(LIMITS.maxColumns))),
-    columns: v.optional(v.pipe(v.array(v.object({ title: ColumnTitle, subtitle: v.optional(ColumnSubtitle), icon: v.optional(Icon), color: v.optional(Color), votable: v.optional(v.boolean()) })), v.minLength(1), v.maxLength(LIMITS.maxColumns))),
+    columns: v.optional(
+      v.pipe(
+        v.array(
+          v.object({
+            title: ColumnTitle,
+            subtitle: v.optional(ColumnSubtitle),
+            icon: v.optional(Icon),
+            color: v.optional(Color),
+            votable: v.optional(v.boolean()),
+          }),
+        ),
+        v.minLength(1),
+        v.maxLength(LIMITS.maxColumns),
+      ),
+    ),
   }),
-  v.object({ t: v.literal('template.apply'), templateId: v.pipe(v.string(), v.maxLength(40)), wipe: v.optional(v.boolean()), mode: v.optional(v.picklist(['wipe', 'migrate'])), locale: v.optional(v.picklist(['fr', 'en'])) }),
+  v.object({
+    t: v.literal('template.apply'),
+    templateId: v.pipe(v.string(), v.maxLength(40)),
+    wipe: v.optional(v.boolean()),
+    mode: v.optional(v.picklist(['wipe', 'migrate'])),
+    locale: v.optional(v.picklist(['fr', 'en'])),
+  }),
   v.object({
     t: v.literal('settings.update'),
     title: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMITS.boardTitle))),
@@ -108,7 +193,9 @@ export const CommandSchema = v.variant('t', [
     actionMode: v.optional(v.picklist(['checkbox', 'workflow'])),
     themeId: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9-]{1,24}$/))),
     talkMode: v.optional(v.picklist(['off', 'ring', 'popup'])),
-    talkBudgetSec: v.optional(v.pipe(v.number(), v.integer(), v.minValue(TALK_BUDGET_MIN_S), v.maxValue(TALK_BUDGET_MAX_S))),
+    talkBudgetSec: v.optional(
+      v.pipe(v.number(), v.integer(), v.minValue(TALK_BUDGET_MIN_S), v.maxValue(TALK_BUDGET_MAX_S)),
+    ),
     talkSelfStart: v.optional(v.boolean()),
     announceArrivals: v.optional(v.boolean()),
     announcePublish: v.optional(v.boolean()),
@@ -118,45 +205,88 @@ export const CommandSchema = v.variant('t', [
     noteSize: v.optional(v.picklist(['small', 'normal', 'large'])),
     noteText: v.optional(v.picklist(['small', 'normal', 'large'])),
   }),
-  v.object({ t: v.literal('talk.assign'), speaker: v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{8,64}$/)), label: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.displayName))) }),
+  v.object({
+    t: v.literal('talk.assign'),
+    speaker: v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{8,64}$/)),
+    label: v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.displayName))),
+  }),
   v.object({ t: v.literal('talk.end') }),
   v.object({ t: v.literal('talk.self') }),
   v.object({ t: v.literal('talk.done') }),
   v.object({ t: v.literal('talk.raise') }),
   v.object({ t: v.literal('talk.lower') }),
   v.object({ t: v.literal('talk.next') }),
-  v.object({ t: v.literal('action.add'), text: ActionText, owner: ActionOwner, due: v.optional(DueDate), sourceNote: v.optional(Id) }),
-  v.object({ t: v.literal('action.update'), id: Id, text: v.optional(ActionText), owner: v.optional(ActionOwner), due: v.optional(v.nullable(DueDate)) }),
+  v.object({
+    t: v.literal('action.add'),
+    text: ActionText,
+    owner: ActionOwner,
+    due: v.optional(DueDate),
+    sourceNote: v.optional(Id),
+  }),
+  v.object({
+    t: v.literal('action.update'),
+    id: Id,
+    text: v.optional(ActionText),
+    owner: v.optional(ActionOwner),
+    due: v.optional(v.nullable(DueDate)),
+  }),
   v.object({ t: v.literal('action.status'), id: Id, status: ActionStatus }),
   v.object({
     t: v.literal('action.import'),
-    items: v.pipe(v.array(v.object({
-      text: ActionText, owner: ActionOwner, status: ActionStatus, due: v.optional(DueDate),
-      from: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.boardTitle))),
-    })), v.minLength(1), v.maxLength(LIMITS.maxImport)),
+    items: v.pipe(
+      v.array(
+        v.object({
+          text: ActionText,
+          owner: ActionOwner,
+          status: ActionStatus,
+          due: v.optional(DueDate),
+          from: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.boardTitle))),
+        }),
+      ),
+      v.minLength(1),
+      v.maxLength(LIMITS.maxImport),
+    ),
   }),
   v.object({ t: v.literal('action.toggle'), id: Id, done: v.boolean() }),
   v.object({ t: v.literal('action.delete'), id: Id }),
   v.object({ t: v.literal('timer.start') }),
   v.object({ t: v.literal('timer.pause') }),
-  v.object({ t: v.literal('timer.reset'), minutes: v.optional(v.picklist(LIMITS.timerMinutes)), agendaClock: v.optional(v.boolean()) }),
+  v.object({
+    t: v.literal('timer.reset'),
+    minutes: v.optional(v.picklist(LIMITS.timerMinutes)),
+    agendaClock: v.optional(v.boolean()),
+  }),
   v.object({ t: v.literal('board.reset') }),
   v.object({ t: v.literal('board.destroy') }),
   v.object({ t: v.literal('column.reset'), id: Id }),
   v.object({ t: v.literal('vote.reset') }),
   v.object({
     t: v.literal('agenda.set'),
-    phases: v.pipe(v.array(v.object({
-      kind: v.picklist(['checkin', 'review', 'write', 'group', 'vote', 'rank', 'actions', 'close']),
-      minutes: v.pipe(v.number(), v.minValue(1), v.maxValue(LIMITS.maxPhaseMinutes)),
-      policy: v.optional(PhasePolicyShape),
-    })), v.minLength(1), v.maxLength(LIMITS.maxPhases)),
+    phases: v.pipe(
+      v.array(
+        v.object({
+          kind: v.picklist(['checkin', 'review', 'write', 'group', 'vote', 'rank', 'actions', 'close']),
+          minutes: v.pipe(v.number(), v.minValue(1), v.maxValue(LIMITS.maxPhaseMinutes)),
+          policy: v.optional(PhasePolicyShape),
+        }),
+      ),
+      v.minLength(1),
+      v.maxLength(LIMITS.maxPhases),
+    ),
     rules: v.optional(v.boolean()),
     autoPublish: v.optional(v.boolean()),
     chain: v.optional(v.boolean()),
   }),
-  v.object({ t: v.literal('agenda.options'), rules: v.optional(v.boolean()), autoPublish: v.optional(v.boolean()), chain: v.optional(v.boolean()) }),
-  v.object({ t: v.literal('agenda.advance'), from: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.maxPhases)) }),
+  v.object({
+    t: v.literal('agenda.options'),
+    rules: v.optional(v.boolean()),
+    autoPublish: v.optional(v.boolean()),
+    chain: v.optional(v.boolean()),
+  }),
+  v.object({
+    t: v.literal('agenda.advance'),
+    from: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(LIMITS.maxPhases)),
+  }),
   v.object({ t: v.literal('agenda.clear') }),
   v.object({ t: v.literal('agenda.voteOpen'), on: v.boolean() }),
   v.object({
@@ -170,7 +300,11 @@ export const CommandSchema = v.variant('t', [
   v.object({ t: v.literal('agenda.pause') }),
   v.object({ t: v.literal('agenda.next') }),
   v.object({ t: v.literal('agenda.prev') }),
-  v.object({ t: v.literal('agenda.extend'), minutes: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(30)), borrow: v.boolean() }),
+  v.object({
+    t: v.literal('agenda.extend'),
+    minutes: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(30)),
+    borrow: v.boolean(),
+  }),
   v.object({ t: v.literal('agenda.end') }),
   v.object({ t: v.literal('agenda.restart') }),
 ])

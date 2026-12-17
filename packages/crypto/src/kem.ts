@@ -51,7 +51,11 @@ export interface HybridKeyPair {
   readonly mlkemSecret: Bytes
 }
 
-export interface ParsedBundle { readonly suite: number; readonly x25519: Bytes; readonly mlkem: Bytes }
+export interface ParsedBundle {
+  readonly suite: number
+  readonly x25519: Bytes
+  readonly mlkem: Bytes
+}
 
 /** The parts of a bundle, or null for anything that is not a well-formed bundle of a suite this build knows. */
 export function parseBundle(bytes: Uint8Array): ParsedBundle | null {
@@ -59,7 +63,8 @@ export function parseBundle(bytes: Uint8Array): ParsedBundle | null {
   return { suite: bytes[1]!, x25519: bytes.slice(2, 2 + X_BYTES) as Bytes, mlkem: bytes.slice(2 + X_BYTES) as Bytes }
 }
 
-export const keyIdOf = async (bundle: Uint8Array): Promise<string> => toBase64Url((await sha384(bundle)).subarray(0, SUITES[SUITE_PQ1].sizes.keyId))
+export const keyIdOf = async (bundle: Uint8Array): Promise<string> =>
+  toBase64Url((await sha384(bundle)).subarray(0, SUITES[SUITE_PQ1].sizes.keyId))
 
 /** True when `bundle` is a well-formed bundle whose hash is `keyId`: nothing is sealed to a bundle that fails this. */
 export async function bundleMatches(bundle: Uint8Array, keyId: string): Promise<boolean> {
@@ -75,12 +80,24 @@ export async function hybridKeyPair(seed: Uint8Array): Promise<HybridKeyPair> {
   const x = await agreementKeyPair(xSeed)
   const m = (await ml()).keygen(mSeed)
   const bundle = concat(new Uint8Array([BUNDLE_VERSION, SUITE_PQ1]), x.publicKey, m.publicKey)
-  return { bundle, keyId: await keyIdOf(bundle), x25519Private: x.privateKey, mlkemSecret: new Uint8Array(m.secretKey) as Bytes }
+  return {
+    bundle,
+    keyId: await keyIdOf(bundle),
+    x25519Private: x.privateKey,
+    mlkemSecret: new Uint8Array(m.secretKey) as Bytes,
+  }
 }
 
 const aadOf = (purpose: string, aad: Uint8Array): Bytes => concat(utf8(`rb/seal/pq1|${purpose}|`), aad)
 
-async function combine(ssMlkem: Uint8Array, ssX25519: Uint8Array, ephPub: Uint8Array, recipient: ParsedBundle, ct: Uint8Array, purpose: string): Promise<Bytes> {
+async function combine(
+  ssMlkem: Uint8Array,
+  ssX25519: Uint8Array,
+  ephPub: Uint8Array,
+  recipient: ParsedBundle,
+  ct: Uint8Array,
+  purpose: string,
+): Promise<Bytes> {
   const transcript = await sha384(utf8('rb/kem/pq1/v1'), ephPub, recipient.x25519, ct, recipient.mlkem)
   return hkdf384(concat(ssMlkem, ssX25519), transcript, utf8(`rb/seal/pq1|${purpose}`), 32)
 }
@@ -89,10 +106,16 @@ async function combine(ssMlkem: Uint8Array, ssX25519: Uint8Array, ephPub: Uint8A
  * Anonymous public-key encryption to one recipient bundle. `purpose` names the role of the blob (`rb/join/handoff`, `rb/room-moved`, `rb/ballot`,
  * `rb/poker/card`) and, with the caller's `aad`, binds it to its context. Throws for a malformed or unknown-suite bundle: there is no fallback.
  */
-export async function sealHybrid(recipientBundle: Uint8Array, plaintext: Uint8Array, aad: Uint8Array, purpose: string): Promise<Bytes> {
+export async function sealHybrid(
+  recipientBundle: Uint8Array,
+  plaintext: Uint8Array,
+  aad: Uint8Array,
+  purpose: string,
+): Promise<Bytes> {
   const parsed = parseBundle(recipientBundle)
   if (!parsed) {
-    if (recipientBundle.length === BUNDLE_BYTES && !isKnownSuite(recipientBundle[1]!)) throw new UnknownSuiteError(recipientBundle[1]!)
+    if (recipientBundle.length === BUNDLE_BYTES && !isKnownSuite(recipientBundle[1]!))
+      throw new UnknownSuiteError(recipientBundle[1]!)
     throw new Error('not a hybrid key bundle')
   }
   await ensureHybridBackend()
@@ -101,11 +124,21 @@ export async function sealHybrid(recipientBundle: Uint8Array, plaintext: Uint8Ar
   const ssX = await x25519(eph.privateKey, parsed.x25519)
   const { cipherText, sharedSecret } = kem.encapsulate(parsed.mlkem)
   const key = await combine(sharedSecret, ssX, eph.publicKey, parsed, cipherText, purpose)
-  return concat(new Uint8Array([BUNDLE_VERSION, SUITE_PQ1]), eph.publicKey, cipherText, await seal(key, plaintext, aadOf(purpose, aad)))
+  return concat(
+    new Uint8Array([BUNDLE_VERSION, SUITE_PQ1]),
+    eph.publicKey,
+    cipherText,
+    await seal(key, plaintext, aadOf(purpose, aad)),
+  )
 }
 
 /** The plaintext, or null for anything that does not open: wrong key, wrong purpose or context, tampering, truncation, an unknown suite. */
-export async function openHybrid(recipient: HybridKeyPair, sealed: Uint8Array, aad: Uint8Array, purpose: string): Promise<Bytes | null> {
+export async function openHybrid(
+  recipient: HybridKeyPair,
+  sealed: Uint8Array,
+  aad: Uint8Array,
+  purpose: string,
+): Promise<Bytes | null> {
   // Stryker disable next-line ConditionalExpression: an early exit only, a shorter input fails later and returns null the same way
   if (sealed.length < SEAL_OVERHEAD) return null
   if (sealed[0] !== BUNDLE_VERSION || !isKnownSuite(sealed[1]!)) return null
@@ -142,10 +175,12 @@ export async function mlKemSelfTest(): Promise<boolean> {
     const kem = await ml()
     const { publicKey, secretKey } = kem.keygen(KAT_SEED)
     const { cipherText, sharedSecret } = kem.encapsulate(publicKey, KAT_MSG)
-    return hex(await sha384(publicKey)) === ML_KEM_KAT.publicKeySha384
-      && hex(await sha384(cipherText)) === ML_KEM_KAT.cipherTextSha384
-      && hex(sharedSecret) === ML_KEM_KAT.sharedSecret
-      && equalBytes(kem.decapsulate(cipherText, secretKey), sharedSecret)
+    return (
+      hex(await sha384(publicKey)) === ML_KEM_KAT.publicKeySha384 &&
+      hex(await sha384(cipherText)) === ML_KEM_KAT.cipherTextSha384 &&
+      hex(sharedSecret) === ML_KEM_KAT.sharedSecret &&
+      equalBytes(kem.decapsulate(cipherText, secretKey), sharedSecret)
+    )
   } catch {
     return false
   }
@@ -154,4 +189,6 @@ export async function mlKemSelfTest(): Promise<boolean> {
 let verified: Promise<void> | null = null
 /** Resolves once the backend has passed the known answer; rejects when it has not, so no secret is ever sealed with a wrong implementation. */
 export const ensureHybridBackend = (): Promise<void> =>
-  (verified ??= mlKemSelfTest().then((ok) => { if (!ok) throw new Error('post-quantum self-test failed') }))
+  (verified ??= mlKemSelfTest().then((ok) => {
+    if (!ok) throw new Error('post-quantum self-test failed')
+  }))

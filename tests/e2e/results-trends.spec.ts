@@ -6,15 +6,38 @@ const workspace = {
   teams: [{ id: 'team-a', name: 'Alpha', emoji: '🚀', color: '#e8590c' }],
   lastTeamId: 'team-a',
   retros: [
-    { boardId: 'old-1', teamId: 'team-a', project: null, title: 'Sprint 40', at: 1_000, stats: { participants: 5, keywords: ['reunions'] }, actions: [{ text: 'Fix CI', owner: 'Ana', status: 'todo' }] },
-    { boardId: 'old-2', teamId: 'team-a', project: null, title: 'Sprint 41', at: 2_000, stats: { participants: 3, keywords: ['reunions', 'deploy'] }, actions: [{ text: 'Fix CI', owner: 'Ana', status: 'done' }, { text: 'Write docs', owner: 'Zed', status: 'dropped' }] },
+    {
+      boardId: 'old-1',
+      teamId: 'team-a',
+      project: null,
+      title: 'Sprint 40',
+      at: 1_000,
+      stats: { participants: 5, keywords: ['reunions'] },
+      actions: [{ text: 'Fix CI', owner: 'Ana', status: 'todo' }],
+    },
+    {
+      boardId: 'old-2',
+      teamId: 'team-a',
+      project: null,
+      title: 'Sprint 41',
+      at: 2_000,
+      stats: { participants: 3, keywords: ['reunions', 'deploy'] },
+      actions: [
+        { text: 'Fix CI', owner: 'Ana', status: 'done' },
+        { text: 'Write docs', owner: 'Zed', status: 'dropped' },
+      ],
+    },
   ],
   boards: {},
   owners: [],
 }
 
-test('results compare participation, actions done and recurring topics with the previous retros of the team (change results-trends)', async ({ page }) => {
-  await page.addInitScript((ws) => { if (!localStorage.getItem('retroboard:workspace')) localStorage.setItem('retroboard:workspace', JSON.stringify(ws)) }, workspace)
+test('results compare participation, actions done and recurring topics with the previous retros of the team (change results-trends)', async ({
+  page,
+}) => {
+  await page.addInitScript((ws) => {
+    if (!localStorage.getItem('retroboard:workspace')) localStorage.setItem('retroboard:workspace', JSON.stringify(ws))
+  }, workspace)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Reunions trop longues')
   await publishNote(page, 0, 'Reunions sans ordre du jour')

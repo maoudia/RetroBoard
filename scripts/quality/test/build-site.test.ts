@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const script = join(import.meta.dirname, '../build-site.mjs')
 const dirs: string[] = []
-afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+})
 
 function file(root: string, path: string, content = 'x') {
   mkdirSync(join(root, path, '..'), { recursive: true })
@@ -29,8 +31,12 @@ const read = (out: string, path: string) => readFileSync(join(out, path), 'utf8'
 describe('quality site', () => {
   it('has the Allure report as its front page, with coverage and mutation beside it and its history at the root', () => {
     const { out, log } = build({
-      'allure/index.html': '<title>Allure</title>', 'allure/app.js': 'js', 'allure/history.jsonl': '{"run":1}\n',
-      'coverage/index.html': 'cov', 'mutation/index.html': 'mut', 'mutation/summary.json': '{"score":80}',
+      'allure/index.html': '<title>Allure</title>',
+      'allure/app.js': 'js',
+      'allure/history.jsonl': '{"run":1}\n',
+      'coverage/index.html': 'cov',
+      'mutation/index.html': 'mut',
+      'mutation/summary.json': '{"score":80}',
     })
     expect(read(out, 'index.html')).toBe('<title>Allure</title>')
     expect(read(out, 'app.js')).toBe('js')
@@ -41,8 +47,13 @@ describe('quality site', () => {
   })
 
   it('leaves no hand-built page, trend or per-project report behind', () => {
-    const { out } = build({ 'allure/index.html': 'A', 'playwright-chromium/playwright-report/index.html': 'pw', 'unit/results.json': '{}' })
-    for (const gone of ['summary.json', 'history.json', 'e2e', 'unit', 'playwright-chromium']) expect(existsSync(join(out, gone))).toBe(false)
+    const { out } = build({
+      'allure/index.html': 'A',
+      'playwright-chromium/playwright-report/index.html': 'pw',
+      'unit/results.json': '{}',
+    })
+    for (const gone of ['summary.json', 'history.json', 'e2e', 'unit', 'playwright-chromium'])
+      expect(existsSync(join(out, gone))).toBe(false)
   })
 
   it('keeps links to the earlier /allure/ address working', () => {

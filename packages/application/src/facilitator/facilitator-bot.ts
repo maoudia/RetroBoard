@@ -29,7 +29,10 @@ export function retroClosed(prev: AgendaState | null, next: AgendaState | null):
 }
 
 export type WrapUpId = 'actions' | 'owners' | 'dates' | 'roti'
-export interface WrapUpItem { id: WrapUpId; done: boolean }
+export interface WrapUpItem {
+  id: WrapUpId
+  done: boolean
+}
 
 /** What is left to settle before everyone leaves: derived from the board, so ticking happens by doing, not by clicking. */
 export function wrapUpChecklist(s: Pick<Snapshot, 'actions' | 'roti'>): WrapUpItem[] {

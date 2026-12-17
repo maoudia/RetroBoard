@@ -1,12 +1,39 @@
 import { hkdfSync, pbkdf2Sync } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  agreementKeyPair, concat, type CurveBackend, curves, deriveContentKey, deriveFacilitatorSeed, deriveFileKey, equalBytes, fromBase64Url, fromHex, fromUtf8,
-  hkdf, nobleCurves, open, openFrom, seal, selfTest, sealTo, sign, signingKeyPair, toBase64Url, useCurves, utf8, verify, webCryptoCurves, x25519,
+  agreementKeyPair,
+  concat,
+  type CurveBackend,
+  curves,
+  deriveContentKey,
+  deriveFacilitatorSeed,
+  deriveFileKey,
+  equalBytes,
+  fromBase64Url,
+  fromHex,
+  fromUtf8,
+  hkdf,
+  nobleCurves,
+  open,
+  openFrom,
+  seal,
+  selfTest,
+  sealTo,
+  sign,
+  signingKeyPair,
+  toBase64Url,
+  useCurves,
+  utf8,
+  verify,
+  webCryptoCurves,
+  x25519,
 } from '../src'
 import { subtle } from '../src/webcrypto'
 
-afterEach(() => { vi.unstubAllGlobals(); useCurves(null) })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  useCurves(null)
+})
 
 const bytes = (...n: number[]) => Uint8Array.from(n)
 const key = new Uint8Array(32).fill(7)
@@ -43,7 +70,8 @@ describe('bytes, exactly', () => {
   it('compares secrets byte by byte, whatever the position of the difference', () => {
     expect(equalBytes(bytes(1, 2, 3), bytes(1, 2, 3))).toBe(true)
     expect(equalBytes(bytes(), bytes())).toBe(true)
-    for (const other of [bytes(0, 2, 3), bytes(1, 0, 3), bytes(1, 2, 0), bytes(1, 2), bytes(1, 2, 3, 4)]) expect(equalBytes(bytes(1, 2, 3), other)).toBe(false)
+    for (const other of [bytes(0, 2, 3), bytes(1, 0, 3), bytes(1, 2, 0), bytes(1, 2), bytes(1, 2, 3, 4)])
+      expect(equalBytes(bytes(1, 2, 3), other)).toBe(false)
   })
 })
 
@@ -78,22 +106,45 @@ describe('AES-GCM, at the edges', () => {
 })
 
 describe('signatures never trust their inputs', () => {
-  const backend = (over: Partial<CurveBackend> = {}): CurveBackend => ({ ...webCryptoCurves, edVerify: async () => true, ...over })
+  const backend = (over: Partial<CurveBackend> = {}): CurveBackend => ({
+    ...webCryptoCurves,
+    edVerify: async () => true,
+    ...over,
+  })
 
   it('refuse a public key or a signature of the wrong size without asking the backend', async () => {
     const calls: number[] = []
-    useCurves(backend({ edVerify: async () => { calls.push(1); return true } }))
+    useCurves(
+      backend({
+        edVerify: async () => {
+          calls.push(1)
+          return true
+        },
+      }),
+    )
     const pub = new Uint8Array(32)
     const sig = new Uint8Array(64)
     expect(await verify(pub, sig, bytes(1))).toBe(true)
-    for (const [p, s] of [[new Uint8Array(31), sig], [new Uint8Array(33), sig], [pub, new Uint8Array(63)], [pub, new Uint8Array(65)], [new Uint8Array(31), new Uint8Array(63)]] as const) {
+    for (const [p, s] of [
+      [new Uint8Array(31), sig],
+      [new Uint8Array(33), sig],
+      [pub, new Uint8Array(63)],
+      [pub, new Uint8Array(65)],
+      [new Uint8Array(31), new Uint8Array(63)],
+    ] as const) {
       expect(await verify(p, s, bytes(1))).toBe(false)
     }
     expect(calls).toHaveLength(1)
   })
 
   it('say false, not an error, when the backend cannot even read the key', async () => {
-    useCurves(backend({ edVerify: async () => { throw new Error('bad point') } }))
+    useCurves(
+      backend({
+        edVerify: async () => {
+          throw new Error('bad point')
+        },
+      }),
+    )
     expect(await verify(new Uint8Array(32), new Uint8Array(64), bytes(1))).toBe(false)
   })
 
@@ -136,13 +187,18 @@ describe('sealing to a public key, as specified', () => {
 describe('the key schedule, as specified', () => {
   const roomKey = bytes(...Array.from({ length: 16 }, (_, i) => i))
   const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
-  const ref = (ikm: Uint8Array, salt: Uint8Array, info: Uint8Array) => new Uint8Array(hkdfSync('sha256', ikm, salt, info, 32))
+  const ref = (ikm: Uint8Array, salt: Uint8Array, info: Uint8Array) =>
+    new Uint8Array(hkdfSync('sha256', ikm, salt, info, 32))
 
   it('derives the content key with HKDF(roomKey, roomId, "rb/content/v1"), and stretches a passcode into it with PBKDF2', async () => {
     expect(await deriveContentKey(roomKey, roomId)).toEqual(ref(roomKey, utf8(roomId), utf8('rb/content/v1')))
     const stretch = new Uint8Array(pbkdf2Sync(utf8('café'.normalize('NFKC')), utf8(roomId), 1_000, 32, 'sha256'))
-    expect(await deriveContentKey(roomKey, roomId, 'café', 1_000)).toEqual(ref(roomKey, utf8(roomId), concat(utf8('rb/content/v1'), stretch)))
-    expect(await deriveContentKey(roomKey, roomId, 'café', 1_000)).toEqual(await deriveContentKey(roomKey, roomId, 'café', 1_000))
+    expect(await deriveContentKey(roomKey, roomId, 'café', 1_000)).toEqual(
+      ref(roomKey, utf8(roomId), concat(utf8('rb/content/v1'), stretch)),
+    )
+    expect(await deriveContentKey(roomKey, roomId, 'café', 1_000)).toEqual(
+      await deriveContentKey(roomKey, roomId, 'café', 1_000),
+    )
   })
 
   it('derives the facilitator seed with HKDF(secret, "", "rb/facilitator/v1")', async () => {
@@ -165,9 +221,35 @@ describe('curve backends, as specified', () => {
     const noble = await nobleCurves()
     expect(await selfTest(noble)).toBe(true)
     expect(await selfTest({ ...noble, edVerify: async () => false })).toBe(false)
-    expect(await selfTest({ ...noble, edSign: async (seed, msg) => { const s = await noble.edSign(seed, msg); s[0] = s[0]! ^ 1; return s }, edVerify: async () => true })).toBe(false)
-    expect(await selfTest({ ...noble, xShared: async (a, b) => { const s = await noble.xShared(a, b); s[0] = s[0]! ^ 1; return s } })).toBe(false)
-    expect(await selfTest({ ...noble, edSign: async () => { throw new Error('boom') } })).toBe(false)
+    expect(
+      await selfTest({
+        ...noble,
+        edSign: async (seed, msg) => {
+          const s = await noble.edSign(seed, msg)
+          s[0] = s[0]! ^ 1
+          return s
+        },
+        edVerify: async () => true,
+      }),
+    ).toBe(false)
+    expect(
+      await selfTest({
+        ...noble,
+        xShared: async (a, b) => {
+          const s = await noble.xShared(a, b)
+          s[0] = s[0]! ^ 1
+          return s
+        },
+      }),
+    ).toBe(false)
+    expect(
+      await selfTest({
+        ...noble,
+        edSign: async () => {
+          throw new Error('boom')
+        },
+      }),
+    ).toBe(false)
   })
 
   it('can be forced and reset, so tests and old browsers pick the backend', async () => {
@@ -181,9 +263,25 @@ describe('curve backends, as specified', () => {
   it('refuse a key with no public part and keep imported public keys non-extractable', async () => {
     const real = globalThis.crypto.subtle
     const importKey = vi.fn((...args: Parameters<SubtleCrypto['importKey']>) => real.importKey(...args))
-    vi.stubGlobal('crypto', { subtle: { importKey, verify: real.verify.bind(real), deriveBits: real.deriveBits.bind(real), exportKey: async () => ({}) }, getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+    vi.stubGlobal('crypto', {
+      subtle: {
+        importKey,
+        verify: real.verify.bind(real),
+        deriveBits: real.deriveBits.bind(real),
+        exportKey: async () => ({}),
+      },
+      getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto),
+    })
     await expect(webCryptoCurves.edPublicKey(new Uint8Array(32))).rejects.toThrow('missing public key')
-    vi.stubGlobal('crypto', { subtle: { importKey, verify: real.verify.bind(real), deriveBits: real.deriveBits.bind(real), exportKey: real.exportKey.bind(real) }, getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+    vi.stubGlobal('crypto', {
+      subtle: {
+        importKey,
+        verify: real.verify.bind(real),
+        deriveBits: real.deriveBits.bind(real),
+        exportKey: real.exportKey.bind(real),
+      },
+      getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto),
+    })
     const me = await signingKeyPair()
     importKey.mockClear()
     await webCryptoCurves.edVerify(me.publicKey, new Uint8Array(64), new Uint8Array())
@@ -198,7 +296,15 @@ describe('keys are never extractable once imported for AES, HKDF or PBKDF2', () 
   it('imports them as non-extractable', async () => {
     const real = globalThis.crypto.subtle
     const importKey = vi.fn((...args: Parameters<SubtleCrypto['importKey']>) => real.importKey(...args))
-    vi.stubGlobal('crypto', { subtle: { importKey, encrypt: real.encrypt.bind(real), decrypt: real.decrypt.bind(real), deriveBits: real.deriveBits.bind(real) }, getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+    vi.stubGlobal('crypto', {
+      subtle: {
+        importKey,
+        encrypt: real.encrypt.bind(real),
+        decrypt: real.decrypt.bind(real),
+        deriveBits: real.deriveBits.bind(real),
+      },
+      getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto),
+    })
     await seal(key, bytes(1), aad)
     expect(importKey.mock.calls.map((c) => [c[2], c[3]])).toEqual([['AES-GCM', false]])
   })

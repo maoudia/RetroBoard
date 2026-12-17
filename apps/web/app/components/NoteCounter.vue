@@ -5,20 +5,48 @@
  */
 const props = defineProps<{ value: number; max: number }>()
 const { t } = useT()
-const level = computed(() => (props.value >= props.max ? 'limit' : props.value >= Math.floor(props.max * 0.9) ? 'warn' : props.value >= Math.floor(props.max * 0.8) ? 'near' : 'ok'))
+const level = computed(() =>
+  props.value >= props.max
+    ? 'limit'
+    : props.value >= Math.floor(props.max * 0.9)
+      ? 'warn'
+      : props.value >= Math.floor(props.max * 0.8)
+        ? 'near'
+        : 'ok',
+)
 </script>
 
 <template>
   <span class="counter mono" :class="level" :data-level="level" data-testid="note-counter">
     <span v-if="level !== 'ok'" aria-hidden="true">{{ value }} / {{ max }}</span>
-    <span class="sr-only" role="status">{{ level === 'limit' ? t('note.counter.limit', { max }) : level === 'warn' ? t('note.counter.near', { left: max - value }) : '' }}</span>
+    <span class="sr-only" role="status">{{
+      level === 'limit'
+        ? t('note.counter.limit', { max })
+        : level === 'warn'
+          ? t('note.counter.near', { left: max - value })
+          : ''
+    }}</span>
   </span>
 </template>
 
 <style scoped>
 /* Ink-based so it reads on every paper colour in light and dark; warning tokens only when it matters. */
-.counter { font-size: var(--fs-xs); font-weight: 700; padding: 0 .35rem; border-radius: 999px; color: color-mix(in oklab, var(--note-ink) 78%, transparent); }
-.counter.ok { padding: 0; }
-.counter.warn { background: var(--accent2); color: var(--accent-ink); }
-.counter.limit { background: var(--danger); color: var(--accent-ink); }
+.counter {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  color: color-mix(in oklab, var(--note-ink) 78%, transparent);
+}
+.counter.ok {
+  padding: 0;
+}
+.counter.warn {
+  background: var(--accent2);
+  color: var(--accent-ink);
+}
+.counter.limit {
+  background: var(--danger);
+  color: var(--accent-ink);
+}
 </style>

@@ -4,7 +4,17 @@
  * the writes that need them. Whether a store honours those is probed when it is connected and recorded in the settings.
  */
 import { type ObjectInfo, type ObjectPath, type SyncTargetPort, TargetError } from '@retroboard/application'
-import { type RemoteDeps, bytesOf, checkPath, checkPrefix, createSender, refusal, serverUrl, xmlBlocks, xmlText } from './shared'
+import {
+  type RemoteDeps,
+  bytesOf,
+  checkPath,
+  checkPrefix,
+  createSender,
+  refusal,
+  serverUrl,
+  xmlBlocks,
+  xmlText,
+} from './shared'
 import { signV4 } from './sigv4'
 
 export interface S3Settings {
@@ -33,12 +43,31 @@ export function createS3Target(settings: S3Settings, deps: RemoteDeps): ProbedTa
   const bucket = `${endpoint}/${settings.bucket}`
   const keyUrl = (path: string): string => `${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`
 
-  async function call(method: string, url: string, headers: Record<string, string> = {}, body?: Uint8Array): Promise<Response> {
-    const signed = await signV4({ method, url: new URL(url), headers, body: body ?? new Uint8Array(0), region: settings.region, service: 's3', accessKeyId: settings.accessKeyId, secretAccessKey: settings.secretAccessKey, now: now() })
+  async function call(
+    method: string,
+    url: string,
+    headers: Record<string, string> = {},
+    body?: Uint8Array,
+  ): Promise<Response> {
+    const signed = await signV4({
+      method,
+      url: new URL(url),
+      headers,
+      body: body ?? new Uint8Array(0),
+      region: settings.region,
+      service: 's3',
+      accessKeyId: settings.accessKeyId,
+      secretAccessKey: settings.secretAccessKey,
+      now: now(),
+    })
     return send(url, { method, headers: signed, body: (body ?? null) as BodyInit | null })
   }
 
-  const infoOf = (path: string, res: Response): ObjectInfo => ({ path, size: Number(res.headers.get('Content-Length') ?? 0), etag: res.headers.get('ETag') ?? '' })
+  const infoOf = (path: string, res: Response): ObjectInfo => ({
+    path,
+    size: Number(res.headers.get('Content-Length') ?? 0),
+    etag: res.headers.get('ETag') ?? '',
+  })
 
   async function stat(path: ObjectPath): Promise<ObjectInfo | null> {
     checkPath(path)
@@ -58,19 +87,33 @@ export function createS3Target(settings: S3Settings, deps: RemoteDeps): ProbedTa
 
   return {
     kind: 's3',
-    capabilities: { conditionalPut: settings.conditional === false ? 'none' : 'etag', atomicPut: true, listsModifiedTime: true, maxObjectBytes: 64 * 1024 * 1024 },
+    capabilities: {
+      conditionalPut: settings.conditional === false ? 'none' : 'etag',
+      atomicPut: true,
+      listsModifiedTime: true,
+      maxObjectBytes: 64 * 1024 * 1024,
+    },
     async *list(prefix) {
       checkPrefix(prefix)
       let token: string | null = null
       do {
-        const query = new URLSearchParams({ 'list-type': '2', prefix, ...(token === null ? {} : { 'continuation-token': token }) })
+        const query = new URLSearchParams({
+          'list-type': '2',
+          prefix,
+          ...(token === null ? {} : { 'continuation-token': token }),
+        })
         const res = await call('GET', `${bucket}?${query.toString()}`)
         if (!res.ok) throw refusal(res.status)
         const xml = await res.text()
         for (const block of xmlBlocks(xml, 'Contents')) {
           const path = xmlText(block, 'Key') ?? ''
           const modified = Date.parse(xmlText(block, 'LastModified') ?? '')
-          yield { path, size: Number(xmlText(block, 'Size') ?? 0), etag: xmlText(block, 'ETag') ?? '', ...(Number.isNaN(modified) ? {} : { modifiedAt: modified }) }
+          yield {
+            path,
+            size: Number(xmlText(block, 'Size') ?? 0),
+            etag: xmlText(block, 'ETag') ?? '',
+            ...(Number.isNaN(modified) ? {} : { modifiedAt: modified }),
+          }
         }
         token = xmlText(xml, 'IsTruncated') === 'true' ? xmlText(xml, 'NextContinuationToken') : null
       } while (token !== null)
@@ -85,7 +128,11 @@ export function createS3Target(settings: S3Settings, deps: RemoteDeps): ProbedTa
     async put(path, bytes, opts) {
       checkPath(path)
       const match = opts?.ifMatch
-      return write(path, bytes, match === undefined ? {} : match === 'absent' ? { 'if-none-match': '*' } : { 'if-match': match })
+      return write(
+        path,
+        bytes,
+        match === undefined ? {} : match === 'absent' ? { 'if-none-match': '*' } : { 'if-match': match },
+      )
     },
     async delete(path) {
       checkPath(path)
@@ -97,7 +144,12 @@ export function createS3Target(settings: S3Settings, deps: RemoteDeps): ProbedTa
       const path = 'probe.bin'
       await call('DELETE', keyUrl(path))
       await write(path, new Uint8Array([1]), { 'if-none-match': '*' })
-      const second = await call('PUT', keyUrl(path), { 'content-type': 'application/octet-stream', 'if-none-match': '*' }, new Uint8Array([2]))
+      const second = await call(
+        'PUT',
+        keyUrl(path),
+        { 'content-type': 'application/octet-stream', 'if-none-match': '*' },
+        new Uint8Array([2]),
+      )
       await call('DELETE', keyUrl(path))
       // 412 or 409 is the precondition honoured; 501 is a store that says it does not implement it.
       return second.status === 412 || second.status === 409

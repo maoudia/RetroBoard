@@ -14,11 +14,14 @@ function openEdit() {
   ui.editInComposer(props.note.id, props.note.columnId)
 }
 /** Keyboard and touch alternative to dragging a note onto another idea (WCAG 2.5.7). */
-const targets = computed(() => board.itemsFor(props.note.columnId, 'time').flatMap((i) => {
-  if (i.kind === 'note') return i.note.id === props.note.id ? [] : [{ key: i.note.id, onto: i.note.id, label: i.note.text }]
-  if (i.notes.some((n) => n.id === props.note.id)) return []
-  return [{ key: i.group.id, onto: i.notes[0]!.id, label: t('note.groupWithGroup', { title: i.title }) }]
-}))
+const targets = computed(() =>
+  board.itemsFor(props.note.columnId, 'time').flatMap((i) => {
+    if (i.kind === 'note')
+      return i.note.id === props.note.id ? [] : [{ key: i.note.id, onto: i.note.id, label: i.note.text }]
+    if (i.notes.some((n) => n.id === props.note.id)) return []
+    return [{ key: i.group.id, onto: i.notes[0]!.id, label: t('note.groupWithGroup', { title: i.title }) }]
+  }),
+)
 const groupOpen = ref(false)
 const goBtn = ref<HTMLElement | null>(null)
 /** Opening the list brings its button into view: the panel may scroll, and the button sits under the list. */
@@ -61,80 +64,271 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
 <template>
   <Dropdown width="210px" menu>
     <template #trigger="{ toggle, open }">
-      <button class="mini-btn" type="button" :aria-label="t('note.options')" aria-haspopup="menu" :aria-expanded="open" :data-testid="`note-menu-${note.id}`" @click.stop="toggle">
+      <button
+        class="mini-btn"
+        type="button"
+        :aria-label="t('note.options')"
+        aria-haspopup="menu"
+        :aria-expanded="open"
+        :data-testid="`note-menu-${note.id}`"
+        @click.stop="toggle"
+      >
         <Icon name="lucide:ellipsis-vertical" />
       </button>
     </template>
     <template #default="{ close }">
       <ColorPicker
-        menu :current="note.color" :more-testid="`palette-open-${note.id}`"
-        @pick="board.commands.recolorNote(note.id, $event); close()" @more="ui.openPalette(note.id); close()"
+        menu
+        :current="note.color"
+        :more-testid="`palette-open-${note.id}`"
+        @pick="
+          board.commands.recolorNote(note.id, $event)
+          close()
+        "
+        @more="
+          ui.openPalette(note.id)
+          close()
+        "
       />
-      <button class="dd-item" type="button" role="menuitem" :disabled="!gate.allowed" :title="gate.allowed ? undefined : t('gated.actions.closed', { phase: gate.closedBy ? t(`agenda.phase.${gate.closedBy}` as never) : '' })" :data-testid="`create-action-${note.id}`" @click="toAction(); close()">
+      <button
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :disabled="!gate.allowed"
+        :title="
+          gate.allowed
+            ? undefined
+            : t('gated.actions.closed', { phase: gate.closedBy ? t(`agenda.phase.${gate.closedBy}` as never) : '' })
+        "
+        :data-testid="`create-action-${note.id}`"
+        @click="
+          toAction()
+          close()
+        "
+      >
         <Icon name="lucide:list-checks" /> {{ t('note.toAction') }}
       </button>
-      <button v-if="board.access.canSteer" class="dd-item" type="button" role="menuitem" :data-testid="`freeze-${note.id}`" @click="note.frozen ? board.commands.unfreeze(note.id) : board.commands.freeze(note.id); close()">
-        <Icon :name="note.frozen ? 'lucide:flame' : 'lucide:snowflake'" /> {{ note.frozen ? t('note.unfreeze') : t('note.freeze') }}
+      <button
+        v-if="board.access.canSteer"
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :data-testid="`freeze-${note.id}`"
+        @click="
+          note.frozen ? board.commands.unfreeze(note.id) : board.commands.freeze(note.id)
+          close()
+        "
+      >
+        <Icon :name="note.frozen ? 'lucide:flame' : 'lucide:snowflake'" />
+        {{ note.frozen ? t('note.unfreeze') : t('note.freeze') }}
       </button>
-      <button v-if="board.access.canSteer && !inGroup && !note.groupId" class="dd-item" type="button" role="menuitem" :data-testid="`pin-${note.id}`" @click="note.pinned ? board.commands.unpin(note.id) : board.commands.pin(note.id); close()">
-        <Icon :name="note.pinned ? 'lucide:pin-off' : 'lucide:pin'" /> {{ note.pinned ? t('note.unpin') : t('note.pin') }}
+      <button
+        v-if="board.access.canSteer && !inGroup && !note.groupId"
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :data-testid="`pin-${note.id}`"
+        @click="
+          note.pinned ? board.commands.unpin(note.id) : board.commands.pin(note.id)
+          close()
+        "
+      >
+        <Icon :name="note.pinned ? 'lucide:pin-off' : 'lucide:pin'" />
+        {{ note.pinned ? t('note.unpin') : t('note.pin') }}
       </button>
-      <button v-if="zoomable(note.id)" class="dd-item" type="button" role="menuitem" :data-testid="`zoom-${note.id}`" @click="openZoom(note.id, note.groupId ?? null); close()">
+      <button
+        v-if="zoomable(note.id)"
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :data-testid="`zoom-${note.id}`"
+        @click="
+          openZoom(note.id, note.groupId ?? null)
+          close()
+        "
+      >
         <Icon name="lucide:zoom-in" /> {{ t('note.zoom') }}
       </button>
       <div class="dd-sep" />
-      <button v-if="inGroup || note.groupId" class="dd-item" type="button" role="menuitem" :data-testid="`ungroup-${note.id}`" @click="board.commands.ungroupNote(note.id); close()">
+      <button
+        v-if="inGroup || note.groupId"
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :data-testid="`ungroup-${note.id}`"
+        @click="
+          board.commands.ungroupNote(note.id)
+          close()
+        "
+      >
         <Icon name="lucide:ungroup" /> {{ t('note.ungroup') }}
       </button>
       <template v-if="targets.length && !board.locked">
-        <button class="dd-item" type="button" role="menuitem" aria-haspopup="true" :aria-expanded="groupOpen" :data-testid="`group-with-${note.id}`" @click.stop="groupOpen = !groupOpen">
+        <button
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          aria-haspopup="true"
+          :aria-expanded="groupOpen"
+          :data-testid="`group-with-${note.id}`"
+          @click.stop="groupOpen = !groupOpen"
+        >
           <Icon name="lucide:group" /> {{ t('note.groupWith') }}
         </button>
         <div v-if="groupOpen" class="gw-list" role="group" :aria-label="t('note.groupWithList')">
           <!-- Tick several ideas, then group them all at once (change feedback-wave-6). The rows scroll, the button stays below them (change fix-group-with-menu-layout). -->
           <div class="gw-rows">
             <button
-              v-for="g in targets" :key="g.key" class="dd-item gw-pick" type="button" role="menuitemcheckbox" :aria-checked="picks.has(g.key)"
-              :data-testid="`group-onto-${g.key}`" @click.stop="togglePick(g.key)"
+              v-for="g in targets"
+              :key="g.key"
+              class="dd-item gw-pick"
+              type="button"
+              role="menuitemcheckbox"
+              :aria-checked="picks.has(g.key)"
+              :data-testid="`group-onto-${g.key}`"
+              @click.stop="togglePick(g.key)"
             >
-              <Icon :name="picks.has(g.key) ? 'lucide:square-check' : 'lucide:square'" /> <span>{{ clip(g.label) }}</span>
+              <Icon :name="picks.has(g.key) ? 'lucide:square-check' : 'lucide:square'" />
+              <span>{{ clip(g.label) }}</span>
             </button>
           </div>
-          <button ref="goBtn" class="btn btn-sm btn-primary gw-go" type="button" role="menuitem" :disabled="!picks.size" data-testid="group-bulk-go" @click.stop="groupPicked(); close()">
+          <button
+            ref="goBtn"
+            class="btn btn-sm btn-primary gw-go"
+            type="button"
+            role="menuitem"
+            :disabled="!picks.size"
+            data-testid="group-bulk-go"
+            @click.stop="
+              groupPicked()
+              close()
+            "
+          >
             <Icon name="lucide:group" /> {{ t('note.groupN', { n: picks.size + 1 }) }}
           </button>
         </div>
       </template>
       <template v-if="others.length">
         <span class="lbl-sm muted">{{ t('note.moveTo') }}</span>
-        <button v-for="c in others" :key="c.id" class="dd-item" type="button" role="menuitem" @click="board.commands.moveNote(note.id, c.id); close()">
+        <button
+          v-for="c in others"
+          :key="c.id"
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          @click="
+            board.commands.moveNote(note.id, c.id)
+            close()
+          "
+        >
           <Icon :name="`lucide:${c.icon}`" /> {{ c.title }}
         </button>
       </template>
       <template v-if="editRight.shown">
         <div class="dd-sep" />
         <!-- The author edits their idea in the writing zone; facilitators edit any idea (changes edit-published-notes and note-edit-and-unpublish). Disabled, with the reason as tooltip, when the board would refuse. -->
-        <button class="dd-item" type="button" role="menuitem" :disabled="!!editRight.reason" :title="rights.reasonText(editRight.reason)" :data-testid="`edit-${note.id}`" @click="openEdit(); close()"><Icon name="lucide:pencil" /> {{ t('note.edit') }}</button>
         <button
-          v-if="unpublishRight.shown" class="dd-item" type="button" role="menuitem" :disabled="!!unpublishRight.reason" :title="rights.reasonText(unpublishRight.reason)" :data-testid="`unpublish-${note.id}`"
-          @click="unpublish.request(note.id); close()"
-        ><Icon name="lucide:undo-2" /> {{ t(note.mine ? 'note.unpublish' : 'note.unpublish.others') }}</button>
-        <button v-if="!note.frozen" class="dd-item danger" type="button" role="menuitem" :data-testid="`delete-${note.id}`" @click="askDelete(); close()">
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :disabled="!!editRight.reason"
+          :title="rights.reasonText(editRight.reason)"
+          :data-testid="`edit-${note.id}`"
+          @click="
+            openEdit()
+            close()
+          "
+        >
+          <Icon name="lucide:pencil" /> {{ t('note.edit') }}
+        </button>
+        <button
+          v-if="unpublishRight.shown"
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :disabled="!!unpublishRight.reason"
+          :title="rights.reasonText(unpublishRight.reason)"
+          :data-testid="`unpublish-${note.id}`"
+          @click="
+            unpublish.request(note.id)
+            close()
+          "
+        >
+          <Icon name="lucide:undo-2" /> {{ t(note.mine ? 'note.unpublish' : 'note.unpublish.others') }}
+        </button>
+        <button
+          v-if="!note.frozen"
+          class="dd-item danger"
+          type="button"
+          role="menuitem"
+          :data-testid="`delete-${note.id}`"
+          @click="
+            askDelete()
+            close()
+          "
+        >
           <Icon name="lucide:trash" /> {{ t('note.delete') }}
         </button>
       </template>
     </template>
   </Dropdown>
-  <ConfirmDialog v-model:open="delAsk" danger :title="t('note.delete.title')" :message="t(note.mine ? 'note.delete.pinned' : 'note.delete.others')" :confirm-label="t('note.delete')" confirm-icon="lucide:trash" @confirm="board.commands.deleteNote(note.id)" />
+  <ConfirmDialog
+    v-model:open="delAsk"
+    danger
+    :title="t('note.delete.title')"
+    :message="t(note.mine ? 'note.delete.pinned' : 'note.delete.others')"
+    :confirm-label="t('note.delete')"
+    confirm-icon="lucide:trash"
+    @confirm="board.commands.deleteNote(note.id)"
+  />
 </template>
 
 <style scoped>
-.gw-list { display: grid; gap: 2px; padding-left: var(--sp-3); min-width: 0; }
-.gw-rows { display: grid; grid-auto-rows: max-content; gap: 2px; max-height: min(11rem, 32dvh); overflow-y: auto; overflow-x: hidden; min-width: 0; scrollbar-width: thin; }
-.lbl-sm { font-size: var(--fs-xs); font-weight: 700; padding: .3rem .65rem 0; text-transform: uppercase; letter-spacing: .05em; }
-.gw-pick { display: flex; align-items: flex-start; gap: .45rem; text-align: left; border-radius: var(--r-sm); min-width: 0; }
-.gw-pick :deep(svg) { flex: none; margin-top: .2em; }
-.gw-pick[aria-checked="true"] { color: color-mix(in oklab, var(--accent) 80%, var(--text)); } /* accent on accent-soft fell under 4.5:1 */
-.gw-pick span { min-width: 0; overflow-wrap: anywhere; }
-.gw-go { margin: var(--sp-1) 0 0; width: 100%; justify-content: center; }
+.gw-list {
+  display: grid;
+  gap: 2px;
+  padding-left: var(--sp-3);
+  min-width: 0;
+}
+.gw-rows {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 2px;
+  max-height: min(11rem, 32dvh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.lbl-sm {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  padding: 0.3rem 0.65rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.gw-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-align: left;
+  border-radius: var(--r-sm);
+  min-width: 0;
+}
+.gw-pick :deep(svg) {
+  flex: none;
+  margin-top: 0.2em;
+}
+.gw-pick[aria-checked='true'] {
+  color: color-mix(in oklab, var(--accent) 80%, var(--text));
+} /* accent on accent-soft fell under 4.5:1 */
+.gw-pick span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gw-go {
+  margin: var(--sp-1) 0 0;
+  width: 100%;
+  justify-content: center;
+}
 </style>

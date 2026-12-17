@@ -22,12 +22,17 @@ const other: Record<FormatLang, FormatLang> = { fr: 'en', en: 'fr' }
 const here = computed(() => formatPath(props.id ?? null, props.lang))
 const there = computed(() => formatPath(props.id ?? null, other[props.lang]))
 const origin = site.origin
-const title = computed(() => format.value
-  ? tr('formats.page.title', { name: format.value.name })
-  : tr('formats.index.title'))
-const description = computed(() => format.value
-  ? tr('formats.page.desc', { description: format.value.description, columns: format.value.columns.map((c) => c.title).join(', ') })
-  : tr('formats.index.desc', { names: formats.value.map((x) => x.name).join(', ') }))
+const title = computed(() =>
+  format.value ? tr('formats.page.title', { name: format.value.name }) : tr('formats.index.title'),
+)
+const description = computed(() =>
+  format.value
+    ? tr('formats.page.desc', {
+        description: format.value.description,
+        columns: format.value.columns.map((c) => c.title).join(', '),
+      })
+    : tr('formats.index.desc', { names: formats.value.map((x) => x.name).join(', ') }),
+)
 useHead({
   title,
   htmlAttrs: { lang: props.lang },
@@ -55,13 +60,24 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
   <main id="main" class="format" :data-testid="format ? `format-${format.id}` : 'formats-index'">
     <nav class="top" :aria-label="tr('formats.page.nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ tr('formats.page.home') }}</NuxtLink>
-      <a :href="there" :hreflang="other[lang]" :lang="other[lang]" :aria-label="tr('formats.page.langOtherLabel')" data-testid="format-lang">{{ tr('formats.page.langOther') }}</a>
+      <a
+        :href="there"
+        :hreflang="other[lang]"
+        :lang="other[lang]"
+        :aria-label="tr('formats.page.langOtherLabel')"
+        data-testid="format-lang"
+        >{{ tr('formats.page.langOther') }}</a
+      >
     </nav>
 
     <template v-if="format">
       <h1 data-testid="format-name">{{ format.name }}</h1>
       <p class="lead">{{ format.description }}</p>
-      <NuxtLink :to="{ path: '/new', query: { format: format.id } }" class="btn btn-primary start" data-testid="format-start">
+      <NuxtLink
+        :to="{ path: '/new', query: { format: format.id } }"
+        class="btn btn-primary start"
+        data-testid="format-start"
+      >
         <Icon name="lucide:play" /> {{ tr('formats.page.start') }}
       </NuxtLink>
 
@@ -70,7 +86,10 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
         <ol class="columns">
           <li v-for="c in format.columns" :key="c.title" data-testid="format-column">
             <Icon :name="`lucide:${c.icon}`" />
-            <span><strong>{{ c.title }}</strong><br>{{ c.subtitle }}</span>
+            <span
+              ><strong>{{ c.title }}</strong
+              ><br />{{ c.subtitle }}</span
+            >
           </li>
         </ol>
       </section>
@@ -78,7 +97,9 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
       <section class="facts">
         <div>
           <h2>{{ tr('formats.page.goals') }}</h2>
-          <ul class="goals"><li v-for="g in format.goals" :key="g">{{ goalLabel(g) }}</li></ul>
+          <ul class="goals">
+            <li v-for="g in format.goals" :key="g">{{ goalLabel(g) }}</li>
+          </ul>
         </div>
         <div>
           <h2>{{ tr('formats.page.time') }}</h2>
@@ -96,11 +117,15 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
       <h2>{{ format ? tr('formats.page.others') : tr('formats.page.all') }}</h2>
       <ul class="others">
         <li v-for="x in formats.filter((f) => f.id !== format?.id)" :key="x.id">
-          <NuxtLink :to="formatPath(x.id, lang)" data-testid="format-link"><strong>{{ x.name }}</strong></NuxtLink>
+          <NuxtLink :to="formatPath(x.id, lang)" data-testid="format-link"
+            ><strong>{{ x.name }}</strong></NuxtLink
+          >
           <span>{{ x.description }}</span>
         </li>
       </ul>
-      <p v-if="format"><NuxtLink :to="formatPath(null, lang)">{{ tr('formats.page.all') }}</NuxtLink></p>
+      <p v-if="format">
+        <NuxtLink :to="formatPath(null, lang)">{{ tr('formats.page.all') }}</NuxtLink>
+      </p>
     </section>
 
     <p class="muted foot">{{ tr('formats.page.privacy') }}</p>
@@ -108,17 +133,69 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
 </template>
 
 <style scoped>
-.format { max-width: 46rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-6); line-height: 1.55; }
-.top { display: flex; justify-content: space-between; gap: var(--sp-3); }
-.top a, .back { display: inline-flex; gap: var(--sp-2); align-items: center; color: inherit; min-height: 2.75rem; }
-h1 { margin: var(--sp-4) 0 var(--sp-2); }
-h2 { font-size: var(--fs-lg); margin: var(--sp-5) 0 var(--sp-2); }
-.lead { font-size: var(--fs-md); }
-.start { text-decoration: none; }
-.columns, .goals, .others { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-2); }
-.columns li { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-4); }
-.others li { display: grid; gap: var(--sp-1); }
-.others a { color: inherit; }
-.foot { margin-top: var(--sp-6); font-size: var(--fs-sm); }
+.format {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4) var(--sp-6);
+  line-height: 1.55;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.top a,
+.back {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  color: inherit;
+  min-height: 2.75rem;
+}
+h1 {
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+h2 {
+  font-size: var(--fs-lg);
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+.lead {
+  font-size: var(--fs-md);
+}
+.start {
+  text-decoration: none;
+}
+.columns,
+.goals,
+.others {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.columns li {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--sp-4);
+}
+.others li {
+  display: grid;
+  gap: var(--sp-1);
+}
+.others a {
+  color: inherit;
+}
+.foot {
+  margin-top: var(--sp-6);
+  font-size: var(--fs-sm);
+}
 </style>

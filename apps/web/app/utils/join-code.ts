@@ -25,7 +25,9 @@ export function normalizeJoinCode(text: string): string | null {
 }
 
 const sha256 = async (text: string | Uint8Array): Promise<Uint8Array> =>
-  new Uint8Array(await crypto.subtle.digest('SHA-256', typeof text === 'string' ? utf8(text) : (text as Uint8Array<ArrayBuffer>)))
+  new Uint8Array(
+    await crypto.subtle.digest('SHA-256', typeof text === 'string' ? utf8(text) : (text as Uint8Array<ArrayBuffer>)),
+  )
 
 /** The side room of a code: a valid 22-character room id derived from it. */
 export async function joinRoomId(code: string): Promise<string> {
@@ -43,7 +45,10 @@ function digits(h: Uint8Array): string {
 const concatBytes = (...parts: Uint8Array[]): Uint8Array => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let at = 0
-  for (const p of parts) { out.set(p, at); at += p.length }
+  for (const p of parts) {
+    out.set(p, at)
+    at += p.length
+  }
   return out
 }
 
@@ -98,16 +103,21 @@ const isStr = (x: unknown, max: number): x is string => typeof x === 'string' &&
 
 export async function openJoinMsg(code: string, env: Envelope): Promise<JoinMsg | null> {
   const ct = fromBase64Url(env.ct)
-  const pt = ct && await open(await joinKey(code), ct, utf8(envelopeAad(env)))
+  const pt = ct && (await open(await joinKey(code), ct, utf8(envelopeAad(env))))
   if (!pt) return null
   try {
     const m = JSON.parse(fromUtf8(pt)) as Record<string, unknown>
     if (!isStr(m.n, 40)) return null
-    if (m.t === 'knock2' && isStr(m.c, 64) && isStr(m.name, 40) && (m.cq === undefined || isStr(m.cq, 64))) return { t: 'knock2', n: m.n, c: m.c, name: m.name, ...(m.cq === undefined ? {} : { cq: m.cq as string }) }
-    if (m.t === 'challenge' && isStr(m.h, 64)) return { t: 'challenge', n: m.n, h: m.h, ...(m.pq === true ? { pq: true as const } : {}) }
-    if (m.t === 'reveal' && isStr(m.pub, 64) && (m.bundle === undefined || isStr(m.bundle, BUNDLE_CHARS))) return { t: 'reveal', n: m.n, pub: m.pub, ...(m.bundle === undefined ? {} : { bundle: m.bundle as string }) }
+    if (m.t === 'knock2' && isStr(m.c, 64) && isStr(m.name, 40) && (m.cq === undefined || isStr(m.cq, 64)))
+      return { t: 'knock2', n: m.n, c: m.c, name: m.name, ...(m.cq === undefined ? {} : { cq: m.cq as string }) }
+    if (m.t === 'challenge' && isStr(m.h, 64))
+      return { t: 'challenge', n: m.n, h: m.h, ...(m.pq === true ? { pq: true as const } : {}) }
+    if (m.t === 'reveal' && isStr(m.pub, 64) && (m.bundle === undefined || isStr(m.bundle, BUNDLE_CHARS)))
+      return { t: 'reveal', n: m.n, pub: m.pub, ...(m.bundle === undefined ? {} : { bundle: m.bundle as string }) }
     if (m.t === 'let' && isStr(m.ct, 4096)) return { t: 'let', n: m.n, ct: m.ct }
     if (m.t === 'deny') return { t: 'deny', n: m.n }
-  } catch { /* not ours */ }
+  } catch {
+    /* not ours */
+  }
   return null
 }

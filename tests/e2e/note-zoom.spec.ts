@@ -18,7 +18,12 @@ test.describe('note zoom', () => {
     await expect(zoom).toHaveAttribute('aria-modal', 'true')
     await expect(page.getByTestId('zoom-text')).toHaveText('Pairing')
     await expect(page.getByTestId('zoom-prev')).toBeDisabled()
-    const found = (await axe(page).include('[data-testid="zoom"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="zoom"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
 
     await page.keyboard.press('ArrowRight')
@@ -65,12 +70,17 @@ test.describe('note zoom layouts', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Phone idea')
-    await noteByText(page, 'Phone idea').locator('[data-testid="note-menu-trigger"], [data-testid^="note-menu-"]').first().click()
+    await noteByText(page, 'Phone idea')
+      .locator('[data-testid="note-menu-trigger"], [data-testid^="note-menu-"]')
+      .first()
+      .click()
     await page.locator('[data-testid^="zoom-"]').first().click()
     const card = page.getByTestId('zoom-text').locator('xpath=..')
     // Layout size, not the box: the opening animation scales the card for a moment.
     expect(await card.evaluate((el) => parseFloat(getComputedStyle(el).width))).toBeGreaterThanOrEqual(359)
-    await expect.poll(async () => (await page.getByTestId('zoom-close').boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+    await expect
+      .poll(async () => (await page.getByTestId('zoom-close').boundingBox())!.height)
+      .toBeGreaterThanOrEqual(43.5)
     const close = (await page.getByTestId('zoom-close').boundingBox())!
     expect(close.y + close.height).toBeGreaterThan(740 - 120)
   })

@@ -14,6 +14,19 @@ defineProps<{ label: string }>()
 </template>
 
 <style scoped>
-.ui-pop { max-inline-size: 20rem; padding: var(--sp-3); border: 1px solid var(--ctl-border); border-radius: var(--r-card); background: var(--surface); color: var(--ctl-ink); font-size: var(--fs-md); box-shadow: var(--shadow-2); z-index: 60; }
-.ui-pop:focus-visible { outline: 2px solid var(--ctl-focus); outline-offset: 2px; }
+.ui-pop {
+  max-inline-size: 20rem;
+  padding: var(--sp-3);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ctl-ink);
+  font-size: var(--fs-md);
+  box-shadow: var(--shadow-2);
+  z-index: 60;
+}
+.ui-pop:focus-visible {
+  outline: 2px solid var(--ctl-focus);
+  outline-offset: 2px;
+}
 </style>

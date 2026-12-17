@@ -15,12 +15,32 @@ function mergedVotes(s: BoardState, onto: Group, from: Group): Group {
   return { ...rest, voters, ...(downVoters.length ? { downVoters } : {}) }
 }
 
-type IdeationCommand = 'note.add' | 'note.addMany' | 'note.edit' | 'note.delete' | 'note.unpublish' | 'note.move' | 'note.color' | 'note.approve'
-  | 'note.group' | 'note.ungroup' | 'group.rename' | 'group.recolor' | 'group.dissolve' | 'group.merge' | 'group.move'
-  | 'column.add' | 'column.hide' | 'column.show' | 'column.update' | 'column.delete' | 'column.move'
+type IdeationCommand =
+  | 'note.add'
+  | 'note.addMany'
+  | 'note.edit'
+  | 'note.delete'
+  | 'note.unpublish'
+  | 'note.move'
+  | 'note.color'
+  | 'note.approve'
+  | 'note.group'
+  | 'note.ungroup'
+  | 'group.rename'
+  | 'group.recolor'
+  | 'group.dissolve'
+  | 'group.merge'
+  | 'group.move'
+  | 'column.add'
+  | 'column.hide'
+  | 'column.show'
+  | 'column.update'
+  | 'column.delete'
+  | 'column.move'
 
 /** A peer that ignores the board's note length limit is refused by everyone. */
-const tooLong = (s: { settings: { noteMaxLength?: number } }, text: string) => text.length > (s.settings.noteMaxLength ?? DEFAULT_NOTE_MAX_LENGTH)
+const tooLong = (s: { settings: { noteMaxLength?: number } }, text: string) =>
+  text.length > (s.settings.noteMaxLength ?? DEFAULT_NOTE_MAX_LENGTH)
 const validColor = (n: number) => Number.isInteger(n) && n >= 0 && n < NOTE_COLOR_EXTENDED
 
 /** Takes a note off the board with its votes; a cluster left with fewer than two ideas dissolves. */
@@ -72,7 +92,16 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
     if (tooLong(s, c.text)) return fail('invalid')
     if (n.text === c.text) return done(s, {})
     // An invited agent that rewrites an approved idea sends it back to the facilitator.
-    return done({ ...s, notes: { ...s.notes, [n.id]: { ...n, text: c.text, edited: true, ...(a.invited ? { pending: true as const } : {}) } } }, { notes: [n.id] })
+    return done(
+      {
+        ...s,
+        notes: {
+          ...s.notes,
+          [n.id]: { ...n, text: c.text, edited: true, ...(a.invited ? { pending: true as const } : {}) },
+        },
+      },
+      { notes: [n.id] },
+    )
   },
 
   /** Facilitators only (see PRIVILEGED_COMMANDS): an agent's idea becomes visible to everyone. */
@@ -200,7 +229,10 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
       notes[n.id] = { ...n, columnId: c.columnId }
       moved.push(n.id)
     }
-    return done({ ...s, notes, groups: { ...s.groups, [g.id]: { ...g, columnId: c.columnId } } }, { notes: moved, groups: [g.id] })
+    return done(
+      { ...s, notes, groups: { ...s.groups, [g.id]: { ...g, columnId: c.columnId } } },
+      { notes: moved, groups: [g.id] },
+    )
   },
 
   'group.rename': (s, c) => {
@@ -243,7 +275,14 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
   'column.add': (s, c, _a, ctx) => {
     if (s.columns.length >= LIMITS.maxColumns) return fail('limit-reached')
     if (c.color !== undefined && !validColor(c.color)) return fail('invalid')
-    const col = { id: ctx.newId(), title: c.title, subtitle: c.subtitle ?? '', icon: c.icon ?? DEFAULT_COLUMN_ICON, ...(c.color === undefined ? {} : { color: c.color }), ...(c.votable === false ? { votable: false } : {}) }
+    const col = {
+      id: ctx.newId(),
+      title: c.title,
+      subtitle: c.subtitle ?? '',
+      icon: c.icon ?? DEFAULT_COLUMN_ICON,
+      ...(c.color === undefined ? {} : { color: c.color }),
+      ...(c.votable === false ? { votable: false } : {}),
+    }
     return done({ ...s, columns: [...s.columns, col], settings: { ...s.settings, templateId: null } }, { meta: true })
   },
 
@@ -260,9 +299,15 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
   /** `id: null` shows every hidden column ("Show all"). */
   'column.show': (s, c) => {
     if (c.id !== null && !s.columns.some((x) => x.id === c.id)) return fail('not-found')
-    const shown = (x: (typeof s.columns)[number]) => { const { hidden: _h, ...rest } = x; return rest }
+    const shown = (x: (typeof s.columns)[number]) => {
+      const { hidden: _h, ...rest } = x
+      return rest
+    }
     if (!s.columns.some((x) => x.hidden && (c.id === null || x.id === c.id))) return done(s, {})
-    return done({ ...s, columns: s.columns.map((x) => (x.hidden && (c.id === null || x.id === c.id) ? shown(x) : x)) }, { meta: true })
+    return done(
+      { ...s, columns: s.columns.map((x) => (x.hidden && (c.id === null || x.id === c.id) ? shown(x) : x)) },
+      { meta: true },
+    )
   },
 
   'column.update': (s, c) => {
@@ -272,7 +317,14 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
     const col = s.columns[i]!
     const { votable: was, ...rest } = col
     const votable = c.votable ?? was
-    const next = { ...rest, title: c.title ?? col.title, subtitle: c.subtitle ?? col.subtitle, icon: c.icon ?? col.icon, ...(c.color === undefined ? {} : { color: c.color }), ...(votable === false ? { votable: false } : {}) }
+    const next = {
+      ...rest,
+      title: c.title ?? col.title,
+      subtitle: c.subtitle ?? col.subtitle,
+      icon: c.icon ?? col.icon,
+      ...(c.color === undefined ? {} : { color: c.color }),
+      ...(votable === false ? { votable: false } : {}),
+    }
     const columns = s.columns.map((x, k) => (k === i ? next : x))
     return done({ ...s, columns, settings: { ...s.settings, templateId: null } }, { meta: true })
   },
@@ -294,11 +346,16 @@ export const ideationHandlers: HandlerMap<IdeationCommand> = {
       Reflect.deleteProperty(groups, g.id)
       dirty.groups.push(g.id)
     }
-    return done({
-      ...s, notes, groups,
-      columns: s.columns.filter((x) => x.id !== c.id),
-      settings: { ...s.settings, templateId: null },
-    }, dirty)
+    return done(
+      {
+        ...s,
+        notes,
+        groups,
+        columns: s.columns.filter((x) => x.id !== c.id),
+        settings: { ...s.settings, templateId: null },
+      },
+      dirty,
+    )
   },
 
   'column.move': (s, c) => {

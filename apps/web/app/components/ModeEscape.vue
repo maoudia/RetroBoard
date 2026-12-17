@@ -23,21 +23,50 @@ async function toggle() {
   if (!on) return
   // First group that appeared: its heading takes focus (or the first control of an added row), without scrolling the dialog.
   const first = host.value?.closest('.dlg-body, main, body')?.querySelector<HTMLElement>('[data-advanced]')
-  const target = first?.querySelector<HTMLElement>('h3') ?? first?.querySelector<HTMLElement>('input, button, select') ?? first
-  if (target) { if (!target.matches('input, button, select, a[href]')) target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }) }
+  const target =
+    first?.querySelector<HTMLElement>('h3') ?? first?.querySelector<HTMLElement>('input, button, select') ?? first
+  if (target) {
+    if (!target.matches('input, button, select, a[href]')) target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
+  }
 }
 </script>
 
 <template>
   <div ref="host" class="mesc" data-testid="mode-escape">
-    <button v-if="!advanced" type="button" class="btn btn-sm" aria-describedby="mode-escape-hint" data-testid="mode-advanced" @click="toggle"><Icon name="lucide:sliders-horizontal" /> {{ t('mode.escape.show') }}</button>
-    <button v-else type="button" class="btn btn-sm" data-testid="mode-simple" @click="toggle"><Icon name="lucide:sparkles" /> {{ t('mode.escape.back') }}</button>
+    <button
+      v-if="!advanced"
+      type="button"
+      class="btn btn-sm"
+      aria-describedby="mode-escape-hint"
+      data-testid="mode-advanced"
+      @click="toggle"
+    >
+      <Icon name="lucide:sliders-horizontal" /> {{ t('mode.escape.show') }}
+    </button>
+    <button v-else type="button" class="btn btn-sm" data-testid="mode-simple" @click="toggle">
+      <Icon name="lucide:sparkles" /> {{ t('mode.escape.back') }}
+    </button>
     <small v-if="!advanced" id="mode-escape-hint" class="muted">{{ t('mode.moreOptions') }}</small>
     <p class="sr-only" role="status" aria-live="polite" data-testid="mode-escape-live">{{ said }}</p>
   </div>
 </template>
 
 <style scoped>
-.mesc { width: fit-content; max-width: 100%; margin-inline: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; justify-content: center; margin-block: var(--sp-2); }
-.mesc .btn { display: inline-flex; align-items: center; gap: .3rem; }
+.mesc {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  justify-content: center;
+  margin-block: var(--sp-2);
+}
+.mesc .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 </style>

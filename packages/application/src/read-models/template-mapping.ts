@@ -1,6 +1,9 @@
 import { mapColumns } from '@retroboard/domain'
 
-export interface MappingRow { to: string; from: string[] }
+export interface MappingRow {
+  to: string
+  from: string[]
+}
 
 /**
  * Preview of a format change that keeps the notes ("Went wrong + Ideas -> Change"): which old columns
@@ -9,8 +12,13 @@ export interface MappingRow { to: string; from: string[] }
  */
 export function templateMapping(oldTitles: readonly string[], newTitles: readonly string[]): MappingRow[] {
   if (!newTitles.length) return []
-  const map = mapColumns(oldTitles.map((_, i) => String(i)), newTitles.map((_, i) => String(i)))
+  const map = mapColumns(
+    oldTitles.map((_, i) => String(i)),
+    newTitles.map((_, i) => String(i)),
+  )
   const rows: MappingRow[] = newTitles.map((to) => ({ to, from: [] }))
-  oldTitles.forEach((title, i) => { rows[Number(map[String(i)])]!.from.push(title) })
+  oldTitles.forEach((title, i) => {
+    rows[Number(map[String(i)])]!.from.push(title)
+  })
   return rows
 }

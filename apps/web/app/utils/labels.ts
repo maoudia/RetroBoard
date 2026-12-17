@@ -1,5 +1,5 @@
 import { td } from '~/i18n'
-import type { Goal, Reason, ThemeSuggestion , ErrorCode  } from '@retroboard/domain'
+import type { Goal, Reason, ThemeSuggestion, ErrorCode } from '@retroboard/domain'
 
 export const errorLabel = (code: ErrorCode): string => td(`error.${code}`)
 export const reasonLabel = (r: Reason): string => td(`reason.${r}`)

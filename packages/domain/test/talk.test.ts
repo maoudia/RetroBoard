@@ -49,19 +49,35 @@ describe('talk time', () => {
   })
 
   it('shares aggregate anonymous speakers and include the running turn', () => {
-    const shares = talkShares({
-      active: { speaker: 'x', label: null, startedAt: 0, budgetMs: MIN },
-      totals: { a: { label: 'Ana', ms: 2 * MIN }, b: { label: null, ms: MIN } }, queue: [],
-    }, MIN)
-    expect(shares).toEqual([{ label: 'Ana', ms: 2 * MIN, share: 0.5 }, { label: null, ms: 2 * MIN, share: 0.5 }])
+    const shares = talkShares(
+      {
+        active: { speaker: 'x', label: null, startedAt: 0, budgetMs: MIN },
+        totals: { a: { label: 'Ana', ms: 2 * MIN }, b: { label: null, ms: MIN } },
+        queue: [],
+      },
+      MIN,
+    )
+    expect(shares).toEqual([
+      { label: 'Ana', ms: 2 * MIN, share: 0.5 },
+      { label: null, ms: 2 * MIN, share: 0.5 },
+    ])
     expect(talkShares({ active: null, totals: {}, queue: [] }, 0)).toEqual([])
     expect(endTurn({ active: null, totals: {}, queue: [] }, 5)).toEqual({ active: null, totals: {}, queue: [] })
   })
 
   it('assigning is for facilitators; taking or giving back one own turn ignores phase rules', () => {
-    expect(isPrivileged({ t: 'cmd', cmd: { t: 'talk.assign', speaker: BOB, label: null }, name: null, showName: false })).toBe(true)
+    expect(
+      isPrivileged({ t: 'cmd', cmd: { t: 'talk.assign', speaker: BOB, label: null }, name: null, showName: false }),
+    ).toBe(true)
     expect(isPrivileged({ t: 'cmd', cmd: { t: 'talk.self' }, name: null, showName: false })).toBe(false)
-    const agenda = { phases: [{ id: 'p', kind: 'vote' as const, plannedMs: MIN }], current: 0, startedAt: 0, pausedAt: null, rules: true, autoPublish: false }
+    const agenda = {
+      phases: [{ id: 'p', kind: 'vote' as const, plannedMs: MIN }],
+      current: 0,
+      startedAt: 0,
+      pausedAt: null,
+      rules: true,
+      autoPublish: false,
+    }
     expect(allowedInPhase(agenda, 'talk.self')).toBe(true)
     expect(allowedInPhase(agenda, 'talk.done')).toBe(true)
     expect(allowedInPhase(agenda, 'note.add')).toBe(false)

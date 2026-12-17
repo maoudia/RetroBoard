@@ -7,7 +7,9 @@ const req = (headers: Record<string, string>) => new Request('https://retroboard
 
 describe('clientIp', () => {
   it('reads the configured header', () => {
-    expect(clientIp(req({ 'CF-Connecting-IP': '203.0.113.7' }), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, '10.0.0.1')).toBe('203.0.113.7')
+    expect(
+      clientIp(req({ 'CF-Connecting-IP': '203.0.113.7' }), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, '10.0.0.1'),
+    ).toBe('203.0.113.7')
   })
 
   it('ignores a forwarding header that is not configured, and uses the socket address', () => {
@@ -18,9 +20,13 @@ describe('clientIp', () => {
   })
 
   it('does not let another header stand in for the configured one', () => {
-    expect(clientIp(req({ 'X-Forwarded-For': '198.51.100.9' }), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, '10.0.0.1')).toBe('10.0.0.1')
+    expect(
+      clientIp(req({ 'X-Forwarded-For': '198.51.100.9' }), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, '10.0.0.1'),
+    ).toBe('10.0.0.1')
     expect(clientIp(req({}), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, null)).toBeNull()
-    expect(clientIp(req({ 'CF-Connecting-IP': '  ' }), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, '10.0.0.1')).toBe('10.0.0.1')
+    expect(clientIp(req({ 'CF-Connecting-IP': '  ' }), { CLIENT_IP_HEADER: 'CF-Connecting-IP' }, '10.0.0.1')).toBe(
+      '10.0.0.1',
+    )
   })
 
   it('counts trusted proxies from the right of X-Forwarded-For, one by default', () => {

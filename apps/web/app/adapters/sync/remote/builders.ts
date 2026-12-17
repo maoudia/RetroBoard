@@ -11,7 +11,13 @@ import { TargetError } from '@retroboard/application'
 
 export const github: TargetBuilder<'github'> = (settings, deps) => {
   const target = createGithubTarget(settings, deps)
-  return { target, async check() { await target.check(); return settings } }
+  return {
+    target,
+    async check() {
+      await target.check()
+      return settings
+    },
+  }
 }
 
 export const gdrive: TargetBuilder<'gdrive'> = (settings, deps) => {
@@ -21,21 +27,45 @@ export const gdrive: TargetBuilder<'gdrive'> = (settings, deps) => {
     return settings.accessToken
   }
   const target = createGdriveTarget({ ...deps, token, api: settings.api ?? GDRIVE_API })
-  return { target, async check() { await target.check(); return settings } }
+  return {
+    target,
+    async check() {
+      await target.check()
+      return settings
+    },
+  }
 }
 
 export const dropbox: TargetBuilder<'dropbox'> = (settings, deps, emit) => {
   const api = settings.api ?? DROPBOX_API
   let refreshToken = settings.refreshToken
-  const auth = createDropboxAuth({ ...deps, api, settings, onRefreshToken: (token) => { refreshToken = token; emit({ event: 'refresh-token', refreshToken: token }) } })
-  const target = createDropboxTarget({ ...deps, token: auth.token, invalidate: auth.invalidate, api, content: settings.content ?? DROPBOX_CONTENT })
+  const auth = createDropboxAuth({
+    ...deps,
+    api,
+    settings,
+    onRefreshToken: (token) => {
+      refreshToken = token
+      emit({ event: 'refresh-token', refreshToken: token })
+    },
+  })
+  const target = createDropboxTarget({
+    ...deps,
+    token: auth.token,
+    invalidate: auth.invalidate,
+    api,
+    content: settings.content ?? DROPBOX_CONTENT,
+  })
   return {
     target,
     async check() {
       if (!refreshToken) await auth.exchange()
       await target.check()
       // The code and the verifier were used once: they are not kept.
-      return { clientId: settings.clientId, ...(refreshToken ? { refreshToken } : {}), ...(settings.api ? { api: settings.api, content: settings.content } : {}) }
+      return {
+        clientId: settings.clientId,
+        ...(refreshToken ? { refreshToken } : {}),
+        ...(settings.api ? { api: settings.api, content: settings.content } : {}),
+      }
     },
   }
 }
@@ -64,7 +94,13 @@ export const s3: TargetBuilder<'s3'> = (settings, deps) => {
 
 export const http: TargetBuilder<'http'> = (settings, deps) => {
   const target = createHttpTarget(settings, deps)
-  return { target, async check() { await target.check(); return settings } }
+  return {
+    target,
+    async check() {
+      await target.check()
+      return settings
+    },
+  }
 }
 
 export const ALL_BUILDERS: Builders = { github, gdrive, dropbox, webdav, s3, http }

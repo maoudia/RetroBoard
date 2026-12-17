@@ -22,5 +22,11 @@ export interface RoundDigest {
 }
 
 export function digestOf(n: number, stats: Statistics, decided: string | null): RoundDigest {
-  return { n, average: stats.average, median: stats.median ?? (stats.ordinal ? stats.suggestion : null), verdict: consensusLevel(stats), decided }
+  return {
+    n,
+    average: stats.average,
+    median: stats.median ?? (stats.ordinal ? stats.suggestion : null),
+    verdict: consensusLevel(stats),
+    decided,
+  }
 }

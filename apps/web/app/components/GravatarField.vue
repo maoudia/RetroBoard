@@ -21,19 +21,45 @@ async function use() {
     <strong>{{ t('profile.gravatar') }}</strong>
     <small class="muted">{{ t('profile.gravatar.hint') }}</small>
     <div v-if="!settings.s.gravatar" class="row">
-      <input v-model="email" class="field" type="email" autocomplete="email" :aria-label="t('profile.gravatar.email')" :placeholder="t('profile.gravatar.email')" data-testid="gravatar-email" @keydown.enter.prevent="use" />
-      <button type="button" class="btn btn-sm" data-testid="gravatar-on" @click="use"><Icon name="lucide:image" />{{ t('profile.gravatar.on') }}</button>
+      <input
+        v-model="email"
+        class="field"
+        type="email"
+        autocomplete="email"
+        :aria-label="t('profile.gravatar.email')"
+        :placeholder="t('profile.gravatar.email')"
+        data-testid="gravatar-email"
+        @keydown.enter.prevent="use"
+      />
+      <button type="button" class="btn btn-sm" data-testid="gravatar-on" @click="use">
+        <Icon name="lucide:image" />{{ t('profile.gravatar.on') }}
+      </button>
     </div>
     <div v-else class="row">
-      <span data-testid="gravatar-state">{{ missing ? t('profile.gravatar.missing') : t('profile.gravatar.active') }}</span>
-      <button type="button" class="btn btn-sm" data-testid="gravatar-off" @click="settings.patch({ gravatar: '' })"><Icon name="lucide:image-off" />{{ t('profile.gravatar.off') }}</button>
+      <span data-testid="gravatar-state">{{
+        missing ? t('profile.gravatar.missing') : t('profile.gravatar.active')
+      }}</span>
+      <button type="button" class="btn btn-sm" data-testid="gravatar-off" @click="settings.patch({ gravatar: '' })">
+        <Icon name="lucide:image-off" />{{ t('profile.gravatar.off') }}
+      </button>
     </div>
     <small v-if="invalid" class="muted" role="alert">{{ t('profile.gravatar.invalid') }}</small>
   </div>
 </template>
 
 <style scoped>
-.gravatar { display: grid; gap: var(--sp-1); }
-.row { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
-.row .field { flex: 1 1 14rem; min-width: 0; }
+.gravatar {
+  display: grid;
+  gap: var(--sp-1);
+}
+.row {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.row .field {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
 </style>

@@ -2,7 +2,13 @@ import type { Peer } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
 import { presenceBetween } from '../src'
 
-const peer = (name: string, key: string, over: Partial<Peer> = {}): Peer => ({ name, me: false, key, conn: `c-${key}`, ...over })
+const peer = (name: string, key: string, over: Partial<Peer> = {}): Peer => ({
+  name,
+  me: false,
+  key,
+  conn: `c-${key}`,
+  ...over,
+})
 const me = peer('Alice', 'a', { me: true })
 
 describe('presenceBetween', () => {
@@ -17,7 +23,9 @@ describe('presenceBetween', () => {
   })
 
   it('a reconnect with a new connection id is not a leave and a join', () => {
-    expect(presenceBetween([me, peer('Bob', 'b', { conn: 'old' })], [me, peer('Bob', 'b', { conn: 'new' })], 7)).toEqual([])
+    expect(
+      presenceBetween([me, peer('Bob', 'b', { conn: 'old' })], [me, peer('Bob', 'b', { conn: 'new' })], 7),
+    ).toEqual([])
   })
 
   it('never announces me or hidden participants', () => {
@@ -33,7 +41,19 @@ describe('presenceBetween', () => {
   })
 
   it('matches the same participant by key or connection id', () => {
-    expect(presenceBetween([me, { name: 'Eve', me: false, conn: 'e1' }], [me, { name: 'Eve', me: false, conn: 'e1', key: 'e' }], 12)).toEqual([])
-    expect(presenceBetween([me, { name: 'Eve', me: false, conn: 'e1', key: 'e' }], [me, { name: 'Eve', me: false, conn: 'e2', key: 'e' }], 13)).toEqual([])
+    expect(
+      presenceBetween(
+        [me, { name: 'Eve', me: false, conn: 'e1' }],
+        [me, { name: 'Eve', me: false, conn: 'e1', key: 'e' }],
+        12,
+      ),
+    ).toEqual([])
+    expect(
+      presenceBetween(
+        [me, { name: 'Eve', me: false, conn: 'e1', key: 'e' }],
+        [me, { name: 'Eve', me: false, conn: 'e2', key: 'e' }],
+        13,
+      ),
+    ).toEqual([])
   })
 })

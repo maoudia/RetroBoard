@@ -1,7 +1,17 @@
 import { agendaRunning, type Peer, type PhaseKind, type Snapshot } from '@retroboard/domain'
 import { votingState } from '../read-models/voting-state'
 
-export type ActivityKind = 'phase.started' | 'agenda.ended' | 'agenda.paused' | 'agenda.resumed' | 'voting.opened' | 'voting.closed' | 'reveal.started' | 'participant.joined' | 'participant.left' | 'published'
+export type ActivityKind =
+  | 'phase.started'
+  | 'agenda.ended'
+  | 'agenda.paused'
+  | 'agenda.resumed'
+  | 'voting.opened'
+  | 'voting.closed'
+  | 'reveal.started'
+  | 'participant.joined'
+  | 'participant.left'
+  | 'published'
 
 export interface ActivityEvent {
   kind: ActivityKind
@@ -57,13 +67,20 @@ export function presenceBetween(prev: readonly Peer[] | null, next: readonly Pee
   const before = others(prev)
   const after = others(next)
   const out: ActivityEvent[] = []
-  for (const p of after) if (p.name && !before.some((q) => same(p, q) && q.name)) out.push({ kind: 'participant.joined', at, name: p.name })
-  for (const p of before) if (p.name && !after.some((q) => same(p, q))) out.push({ kind: 'participant.left', at, name: p.name })
+  for (const p of after)
+    if (p.name && !before.some((q) => same(p, q) && q.name)) out.push({ kind: 'participant.joined', at, name: p.name })
+  for (const p of before)
+    if (p.name && !after.some((q) => same(p, q))) out.push({ kind: 'participant.left', at, name: p.name })
   return out
 }
 
 /** Newest first, capped. */
-export function appendActivity(log: readonly ActivityEntry[], events: readonly ActivityEvent[], nextId: number, max = ACTIVITY_MAX): ActivityEntry[] {
+export function appendActivity(
+  log: readonly ActivityEntry[],
+  events: readonly ActivityEvent[],
+  nextId: number,
+  max = ACTIVITY_MAX,
+): ActivityEntry[] {
   const added = events.map((e, i) => ({ ...e, id: nextId + i })).reverse()
   return [...added, ...log].slice(0, max)
 }

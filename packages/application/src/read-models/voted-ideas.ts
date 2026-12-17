@@ -33,7 +33,11 @@ export function votingOver(s: Pick<VotingView, 'settings' | 'agenda'>): boolean 
 
 /** The ideas to list after the vote, or null while voting is not over. */
 // Stryker disable next-line StringLiteral,ArrayDeclaration: any other sort name or an empty order falls through to the same default
-export function votedIdeas(s: VotingView, sort: VotedSort = 'votes', columnOrder: readonly string[] = []): VotedIdea[] | null {
+export function votedIdeas(
+  s: VotingView,
+  sort: VotedSort = 'votes',
+  columnOrder: readonly string[] = [],
+): VotedIdea[] | null {
   if (!votingOver(s)) return null
   const ranking = buildRanking(s)
   if (!ranking) return null
@@ -43,16 +47,31 @@ export function votedIdeas(s: VotingView, sort: VotedSort = 'votes', columnOrder
       const n = notes.get(r.id)!
       return { ...r, author: n.author, createdAt: n.createdAt }
     }
-    return { ...r, author: null, createdAt: Math.max(0, ...s.notes.filter((n) => n.groupId === r.id).map((n) => n.createdAt)) }
+    return {
+      ...r,
+      author: null,
+      createdAt: Math.max(0, ...s.notes.filter((n) => n.groupId === r.id).map((n) => n.createdAt)),
+    }
   })
   // Array.prototype.sort is stable: every sort keeps the ranking order among equals.
-  const colIndex = (id: string) => { const i = columnOrder.indexOf(id); return i < 0 ? Number.MAX_SAFE_INTEGER : i }
+  const colIndex = (id: string) => {
+    const i = columnOrder.indexOf(id)
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
   switch (sort) {
-    case 'column': return [...ideas].sort((a, b) => colIndex(a.columnId) - colIndex(b.columnId))
-    case 'newest': return [...ideas].sort((a, b) => b.createdAt - a.createdAt)
+    case 'column':
+      return [...ideas].sort((a, b) => colIndex(a.columnId) - colIndex(b.columnId))
+    case 'newest':
+      return [...ideas].sort((a, b) => b.createdAt - a.createdAt)
     // Stryker disable next-line StringLiteral: two anonymous authors compare equal with any shared stand-in
-    case 'author': return [...ideas].sort((a, b) => (a.author === null ? 1 : 0) - (b.author === null ? 1 : 0) || (a.author ?? '').localeCompare(b.author ?? '', undefined, { sensitivity: 'base' }))
-    default: return ideas
+    case 'author':
+      return [...ideas].sort(
+        (a, b) =>
+          (a.author === null ? 1 : 0) - (b.author === null ? 1 : 0) ||
+          (a.author ?? '').localeCompare(b.author ?? '', undefined, { sensitivity: 'base' }),
+      )
+    default:
+      return ideas
   }
 }
 
@@ -69,7 +88,11 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
  * Owner dropdown content: connected people first and always (anonymous ones excluded), then the
  * owners seen before filtered by the typed text. Free text is offered by the combobox itself.
  */
-export function ownerChoices(s: Pick<Snapshot, 'peers' | 'actions'>, query = '', history: readonly string[] = []): OwnerChoices {
+export function ownerChoices(
+  s: Pick<Snapshot, 'peers' | 'actions'>,
+  query = '',
+  history: readonly string[] = [],
+): OwnerChoices {
   const seen = new Set<string>()
   const take = (names: readonly (string | null | undefined)[], filter: boolean): string[] => {
     const q = fold(query)
@@ -84,7 +107,10 @@ export function ownerChoices(s: Pick<Snapshot, 'peers' | 'actions'>, query = '',
     }
     return out
   }
-  const connected = take(s.peers.filter((p) => !p.hidden).map((p) => p.name), false)
+  const connected = take(
+    s.peers.filter((p) => !p.hidden).map((p) => p.name),
+    false,
+  )
   const used = take([...s.actions.map((a) => a.owner), ...history], true)
   return { connected, used }
 }

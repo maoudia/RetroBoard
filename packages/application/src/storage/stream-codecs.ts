@@ -25,7 +25,11 @@ function groups<T>(items: readonly T[], size: (item: T) => number, maxBytes: num
   let bytes = 0
   for (const item of items) {
     const n = size(item)
-    if (group.length > 0 && bytes + n > maxBytes) { out.push(group); group = []; bytes = 0 }
+    if (group.length > 0 && bytes + n > maxBytes) {
+      out.push(group)
+      group = []
+      bytes = 0
+    }
     group.push(item)
     bytes += n
   }
@@ -36,7 +40,8 @@ function groups<T>(items: readonly T[], size: (item: T) => number, maxBytes: num
 const jsonSize = (v: unknown): number => JSON.stringify(v).length + 8
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-const isStamp = (v: unknown): v is Stamped<unknown>['stamp'] => isRecord(v) && Number.isFinite(v.at) && typeof v.device === 'string'
+const isStamp = (v: unknown): v is Stamped<unknown>['stamp'] =>
+  isRecord(v) && Number.isFinite(v.at) && typeof v.device === 'string'
 
 /** An own-property pick: a key such as `__proto__` is data, never a prototype write. */
 const pickOwn = <T>(source: Readonly<Record<string, T>>, keys: readonly string[]): Record<string, T> =>
@@ -47,7 +52,10 @@ const splitRecord = <T>(source: Readonly<Record<string, T>>, maxBytes: number): 
 
 /** The library: a record per board id, ordered by stamp and by activity (the merge keeps the larger activity time). */
 export const libraryCodec: SyncedStreamCodec<Library> = {
-  index: (l) => Object.fromEntries(Object.entries(l).map(([id, r]) => [id, `${pad(r.stamp.at)}:${r.stamp.device}:${pad(r.lastActivityAt)}`])),
+  index: (l) =>
+    Object.fromEntries(
+      Object.entries(l).map(([id, r]) => [id, `${pad(r.stamp.at)}:${r.stamp.device}:${pad(r.lastActivityAt)}`]),
+    ),
   pick: pickOwn,
   split: splitRecord,
   parse(value) {
@@ -81,14 +89,23 @@ export const stampedCodec: SyncedStreamCodec<StampedMap> = {
 }
 
 /** A team stored under `id`: the key and the team's own id are the same. */
-const team = (v: unknown, id: string): v is Team => isRecord(v) && v.id === id && typeof v.name === 'string' && typeof v.emoji === 'string' && typeof v.color === 'string'
+const team = (v: unknown, id: string): v is Team =>
+  isRecord(v) && v.id === id && typeof v.name === 'string' && typeof v.emoji === 'string' && typeof v.color === 'string'
 const retro = (v: unknown): v is SavedRetro =>
-  isRecord(v) && typeof v.boardId === 'string' && typeof v.teamId === 'string' && typeof v.title === 'string' && Number.isFinite(v.at) && Array.isArray(v.actions) && (v.project === null || typeof v.project === 'string')
+  isRecord(v) &&
+  typeof v.boardId === 'string' &&
+  typeof v.teamId === 'string' &&
+  typeof v.title === 'string' &&
+  Number.isFinite(v.at) &&
+  Array.isArray(v.actions) &&
+  (v.project === null || typeof v.project === 'string')
 
 /** The workspace: a team by id with its stamp, a saved retro by board id, an owner by name. Retros are ordered by their save time. */
 export const workspaceCodec: SyncedStreamCodec<WorkspaceDoc> = {
   index: (d) => ({
-    ...Object.fromEntries(Object.entries(d.teams).map(([id, s]) => [`t:${id}`, `${pad(s.stamp.at)}:${s.stamp.device}`])),
+    ...Object.fromEntries(
+      Object.entries(d.teams).map(([id, s]) => [`t:${id}`, `${pad(s.stamp.at)}:${s.stamp.device}`]),
+    ),
     ...Object.fromEntries(d.retros.map((r) => [`r:${r.boardId}`, `${pad(r.at)}:${JSON.stringify(r)}`])),
     ...Object.fromEntries(d.owners.map((o) => [`o:${o}`, '1'])),
   }),
@@ -117,13 +134,19 @@ export const workspaceCodec: SyncedStreamCodec<WorkspaceDoc> = {
     return parts
   },
   parse(value) {
-    if (!isRecord(value) || !isRecord(value.teams) || !Array.isArray(value.retros) || !Array.isArray(value.owners)) return null
+    if (!isRecord(value) || !isRecord(value.teams) || !Array.isArray(value.retros) || !Array.isArray(value.owners))
+      return null
     const teams = new Map<string, Stamped<Team>>()
     for (const [id, raw] of Object.entries(value.teams)) {
       if (!isRecord(raw) || !isStamp(raw.stamp) || !team(raw.value, id)) return null
       teams.set(id, { value: raw.value, stamp: { at: raw.stamp.at, device: raw.stamp.device } })
     }
     if (!value.retros.every(retro) || !value.owners.every((o) => typeof o === 'string')) return null
-    return { ...EMPTY_WORKSPACE_DOC, teams: Object.fromEntries(teams), retros: value.retros as SavedRetro[], owners: value.owners as string[] }
+    return {
+      ...EMPTY_WORKSPACE_DOC,
+      teams: Object.fromEntries(teams),
+      retros: value.retros as SavedRetro[],
+      owners: value.owners as string[],
+    }
   },
 }

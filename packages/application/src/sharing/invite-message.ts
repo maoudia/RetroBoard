@@ -11,7 +11,10 @@ export interface InviteInput {
   readonly passcodeProtected: boolean
 }
 
-export interface InviteMessage { readonly subject?: string; readonly body: string }
+export interface InviteMessage {
+  readonly subject?: string
+  readonly body: string
+}
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -26,7 +29,14 @@ export function chatInvite(input: InviteInput, t: Translate): InviteMessage {
 /** E-mail with a subject line. */
 export function emailInvite(input: InviteInput, t: Translate): InviteMessage {
   const title = clean(input.title) || t('invite.untitled')
-  const lines = [t('invite.email.hello'), '', t('invite.email.lead', { title }), input.url, '', t('invite.email.noAccount')]
+  const lines = [
+    t('invite.email.hello'),
+    '',
+    t('invite.email.lead', { title }),
+    input.url,
+    '',
+    t('invite.email.noAccount'),
+  ]
   if (input.passcodeProtected) lines.push('', t('invite.passcodeSeparately'))
   return { subject: t('invite.email.subject', { title }), body: lines.join('\n') }
 }

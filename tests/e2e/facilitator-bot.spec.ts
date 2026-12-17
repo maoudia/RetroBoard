@@ -4,15 +4,35 @@ import { createBoard } from './helpers'
 /** Facilitator bot (change local-ai-companion): overtime nudge, wrap-up checklist, report offered at the end. No model involved. */
 async function startShortAgenda(page: Page) {
   await page.evaluate(() => {
-    const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }> } } } } }).__vue_app__
+    const app = (
+      document.getElementById('__nuxt') as unknown as {
+        __vue_app__: {
+          config: {
+            globalProperties: {
+              $pinia: {
+                _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }>
+              }
+            }
+          }
+        }
+      }
+    ).__vue_app__
     const board = app.config.globalProperties.$pinia._s.get('board')!
-    board.commands.setAgenda([{ kind: 'write', minutes: 1 }, { kind: 'close', minutes: 5 }], { rules: false, autoPublish: false })
+    board.commands.setAgenda(
+      [
+        { kind: 'write', minutes: 1 },
+        { kind: 'close', minutes: 5 },
+      ],
+      { rules: false, autoPublish: false },
+    )
     board.commands.startAgenda()
   })
 }
 
 test.describe('facilitator bot', () => {
-  test('nudges every two minutes over, then offers the wrap-up and the report when the retro ends', async ({ page }) => {
+  test('nudges every two minutes over, then offers the wrap-up and the report when the retro ends', async ({
+    page,
+  }) => {
     await page.clock.install()
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await startShortAgenda(page)
@@ -30,7 +50,13 @@ test.describe('facilitator bot', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('wrap-up')).toHaveCount(0)
     await page.evaluate(() => {
-      const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { endAgenda: () => void } }> } } } } }).__vue_app__
+      const app = (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: {
+            config: { globalProperties: { $pinia: { _s: Map<string, { commands: { endAgenda: () => void } }> } } }
+          }
+        }
+      ).__vue_app__
       app.config.globalProperties.$pinia._s.get('board')!.commands.endAgenda()
     })
     await expect(page.getByTestId('wrap-up')).toBeVisible()
@@ -45,7 +71,13 @@ test.describe('facilitator bot', () => {
     await startShortAgenda(page)
     await page.waitForTimeout(1200) // the watcher takes a first sample while the agenda runs
     await page.evaluate(() => {
-      const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { endAgenda: () => void } }> } } } } }).__vue_app__
+      const app = (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: {
+            config: { globalProperties: { $pinia: { _s: Map<string, { commands: { endAgenda: () => void } }> } } }
+          }
+        }
+      ).__vue_app__
       app.config.globalProperties.$pinia._s.get('board')!.commands.endAgenda()
     })
     await expect(page.getByTestId('wrap-up')).toBeVisible()

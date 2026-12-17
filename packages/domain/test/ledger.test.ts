@@ -1,14 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { bypassesPhaseRules, canSteer, type Command, emptyLedger, type EventBody, foldAll, foldEvent, isPrivileged, type Ledger, roleOf, type VerifiedEvent } from '../src'
+import {
+  bypassesPhaseRules,
+  canSteer,
+  type Command,
+  emptyLedger,
+  type EventBody,
+  foldAll,
+  foldEvent,
+  isPrivileged,
+  type Ledger,
+  roleOf,
+  type VerifiedEvent,
+} from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const key = (c: string) => c.repeat(42) + 'A'
-const FAC = key('f'); const ALICE = key('a'); const BOB = key('b'); const CO = key('c')
+const FAC = key('f')
+const ALICE = key('a')
+const BOB = key('b')
+const CO = key('c')
 
 let seq = 0
-const ev = (author: string, body: EventBody): VerifiedEvent => ({ id: `01J${String(++seq).padStart(23, '0')}`, at: 1_000 + seq, author, body })
+const ev = (author: string, body: EventBody): VerifiedEvent => ({
+  id: `01J${String(++seq).padStart(23, '0')}`,
+  at: 1_000 + seq,
+  author,
+  body,
+})
 const cmd = (author: string, c: Command): VerifiedEvent => ev(author, { t: 'cmd', cmd: c, name: null, showName: false })
-const genesis = (author = FAC, facilitatorKey = FAC, room = roomId) => ev(author, { t: 'genesis', roomId: room, facilitatorKey })
+const genesis = (author = FAC, facilitatorKey = FAC, room = roomId) =>
+  ev(author, { t: 'genesis', roomId: room, facilitatorKey })
 const started = (): Ledger => foldAll(emptyLedger(roomId), [genesis()])
 
 describe('genesis', () => {
@@ -27,13 +48,17 @@ describe('genesis', () => {
   })
 
   it('keeps the participant cap the genesis names, and none otherwise', () => {
-    const capped = foldAll(emptyLedger(roomId), [ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, maxParticipants: 12 })])
+    const capped = foldAll(emptyLedger(roomId), [
+      ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, maxParticipants: 12 }),
+    ])
     expect(capped.maxParticipants).toBe(12)
     expect(started()).not.toHaveProperty('maxParticipants')
   })
 
   it.each([1, 0, 31, 2.5, -4, Number.NaN])('rejects a genesis with the participant cap %s', (maxParticipants) => {
-    expect(foldEvent(emptyLedger(roomId), ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, maxParticipants }))).toMatchObject({ ok: false, reason: 'bad-genesis' })
+    expect(
+      foldEvent(emptyLedger(roomId), ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, maxParticipants })),
+    ).toMatchObject({ ok: false, reason: 'bad-genesis' })
   })
 
   it('ignores everything before the genesis and any second genesis', () => {
@@ -63,7 +88,9 @@ describe('facilitator capability', () => {
     const col = l.board.columns[0]!.id
     const out = foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'Deploys are slow' }))
     expect(out.ok).toBe(true)
-    expect(Object.values(out.ledger.board.notes).map((n) => [n.text, n.ownerCid])).toEqual([['Deploys are slow', ALICE]])
+    expect(Object.values(out.ledger.board.notes).map((n) => [n.text, n.ownerCid])).toEqual([
+      ['Deploys are slow', ALICE],
+    ])
   })
 
   it('delegation grants and revocation removes the capability; the root cannot be revoked', () => {
@@ -94,9 +121,14 @@ describe('authorship', () => {
     const col = l.board.columns[0]!.id
     l = foldAll(l, [cmd(ALICE, { t: 'note.add', columnId: col, text: 'mine' })])
     const id = Object.keys(l.board.notes)[0]!
-    expect(foldEvent(l, cmd(BOB, { t: 'note.edit', id, text: 'pwned' }))).toMatchObject({ ok: false, reason: 'forbidden' })
+    expect(foldEvent(l, cmd(BOB, { t: 'note.edit', id, text: 'pwned' }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
     expect(foldEvent(l, cmd(BOB, { t: 'note.delete', id }))).toMatchObject({ ok: false, reason: 'forbidden' })
-    expect(foldAll(l, [cmd(ALICE, { t: 'note.edit', id, text: 'mine, edited' })]).board.notes[id]!.text).toBe('mine, edited')
+    expect(foldAll(l, [cmd(ALICE, { t: 'note.edit', id, text: 'mine, edited' })]).board.notes[id]!.text).toBe(
+      'mine, edited',
+    )
   })
 
   it('facilitators and co-facilitators edit any published note, also on a locked board, and it is marked edited (change edit-published-notes)', () => {
@@ -108,8 +140,14 @@ describe('authorship', () => {
     expect(l.board.notes[id]).toMatchObject({ text: 'typo here', edited: true, ownerCid: BOB })
     l = foldAll(l, [cmd(FAC, { t: 'settings.update', locked: true }), cmd(CO, { t: 'note.edit', id, text: 'by co' })])
     expect(l.board.notes[id]!.text).toBe('by co')
-    expect(foldEvent(l, cmd(ALICE, { t: 'note.edit', id, text: 'no' }))).toMatchObject({ ok: false, reason: 'forbidden' })
-    expect(foldEvent(l, cmd(BOB, { t: 'note.edit', id, text: 'mine but locked' }))).toMatchObject({ ok: false, reason: 'locked' })
+    expect(foldEvent(l, cmd(ALICE, { t: 'note.edit', id, text: 'no' }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
+    expect(foldEvent(l, cmd(BOB, { t: 'note.edit', id, text: 'mine but locked' }))).toMatchObject({
+      ok: false,
+      reason: 'locked',
+    })
   })
 })
 
@@ -133,10 +171,24 @@ describe('rate limit in the fold', () => {
     const { LIMITS } = await import('../src')
     let l = started()
     const col = l.board.columns[0]!.id
-    const burst = Array.from({ length: LIMITS.foldRateMax + 5 }, (_, i) =>
-      ({ id: `01K${String(i).padStart(23, '0')}`, at: 5_000 + i, author: ALICE, body: { t: 'cmd', cmd: { t: 'vote.toggle', id: 'nope' }, name: null, showName: false } }) as VerifiedEvent)
+    const burst = Array.from(
+      { length: LIMITS.foldRateMax + 5 },
+      (_, i) =>
+        ({
+          id: `01K${String(i).padStart(23, '0')}`,
+          at: 5_000 + i,
+          author: ALICE,
+          body: { t: 'cmd', cmd: { t: 'vote.toggle', id: 'nope' }, name: null, showName: false },
+        }) as VerifiedEvent,
+    )
     // Votes on a missing note fail anyway: use notes so accepted events change the board.
-    const notes = burst.map((e, i) => ({ ...e, body: { t: 'cmd', cmd: { t: 'note.add', columnId: col, text: `n${i}` }, name: null, showName: false } }) as VerifiedEvent)
+    const notes = burst.map(
+      (e, i) =>
+        ({
+          ...e,
+          body: { t: 'cmd', cmd: { t: 'note.add', columnId: col, text: `n${i}` }, name: null, showName: false },
+        }) as VerifiedEvent,
+    )
     l = foldAll(l, notes)
     expect(Object.keys(l.board.notes)).toHaveLength(LIMITS.foldRateMax)
     expect(foldEvent(l, cmd(BOB, { t: 'note.add', columnId: col, text: 'bob is fine' })).ok).toBe(true)
@@ -154,12 +206,21 @@ describe('facilitation roles', () => {
     l = foldAll(l, [ev(BOB, { t: 'role.delegate', key: ALICE })])
     expect(roleOf(l, ALICE)).toBe('co-facilitator')
     expect(foldEvent(l, ev(FAC, { t: 'role.revoke', key: BOB }))).toMatchObject({ ok: false, reason: 'forbidden' })
-    expect(foldEvent(l, ev(ALICE, { t: 'role.handover', key: ALICE }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, ev(ALICE, { t: 'role.handover', key: ALICE }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
   })
 
   it('a forged grant from a participant is ignored', () => {
-    expect(foldEvent(started(), ev(ALICE, { t: 'role.delegate', key: ALICE }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(foldEvent(started(), ev(ALICE, { t: 'role.handover', key: ALICE }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(started(), ev(ALICE, { t: 'role.delegate', key: ALICE }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
+    expect(foldEvent(started(), ev(ALICE, { t: 'role.handover', key: ALICE }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
   })
 
   it('open facilitation lets anyone run privileged commands, never role changes', () => {
@@ -168,47 +229,89 @@ describe('facilitation roles', () => {
     expect(roleOf(l, ALICE)).toBe('participant')
     l = foldAll(l, [cmd(ALICE, { t: 'timer.start' })])
     expect(l.board.timer.running).toBe(true)
-    expect(foldEvent(l, ev(ALICE, { t: 'role.delegate', key: BOB }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, ev(ALICE, { t: 'role.delegate', key: BOB }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
   })
 
   it('hiding a participant ignores their later events; earlier ones stay; facilitators cannot be hidden', () => {
     let l = started()
     const col = l.board.columns[0]!.id
-    l = foldAll(l, [cmd(ALICE, { t: 'note.add', columnId: col, text: 'before' }), ev(FAC, { t: 'participant.hide', key: ALICE })])
-    expect(foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'after' }))).toMatchObject({ ok: false, reason: 'hidden' })
+    l = foldAll(l, [
+      cmd(ALICE, { t: 'note.add', columnId: col, text: 'before' }),
+      ev(FAC, { t: 'participant.hide', key: ALICE }),
+    ])
+    expect(foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'after' }))).toMatchObject({
+      ok: false,
+      reason: 'hidden',
+    })
     expect(Object.values(l.board.notes).map((n) => n.text)).toEqual(['before'])
     expect(foldEvent(l, ev(FAC, { t: 'participant.hide', key: FAC }))).toMatchObject({ ok: false, reason: 'forbidden' })
     expect(foldEvent(l, ev(FAC, { t: 'role.handover', key: ALICE }))).toMatchObject({ ok: false, reason: 'forbidden' })
-    l = foldAll(l, [ev(FAC, { t: 'participant.unhide', key: ALICE }), cmd(ALICE, { t: 'note.add', columnId: col, text: 'back' })])
+    l = foldAll(l, [
+      ev(FAC, { t: 'participant.unhide', key: ALICE }),
+      cmd(ALICE, { t: 'note.add', columnId: col, text: 'back' }),
+    ])
     expect(Object.values(l.board.notes).map((n) => n.text)).toEqual(['before', 'back'])
   })
 
   it('removing a participant hides them for good: their events and an unhide are ignored', () => {
     let l = started()
     const col = l.board.columns[0]!.id
-    l = foldAll(l, [cmd(ALICE, { t: 'note.add', columnId: col, text: 'before' }), ev(FAC, { t: 'participant.remove', key: ALICE })])
+    l = foldAll(l, [
+      cmd(ALICE, { t: 'note.add', columnId: col, text: 'before' }),
+      ev(FAC, { t: 'participant.remove', key: ALICE }),
+    ])
     expect(l.removed).toEqual([ALICE])
     expect(l.hidden).toContain(ALICE)
-    expect(foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'after' }))).toMatchObject({ ok: false, reason: 'hidden' })
-    expect(foldEvent(l, ev(FAC, { t: 'participant.unhide', key: ALICE }))).toMatchObject({ ok: false, reason: 'forbidden' })
+    expect(foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'after' }))).toMatchObject({
+      ok: false,
+      reason: 'hidden',
+    })
+    expect(foldEvent(l, ev(FAC, { t: 'participant.unhide', key: ALICE }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
     expect(Object.values(l.board.notes).map((n) => n.text)).toEqual(['before'])
   })
 
   it('only the facilitator removes, and never a facilitator', () => {
     let l = started()
     l = foldAll(l, [ev(FAC, { t: 'role.delegate', key: CO })])
-    expect(foldEvent(l, ev(ALICE, { t: 'participant.remove', key: BOB }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(foldEvent(l, ev(CO, { t: 'participant.remove', key: BOB }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(foldEvent(l, ev(FAC, { t: 'participant.remove', key: CO }))).toMatchObject({ ok: false, reason: 'forbidden' })
-    expect(foldEvent(l, ev(FAC, { t: 'participant.remove', key: FAC }))).toMatchObject({ ok: false, reason: 'forbidden' })
+    expect(foldEvent(l, ev(ALICE, { t: 'participant.remove', key: BOB }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
+    expect(foldEvent(l, ev(CO, { t: 'participant.remove', key: BOB }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
+    expect(foldEvent(l, ev(FAC, { t: 'participant.remove', key: CO }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
+    expect(foldEvent(l, ev(FAC, { t: 'participant.remove', key: FAC }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
   })
 
   it('the facilitator renames a participant; an empty name clears it; facilitators and others cannot', () => {
     let l = started()
-    l = foldAll(l, [ev(FAC, { t: 'role.delegate', key: CO }), ev(FAC, { t: 'participant.rename', key: ALICE, name: '  Sam  ' })])
+    l = foldAll(l, [
+      ev(FAC, { t: 'role.delegate', key: CO }),
+      ev(FAC, { t: 'participant.rename', key: ALICE, name: '  Sam  ' }),
+    ])
     expect(l.names).toEqual({ [ALICE]: 'Sam' })
-    expect(foldEvent(l, ev(ALICE, { t: 'participant.rename', key: BOB, name: 'x' }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(foldEvent(l, ev(FAC, { t: 'participant.rename', key: CO, name: 'x' }))).toMatchObject({ ok: false, reason: 'forbidden' })
+    expect(foldEvent(l, ev(ALICE, { t: 'participant.rename', key: BOB, name: 'x' }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
+    expect(foldEvent(l, ev(FAC, { t: 'participant.rename', key: CO, name: 'x' }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
     l = foldAll(l, [ev(FAC, { t: 'participant.rename', key: ALICE, name: '   ' })])
     expect(l.names).toEqual({})
   })
@@ -247,7 +350,16 @@ describe('voting phase is privileged', () => {
 
 describe('phase rules in the fold', () => {
   it('participants follow the phase, facilitators do not', () => {
-    let l = foldAll(started(), [cmd(FAC, { t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 5 }] }), cmd(FAC, { t: 'agenda.start' })])
+    let l = foldAll(started(), [
+      cmd(FAC, {
+        t: 'agenda.set',
+        phases: [
+          { kind: 'write', minutes: 5 },
+          { kind: 'vote', minutes: 5 },
+        ],
+      }),
+      cmd(FAC, { t: 'agenda.start' }),
+    ])
     const col = l.board.columns[0]!.id
     l = foldAll(l, [cmd(ALICE, { t: 'note.add', columnId: col, text: 'idea' })])
     const id = Object.keys(l.board.notes)[0]!
@@ -256,7 +368,10 @@ describe('phase rules in the fold', () => {
     expect(foldEvent(l, cmd(FAC, { t: 'vote.add', kind: 'note', id })).ok).toBe(true)
     l = foldAll(l, [cmd(FAC, { t: 'agenda.next' })])
     expect(foldEvent(l, cmd(ALICE, { t: 'vote.add', kind: 'note', id })).ok).toBe(true)
-    expect(foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'late' }))).toMatchObject({ ok: false, reason: 'phase' })
+    expect(foldEvent(l, cmd(ALICE, { t: 'note.add', columnId: col, text: 'late' }))).toMatchObject({
+      ok: false,
+      reason: 'phase',
+    })
   })
 })
 
@@ -266,20 +381,33 @@ describe('board theme is imposed', () => {
     const forged = foldEvent(l, cmd(ALICE, { t: 'settings.update', themeId: 'halloween' }))
     expect(forged).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(forged.ledger.board.settings.themeId).toBe(l.board.settings.themeId)
-    expect(foldAll(l, [cmd(FAC, { t: 'settings.update', themeId: 'halloween' })]).board.settings.themeId).toBe('halloween')
+    expect(foldAll(l, [cmd(FAC, { t: 'settings.update', themeId: 'halloween' })]).board.settings.themeId).toBe(
+      'halloween',
+    )
   })
 })
 
 describe('everyone facilitates (open boards)', () => {
   const openBoard = () => foldAll(started(), [cmd(FAC, { t: 'settings.update', openFacilitation: true })])
-  const running = (l: Ledger) => foldAll(l, [
-    cmd(FAC, { t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 3 }], rules: true }),
-    cmd(FAC, { t: 'agenda.start' }),
-  ])
+  const running = (l: Ledger) =>
+    foldAll(l, [
+      cmd(FAC, {
+        t: 'agenda.set',
+        phases: [
+          { kind: 'write', minutes: 5 },
+          { kind: 'vote', minutes: 3 },
+        ],
+        rules: true,
+      }),
+      cmd(FAC, { t: 'agenda.start' }),
+    ])
 
   it('board.init carries the mode; a log without the flag keeps the stored value', () => {
     const base = started()
-    const init = (extra: object) => foldAll(base, [cmd(FAC, { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', ...extra } as Command)])
+    const init = (extra: object) =>
+      foldAll(base, [
+        cmd(FAC, { t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', ...extra } as Command),
+      ])
     expect(init({ openFacilitation: true }).board.settings.openFacilitation).toBe(true)
     expect(init({ openFacilitation: false }).board.settings.openFacilitation).toBe(false)
     expect(init({}).board.settings.openFacilitation).toBe(false)
@@ -295,16 +423,25 @@ describe('everyone facilitates (open boards)', () => {
     const voting = foldAll(written, [cmd(ALICE, { t: 'agenda.next' })])
     expect(voting.board.agenda!.current).toBe(1)
     // Vote phase: writing is closed for participants, still open to the facilitator.
-    expect(foldEvent(voting, cmd(ALICE, { t: 'note.add', columnId: col, text: 'late' }))).toMatchObject({ ok: false, reason: 'phase' })
+    expect(foldEvent(voting, cmd(ALICE, { t: 'note.add', columnId: col, text: 'late' }))).toMatchObject({
+      ok: false,
+      reason: 'phase',
+    })
     expect(foldEvent(voting, cmd(FAC, { t: 'note.add', columnId: col, text: 'late' })).ok).toBe(true)
   })
 
   it('only the facilitator capability switches the mode, in both directions', () => {
     const open = openBoard()
-    expect(foldEvent(open, cmd(ALICE, { t: 'settings.update', openFacilitation: false }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(open, cmd(ALICE, { t: 'settings.update', openFacilitation: false }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
     const closed = foldAll(open, [cmd(FAC, { t: 'settings.update', openFacilitation: false })])
     expect(closed.board.settings.openFacilitation).toBe(false)
-    expect(foldEvent(closed, cmd(ALICE, { t: 'settings.update', openFacilitation: true }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(closed, cmd(ALICE, { t: 'settings.update', openFacilitation: true }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
     // Other settings stay open to everyone on an open board.
     expect(foldEvent(open, cmd(ALICE, { t: 'settings.update', locked: true })).ok).toBe(true)
   })
@@ -322,22 +459,35 @@ describe('takeover with the facilitator link (role.claim)', () => {
   })
 
   it('is replayed identically on every peer (same events, same lead)', () => {
-    const events = [ev(FAC, { t: 'role.claim', key: ALICE }), ev(FAC, { t: 'role.claim', key: BOB }), ev(FAC, { t: 'role.claim', key: ALICE })]
+    const events = [
+      ev(FAC, { t: 'role.claim', key: ALICE }),
+      ev(FAC, { t: 'role.claim', key: BOB }),
+      ev(FAC, { t: 'role.claim', key: ALICE }),
+    ]
     expect(foldAll(started(), events).lead).toBe(ALICE)
     expect(foldAll(started(), events).lead).toBe(foldAll(started(), events).lead)
   })
 
   it('only the capability key may claim: not a lead, a co-facilitator or a participant', () => {
     const l = foldAll(started(), [ev(FAC, { t: 'role.claim', key: ALICE }), ev(ALICE, { t: 'role.delegate', key: CO })])
-    expect(foldEvent(l, ev(ALICE, { t: 'role.claim', key: BOB }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, ev(ALICE, { t: 'role.claim', key: BOB }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
     expect(foldEvent(l, ev(CO, { t: 'role.claim', key: CO }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(foldEvent(l, ev(BOB, { t: 'role.claim', key: BOB }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
   })
 
   it('ignores a claim for a hidden participant or a malformed key', () => {
     const hidden = foldAll(started(), [ev(FAC, { t: 'participant.hide', key: ALICE })])
-    expect(foldEvent(hidden, ev(FAC, { t: 'role.claim', key: ALICE }))).toMatchObject({ ok: false, reason: 'forbidden' })
-    expect(foldEvent(started(), ev(FAC, { t: 'role.claim', key: 'short' }))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(foldEvent(hidden, ev(FAC, { t: 'role.claim', key: ALICE }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
+    expect(foldEvent(started(), ev(FAC, { t: 'role.claim', key: 'short' }))).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+    })
   })
 })
 
@@ -354,7 +504,11 @@ describe('board.destroy', () => {
     expect(closed.ok).toBe(true)
     expect(Object.keys(closed.ledger.board.notes)).toHaveLength(0)
     expect(closed.ledger.board.settings.destroyed).toBe(true)
-    for (const e of [cmd(ALICE, { t: 'note.add', columnId: col, text: 'trop tard' }), cmd(FAC, { t: 'settings.update', locked: false }), ev(FAC, { t: 'role.delegate', key: BOB })]) {
+    for (const e of [
+      cmd(ALICE, { t: 'note.add', columnId: col, text: 'trop tard' }),
+      cmd(FAC, { t: 'settings.update', locked: false }),
+      ev(FAC, { t: 'role.delegate', key: BOB }),
+    ]) {
       expect(foldEvent(closed.ledger, e)).toMatchObject({ ok: false, reason: 'closed' })
     }
   })
@@ -373,7 +527,12 @@ describe('board.destroy', () => {
 })
 
 describe('reset and previous-phase commands are privileged', () => {
-  it.each([{ t: 'column.reset', id: 'x' }, { t: 'vote.reset' }, { t: 'agenda.prev' }, { t: 'board.destroy' }] as Command[])('%j needs the facilitator', (c) => {
+  it.each([
+    { t: 'column.reset', id: 'x' },
+    { t: 'vote.reset' },
+    { t: 'agenda.prev' },
+    { t: 'board.destroy' },
+  ] as Command[])('%j needs the facilitator', (c) => {
     expect(isPrivileged({ t: 'cmd', cmd: c, name: null, showName: false })).toBe(true)
   })
 })

@@ -9,13 +9,28 @@ const removed = computed(() => (note.value ? rights.votes(note.value).removed : 
 const message = computed(() => {
   const n = note.value
   if (!n) return ''
-  return [t(n.mine ? 'note.unpublish.mine' : 'note.unpublish.theirs'), removed.value > 0 ? t('note.unpublish.votes', { n: removed.value }) : '', n.pinned ? t('note.unpublish.pinned') : ''].filter(Boolean).join(' ')
+  return [
+    t(n.mine ? 'note.unpublish.mine' : 'note.unpublish.theirs'),
+    removed.value > 0 ? t('note.unpublish.votes', { n: removed.value }) : '',
+    n.pinned ? t('note.unpublish.pinned') : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 })
 </script>
 
 <template>
   <ConfirmDialog
-    :open="!!note" :title="t('note.unpublish.title')" :message="message" :confirm-label="t('note.unpublish.confirm')" confirm-icon="lucide:undo-2"
-    @update:open="(v: boolean) => { if (!v) asking = null }" @confirm="asking && run(asking)"
+    :open="!!note"
+    :title="t('note.unpublish.title')"
+    :message="message"
+    :confirm-label="t('note.unpublish.confirm')"
+    confirm-icon="lucide:undo-2"
+    @update:open="
+      (v: boolean) => {
+        if (!v) asking = null
+      }
+    "
+    @confirm="asking && run(asking)"
   />
 </template>

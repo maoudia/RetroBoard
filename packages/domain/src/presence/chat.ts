@@ -35,7 +35,10 @@ export const chatHandlers: HandlerMap<'chat.post' | 'chat.edit' | 'chat.delete' 
     if (m.removed) return done(s, {})
     const mine = m.cid === a.cid
     if (!mine && !a.moderator) return fail('forbidden')
-    return done({ ...s, chat: list.with(at, { id: m.id, at: m.at, removed: mine ? 'author' : 'moderator' }) }, { meta: true })
+    return done(
+      { ...s, chat: list.with(at, { id: m.id, at: m.at, removed: mine ? 'author' : 'moderator' }) },
+      { meta: true },
+    )
   },
   /** Facilitators only (see PRIVILEGED_COMMANDS). */
   'chat.clear': (s) => ((s.chat ?? []).length ? done({ ...s, chat: [] }, { meta: true }) : done(s, {})),

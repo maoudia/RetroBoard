@@ -13,7 +13,9 @@ export const STAMP_DRIFT_MS = 60_000
 
 /** The same value with a stamp no later than `now` plus the allowance. */
 export const clampStamped = (s: Stamped<unknown>, now: number): Stamped<unknown> =>
-  s.stamp.at > now + STAMP_DRIFT_MS ? { value: s.value, stamp: { at: now + STAMP_DRIFT_MS, device: s.stamp.device } } : s
+  s.stamp.at > now + STAMP_DRIFT_MS
+    ? { value: s.value, stamp: { at: now + STAMP_DRIFT_MS, device: s.stamp.device } }
+    : s
 
 /** What a remote change does to the local map: each key by last write wins, after clamping. */
 export function mergeIncoming(local: StampedMap, incoming: StampedMap, now: number): StampedMap {
@@ -26,7 +28,12 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  * The map after the person changed their values: each key whose current value differs from the one the map holds is
  * written with a new stamp above the stamp it replaces. Keys the map has and `current` lacks stay as they are.
  */
-export function recordEdits(map: StampedMap, current: Readonly<Record<string, unknown>>, now: number, device: string): StampedMap {
+export function recordEdits(
+  map: StampedMap,
+  current: Readonly<Record<string, unknown>>,
+  now: number,
+  device: string,
+): StampedMap {
   const out = new Map(Object.entries(map))
   for (const [key, value] of Object.entries(current)) {
     const old = Object.hasOwn(map, key) ? map[key] : undefined
@@ -44,6 +51,7 @@ export function valuesOf(map: StampedMap, keys: readonly string[]): Record<strin
 /** A library change from another device, its stamps clamped like any other remote stamp. */
 export function mergeIncomingLibrary(local: Library, incoming: Library, now: number): Library {
   // Stryker disable next-line EqualityOperator: at the limit itself the clamped stamp equals the original
-  const clamp = (r: LibraryRecord): LibraryRecord => (r.stamp.at > now + STAMP_DRIFT_MS ? { ...r, stamp: { at: now + STAMP_DRIFT_MS, device: r.stamp.device } } : r)
+  const clamp = (r: LibraryRecord): LibraryRecord =>
+    r.stamp.at > now + STAMP_DRIFT_MS ? { ...r, stamp: { at: now + STAMP_DRIFT_MS, device: r.stamp.device } } : r
   return mergeLibrary(local, Object.fromEntries(Object.entries(incoming).map(([id, r]) => [id, clamp(r)])))
 }

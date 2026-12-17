@@ -21,7 +21,8 @@ export const SPECIAL_CARDS: readonly { readonly token: string; readonly id: Spec
 ]
 
 /** A card that says something else than how big: never a number. `\u221e` and the coffee card are kept for older rooms. */
-export const isSpecialCard = (card: string): boolean => card === CUP_CARD || card === '\u221e' || SPECIAL_CARDS.some((s) => s.token === card)
+export const isSpecialCard = (card: string): boolean =>
+  card === CUP_CARD || card === '\u221e' || SPECIAL_CARDS.some((s) => s.token === card)
 
 export type PresetId = 'fibonacci' | 'modified' | 'tshirt' | 'powers' | 'complexity' | 'time' | 'confidence'
 
@@ -35,12 +36,23 @@ export interface DeckDef {
   readonly cards: readonly string[]
 }
 
-const family = (id: PresetId, look: DeckLook, scale: readonly string[], specials: readonly string[]): DeckDef => ({ id, look, scale, specials, cards: [...scale, ...specials] })
+const family = (id: PresetId, look: DeckLook, scale: readonly string[], specials: readonly string[]): DeckDef => ({
+  id,
+  look,
+  scale,
+  specials,
+  cards: [...scale, ...specials],
+})
 
 /** The families, in the order of the gallery; the first is the one chosen before anyone chooses. */
 export const PRESETS: readonly DeckDef[] = [
   family('fibonacci', 'spiral', ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89'], [INFO_CARD, SPLIT_CARD]),
-  family('modified', 'cairn', ['0', '\u00bd', '1', '2', '3', '5', '8', '13', '20', '40', '100'], [INFO_CARD, SPLIT_CARD]),
+  family(
+    'modified',
+    'cairn',
+    ['0', '\u00bd', '1', '2', '3', '5', '8', '13', '20', '40', '100'],
+    [INFO_CARD, SPLIT_CARD],
+  ),
   family('tshirt', 'tee', ['XS', 'S', 'M', 'L', 'XL', 'XXL'], [INFO_CARD, SPLIT_CARD]),
   family('powers', 'doubles', ['1', '2', '4', '8', '16', '32', '64'], [INFO_CARD, SPLIT_CARD]),
   family('complexity', 'peaks', ['1', '2', '3', '4', '5'], [INFO_CARD, PASS_CARD]),
@@ -63,7 +75,8 @@ export const specialsOf = (deck: readonly string[]): string[] => [
   ...deck.filter((c) => isSpecialCard(c) && !SPECIAL_CARDS.some((s) => s.token === c)),
 ]
 
-const numberOf = (card: string): number | null => (card === '\u00bd' ? 0.5 : /^\d+(\.\d+)?$/.test(card) ? Number(card) : null)
+const numberOf = (card: string): number | null =>
+  card === '\u00bd' ? 0.5 : /^\d+(\.\d+)?$/.test(card) ? Number(card) : null
 
 /**
  * The card the plus tile of the builder proposes after these: the next of an arithmetic, a geometric or a Fibonacci run of the numbers, one more
@@ -105,7 +118,10 @@ export function suggestNext(cards: readonly string[]): string | null {
 export type DeckProblemKind = 'too-few' | 'too-many' | 'empty' | 'too-long' | 'comma' | 'reserved' | 'duplicate'
 
 /** One thing wrong with a deck: which, and the places of the cards it is about in the list that was judged. */
-export interface DeckProblem { readonly kind: DeckProblemKind; readonly cards: readonly number[] }
+export interface DeckProblem {
+  readonly kind: DeckProblemKind
+  readonly cards: readonly number[]
+}
 
 /**
  * Every problem of a deck being made, in the order they are said: `scale` as typed (a card is read without the spaces around it), `specials`
@@ -116,7 +132,8 @@ export function validateDeck(scale: readonly string[], specials: readonly string
   const cards = scale.map((c) => c.trim())
   const size = cards.length + specials.length
   if (size < DECK_MIN) out.push({ kind: 'too-few', cards: [] })
-  if (size > DECK_MAX) out.push({ kind: 'too-many', cards: cards.map((_, i) => i).slice(Math.max(0, DECK_MAX - specials.length)) })
+  if (size > DECK_MAX)
+    out.push({ kind: 'too-many', cards: cards.map((_, i) => i).slice(Math.max(0, DECK_MAX - specials.length)) })
   const places = new Map<string, number[]>()
   cards.forEach((card, i) => {
     if (card === '') out.push({ kind: 'empty', cards: [i] })
@@ -130,7 +147,8 @@ export function validateDeck(scale: readonly string[], specials: readonly string
   return out
 }
 
-export type CardList = { readonly ok: true; readonly cards: readonly string[] } | { readonly ok: false; readonly found: number }
+export type CardList =
+  { readonly ok: true; readonly cards: readonly string[] } | { readonly ok: false; readonly found: number }
 
 /**
  * The cards of a pasted list: split on new lines, tabs and semicolons; on commas only when it has none of those, so that a French `0,5` on its own
@@ -138,17 +156,25 @@ export type CardList = { readonly ok: true; readonly cards: readonly string[] } 
  */
 export function parseCardList(text: string): CardList {
   const strong = /[\n\r\t;]/
-  const cards = text.split(strong.test(text) ? strong : ',').map((c) => c.trim()).filter((c) => c !== '')
+  const cards = text
+    .split(strong.test(text) ? strong : ',')
+    .map((c) => c.trim())
+    .filter((c) => c !== '')
   return cards.length > DECK_MAX ? { ok: false, found: cards.length } : { ok: true, cards }
 }
 
 /** Why a typed deck is refused: the screen turns each into a sentence. */
 export type DeckError = 'too-few' | 'too-many' | 'too-long' | 'duplicate'
 
-export type CustomDeck = { readonly ok: true; readonly cards: readonly string[] } | { readonly ok: false; readonly error: DeckError }
+export type CustomDeck =
+  { readonly ok: true; readonly cards: readonly string[] } | { readonly ok: false; readonly error: DeckError }
 
 /** The cards of a comma separated list: spaces around a card go, empty entries go. */
-export const splitCards = (text: string): string[] => text.split(',').map((c) => c.trim()).filter((c) => c !== '')
+export const splitCards = (text: string): string[] =>
+  text
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c) => c !== '')
 
 /** A typed deck: `1, 2, 4, 8, ?` is five cards. Between 2 and 24 different cards of at most 6 characters. */
 export function parseCustomDeck(text: string): CustomDeck {
@@ -161,7 +187,8 @@ export function parseCustomDeck(text: string): CustomDeck {
 }
 
 /** The preset a deck is, or null for a typed one. */
-export const presetOf = (cards: readonly string[]): PresetId | null => PRESETS.find((p) => p.cards.length === cards.length && p.cards.every((c, i) => c === cards[i]))?.id ?? null
+export const presetOf = (cards: readonly string[]): PresetId | null =>
+  PRESETS.find((p) => p.cards.length === cards.length && p.cards.every((c, i) => c === cards[i]))?.id ?? null
 
 export type DeckProposal = { readonly kind: PresetId | 'custom'; readonly cards: readonly string[] }
 
@@ -176,12 +203,18 @@ export function proposeDeck(estimates: readonly (string | null)[]): DeckProposal
   const values = [...new Set(estimates.filter((e): e is string => e !== null && e !== ''))]
   if (!values.length) return null
   // Complexity and confidence are scales of one to five, not estimates a tracker holds: an import never proposes them.
-  const fit = PRESETS.filter((p) => p.id !== 'complexity' && p.id !== 'confidence' && values.every((v) => p.cards.includes(v))).sort((a, b) => a.cards.length - b.cards.length)[0]
+  const fit = PRESETS.filter(
+    (p) => p.id !== 'complexity' && p.id !== 'confidence' && values.every((v) => p.cards.includes(v)),
+  ).sort((a, b) => a.cards.length - b.cards.length)[0]
   if (fit) return { kind: fit.id, cards: fit.cards }
   const sizes = values.every((v) => SIZE_ORDER.includes(v))
   const numeric = values.every((v) => v === '½' || !Number.isNaN(Number(v)))
   const num = (v: string): number => (v === '½' ? 0.5 : Number(v))
-  const ordered = sizes ? values.sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)) : numeric ? values.sort((a, b) => num(a) - num(b)) : values.sort()
+  const ordered = sizes
+    ? values.sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b))
+    : numeric
+      ? values.sort((a, b) => num(a) - num(b))
+      : values.sort()
   const cards = [...ordered, '?']
   return isValidDeck(cards) ? { kind: 'custom', cards } : null
 }

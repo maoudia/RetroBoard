@@ -5,11 +5,23 @@ import { TEAM_COLORS, TEAM_EMOJIS, type Team, type TeamDefaults, type Workspace 
  * What leaves the device when a team is shared (change team-workspaces): the team id, its name and look and the way it
  * starts a board. Never a board, a note, an action or a title: the type has no room for them.
  */
-export interface TeamShare { id: string; name: string; emoji: string; color: string; settings: Pick<TeamDefaults, 'templateId' | 'themeId' | 'agenda'> }
+export interface TeamShare {
+  id: string
+  name: string
+  emoji: string
+  color: string
+  settings: Pick<TeamDefaults, 'templateId' | 'themeId' | 'agenda'>
+}
 
 export function teamShareOf(team: Team): TeamShare {
   const { templateId, themeId, agenda } = team.defaults ?? {}
-  return { id: team.id, name: team.name, emoji: team.emoji, color: team.color, settings: { ...(templateId ? { templateId } : {}), ...(themeId ? { themeId } : {}), ...(agenda ? { agenda } : {}) } }
+  return {
+    id: team.id,
+    name: team.name,
+    emoji: team.emoji,
+    color: team.color,
+    settings: { ...(templateId ? { templateId } : {}), ...(themeId ? { themeId } : {}), ...(agenda ? { agenda } : {}) },
+  }
 }
 
 const text = (v: unknown, max: number): string | null => {
@@ -40,7 +52,13 @@ function agendaOf(v: unknown): TeamDefaults['agenda'] | null {
     const policy = policyOf(kind as PhaseInput['kind'], o.policy)
     phases.push({ kind: kind as PhaseInput['kind'], minutes, ...(policy ? { policy } : {}) })
   }
-  return { phases, rules: a.rules === true, autoPublish: a.autoPublish === true, ...(a.autoStart === true ? { autoStart: true } : {}), ...(a.chain === false ? { chain: false } : {}) }
+  return {
+    phases,
+    rules: a.rules === true,
+    autoPublish: a.autoPublish === true,
+    ...(a.autoStart === true ? { autoStart: true } : {}),
+    ...(a.chain === false ? { chain: false } : {}),
+  }
 }
 
 /** A team from untrusted input (a link or a file): only known fields, bounded sizes, a known look; null when it is not a team. */
@@ -55,7 +73,13 @@ export function parseTeamShare(raw: unknown): TeamShare | null {
   const themeId = text(s.themeId, 64)
   const emoji = (TEAM_EMOJIS as readonly unknown[]).find((e) => e === r.emoji) as string | undefined
   const color = (TEAM_COLORS as readonly unknown[]).find((c) => c === r.color) as string | undefined
-  return { id, name, emoji: emoji ?? TEAM_EMOJIS[0], color: color ?? TEAM_COLORS[0], settings: { ...(templateId ? { templateId } : {}), ...(themeId ? { themeId } : {}), ...(agenda ? { agenda } : {}) } }
+  return {
+    id,
+    name,
+    emoji: emoji ?? TEAM_EMOJIS[0],
+    color: color ?? TEAM_COLORS[0],
+    settings: { ...(templateId ? { templateId } : {}), ...(themeId ? { themeId } : {}), ...(agenda ? { agenda } : {}) },
+  }
 }
 
 /**
@@ -65,6 +89,16 @@ export function parseTeamShare(raw: unknown): TeamShare | null {
 export function joinTeam(ws: Workspace, share: TeamShare): Workspace {
   const known = ws.teams.find((t) => t.id === share.id)
   const defaults: TeamDefaults = { ...known?.defaults, ...share.settings }
-  const team: Team = { id: share.id, name: share.name, emoji: share.emoji, color: share.color, ...(Object.keys(defaults).length ? { defaults } : {}) }
-  return { ...ws, teams: known ? ws.teams.map((t) => (t.id === share.id ? team : t)) : [...ws.teams, team], lastTeamId: share.id }
+  const team: Team = {
+    id: share.id,
+    name: share.name,
+    emoji: share.emoji,
+    color: share.color,
+    ...(Object.keys(defaults).length ? { defaults } : {}),
+  }
+  return {
+    ...ws,
+    teams: known ? ws.teams.map((t) => (t.id === share.id ? team : t)) : [...ws.teams, team],
+    lastTeamId: share.id,
+  }
 }

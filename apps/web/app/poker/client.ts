@@ -14,7 +14,10 @@ import { deriveRingContentKey } from '~/utils/content-key'
 
 export type PokerStatus = 'connecting' | 'live' | 'offline' | 'full' | 'board' | 'locked'
 export interface SeatView {
-  readonly key: string; readonly name: string; readonly me: boolean; readonly moderator: boolean
+  readonly key: string
+  readonly name: string
+  readonly me: boolean
+  readonly moderator: boolean
   /** A seat that does not vote watches (the room has more voters than its cap). */
   readonly voter: boolean
   readonly voted: boolean
@@ -25,9 +28,12 @@ export interface SeatView {
 }
 /** A story of the list, with what the rounds played on it say. */
 export interface StoryView {
-  readonly id: string; readonly title: string; readonly key: string | null
+  readonly id: string
+  readonly title: string
+  readonly key: string | null
   /** The issue type and the estimate the issue held when it was imported from Jira, or null. */
-  readonly type: string | null; readonly prior: string | null
+  readonly type: string | null
+  readonly prior: string | null
   /** The story the next round (or the open one) estimates. */
   readonly current: boolean
   /** The estimate the moderator kept on its last decided round, or null. */
@@ -35,9 +41,17 @@ export interface StoryView {
   /** Rounds played on it (a re-vote is a round). */
   readonly rounds: number
 }
-export interface DeckStyle { readonly look: DeckLook; readonly name?: string }
+export interface DeckStyle {
+  readonly look: DeckLook
+  readonly name?: string
+}
 export interface RoundView {
-  readonly n: number; readonly revealed: boolean; readonly revote: boolean; readonly voted: number; readonly voters: number; readonly deck: readonly string[]
+  readonly n: number
+  readonly revealed: boolean
+  readonly revote: boolean
+  readonly voted: number
+  readonly voters: number
+  readonly deck: readonly string[]
   /** The estimate the moderator kept for this round ("Use 5"), shown to everybody; null until then. */
   readonly decided: string | null
   /** How the cards of the round are drawn. */
@@ -46,7 +60,10 @@ export interface RoundView {
   readonly at: number
   readonly countdown: number
 }
-export interface SpecialPlay { readonly id: SpecialId; readonly names: readonly string[] }
+export interface SpecialPlay {
+  readonly id: SpecialId
+  readonly names: readonly string[]
+}
 export interface PokerView {
   readonly status: PokerStatus
   /** May open a round and decide: the moderator, or anybody while the room lets everyone moderate. */
@@ -172,16 +189,38 @@ export class PokerClient {
       seed = await deriveFacilitatorSeed(this.secret!)
     } else {
       const slot = `retroboard:poker:key:${ring.roomId}`
-      const kept = (() => { try { return store?.getItem(slot) ?? null } catch { return null } })()
+      const kept = (() => {
+        try {
+          return store?.getItem(slot) ?? null
+        } catch {
+          return null
+        }
+      })()
       const found = kept ? fromBase64Url(kept) : null
       seed = found?.length === 32 ? found : randomBytes(32)
-      try { store?.setItem(slot, toBase64Url(seed)) } catch { /* private mode: the seat does not survive a reload */ }
+      try {
+        store?.setItem(slot, toBase64Url(seed))
+      } catch {
+        /* private mode: the seat does not survive a reload */
+      }
     }
     this.roundSecret = this.secret ?? seed
     const pair = await signingKeyPair(seed)
     this.me = toBase64Url(pair.publicKey)
-    this.signer = { publicKey: this.me, sign: async (message) => toBase64Url(await sign(pair.privateKey, utf8(message))) }
-    try { const kept = JSON.parse(store?.getItem(`retroboard:poker:card:${ring.roomId}`) ?? 'null') as { round?: string; index?: number } | null; if (kept && typeof kept.round === 'string' && Number.isInteger(kept.index)) this.mine = { round: kept.round, index: kept.index! } } catch { /* nothing kept */ }
+    this.signer = {
+      publicKey: this.me,
+      sign: async (message) => toBase64Url(await sign(pair.privateKey, utf8(message))),
+    }
+    try {
+      const kept = JSON.parse(store?.getItem(`retroboard:poker:card:${ring.roomId}`) ?? 'null') as {
+        round?: string
+        index?: number
+      } | null
+      if (kept && typeof kept.round === 'string' && Number.isInteger(kept.index))
+        this.mine = { round: kept.round, index: kept.index! }
+    } catch {
+      /* nothing kept */
+    }
     await this.readLocalCopy()
     this.open()
   }
@@ -192,33 +231,63 @@ export class PokerClient {
     if (!records) return
     for (const r of records) {
       let env: unknown
-      try { env = JSON.parse(r.data) } catch { continue }
+      try {
+        env = JSON.parse(r.data)
+      } catch {
+        continue
+      }
       await this.ingest(env as Envelope)
     }
   }
 
   close(): void {
     this.closed = true
-    clearInterval(this.heartbeat); clearTimeout(this.retry); clearTimeout(this.due)
+    clearInterval(this.heartbeat)
+    clearTimeout(this.retry)
+    clearTimeout(this.due)
     this.ws?.close()
   }
 
-  private get ledger(): Ledger { return this.log.ledger }
-  private get round(): Round | undefined { return this.ledger.poker ? currentRound(this.ledger.poker) : undefined }
+  private get ledger(): Ledger {
+    return this.log.ledger
+  }
+  private get round(): Round | undefined {
+    return this.ledger.poker ? currentRound(this.ledger.poker) : undefined
+  }
   /** Whether this device steers the room now (the crown, a delegate), by the same rule as every replica. */
-  private get steerer(): boolean { return steers(this.ledger, this.me) }
+  private get steerer(): boolean {
+    return steers(this.ledger, this.me)
+  }
   /** Whether it may open a round and decide: the moderator, or anybody when the room lets everyone moderate. */
-  private get canOpen(): boolean { return this.steerer || !!this.ledger.poker?.everyone }
-  private get seat() { return this.ledger.poker?.seats.find((s) => s.key === this.me) }
+  private get canOpen(): boolean {
+    return this.steerer || !!this.ledger.poker?.everyone
+  }
+  private get seat() {
+    return this.ledger.poker?.seats.find((s) => s.key === this.me)
+  }
 
   /** Picks (or changes) my card before the reveal. */
   vote(index: number): void {
     const round = this.round
-    if (!round || round.revealKey !== null || !this.seat?.voter || !Number.isInteger(index) || index < 0 || index >= round.deck.length) return
+    if (
+      !round ||
+      round.revealKey !== null ||
+      !this.seat?.voter ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= round.deck.length
+    )
+      return
     this.mine = { round: round.id, index }
-    try { this.o.store?.setItem(`retroboard:poker:card:${this.o.ring.roomId}`, JSON.stringify(this.mine)) } catch { /* kept in memory only */ }
+    try {
+      this.o.store?.setItem(`retroboard:poker:card:${this.o.ring.roomId}`, JSON.stringify(this.mine))
+    } catch {
+      /* kept in memory only */
+    }
     this.emit()
-    this.enqueue(async () => this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, index) }))
+    this.enqueue(async () =>
+      this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, index) }),
+    )
   }
 
   /** The device that opened the round shows every card at once, by publishing the private half of the round key. */
@@ -231,14 +300,17 @@ export class PokerClient {
   /** Moderator: keeps a card of the deck as the estimate of the revealed round, once. The ledger refuses a second one and every other replica ignores a non-moderator. */
   decide(card: string): void {
     const round = this.round
-    if (!round || round.revealKey === null || round.decided !== null || !this.canOpen || !round.deck.includes(card)) return
+    if (!round || round.revealKey === null || round.decided !== null || !this.canOpen || !round.deck.includes(card))
+      return
     this.enqueue(async () => this.send_({ t: 'estimate.decide', round: round.id, card }))
   }
 
   /** Moderator: a new round with its own key; `revote` votes again on the same item. */
   nextRound(revote = false): void {
     if (!this.roundSecret || !this.canOpen) return
-    this.enqueue(async () => this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, revote)))
+    this.enqueue(async () =>
+      this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, revote)),
+    )
   }
 
   /** Moderator: adds one story (a title the moderator typed). */
@@ -251,7 +323,9 @@ export class PokerClient {
   importStories(text: string): number {
     if (!this.steerer) return 0
     const room = MAX_STORIES - (this.ledger.poker?.stories.length ?? 0)
-    const parsed = parseStoryList(text).slice(0, Math.max(0, room)).map((p) => ({ id: this.storyId(), title: p.title, ...(p.key ? { key: p.key } : {}) }))
+    const parsed = parseStoryList(text)
+      .slice(0, Math.max(0, room))
+      .map((p) => ({ id: this.storyId(), title: p.title, ...(p.key ? { key: p.key } : {}) }))
     for (const stories of storyBatches(parsed)) this.enqueue(async () => this.send_({ t: 'story.import', stories }))
     return parsed.length
   }
@@ -261,7 +335,8 @@ export class PokerClient {
     if (!this.steerer || !this.ledger.poker?.stories.some((x) => x.id === id)) return
     this.enqueue(async () => {
       await this.send_({ t: 'story.select', id })
-      if (this.round?.story !== id && this.roundSecret) await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, false))
+      if (this.round?.story !== id && this.roundSecret)
+        await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, false))
     })
   }
 
@@ -296,24 +371,38 @@ export class PokerClient {
   /** Moderator: the stories of a Jira import, in the batches the room accepts. The plan has already left out what the cap of the list does not hold. */
   importIssues(stories: readonly StoryInput[]): void {
     if (!this.steerer) return
-    for (const batch of storyBatches(stories)) this.enqueue(async () => this.send_({ t: 'story.import', stories: batch }))
+    for (const batch of storyBatches(stories))
+      this.enqueue(async () => this.send_({ t: 'story.import', stories: batch }))
   }
 
   /** Moderator: the Jira site and the estimate column of the room (null clears one, undefined leaves it); the deck of the room when the import proposed one. */
   setJira(settings: { jiraSite?: string | null; estimateField?: string | null; deck?: readonly string[] }): void {
     if (!this.steerer) return
     const { jiraSite, estimateField, deck } = settings
-    this.enqueue(async () => this.send_({ t: 'settings.update', ...(jiraSite !== undefined ? { jiraSite } : {}), ...(estimateField !== undefined ? { estimateField } : {}), ...(deck ? { deck: [...deck] } : {}) }))
+    this.enqueue(async () =>
+      this.send_({
+        t: 'settings.update',
+        ...(jiraSite !== undefined ? { jiraSite } : {}),
+        ...(estimateField !== undefined ? { estimateField } : {}),
+        ...(deck ? { deck: [...deck] } : {}),
+      }),
+    )
   }
 
   /** A new id for a story the caller builds (the import dialog). */
-  newStoryId(): string { return this.storyId() }
+  newStoryId(): string {
+    return this.storyId()
+  }
 
-  private storyId(): string { return toBase64Url(randomBytes(9)) }
+  private storyId(): string {
+    return toBase64Url(randomBytes(9))
+  }
 
   /** A card sealed to the round key: hybrid (X25519 and ML-KEM-1024) in a post-quantum room, X25519 in an older one. Never mixed: the room decides. */
   private sealCard_(roundPub: string, index: number): Promise<string> {
-    return this.o.ring.pq ? sealCardPq(roundPub, this.o.ring.roomId, this.me, index) : sealCard(roundPub, this.o.ring.roomId, this.me, index)
+    return this.o.ring.pq
+      ? sealCardPq(roundPub, this.o.ring.roomId, this.me, index)
+      : sealCard(roundPub, this.o.ring.roomId, this.me, index)
   }
 
   /** What the reveal publishes: the 32-byte seed of the hybrid round key, or the private half of the X25519 round key. */
@@ -324,7 +413,9 @@ export class PokerClient {
   }
 
   private openCard_(revealKey: string, roundPub: string, voter: string, sealed: string): Promise<number | null> {
-    return this.o.ring.pq ? openCardPq(revealKey, this.o.ring.roomId, voter, sealed) : openCard(revealKey, roundPub, this.o.ring.roomId, voter, sealed)
+    return this.o.ring.pq
+      ? openCardPq(revealKey, this.o.ring.roomId, voter, sealed)
+      : openCard(revealKey, roundPub, this.o.ring.roomId, voter, sealed)
   }
 
   private async roundStart(id: string, revote: boolean): Promise<PokerCommand> {
@@ -370,9 +461,20 @@ export class PokerClient {
     const cards = this.opened.get(round.id)?.cards
     if (round.revealKey === null) {
       const voters = poker.seats.filter((x) => x.voter)
-      const clock = { revealed: false, voted: voters.filter((x) => x.key in round.ballots).length, voters: voters.length, cards: Object.keys(round.ballots).length, autoReveal: poker.autoReveal, countdown: round.countdown, openedAt: round.at }
+      const clock = {
+        revealed: false,
+        voted: voters.filter((x) => x.key in round.ballots).length,
+        voters: voters.length,
+        cards: Object.keys(round.ballots).length,
+        autoReveal: poker.autoReveal,
+        countdown: round.countdown,
+        openedAt: round.at,
+      }
       if (dueReveal(clock, Date.now())) {
-        if (!this.sent.has(`auto:${round.id}`)) { this.sent.add(`auto:${round.id}`); this.reveal() }
+        if (!this.sent.has(`auto:${round.id}`)) {
+          this.sent.add(`auto:${round.id}`)
+          this.reveal()
+        }
       } else if (round.countdown > 0) {
         // Wake up at the end of the countdown (and again for a late card if nobody had voted by then).
         this.due = setTimeout(() => this.emit(), Math.max(0, round.at + round.countdown * 1000 - Date.now()) + 50)
@@ -387,10 +489,14 @@ export class PokerClient {
     this.nextStory()
   }
 
-  private send_(cmd: PokerCommand): Promise<void> { return this.publish({ t: 'poker', cmd }) }
+  private send_(cmd: PokerCommand): Promise<void> {
+    return this.publish({ t: 'poker', cmd })
+  }
 
   private enqueue(job: () => Promise<void>): void {
-    this.queue = this.queue.then(job).catch(() => { /* a failed job must not block the next ones */ })
+    this.queue = this.queue.then(job).catch(() => {
+      /* a failed job must not block the next ones */
+    })
   }
 
   private setStatus(status: PokerStatus): void {
@@ -406,7 +512,9 @@ export class PokerClient {
     this.ws = ws
     this.histDone = false
     this.setStatus('connecting')
-    ws.onmessage = (m) => { this.enqueue(() => this.onFrame(String(m.data))) }
+    ws.onmessage = (m) => {
+      this.enqueue(() => this.onFrame(String(m.data)))
+    }
     ws.onclose = () => {
       clearInterval(this.heartbeat)
       if (this.ws !== ws || this.closed) return
@@ -417,18 +525,30 @@ export class PokerClient {
 
   private async onFrame(text: string): Promise<void> {
     let raw: unknown
-    try { raw = JSON.parse(text) } catch { return }
+    try {
+      raw = JSON.parse(text)
+    } catch {
+      return
+    }
     const frame = parseRelayFrame(raw)
     if (!frame) return
-    if (frame.t === 'err' && frame.code === 'full') { this.setStatus('full'); return }
+    if (frame.t === 'err' && frame.code === 'full') {
+      this.setStatus('full')
+      return
+    }
     if (frame.t === 'welcome') {
       clearInterval(this.heartbeat)
-      this.heartbeat = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('ping') }, PING_MS)
+      this.heartbeat = setInterval(() => {
+        if (this.ws?.readyState === 1) this.ws.send('ping')
+      }, PING_MS)
       return
     }
     if (frame.t === 'eph') { await this.onThrown(frame.env); return }
     if (frame.t === 'hist' || frame.t === 'env') {
-      for (const env of frame.envs) { if (frame.t === 'hist') this.fromRelay.add(env.id); await this.ingest(env) }
+      for (const env of frame.envs) {
+        if (frame.t === 'hist') this.fromRelay.add(env.id)
+        await this.ingest(env)
+      }
       if (frame.t === 'hist' && frame.done) await this.onHistory()
     }
   }
@@ -437,7 +557,10 @@ export class PokerClient {
   private async onHistory(): Promise<void> {
     this.histDone = true
     // The room exists but not one event opened: a wrong passcode (or a damaged link). Nothing is written, the page asks again.
-    if (this.held.size === 0 && this.failed > 0) { this.setStatus('locked'); return }
+    if (this.held.size === 0 && this.failed > 0) {
+      this.setStatus('locked')
+      return
+    }
     await this.settle()
     // After a relay restart the history is empty: whoever holds the room uploads it (the relay keeps only ids it did not have).
     const lacking = [...this.held.values()].filter((e) => !this.fromRelay.has(e.id))
@@ -459,7 +582,10 @@ export class PokerClient {
       await this.publish({ t: 'genesis', roomId: this.room, facilitatorKey: this.me, kind: 'poker' })
     }
     if (this.ledger.kind !== 'poker' || !poker) return
-    if (!this.seat && !this.sent.has('seat')) { this.sent.add('seat'); await this.send_({ t: 'seat.join', name: this.o.name }) }
+    if (!this.seat && !this.sent.has('seat')) {
+      this.sent.add('seat')
+      await this.send_({ t: 'seat.join', name: this.o.name })
+    }
     await this.restartAfterTransfer()
     if (!this.secret || this.me !== this.ledger.lead || poker.rounds.length > 0) return
     if (this.o.deck && !this.sent.has('settings')) {
@@ -467,14 +593,28 @@ export class PokerClient {
       await this.send_({ t: 'settings.update', deck: [...this.o.deck], ...(this.o.everyone ? { everyone: true } : {}) })
       if (this.o.style) await this.send_({ t: 'deck.style', ...this.o.style })
     }
-    if (this.o.themeId && !this.sent.has('theme')) { this.sent.add('theme'); await this.send_({ t: 'room.theme', themeId: this.o.themeId }) }
-    if (!this.sent.has('round')) { this.sent.add('round'); await this.send_(await this.roundStart('r1', false)) }
+    if (this.o.themeId && !this.sent.has('theme')) {
+      this.sent.add('theme')
+      await this.send_({ t: 'room.theme', themeId: this.o.themeId })
+    }
+    if (!this.sent.has('round')) {
+      this.sent.add('round')
+      await this.send_(await this.roundStart('r1', false))
+    }
   }
 
   /** The role moved in the middle of a round: the round key stayed with its opener, so the new moderator opens the round again, once, and the voters choose again. */
   private async restartAfterTransfer(): Promise<void> {
     const round = this.round
-    if (!round || round.revealKey !== null || round.opener === this.me || !this.steerer || !this.roundSecret || this.ledger.poker?.everyone) return
+    if (
+      !round ||
+      round.revealKey !== null ||
+      round.opener === this.me ||
+      !this.steerer ||
+      !this.roundSecret ||
+      this.ledger.poker?.everyone
+    )
+      return
     const holder = this.ledger.poker?.seats.find((s) => s.key === round.opener)
     if (!holder || steers(this.ledger, holder.key) || this.sent.has(`restart:${round.id}`)) return
     this.sent.add(`restart:${round.id}`)
@@ -485,7 +625,17 @@ export class PokerClient {
   private async resendCard(): Promise<void> {
     const round = this.round
     const kept = this.mine
-    if (!round || !kept || kept.round !== round.id || round.revealKey !== null || !this.seat?.voter || this.me in round.ballots || kept.index >= round.deck.length || this.sent.has(`vote:${round.id}`)) return
+    if (
+      !round ||
+      !kept ||
+      kept.round !== round.id ||
+      round.revealKey !== null ||
+      !this.seat?.voter ||
+      this.me in round.ballots ||
+      kept.index >= round.deck.length ||
+      this.sent.has(`vote:${round.id}`)
+    )
+      return
     this.sent.add(`vote:${round.id}`)
     await this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, kept.index) })
   }
@@ -494,10 +644,17 @@ export class PokerClient {
     const head = parseEnvelope(env)
     if (!head || head.room !== this.o.ring.roomId || this.held.has(head.id)) return
     const ct = fromBase64Url(head.ct)
-    const plain = ct && await open(this.contentKey, ct, utf8(envelopeAad(head)))
-    if (!plain) { this.failed++; return }
+    const plain = ct && (await open(this.contentKey, ct, utf8(envelopeAad(head))))
+    if (!plain) {
+      this.failed++
+      return
+    }
     let raw: unknown
-    try { raw = JSON.parse(fromUtf8(plain)) } catch { return }
+    try {
+      raw = JSON.parse(fromUtf8(plain))
+    } catch {
+      return
+    }
     // The header must agree with the signed content, the body must be one this version reads and the signature must hold, before anything is folded.
     const parsed = parseEventOrUnknown(raw)
     if (parsed?.kind !== 'known' || parsed.event.id !== head.id || parsed.event.at !== head.hlc) return
@@ -524,7 +681,10 @@ export class PokerClient {
     if (!this.signer) return
     const event = await signEvent(this.signer, this.room, { id: ulid(), at: this.clock.tick(this.log.lastAt), body })
     const head = { v: PROTOCOL_VERSION, room: this.o.ring.roomId, id: event.id, hlc: event.at } as const
-    const env: Envelope = { ...head, ct: toBase64Url(await seal(this.contentKey, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
+    const env: Envelope = {
+      ...head,
+      ct: toBase64Url(await seal(this.contentKey, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))),
+    }
     await this.ingest(env)
     if (this.histDone) this.send({ t: 'pub', envs: [env] })
   }
@@ -580,39 +740,125 @@ export class PokerClient {
     const { poker, kind, lead } = this.ledger
     const round = this.round
     const cards = round ? this.opened.get(round.id)?.cards : undefined
-    const played = (poker?.seats ?? []).map((s) => { const index = cards?.picks[s.key]; return { seat: s, card: index === undefined ? null : (round!.deck[index] ?? null) } })
-    const stats = round && round.revealKey !== null && cards ? roundStatistics(round.deck, Object.values(cards.picks)) : null
-    const far = stats ? outliersOf(stats, played.flatMap((p) => (p.card === null ? [] : [{ voter: p.seat.name, card: p.card }]))) : null
+    const played = (poker?.seats ?? []).map((s) => {
+      const index = cards?.picks[s.key]
+      return { seat: s, card: index === undefined ? null : (round!.deck[index] ?? null) }
+    })
+    const stats =
+      round && round.revealKey !== null && cards ? roundStatistics(round.deck, Object.values(cards.picks)) : null
+    const far = stats
+      ? outliersOf(
+          stats,
+          played.flatMap((p) => (p.card === null ? [] : [{ voter: p.seat.name, card: p.card }])),
+        )
+      : null
     const seats: SeatView[] = played.map(({ seat: s, card }) => ({
-      key: s.key, name: s.name, me: s.key === this.me, moderator: s.key === lead, voter: s.voter, voted: !!round && s.key in round.ballots, card,
-      outlier: card !== null && far?.highest?.card === card ? 'highest' : card !== null && far?.lowest?.card === card ? 'lowest' : null,
+      key: s.key,
+      name: s.name,
+      me: s.key === this.me,
+      moderator: s.key === lead,
+      voter: s.voter,
+      voted: !!round && s.key in round.ballots,
+      card,
+      outlier:
+        card !== null && far?.highest?.card === card
+          ? 'highest'
+          : card !== null && far?.lowest?.card === card
+            ? 'lowest'
+            : null,
     }))
     const stories: StoryView[] = (poker?.stories ?? []).map((x) => {
       const played = (poker?.rounds ?? []).filter((r) => r.story === x.id)
-      return { id: x.id, title: x.title, key: x.key, type: x.type, prior: x.prior, current: x.id === poker?.story, estimate: played.reduce<string | null>((card, r) => r.decided ?? card, null), rounds: played.length }
+      return {
+        id: x.id,
+        title: x.title,
+        key: x.key,
+        type: x.type,
+        prior: x.prior,
+        current: x.id === poker?.story,
+        estimate: played.reduce<string | null>((card, r) => r.decided ?? card, null),
+        rounds: played.length,
+      }
     })
     const all = poker?.rounds ?? []
-    const history = itemHistory(all.map((r) => r.revote), all.length - 1).flatMap((i): RoundDigest[] => {
+    const history = itemHistory(
+      all.map((r) => r.revote),
+      all.length - 1,
+    ).flatMap((i): RoundDigest[] => {
       const before = all[i]!
       const opened = this.opened.get(before.id)?.cards
-      return before.revealKey !== null && opened ? [digestOf(i + 1, roundStatistics(before.deck, Object.values(opened.picks)), before.decided)] : []
+      return before.revealKey !== null && opened
+        ? [digestOf(i + 1, roundStatistics(before.deck, Object.values(opened.picks)), before.decided)]
+        : []
     })
-    const summary = sessionSummary(all.map((r) => {
-      const opened = this.opened.get(r.id)?.cards
-      return { story: r.story, revote: r.revote, decided: r.decided, consensus: r.revealKey !== null && opened ? roundStatistics(r.deck, Object.values(opened.picks)).consensus : null }
-    }))
+    const summary = sessionSummary(
+      all.map((r) => {
+        const opened = this.opened.get(r.id)?.cards
+        return {
+          story: r.story,
+          revote: r.revote,
+          decided: r.decided,
+          consensus:
+            r.revealKey !== null && opened ? roundStatistics(r.deck, Object.values(opened.picks)).consensus : null,
+        }
+      }),
+    )
     const phase = sessionPhase(stories.length ? stories.map((x) => x.estimate) : summary.items.map((i) => i.estimate))
     const voters = seats.filter((s) => s.voter).length
     const revealed = !!round && round.revealKey !== null
-    const status: PokerStatus = this.ledger.facilitatorKey !== null && kind !== 'poker' ? 'board'
-      : kind === 'poker' && this.sent.has('seat') && !this.seat ? 'full' : this.status
+    const status: PokerStatus =
+      this.ledger.facilitatorKey !== null && kind !== 'poker'
+        ? 'board'
+        : kind === 'poker' && this.sent.has('seat') && !this.seat
+          ? 'full'
+          : this.status
     this.o.onChange({
-      status, moderator: this.canOpen, steerer: this.steerer, everyone: !!poker?.everyone, autoReveal: !!poker?.autoReveal, countdown: poker?.countdown ?? 0, quick: !!poker?.quick, canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
-      stories, story: stories.find((x) => x.current) ?? null, jiraSite: poker?.jiraSite ?? null, estimateField: poker?.estimateField ?? null, themeId: poker?.themeId ?? null, deck: poker?.deck ?? [],
-      seats, mine: round && this.mine?.round === round.id ? this.mine.index : null, voter: !!this.seat?.voter, unreadable: cards?.unreadable.length ?? 0, history, summary, phase, played: all.filter((r) => r.revealKey !== null).length,
-      round: round ? { n: poker!.rounds.length, look: round.look, revealed, revote: round.revote, voted: Object.keys(round.ballots).length, voters, deck: round.deck, decided: round.decided, at: round.at, countdown: round.countdown } : null,
-      stats, verdict: stats ? consensusLevel(stats) : null, outliers: far, special: stats ? specialVerdict(stats) : null,
-      signals: stats ? SPECIAL_CARDS.flatMap(({ token, id }) => { const names = played.filter((p) => p.card === token).map((p) => p.seat.name); return names.length ? [{ id, names }] : [] }) : [],
+      status,
+      moderator: this.canOpen,
+      steerer: this.steerer,
+      everyone: !!poker?.everyone,
+      autoReveal: !!poker?.autoReveal,
+      countdown: poker?.countdown ?? 0,
+      quick: !!poker?.quick,
+      canReveal: !!round && !revealed && !!this.roundSecret && round.opener === this.me,
+      stories,
+      story: stories.find((x) => x.current) ?? null,
+      jiraSite: poker?.jiraSite ?? null,
+      estimateField: poker?.estimateField ?? null,
+      themeId: poker?.themeId ?? null,
+      deck: poker?.deck ?? [],
+      seats,
+      mine: round && this.mine?.round === round.id ? this.mine.index : null,
+      voter: !!this.seat?.voter,
+      unreadable: cards?.unreadable.length ?? 0,
+      history,
+      summary,
+      phase,
+      played: all.filter((r) => r.revealKey !== null).length,
+      round: round
+        ? {
+            n: poker!.rounds.length,
+            look: round.look,
+            revealed,
+            revote: round.revote,
+            voted: Object.keys(round.ballots).length,
+            voters,
+            deck: round.deck,
+            decided: round.decided,
+            at: round.at,
+            countdown: round.countdown,
+          }
+        : null,
+      stats,
+      verdict: stats ? consensusLevel(stats) : null,
+      outliers: far,
+      special: stats ? specialVerdict(stats) : null,
+      signals: stats
+        ? SPECIAL_CARDS.flatMap(({ token, id }) => {
+            const names = played.filter((p) => p.card === token).map((p) => p.seat.name)
+            return names.length ? [{ id, names }] : []
+          })
+        : [],
     })
     this.autopilot()
   }

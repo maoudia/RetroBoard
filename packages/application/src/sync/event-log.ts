@@ -14,7 +14,10 @@ import { emptyLedger, type FoldResult, foldEvent, type Ledger, type VerifiedEven
 export const CHECKPOINT_EVERY = 200
 
 /** Where a snapshot cuts the total order: events up to and including (at, id) are folded into the base ledger. */
-export interface Cut { readonly at: number; readonly id: string }
+export interface Cut {
+  readonly at: number
+  readonly id: string
+}
 
 export interface LogBase {
   readonly ledger: Ledger
@@ -42,23 +45,40 @@ export class EventLog<E extends VerifiedEvent = VerifiedEvent> {
   private readonly covered: ReadonlySet<string>
   private readonly misses: E[] = []
 
-  constructor(readonly roomId: string, readonly base: LogBase | null = null) {
+  constructor(
+    readonly roomId: string,
+    readonly base: LogBase | null = null,
+  ) {
     this.current = base ? base.ledger : emptyLedger(roomId)
     this.covered = new Set(base?.ids)
     this.checkpoints = [this.current]
   }
 
-  get ledger(): Ledger { return this.current }
+  get ledger(): Ledger {
+    return this.current
+  }
   /** Events the log accounts for: the ones it holds and the ones its base covers. */
-  get size(): number { return this.covered.size + this.events.length }
-  get lastAt(): number { return this.events.at(-1)?.at ?? this.base?.cut.at ?? 0 }
-  has(id: string): boolean { return this.ids.has(id) || this.covered.has(id) }
+  get size(): number {
+    return this.covered.size + this.events.length
+  }
+  get lastAt(): number {
+    return this.events.at(-1)?.at ?? this.base?.cut.at ?? 0
+  }
+  has(id: string): boolean {
+    return this.ids.has(id) || this.covered.has(id)
+  }
   /** The events held, in total order: all of them without a base, the ones after the cut with one. */
-  all(): readonly E[] { return this.events }
+  all(): readonly E[] {
+    return this.events
+  }
   /** Ids of the events held and of the events the base covers: what a peer need not send. */
-  knownIds(): string[] { return [...this.covered, ...this.events.map((e) => e.id)] }
+  knownIds(): string[] {
+    return [...this.covered, ...this.events.map((e) => e.id)]
+  }
   /** Events that sort before the cut of the base without being covered by it (never folded). */
-  get horizonMisses(): readonly E[] { return this.misses }
+  get horizonMisses(): readonly E[] {
+    return this.misses
+  }
 
   /**
    * The last checkpoint of a log without a base whose newest event is not after `maxAt`, when it holds at least
@@ -71,7 +91,11 @@ export class EventLog<E extends VerifiedEvent = VerifiedEvent> {
     while (count > 0 && this.events[count - 1]!.at > maxAt) count -= CHECKPOINT_EVERY
     if (count <= 0 || count - since < minNew) return null
     const last = this.events[count - 1]!
-    return { cut: { at: last.at, id: last.id }, ledger: this.checkpoints[count / CHECKPOINT_EVERY]!, ids: this.events.slice(0, count).map((e) => e.id) }
+    return {
+      cut: { at: last.at, id: last.id },
+      ledger: this.checkpoints[count / CHECKPOINT_EVERY]!,
+      ids: this.events.slice(0, count).map((e) => e.id),
+    }
   }
 
   /** What folding `e` now would do, without inserting it. Only meaningful for an event that sorts last. */

@@ -1,16 +1,39 @@
 import { alice, harness } from '@retroboard/testkit'
 import { describe, expect, it } from 'vitest'
-import { type Actor, type BoardState, type Command, DEFAULT_COLUMN_ICON, LIMITS, NOTE_COLOR_COUNT, NOTE_COLOR_EXTENDED, type Outcome, reduce } from '../src'
+import {
+  type Actor,
+  type BoardState,
+  type Command,
+  DEFAULT_COLUMN_ICON,
+  LIMITS,
+  NOTE_COLOR_COUNT,
+  NOTE_COLOR_EXTENDED,
+  type Outcome,
+  reduce,
+} from '../src'
 
-const ctx = { now: 7_000, newId: (() => { let n = 0; return () => `gen${n++}` })() }
+const ctx = {
+  now: 7_000,
+  newId: (() => {
+    let n = 0
+    return () => `gen${n++}`
+  })(),
+}
 /** Straight to the reducer, so the wire schema cannot refuse before the rule is reached. */
-const run = (state: BoardState, command: unknown, actor: Actor = alice): Outcome => reduce(state, command as Command, actor, ctx)
-const ok = (o: Outcome) => { if (!o.ok) throw new Error(o.error); return o }
+const run = (state: BoardState, command: unknown, actor: Actor = alice): Outcome =>
+  reduce(state, command as Command, actor, ctx)
+const ok = (o: Outcome) => {
+  if (!o.ok) throw new Error(o.error)
+  return o
+}
 const CLEAN = { meta: false, notes: [], groups: [], actions: [], wipe: false }
 
 function board() {
   const h = harness()
-  const add = (text: string, col = 0, actor: Actor = alice) => { h.run({ t: 'note.add', columnId: h.col(col), text }, actor); return Object.values(h.state.notes).find((n) => n.text === text)!.id }
+  const add = (text: string, col = 0, actor: Actor = alice) => {
+    h.run({ t: 'note.add', columnId: h.col(col), text }, actor)
+    return Object.values(h.state.notes).find((n) => n.text === text)!.id
+  }
   return { h, add }
 }
 
@@ -20,11 +43,16 @@ describe('colours, exactly', () => {
 
   it('a cluster takes a colour from the first to the last of the extended palette, and nothing else', () => {
     const { h, add } = board()
-    const a = add('a'); const b = add('b')
+    const a = add('a')
+    const b = add('b')
     h.run({ t: 'note.group', id: a, ontoId: b })
     const g = h.state.notes[a]!.groupId!
     for (const color of valid) expect(run(h.state, { t: 'group.recolor', id: g, color }).ok, String(color)).toBe(true)
-    for (const color of invalid) expect(run(h.state, { t: 'group.recolor', id: g, color }), String(color)).toEqual({ ok: false, error: 'not-found' })
+    for (const color of invalid)
+      expect(run(h.state, { t: 'group.recolor', id: g, color }), String(color)).toEqual({
+        ok: false,
+        error: 'not-found',
+      })
   })
 
   it('a column takes the same colours when it is added or updated, and says invalid otherwise', () => {
@@ -34,19 +62,47 @@ describe('colours, exactly', () => {
       expect(run(h.state, { t: 'column.update', id: h.col(0), color }).ok, `update ${color}`).toBe(true)
     }
     for (const color of invalid) {
-      expect(run(h.state, { t: 'column.add', title: 'x', color }), `add ${color}`).toEqual({ ok: false, error: 'invalid' })
-      expect(run(h.state, { t: 'column.update', id: h.col(0), color }), `update ${color}`).toEqual({ ok: false, error: 'invalid' })
+      expect(run(h.state, { t: 'column.add', title: 'x', color }), `add ${color}`).toEqual({
+        ok: false,
+        error: 'invalid',
+      })
+      expect(run(h.state, { t: 'column.update', id: h.col(0), color }), `update ${color}`).toEqual({
+        ok: false,
+        error: 'invalid',
+      })
     }
   })
 
   it('a new note takes the colour of its column, else a colour from its id, and an asked-for colour wins, 0 included', () => {
     const { h } = board()
-    const colored: BoardState = { ...h.state, columns: h.state.columns.map((c, i) => (i === 0 ? { ...c, color: 5 } : c)) }
-    expect(Object.values(ok(run(colored, { t: 'note.add', columnId: h.col(0), text: 'x' })).state.notes)[0]!.color).toBe(5)
-    expect(Object.values(ok(run(colored, { t: 'note.add', columnId: h.col(0), text: 'x', color: 0 })).state.notes)[0]!.color).toBe(0)
-    expect(Object.values(ok(run(colored, { t: 'note.add', columnId: h.col(1), text: 'x' })).state.notes)[0]!.color).toBeLessThan(NOTE_COLOR_COUNT)
-    const many = ok(run(colored, { t: 'note.addMany', items: [{ columnId: h.col(0), text: 'a' }, { columnId: h.col(0), text: 'b', color: 0 }, { columnId: h.col(1), text: 'c' }] }))
-    expect(Object.values(many.state.notes).map((n) => n.color).slice(0, 2)).toEqual([5, 0])
+    const colored: BoardState = {
+      ...h.state,
+      columns: h.state.columns.map((c, i) => (i === 0 ? { ...c, color: 5 } : c)),
+    }
+    expect(
+      Object.values(ok(run(colored, { t: 'note.add', columnId: h.col(0), text: 'x' })).state.notes)[0]!.color,
+    ).toBe(5)
+    expect(
+      Object.values(ok(run(colored, { t: 'note.add', columnId: h.col(0), text: 'x', color: 0 })).state.notes)[0]!.color,
+    ).toBe(0)
+    expect(
+      Object.values(ok(run(colored, { t: 'note.add', columnId: h.col(1), text: 'x' })).state.notes)[0]!.color,
+    ).toBeLessThan(NOTE_COLOR_COUNT)
+    const many = ok(
+      run(colored, {
+        t: 'note.addMany',
+        items: [
+          { columnId: h.col(0), text: 'a' },
+          { columnId: h.col(0), text: 'b', color: 0 },
+          { columnId: h.col(1), text: 'c' },
+        ],
+      }),
+    )
+    expect(
+      Object.values(many.state.notes)
+        .map((n) => n.color)
+        .slice(0, 2),
+    ).toEqual([5, 0])
     expect(Object.values(many.state.notes)[2]!.color).toBeLessThan(NOTE_COLOR_COUNT)
   })
 })
@@ -55,12 +111,28 @@ describe('adding notes, exactly', () => {
   it('says not found for a column that is not there, one by one for a batch', () => {
     const { h } = board()
     expect(run(h.state, { t: 'note.add', columnId: 'nope', text: 'x' })).toEqual({ ok: false, error: 'not-found' })
-    expect(run(h.state, { t: 'note.addMany', items: [{ columnId: h.col(0), text: 'a' }, { columnId: 'nope', text: 'b' }] })).toEqual({ ok: false, error: 'not-found' })
+    expect(
+      run(h.state, {
+        t: 'note.addMany',
+        items: [
+          { columnId: h.col(0), text: 'a' },
+          { columnId: 'nope', text: 'b' },
+        ],
+      }),
+    ).toEqual({ ok: false, error: 'not-found' })
   })
 
   it('keeps the order of a batch through the created time, and names every note', () => {
     const { h } = board()
-    const out = ok(run(h.state, { t: 'note.addMany', items: [{ columnId: h.col(0), text: 'a' }, { columnId: h.col(1), text: 'b' }] }))
+    const out = ok(
+      run(h.state, {
+        t: 'note.addMany',
+        items: [
+          { columnId: h.col(0), text: 'a' },
+          { columnId: h.col(1), text: 'b' },
+        ],
+      }),
+    )
     const notes = Object.values(out.state.notes)
     expect(notes.map((n) => n.createdAt)).toEqual([7_000, 7_001])
     expect(out.dirty).toEqual({ ...CLEAN, notes: notes.map((n) => n.id) })

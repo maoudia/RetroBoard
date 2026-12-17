@@ -14,7 +14,10 @@ const serious = async (page: Page) => {
 }
 
 test.describe('voted ideas in the actions panel', () => {
-  test('listed once voting is closed, most voted first, with sorts and one click to an action', async ({ page, browser }) => {
+  test('listed once voting is closed, most voted first, with sorts and one click to an action', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareLink(page), 'Bob')
     await publishNote(bob.page, 0, 'Alpha idea')
@@ -49,10 +52,18 @@ test.describe('voted ideas in the actions panel', () => {
     await expect(rows.nth(2)).toContainText('Alpha idea')
     // The sort is remembered in this browser.
     await page.reload()
-    await expect.poll(() => page.evaluate(() => {
-      const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { status: string }> } } } } }).__vue_app__
-      return app.config.globalProperties.$pinia._s.get('board')?.status
-    })).toBe('open')
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const app = (
+            document.getElementById('__nuxt') as unknown as {
+              __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { status: string }> } } } }
+            }
+          ).__vue_app__
+          return app.config.globalProperties.$pinia._s.get('board')?.status
+        }),
+      )
+      .toBe('open')
     await page.getByTestId('btn-actions').click()
     await expect(page.getByTestId('voted-sort')).toHaveValue('author')
 

@@ -9,20 +9,40 @@ const target = process.env.E2E_TARGET ?? 'workerd'
 // The fake Microsoft (change user-drive-storage, group 3): the site offers OneDrive with this client id, the endpoints point at the
 // fake, and the worker script of the provider may connect to it. Production sets none of this.
 const graphPort = Number(process.env.E2E_GRAPH_PORT ?? 8789)
-const fakeProvider = { ONEDRIVE_CLIENT_ID: '11111111-2222-4333-8444-555555555555', DROPBOX_CLIENT_ID: 'e2eappkey000001', GDRIVE_CLIENT_ID: '1234567890-e2eclient.apps.googleusercontent.com', FAKE_PROVIDER_ORIGINS: `http://127.0.0.1:${graphPort}` }
+const fakeProvider = {
+  ONEDRIVE_CLIENT_ID: '11111111-2222-4333-8444-555555555555',
+  DROPBOX_CLIENT_ID: 'e2eappkey000001',
+  GDRIVE_CLIENT_ID: '1234567890-e2eclient.apps.googleusercontent.com',
+  FAKE_PROVIDER_ORIGINS: `http://127.0.0.1:${graphPort}`,
+}
 if (target !== 'workerd' && target !== 'node') throw new Error(`E2E_TARGET must be workerd or node, got "${target}"`)
 // The Node target bundles the adapter first. Its per-address caps are off: every test of a worker comes from 127.0.0.1.
 const servers = {
-  workerd: { command: `npx wrangler dev --port ${port} --ip 127.0.0.1 ${Object.entries(fakeProvider).map(([k, v]) => `--var ${k}:${v}`).join(' ')}`, env: {} },
+  workerd: {
+    command: `npx wrangler dev --port ${port} --ip 127.0.0.1 ${Object.entries(fakeProvider)
+      .map(([k, v]) => `--var ${k}:${v}`)
+      .join(' ')}`,
+    env: {},
+  },
   node: {
     command: 'pnpm --filter @retroboard/relay build:node && node apps/relay/dist/node.mjs',
-    env: { PORT: String(port), HOST: '127.0.0.1', PUBLIC_DIR: 'apps/web/.output/public', RATE_LIMIT_PER_MIN: '0', MAX_CONNECTIONS_PER_ADDRESS: '0', MAX_CONNECTS_PER_MINUTE: '0', ...fakeProvider },
+    env: {
+      PORT: String(port),
+      HOST: '127.0.0.1',
+      PUBLIC_DIR: 'apps/web/.output/public',
+      RATE_LIMIT_PER_MIN: '0',
+      MAX_CONNECTIONS_PER_ADDRESS: '0',
+      MAX_CONNECTS_PER_MINUTE: '0',
+      ...fakeProvider,
+    },
   },
 }
 // CI runners have 2 cores: Chromium is CPU bound there, a second worker gained 12% and made tests flaky, so CI keeps one.
 // Every test uses its own room, so a developer machine runs a third of its cores (at most 4): the core gate takes a
 // couple of minutes, not a quarter of an hour. E2E_WORKERS overrides both.
-const workers = Number(process.env.E2E_WORKERS ?? (process.env.CI ? 1 : Math.min(4, Math.max(1, Math.floor(availableParallelism() / 3)))))
+const workers = Number(
+  process.env.E2E_WORKERS ?? (process.env.CI ? 1 : Math.min(4, Math.max(1, Math.floor(availableParallelism() / 3)))),
+)
 
 // The nightly run (.github/workflows/nightly.yml, workflow name "Nightly") has its own gate (docs/roadmap.md, docs/quality.md):
 // two retries (a test that needs one is reported flaky) and a quarantine list that does not fail the run.
@@ -39,9 +59,19 @@ export default defineConfig({
   // CI keeps everything for the quality site (GitHub Pages) and the run artifacts.
   reporter: process.env.CI
     ? [
-        ['github'], ['html', { open: 'never' }], ['json', { outputFile: 'playwright-report/results.json' }], ['junit', { outputFile: 'playwright-report/junit.xml' }],
+        ['github'],
+        ['html', { open: 'never' }],
+        ['json', { outputFile: 'playwright-report/results.json' }],
+        ['junit', { outputFile: 'playwright-report/junit.xml' }],
         // Raw Allure results, aggregated with the unit results into one report (quality.yml, change allure-report-aggregation).
-        ...(process.env.ALLURE_RESULTS_DIR ? [['allure-playwright', { resultsDir: process.env.ALLURE_RESULTS_DIR, detail: false, suiteTitle: false }] as const] : []),
+        ...(process.env.ALLURE_RESULTS_DIR
+          ? [
+              [
+                'allure-playwright',
+                { resultsDir: process.env.ALLURE_RESULTS_DIR, detail: false, suiteTitle: false },
+              ] as const,
+            ]
+          : []),
         ...(nightly ? [['./scripts/quality/quarantine-reporter.mjs'] as const] : []),
       ]
     : 'list',
@@ -49,7 +79,15 @@ export default defineConfig({
     locale: 'fr-FR',
     baseURL: `http://127.0.0.1:${port}`,
     // The suite exercises every option: start in advanced mode (the product default is simple, change simple-advanced-mode).
-    storageState: { cookies: [], origins: [{ origin: `http://127.0.0.1:${port}`, localStorage: [{ name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced' }) }] }] },
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://127.0.0.1:${port}`,
+          localStorage: [{ name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced' }) }],
+        },
+      ],
+    },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // E2E_NO_VIDEO: CI-like runs on machines without Playwright's ffmpeg.
@@ -58,7 +96,13 @@ export default defineConfig({
   },
   // Locally only Chromium is installed. CI runs the other projects (see .github/workflows/e2e.yml).
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...(process.env.E2E_REDUCED_MOTION ? { contextOptions: { reducedMotion: 'reduce' as const } } : {}) } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.E2E_REDUCED_MOTION ? { contextOptions: { reducedMotion: 'reduce' as const } } : {}),
+      },
+    },
     ...(process.env.CI
       ? [
           { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
@@ -66,7 +110,13 @@ export default defineConfig({
           // infinite animations) made every test 4 to 5 times slower. Reduced motion is a
           // supported mode of the app, and Chromium/Firefox still cover the animated paths.
           // Slow software rendering on the Linux runners: the same checks, more time to see them, and two retries (a spec that needs one is reported flaky).
-          { name: 'webkit', timeout: 90_000, retries: 2, expect: { timeout: 20_000 }, use: { ...devices['Desktop Safari'], contextOptions: { reducedMotion: 'reduce' } } },
+          {
+            name: 'webkit',
+            timeout: 90_000,
+            retries: 2,
+            expect: { timeout: 20_000 },
+            use: { ...devices['Desktop Safari'], contextOptions: { reducedMotion: 'reduce' } },
+          },
           { name: 'phone', use: { ...devices['Pixel 7'] } },
           { name: 'tv', use: { ...devices['Desktop Chrome'], viewport: { width: 2560, height: 1440 } } },
           // The remaining widths of the matrix (change agentic-delivery-harness, 2.1): desktop Chromium at a narrow, a tablet and a laptop width, nightly only.
@@ -85,6 +135,12 @@ export default defineConfig({
       timeout: 120_000,
     },
     // The fake Microsoft the OneDrive specs sign in to.
-    { command: 'node tests/e2e/support/run-fake-graph.mjs', url: `http://127.0.0.1:${graphPort}/healthz`, reuseExistingServer: !process.env.CI, timeout: 60_000, env: { E2E_GRAPH_PORT: String(graphPort), E2E_PORT: String(port) } },
+    {
+      command: 'node tests/e2e/support/run-fake-graph.mjs',
+      url: `http://127.0.0.1:${graphPort}/healthz`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      env: { E2E_GRAPH_PORT: String(graphPort), E2E_PORT: String(port) },
+    },
   ],
 })

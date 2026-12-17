@@ -1,6 +1,26 @@
 import { alice, bob, harness } from '@retroboard/testkit'
 import { describe, expect, it } from 'vitest'
-import { type Actor, anchorPoint, type BoardState, type Dirty, type NoteRecord, type ReduceContext, countOf, CURSOR_SCALE, CURSOR_STALE_MS, lerp, NOTE_COLOR_COUNT, reduce, ROTI_MAX, ROTI_MIN, rotiSummary, type TimedCursor, visibleCursors, votability, votesUsedBy } from '../src'
+import {
+  type Actor,
+  anchorPoint,
+  type BoardState,
+  type Dirty,
+  type NoteRecord,
+  type ReduceContext,
+  countOf,
+  CURSOR_SCALE,
+  CURSOR_STALE_MS,
+  lerp,
+  NOTE_COLOR_COUNT,
+  reduce,
+  ROTI_MAX,
+  ROTI_MIN,
+  rotiSummary,
+  type TimedCursor,
+  visibleCursors,
+  votability,
+  votesUsedBy,
+} from '../src'
 import { isFrozenNote, touchesFrozen } from '../src/ideation/freeze'
 import { makeNote, normalizeGroups } from '../src/ideation/notes'
 import { clean } from '../src/shared/outcome'
@@ -19,8 +39,18 @@ describe('cursors, exactly', () => {
   })
 
   it('draws a cursor until it is stale, not a moment longer, and never one off the board', () => {
-    const at = (conn: string, ageMs: number, anchor: string | null = 'n1'): TimedCursor => ({ conn, anchor, x: 1, y: 1, drag: false, at: 10_000 - ageMs })
-    const shown = visibleCursors([at('a', CURSOR_STALE_MS - 1), at('b', CURSOR_STALE_MS), at('c', 0, null), at('d', 0)], 10_000)
+    const at = (conn: string, ageMs: number, anchor: string | null = 'n1'): TimedCursor => ({
+      conn,
+      anchor,
+      x: 1,
+      y: 1,
+      drag: false,
+      at: 10_000 - ageMs,
+    })
+    const shown = visibleCursors(
+      [at('a', CURSOR_STALE_MS - 1), at('b', CURSOR_STALE_MS), at('c', 0, null), at('d', 0)],
+      10_000,
+    )
     expect(shown.map((c) => c.conn)).toEqual(['d', 'a'])
   })
 
@@ -35,7 +65,7 @@ describe('cursors, exactly', () => {
 })
 
 describe('votes counted and allowed, exactly', () => {
-  it('counts the votes of one person on notes and on clusters, repeats included, and nobody else\'s', () => {
+  it("counts the votes of one person on notes and on clusters, repeats included, and nobody else's", () => {
     const h = harness()
     h.run({ t: 'settings.update', voteLimit: 8, maxVotesPerItem: 3 })
     h.run({ t: 'note.add', columnId: h.col(0), text: 'a' }, alice)
@@ -44,7 +74,12 @@ describe('votes counted and allowed, exactly', () => {
     const [a, b, c] = Object.keys(h.state.notes) as [string, string, string]
     h.run({ t: 'note.group', id: a, ontoId: b })
     const g = h.state.notes[a]!.groupId!
-    for (const [kind, id] of [['note', c], ['note', c], ['cluster', g]] as const) h.run({ t: 'vote.add', kind, id }, alice)
+    for (const [kind, id] of [
+      ['note', c],
+      ['note', c],
+      ['cluster', g],
+    ] as const)
+      h.run({ t: 'vote.add', kind, id }, alice)
     h.run({ t: 'vote.add', kind: 'note', id: c }, bob)
     h.run({ t: 'vote.add', kind: 'cluster', id: g }, bob)
     expect(votesUsedBy(h.state, alice.cid)).toBe(3)
@@ -61,16 +96,25 @@ describe('votes counted and allowed, exactly', () => {
       h.run({ t: 'note.add', columnId: h.col(0), text: 'a' }, alice)
       h.run({ t: 'note.add', columnId: h.col(0), text: 'b' }, alice)
       h.run({ t: 'note.add', columnId: h.col(1), text: 'solo' }, alice)
-      const ids = Object.fromEntries(Object.values(h.state.notes).map((n) => [n.text, n.id])) as Record<'a' | 'b' | 'solo', string>
+      const ids = Object.fromEntries(Object.values(h.state.notes).map((n) => [n.text, n.id])) as Record<
+        'a' | 'b' | 'solo',
+        string
+      >
       h.run({ t: 'note.group', id: ids.a, ontoId: ids.b })
       return { h, ids, group: h.state.notes[ids.a]!.groupId! }
     }
 
     it('follows the setting for notes, notes in a cluster and clusters', () => {
-      for (const [votable, solo, inCluster, cluster] of [['notes', null, null, 'not-votable'], ['clusters', 'not-votable', 'not-votable', null], ['both', null, 'not-votable', null]] as const) {
+      for (const [votable, solo, inCluster, cluster] of [
+        ['notes', null, null, 'not-votable'],
+        ['clusters', 'not-votable', 'not-votable', null],
+        ['both', null, 'not-votable', null],
+      ] as const) {
         const { h, ids, group } = board(votable)
         expect(votability(h.state, 'note', ids.solo), `${votable} solo`).toBe(solo)
-        expect(votability(h.state, 'note', ids.a), `${votable} in a cluster`).toBe(votable === 'notes' ? null : inCluster)
+        expect(votability(h.state, 'note', ids.a), `${votable} in a cluster`).toBe(
+          votable === 'notes' ? null : inCluster,
+        )
         expect(votability(h.state, 'cluster', group), `${votable} cluster`).toBe(cluster)
       }
     })
@@ -89,7 +133,10 @@ describe('votes counted and allowed, exactly', () => {
 
     it('treats a note in a column that is gone as votable instead of failing', () => {
       const { h, ids } = board('both')
-      const orphan: BoardState = { ...h.state, notes: { ...h.state.notes, [ids.solo]: { ...h.state.notes[ids.solo]!, columnId: 'ghost' } } }
+      const orphan: BoardState = {
+        ...h.state,
+        notes: { ...h.state.notes, [ids.solo]: { ...h.state.notes[ids.solo]!, columnId: 'ghost' } },
+      }
       expect(votability(orphan, 'note', ids.solo)).toBeNull()
     })
   })
@@ -107,21 +154,42 @@ describe('notes, exactly', () => {
 
   it('gives a note the colour of its id, however long the id is, and keeps a colour that is asked for, 0 included', () => {
     expect(makeNote(actor, ctxOf('abc'), 'col', 't').color).toBe(96354 % NOTE_COLOR_COUNT)
-    for (const id of ['x', 'id0001', 'a-much-longer-identifier-that-overflows-32-bits', 'ÉÀ~']) expect(makeNote(actor, ctxOf(id), 'col', 't').color, id).toBe(colourOf(id))
+    for (const id of ['x', 'id0001', 'a-much-longer-identifier-that-overflows-32-bits', 'ÉÀ~'])
+      expect(makeNote(actor, ctxOf(id), 'col', 't').color, id).toBe(colourOf(id))
     expect(makeNote(actor, ctxOf('abc'), 'col', 't', 0).color).toBe(0)
     expect(makeNote(actor, ctxOf('abc'), 'col', 't', 5).color).toBe(5)
   })
 
   it('stamps the note with its owner, its author name only when shown, the time, and the offset of its batch', () => {
     const note = makeNote(actor, ctxOf('n1', 1_000), 'col', 'text', 2, 3)
-    expect(note).toEqual({ id: 'n1', columnId: 'col', text: 'text', color: 2, author: 'Ann', ownerCid: 'c1', groupId: null, voters: [], createdAt: 1_003 })
+    expect(note).toEqual({
+      id: 'n1',
+      columnId: 'col',
+      text: 'text',
+      color: 2,
+      author: 'Ann',
+      ownerCid: 'c1',
+      groupId: null,
+      voters: [],
+      createdAt: 1_003,
+    })
     expect(makeNote({ ...actor, showName: false }, ctxOf('n'), 'c', 't').author).toBeNull()
     expect(makeNote({ ...actor, name: null }, ctxOf('n'), 'c', 't').author).toBeNull()
     expect(makeNote(actor, ctxOf('n', 50), 'c', 't').createdAt).toBe(50)
   })
 
   describe('groups that fall below two notes', () => {
-    const note = (id: string, groupId: string | null): NoteRecord => ({ id, columnId: 'c', text: id, color: 0, author: null, ownerCid: 'o', groupId, voters: [], createdAt: 1 })
+    const note = (id: string, groupId: string | null): NoteRecord => ({
+      id,
+      columnId: 'c',
+      text: id,
+      color: 0,
+      author: null,
+      ownerCid: 'o',
+      groupId,
+      voters: [],
+      createdAt: 1,
+    })
     const group = (id: string) => ({ id, columnId: 'c', title: null, voters: [] })
     const run = (ids: string[], notes: NoteRecord[], groupIds: string[]) => {
       const n = Object.fromEntries(notes.map((x) => [x.id, x]))
@@ -155,8 +223,12 @@ describe('notes, exactly', () => {
 describe('frozen notes and clusters, exactly', () => {
   function board() {
     const h = harness()
-    for (const text of ['a', 'b', 'c', 'd']) h.run({ t: 'note.add', columnId: text === 'd' ? h.col(1) : h.col(0), text }, alice)
-    const ids = Object.fromEntries(Object.values(h.state.notes).map((n) => [n.text, n.id])) as Record<'a' | 'b' | 'c' | 'd', string>
+    for (const text of ['a', 'b', 'c', 'd'])
+      h.run({ t: 'note.add', columnId: text === 'd' ? h.col(1) : h.col(0), text }, alice)
+    const ids = Object.fromEntries(Object.values(h.state.notes).map((n) => [n.text, n.id])) as Record<
+      'a' | 'b' | 'c' | 'd',
+      string
+    >
     h.run({ t: 'note.group', id: ids.a, ontoId: ids.b })
     return { h, ids, group: h.state.notes[ids.a]!.groupId! }
   }
@@ -199,13 +271,28 @@ describe('frozen notes and clusters, exactly', () => {
     h.run({ t: 'note.freeze', id: group })
     const frozenNote = ids.c
     const free = ids.d
-    for (const cmd of [{ t: 'note.edit', id: frozenNote, text: 'x' }, { t: 'note.delete', id: frozenNote }, { t: 'note.move', id: frozenNote, columnId: h.col(1) }, { t: 'note.color', id: frozenNote, color: 1 },
-      { t: 'note.ungroup', id: frozenNote }, { t: 'vote.toggle', id: frozenNote }, { t: 'vote.add', kind: 'note', id: frozenNote }, { t: 'vote.remove', kind: 'note', id: frozenNote }] as const) {
+    for (const cmd of [
+      { t: 'note.edit', id: frozenNote, text: 'x' },
+      { t: 'note.delete', id: frozenNote },
+      { t: 'note.move', id: frozenNote, columnId: h.col(1) },
+      { t: 'note.color', id: frozenNote, color: 1 },
+      { t: 'note.ungroup', id: frozenNote },
+      { t: 'vote.toggle', id: frozenNote },
+      { t: 'vote.add', kind: 'note', id: frozenNote },
+      { t: 'vote.remove', kind: 'note', id: frozenNote },
+    ] as const) {
       expect(touchesFrozen(h.state, cmd), cmd.t).toBe(true)
       expect(touchesFrozen(h.state, { ...cmd, id: free }), `${cmd.t} (free)`).toBe(false)
     }
-    for (const cmd of [{ t: 'group.rename', id: group, title: 'x' }, { t: 'group.recolor', id: group, color: 1 }, { t: 'group.dissolve', id: group }, { t: 'group.move', id: group, columnId: h.col(1) },
-      { t: 'vote.toggle', id: group }, { t: 'vote.add', kind: 'cluster', id: group }, { t: 'vote.remove', kind: 'cluster', id: group }] as const) {
+    for (const cmd of [
+      { t: 'group.rename', id: group, title: 'x' },
+      { t: 'group.recolor', id: group, color: 1 },
+      { t: 'group.dissolve', id: group },
+      { t: 'group.move', id: group, columnId: h.col(1) },
+      { t: 'vote.toggle', id: group },
+      { t: 'vote.add', kind: 'cluster', id: group },
+      { t: 'vote.remove', kind: 'cluster', id: group },
+    ] as const) {
       expect(touchesFrozen(h.state, cmd), cmd.t).toBe(true)
     }
     expect(touchesFrozen(h.state, { t: 'note.group', id: frozenNote, ontoId: free })).toBe(true)
@@ -245,7 +332,11 @@ describe('ROTI, exactly', () => {
     const h = harness()
     const ctx = { now: 1, newId: () => 'x' }
     // Straight to the reducer: the wire schema would refuse some of these before the rule sees them.
-    for (const bad of [0, 6, 1.5, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(reduce(h.state, { t: 'roti.set', score: bad }, alice, ctx), String(bad)).toEqual({ ok: false, error: 'invalid' })
+    for (const bad of [0, 6, 1.5, -1, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(reduce(h.state, { t: 'roti.set', score: bad }, alice, ctx), String(bad)).toEqual({
+        ok: false,
+        error: 'invalid',
+      })
     for (const good of [1, 5]) expect(h.run({ t: 'roti.set', score: good }, alice).ok, String(good)).toBe(true)
     const same = h.run({ t: 'roti.set', score: 5 }, alice)
     expect(same).toMatchObject({ ok: true, dirty: clean() })

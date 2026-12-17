@@ -20,7 +20,11 @@ function start() {
   const long = () => toBase64Url(randomBytes(32))
   const ring = { roomId: part(), roomKey: long(), facilitatorSecret: long(), pq: true as const }
   const init: PokerInit = { kind: 'poker', deck: presetCards(DEFAULT_PRESET), themeId: theme.themeId }
-  try { sessionStorage.setItem(`retroboard:init:${ring.roomId}`, JSON.stringify(init)) } catch { /* the room starts with the default deck */ }
+  try {
+    sessionStorage.setItem(`retroboard:init:${ring.roomId}`, JSON.stringify(init))
+  } catch {
+    /* the room starts with the default deck */
+  }
   void navigateTo({ path: '/poker/room', hash: `#${formatInvite(ring, 'facilitator')}` })
 }
 </script>
@@ -31,7 +35,9 @@ function start() {
       <h1>{{ pt('poker.start.title') }} <BetaTag /></h1>
       <p class="lead">{{ pt('poker.start.lead') }}</p>
       <p class="private">{{ pt('poker.start.private') }}</p>
-      <NuxtLink class="btn" :to="{ path: '/new', query: { kind: 'poker' } }" data-testid="poker-options"><Icon name="lucide:sliders-horizontal" /> {{ pt('poker.start.options') }}</NuxtLink>
+      <NuxtLink class="btn" :to="{ path: '/new', query: { kind: 'poker' } }" data-testid="poker-options"
+        ><Icon name="lucide:sliders-horizontal" /> {{ pt('poker.start.options') }}</NuxtLink
+      >
       <template #foot>
         <button type="submit" class="btn btn-primary primary" data-testid="poker-start-action">
           <Icon name="lucide:play" /> {{ pt('poker.start.action') }}
@@ -42,8 +48,21 @@ function start() {
 </template>
 
 <style scoped>
-h1 { margin: 0; font-size: var(--fs-3xl); line-height: 1.1; }
-.lead { margin: 0; font-size: var(--fs-lg); }
-.private { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
-.btn { justify-self: start; }
+h1 {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: 1.1;
+}
+.lead {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.private {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.btn {
+  justify-self: start;
+}
 </style>

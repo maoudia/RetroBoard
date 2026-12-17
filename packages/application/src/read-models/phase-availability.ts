@@ -18,7 +18,11 @@ export interface Availability {
 
 const OPEN: Availability = { allowed: true, canOverride: false, closedBy: null, opensAt: null }
 
-export function phaseAvailability(agenda: AgendaState | null, command: CommandType, bypassesRules: boolean): Availability {
+export function phaseAvailability(
+  agenda: AgendaState | null,
+  command: CommandType,
+  bypassesRules: boolean,
+): Availability {
   if (!agendaRunning(agenda) || !agenda.rules) return OPEN
   // Facilitator override (facilitator-controls-v2): voting stays open until the next phase change.
   if (agenda.voteOpen && phaseAllows('vote', command)) return OPEN

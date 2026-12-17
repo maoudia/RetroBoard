@@ -1,8 +1,25 @@
 import { LIMITS } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
-import { chunk, type Envelope, EnvelopeBuffer, MAX_ENVELOPES_PER_MESSAGE, parseClientFrame, parseCommand, parseEnvelope, parseLive, parseRelayFrame, parseSignedEvent } from '../src'
+import {
+  chunk,
+  type Envelope,
+  EnvelopeBuffer,
+  MAX_ENVELOPES_PER_MESSAGE,
+  parseClientFrame,
+  parseCommand,
+  parseEnvelope,
+  parseLive,
+  parseRelayFrame,
+  parseSignedEvent,
+} from '../src'
 
-const env: Envelope = { v: 2, room: 'Ab3dEfGhIjKlMnOpQrStUv', id: '01JABCDEFGHJKMNPQRSTVWXYZ0', hlc: 1_700_000_000_000, ct: 'AbC-_9' }
+const env: Envelope = {
+  v: 2,
+  room: 'Ab3dEfGhIjKlMnOpQrStUv',
+  id: '01JABCDEFGHJKMNPQRSTVWXYZ0',
+  hlc: 1_700_000_000_000,
+  ct: 'AbC-_9',
+}
 const key = 'a'.repeat(42) + 'A'
 const sig = 'A'.repeat(86)
 
@@ -16,7 +33,10 @@ function anchored(parse: (x: string) => unknown, valid: string, stray = '!') {
 describe('patterns are anchored at both ends', () => {
   it('event ids, in envelopes and in signed events', () => {
     anchored((id) => parseEnvelope({ ...env, id }), env.id)
-    anchored((id) => parseSignedEvent({ id, at: 1, author: key, body: { t: 'participant.self', name: 'A' }, sig }), env.id)
+    anchored(
+      (id) => parseSignedEvent({ id, at: 1, author: key, body: { t: 'participant.self', name: 'A' }, sig }),
+      env.id,
+    )
     expect(parseEnvelope({ ...env, id: 'a'.repeat(16) })).toBeTruthy()
     expect(parseEnvelope({ ...env, id: 'a'.repeat(15) })).toBeNull()
     expect(parseEnvelope({ ...env, id: 'a'.repeat(32) })).toBeTruthy()
@@ -25,7 +45,10 @@ describe('patterns are anchored at both ends', () => {
 
   it('ciphertext in base64url, in envelopes, signatures and board files', () => {
     anchored((ct) => parseEnvelope({ ...env, ct }), 'AbC-_9')
-    anchored((s) => parseSignedEvent({ id: env.id, at: 1, author: key, body: { t: 'participant.self', name: 'A' }, sig: s }), sig)
+    anchored(
+      (s) => parseSignedEvent({ id: env.id, at: 1, author: key, body: { t: 'participant.self', name: 'A' }, sig: s }),
+      sig,
+    )
   })
 
   it('connection ids, in frames to one connection', () => {
@@ -47,7 +70,10 @@ describe('patterns are anchored at both ends', () => {
   it('ids, theme ids and speakers in commands', () => {
     anchored((id) => parseCommand({ t: 'note.delete', id }), 'note_1-A')
     anchored((id) => parseCommand({ t: 'note.unpublish', id }), 'note_1-A')
-    expect(parseCommand({ t: 'note.unpublish', id: 'note_1', text: 'smuggled' })).toEqual({ t: 'note.unpublish', id: 'note_1' })
+    expect(parseCommand({ t: 'note.unpublish', id: 'note_1', text: 'smuggled' })).toEqual({
+      t: 'note.unpublish',
+      id: 'note_1',
+    })
     anchored((themeId) => parseCommand({ t: 'board.init', templateId: 't', themeId }), 'studio-2')
     anchored((themeId) => parseCommand({ t: 'settings.update', themeId }), 'studio-2')
     anchored((speaker) => parseCommand({ t: 'talk.assign', speaker, label: null }), 'speaker_1-AB')
@@ -68,11 +94,20 @@ describe('every option of a choice is accepted, and nothing else', () => {
     expect(parse(make('other')), 'other').toBeFalsy()
   }
 
-  it('action statuses', () => each(['todo', 'doing', 'done', 'blocked', 'dropped'], (status) => ({ t: 'action.status', id: 'abcd', status }), parseCommand))
-  it('board languages', () => each(['fr', 'en'], (locale) => ({ t: 'board.init', templateId: 't', themeId: 'studio', locale }), parseCommand))
-  it('what can be voted on', () => each(['notes', 'clusters', 'both'], (votable) => ({ t: 'settings.update', votable }), parseCommand))
-  it('action modes', () => each(['checkbox', 'workflow'], (actionMode) => ({ t: 'settings.update', actionMode }), parseCommand))
-  it('talk modes', () => each(['off', 'ring', 'popup'], (talkMode) => ({ t: 'settings.update', talkMode }), parseCommand))
+  it('action statuses', () =>
+    each(
+      ['todo', 'doing', 'done', 'blocked', 'dropped'],
+      (status) => ({ t: 'action.status', id: 'abcd', status }),
+      parseCommand,
+    ))
+  it('board languages', () =>
+    each(['fr', 'en'], (locale) => ({ t: 'board.init', templateId: 't', themeId: 'studio', locale }), parseCommand))
+  it('what can be voted on', () =>
+    each(['notes', 'clusters', 'both'], (votable) => ({ t: 'settings.update', votable }), parseCommand))
+  it('action modes', () =>
+    each(['checkbox', 'workflow'], (actionMode) => ({ t: 'settings.update', actionMode }), parseCommand))
+  it('talk modes', () =>
+    each(['off', 'ring', 'popup'], (talkMode) => ({ t: 'settings.update', talkMode }), parseCommand))
   it('note sizes and text sizes', () => {
     each(['small', 'normal', 'large'], (noteSize) => ({ t: 'settings.update', noteSize }), parseCommand)
     each(['small', 'normal', 'large'], (noteText) => ({ t: 'settings.update', noteText }), parseCommand)
@@ -80,12 +115,17 @@ describe('every option of a choice is accepted, and nothing else', () => {
   it('how a template is applied', () => {
     each(['wipe', 'migrate'], (mode) => ({ t: 'template.apply', templateId: 't', mode }), parseCommand)
     each(['fr', 'en'], (locale) => ({ t: 'template.apply', templateId: 't', locale }), parseCommand)
-    expect(parseCommand({ t: 'template.apply', templateId: 't', wipe: true })).toEqual({ t: 'template.apply', templateId: 't', wipe: true })
+    expect(parseCommand({ t: 'template.apply', templateId: 't', wipe: true })).toEqual({
+      t: 'template.apply',
+      templateId: 't',
+      wipe: true,
+    })
     expect(parseCommand({ t: 'template.apply', templateId: 'x'.repeat(40) })).toBeTruthy()
     expect(parseCommand({ t: 'template.apply', templateId: 'x'.repeat(41) })).toBeNull()
     expect(parseCommand({ t: 'template.apply' })).toBeNull()
   })
-  it('the error codes of the relay', () => each(['invalid', 'too-large', 'rate', 'full', 'wrong-room'], (code) => ({ t: 'err', code }), parseRelayFrame))
+  it('the error codes of the relay', () =>
+    each(['invalid', 'too-large', 'rate', 'full', 'wrong-room'], (code) => ({ t: 'err', code }), parseRelayFrame))
 })
 
 describe('bounds, exactly', () => {
@@ -98,7 +138,12 @@ describe('bounds, exactly', () => {
 
   it('keeps the columns of a new board, each with its own required title', () => {
     const init = (columns: unknown) => parseCommand({ t: 'board.init', templateId: 't', themeId: 'studio', columns })
-    expect(init([{ title: 'Start', subtitle: 'now', icon: 'play', color: 2, votable: false }])).toEqual({ t: 'board.init', templateId: 't', themeId: 'studio', columns: [{ title: 'Start', subtitle: 'now', icon: 'play', color: 2, votable: false }] })
+    expect(init([{ title: 'Start', subtitle: 'now', icon: 'play', color: 2, votable: false }])).toEqual({
+      t: 'board.init',
+      templateId: 't',
+      themeId: 'studio',
+      columns: [{ title: 'Start', subtitle: 'now', icon: 'play', color: 2, votable: false }],
+    })
     expect(init([{ subtitle: 'no title' }])).toBeNull()
     expect(init([{ title: '   ' }])).toBeNull()
     expect(init([{ title: 'ok', icon: 'not-an-icon' }])).toBeNull()
@@ -113,12 +158,17 @@ describe('bounds, exactly', () => {
   it('takes a real calendar date only', () => {
     const due = (d: string) => parseCommand({ t: 'action.add', text: 'x', owner: 'a', due: d })
     expect(due('2026-11-06')).toBeTruthy()
-    for (const bad of ['2026-02-31', '2026-11-6', '26-11-06', '2026-11-06 ', ' 2026-11-06', '2026-11-06x', '']) expect(due(bad), bad).toBeNull()
+    for (const bad of ['2026-02-31', '2026-11-6', '26-11-06', '2026-11-06 ', ' 2026-11-06', '2026-11-06x', ''])
+      expect(due(bad), bad).toBeNull()
   })
 })
 
 describe('the relay buffer and its pages, exactly', () => {
-  const e = (i: number, len: number): Envelope => ({ ...env, id: `ID${String(i).padStart(14, '0')}`, ct: 'a'.repeat(len) })
+  const e = (i: number, len: number): Envelope => ({
+    ...env,
+    id: `ID${String(i).padStart(14, '0')}`,
+    ct: 'a'.repeat(len),
+  })
   const sizeOf = (x: Envelope) => x.ct.length + x.id.length + 64
 
   it('keeps envelopes up to the byte budget, to the byte, and evicts the oldest past it', () => {

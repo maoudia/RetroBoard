@@ -44,7 +44,14 @@ useHead({
   <main id="main" class="security" data-testid="security-page">
     <nav class="top" :aria-label="tr('security.nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ tr('formats.page.home') }}</NuxtLink>
-      <a :href="paths[other[lang]]" :hreflang="other[lang]" :lang="other[lang]" :aria-label="tr('formats.page.langOtherLabel')" data-testid="security-lang">{{ tr('formats.page.langOther') }}</a>
+      <a
+        :href="paths[other[lang]]"
+        :hreflang="other[lang]"
+        :lang="other[lang]"
+        :aria-label="tr('formats.page.langOtherLabel')"
+        data-testid="security-lang"
+        >{{ tr('formats.page.langOther') }}</a
+      >
     </nav>
 
     <h1>{{ tr('security.h1') }}</h1>
@@ -56,10 +63,18 @@ useHead({
     <h2>{{ tr('security.table.h') }}</h2>
     <div class="scroll">
       <table data-testid="security-table">
-        <thead><tr><th scope="col">{{ tr('security.table.what') }}</th><th scope="col">{{ tr('security.table.how') }}</th><th scope="col">{{ tr('security.table.status') }}</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">{{ tr('security.table.what') }}</th>
+            <th scope="col">{{ tr('security.table.how') }}</th>
+            <th scope="col">{{ tr('security.table.status') }}</th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="r in rows" :key="r" :data-testid="`security-row-${r}`">
-            <th scope="row">{{ tr(`security.row.${r}.what`) }}</th><td>{{ tr(`security.row.${r}.how`) }}</td><td>{{ tr(`security.row.${r}.status`) }}</td>
+            <th scope="row">{{ tr(`security.row.${r}.what`) }}</th>
+            <td>{{ tr(`security.row.${r}.how`) }}</td>
+            <td>{{ tr(`security.row.${r}.status`) }}</td>
           </tr>
         </tbody>
       </table>
@@ -72,24 +87,71 @@ useHead({
     <p>{{ tr('security.lib.p') }}</p>
 
     <h2>{{ tr('security.report.h') }}</h2>
-    <p>{{ tr('security.report.p') }} <a href="/.well-known/security.txt" data-testid="security-txt">{{ tr('security.report.link') }}</a></p>
+    <p>
+      {{ tr('security.report.p') }}
+      <a href="/.well-known/security.txt" data-testid="security-txt">{{ tr('security.report.link') }}</a>
+    </p>
 
     <p class="muted foot">{{ tr('security.privacy') }}</p>
   </main>
 </template>
 
 <style scoped>
-.security { max-width: 52rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-6); line-height: 1.55; }
-.top { display: flex; justify-content: space-between; gap: var(--sp-3); }
-.top a, .back { display: inline-flex; gap: var(--sp-2); align-items: center; color: inherit; min-height: 2.75rem; }
-h1 { margin: var(--sp-4) 0 var(--sp-2); }
-h2 { font-size: var(--fs-lg); margin: var(--sp-5) 0 var(--sp-2); }
-.lead { font-size: var(--fs-md); }
-.scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-th, td { text-align: left; vertical-align: top; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line, currentColor); }
-thead th { font-weight: 600; }
-tbody th { font-weight: 600; }
-.foot { margin-top: var(--sp-6); font-size: var(--fs-sm); }
-a { color: inherit; }
+.security {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4) var(--sp-6);
+  line-height: 1.55;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.top a,
+.back {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  color: inherit;
+  min-height: 2.75rem;
+}
+h1 {
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+h2 {
+  font-size: var(--fs-lg);
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+.lead {
+  font-size: var(--fs-md);
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--line, currentColor);
+}
+thead th {
+  font-weight: 600;
+}
+tbody th {
+  font-weight: 600;
+}
+.foot {
+  margin-top: var(--sp-6);
+  font-size: var(--fs-sm);
+}
+a {
+  color: inherit;
+}
 </style>

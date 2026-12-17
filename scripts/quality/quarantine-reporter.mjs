@@ -28,7 +28,9 @@ export default class QuarantineReporter {
     const open = failed.filter((t) => !isQuarantined(this.entries, t.location.file, t.parent.project()?.name ?? ''))
     if (!failed.length || open.length) return undefined
     const names = [...new Set(failed.map((t) => `${t.parent.project()?.name} ${t.location.file.split('/').pop()}`))]
-    console.log(`Quarantine: ${failed.length} failed test(s) in ${names.join(', ')} do not fail this run (tests/e2e/quarantine.json).`)
+    console.log(
+      `Quarantine: ${failed.length} failed test(s) in ${names.join(', ')} do not fail this run (tests/e2e/quarantine.json).`,
+    )
     return { status: 'passed' }
   }
 }

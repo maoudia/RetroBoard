@@ -21,7 +21,11 @@ test('a column default colour is used by drafts and published notes, for everyon
   expect(await bg(noteByText(page, 'Autre colonne'))).not.toBe(blue)
 })
 
-test('recolour a note from its menu and the palette sheet, with the keyboard too; hovering shows no palette (#179)', async ({ page, browser, isMobile }) => {
+test('recolour a note from its menu and the palette sheet, with the keyboard too; hovering shows no palette (#179)', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(isMobile, 'hover is a pointer feature (the phone test below covers touch)')
   await createBoard(page, { template: 'start-stop-continue' })
   const { page: bob } = await join(browser, page.url(), 'Bob')

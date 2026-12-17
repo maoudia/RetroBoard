@@ -6,12 +6,20 @@ import { csvCell } from './csv'
 import { KEY_RE } from './jira-import'
 
 /** One decided story: the key it came from, its title and the estimate the room settled on. */
-export interface EstimatedStory { readonly key: string; readonly title: string; readonly estimate: string }
+export interface EstimatedStory {
+  readonly key: string
+  readonly title: string
+  readonly estimate: string
+}
 
 /** The site a person gives for the room: an `https` origin with no login in it. A path, query or fragment is dropped. */
 export function parseJiraSite(input: string): string | null {
   let url: URL
-  try { url = new URL(input) } catch { return null }
+  try {
+    url = new URL(input)
+  } catch {
+    return null
+  }
   if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')) return null
   return url.origin
 }
@@ -25,7 +33,12 @@ export function issueLink(site: string, key: string): string | null {
 /** A link read from an import is kept only when it is `https` and on the host of the room's site; otherwise the key's own link stands. */
 export function keepLink(site: string, link: string): string | null {
   const origin = parseJiraSite(site)
-  try { const url = new URL(link); return url.origin === origin && !url.username && !url.password ? url.href : null } catch { return null }
+  try {
+    const url = new URL(link)
+    return url.origin === origin && !url.username && !url.password ? url.href : null
+  } catch {
+    return null
+  }
 }
 
 const keyed = (stories: readonly EstimatedStory[]): EstimatedStory[] => stories.filter((s) => KEY_RE.test(s.key))
@@ -36,7 +49,8 @@ export function toJiraCsv(stories: readonly EstimatedStory[], field: string): st
   return rows.map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
 }
 
-const escapeHtml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const escapeHtml = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const oneCell = (s: string): string => s.replace(/[\t\r\n]+/g, ' ').trim()
 
 /** The same rows for the clipboard: an HTML table for Jira's table editor and tab-separated text for everything else. */

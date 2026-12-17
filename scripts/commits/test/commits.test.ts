@@ -52,7 +52,11 @@ describe('checkTrailers', () => {
   })
 
   it('allows the trailers GitHub adds for bots, and messages without any', () => {
-    expect(checkTrailers('chore: x\n\nCo-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>')).toEqual([])
+    expect(
+      checkTrailers(
+        'chore: x\n\nCo-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>',
+      ),
+    ).toEqual([])
     expect(checkTrailers('feat: x\n\nbody mentions Co-Authored-By in the middle of a sentence')).toEqual([])
     expect(checkTrailers('feat: x')).toEqual([])
   })

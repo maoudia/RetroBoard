@@ -14,7 +14,8 @@ async function shareUrl(page: Page) {
   await page.keyboard.press('Escape')
   return url
 }
-const idOf = async (page: Page, text: string) => (await noteByText(page, text).first().getAttribute('data-testid'))!.replace('note-', '')
+const idOf = async (page: Page, text: string) =>
+  (await noteByText(page, text).first().getAttribute('data-testid'))!.replace('note-', '')
 async function openMenu(page: Page, id: string) {
   // Menus need settle time (Firefox, WebKit): open and wait until the items are there.
   await expect(async () => {
@@ -25,7 +26,10 @@ async function openMenu(page: Page, id: string) {
 const tray = (page: Page, colId: string) => page.locator(`[data-drafts-of="${colId}"]`)
 
 test.describe('edit in the writing zone', () => {
-  test('the menu opens the idea in the composer; the others see the old text until the save', async ({ page, browser }) => {
+  test('the menu opens the idea in the composer; the others see the old text until the save', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareUrl(page), 'Bob')
     await publishNote(page, 0, 'Slow CI')
@@ -104,7 +108,10 @@ test.describe('edit in the writing zone', () => {
     await settle(page)
   })
 
-  test('someone else\'s idea has no Edit and no Back to my drafts, and dropping it on the writing zone does nothing', async ({ page, browser }) => {
+  test("someone else's idea has no Edit and no Back to my drafts, and dropping it on the writing zone does nothing", async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const bob = await join(browser, await shareUrl(page), 'Bob')
     await publishNote(page, 0, 'Alice idea')
@@ -123,7 +130,10 @@ test.describe('edit in the writing zone', () => {
     await bob.ctx.close()
   })
 
-  test('being edited mark: the others see a light mark while the idea is open in the composer, never a board event', async ({ page, browser }) => {
+  test('being edited mark: the others see a light mark while the idea is open in the composer, never a board event', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareUrl(page), 'Bob')
     await publishNote(page, 0, 'Marked idea')
@@ -155,7 +165,7 @@ test.describe('edit in the writing zone', () => {
 })
 
 test.describe('unpublish', () => {
-  test('a facilitator sends Bob\'s idea back to Bob\'s drafts, once, and Bob is told', async ({ page, browser }) => {
+  test("a facilitator sends Bob's idea back to Bob's drafts, once, and Bob is told", async ({ page, browser }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const url = await shareUrl(page)
     const bob = await join(browser, url, 'Bob')
@@ -176,7 +186,9 @@ test.describe('unpublish', () => {
     for (const p of [page, bob.page, carol.page]) await expect(noteByText(p, 'Slow CI')).toHaveCount(0)
     await expect(tray(bob.page, col).locator('li')).toHaveCount(1)
     await expect(tray(bob.page, col)).toContainText('Slow CI')
-    await expect(bob.page.getByTestId('toasts').getByText('Alice a renvoyé votre idée dans vos brouillons')).toBeVisible()
+    await expect(
+      bob.page.getByTestId('toasts').getByText('Alice a renvoyé votre idée dans vos brouillons'),
+    ).toBeVisible()
     await expect(tray(page, col)).toHaveCount(0)
     await expect(tray(carol.page, col)).toHaveCount(0)
 
@@ -190,7 +202,10 @@ test.describe('unpublish', () => {
     await carol.ctx.close()
   })
 
-  test('the author takes an idea back from the menu: it tops the stack, and Undo puts it on the board again', async ({ page, browser }) => {
+  test('the author takes an idea back from the menu: it tops the stack, and Undo puts it on the board again', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareUrl(page), 'Bob')
     await publishNote(page, 0, 'Slow CI')
@@ -276,7 +291,10 @@ test.describe('unpublish', () => {
     await expect(noteByText(page, 'Voted idea')).toBeVisible()
   })
 
-  test('a locked board: Edit is disabled for the author with the reason, a facilitator can still edit, and nobody unpublishes', async ({ page, browser }) => {
+  test('a locked board: Edit is disabled for the author with the reason, a facilitator can still edit, and nobody unpublishes', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const bob = await join(browser, await shareUrl(page), 'Bob')
     await publishNote(bob.page, 0, 'Locked idea')
@@ -338,7 +356,10 @@ test.describe('unpublish', () => {
     await bob.ctx.close()
   })
 
-  test('rolling update: "Back to my drafts" is hidden while a person present does not announce it', async ({ page, browser }) => {
+  test('rolling update: "Back to my drafts" is hidden while a person present does not announce it', async ({
+    page,
+    browser,
+  }) => {
     // Alice's relay socket answers as if Bob's client predates the command: his presence is re-sealed without the flag.
     const alice = await browser.newContext({ locale: 'fr-FR' })
     const a = await alice.newPage()
@@ -347,13 +368,22 @@ test.describe('unpublish', () => {
       const server = ws.connectToServer()
       ws.onMessage((m) => server.send(m))
       server.onMessage(async (m) => {
-        const frame = typeof m === 'string' ? (JSON.parse(m) as { t: string; env?: { v: number; room: string; id: string; hlc: number; ct: string } }) : null
-        if (!frame || frame.t !== 'eph' || !frame.env || !contentKey) { ws.send(m); return }
+        const frame =
+          typeof m === 'string'
+            ? (JSON.parse(m) as { t: string; env?: { v: number; room: string; id: string; hlc: number; ct: string } })
+            : null
+        if (!frame || frame.t !== 'eph' || !frame.env || !contentKey) {
+          ws.send(m)
+          return
+        }
         const { env } = frame
         const head = { v: PROTOCOL_VERSION, room: env.room, id: env.id, hlc: env.hlc } as const
         const plain = await open(contentKey, fromBase64Url(env.ct)!, utf8(envelopeAad(head)))
         const live = plain ? parseLive(JSON.parse(new TextDecoder().decode(plain))) : null
-        if (!live || live.t !== 'presence') { ws.send(m); return }
+        if (!live || live.t !== 'presence') {
+          ws.send(m)
+          return
+        }
         const { unpublish: _drop, ...older } = live
         const ct = toBase64Url(await seal(contentKey, utf8(JSON.stringify(older)), utf8(envelopeAad(head))))
         ws.send(JSON.stringify({ t: 'eph', env: { ...env, ct } }))

@@ -15,35 +15,70 @@ const { move } = useFreshLinkMove()
 /** People present who announced a hybrid key and will be sent the new link; null while asking. */
 const reach = ref<number | null>(null)
 const busy = ref(false)
-watch(open, async (shown) => {
-  if (!shown) return
-  reach.value = null
-  busy.value = false
-  reach.value = await board.beginUpgrade()
-}, { immediate: true })
+watch(
+  open,
+  async (shown) => {
+    if (!shown) return
+    reach.value = null
+    busy.value = false
+    reach.value = await board.beginUpgrade()
+  },
+  { immediate: true },
+)
 
 async function upgrade() {
   if (busy.value) return
   busy.value = true
-  if (await move((current) => upgradedRing(current, { roomId: randomId(16), roomKey: randomId(32) }), null)) open.value = false
+  if (await move((current) => upgradedRing(current, { roomId: randomId(16), roomKey: randomId(32) }), null))
+    open.value = false
   else push(t('upgrade.failed'), 'warn')
   busy.value = false
 }
 </script>
 
 <template>
-  <BaseDialog :open="open" :title="t('upgrade.title')" width="480px" @update:open="(v: boolean) => { if (!v && !busy) open = false }">
+  <BaseDialog
+    :open="open"
+    :title="t('upgrade.title')"
+    width="480px"
+    @update:open="
+      (v: boolean) => {
+        if (!v && !busy) open = false
+      }
+    "
+  >
     <div class="body" data-testid="upgrade-dialog">
       <p class="muted">{{ t('upgrade.intro') }}</p>
-      <p class="muted" data-testid="upgrade-reach" aria-live="polite">{{ reach === null ? t('upgrade.checking') : reach > 0 ? t('upgrade.reach', { n: reach }) : t('upgrade.reach.none') }}</p>
+      <p class="muted" data-testid="upgrade-reach" aria-live="polite">
+        {{
+          reach === null
+            ? t('upgrade.checking')
+            : reach > 0
+              ? t('upgrade.reach', { n: reach })
+              : t('upgrade.reach.none')
+        }}
+      </p>
     </div>
     <template #footer>
-      <button class="btn btn-ghost" type="button" :disabled="busy" @click="open = false"><Icon name="lucide:x" /> {{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="button" :disabled="busy || reach === null" data-testid="upgrade-confirm" @click="upgrade"><Icon :name="busy ? 'lucide:loader' : 'lucide:atom'" /> {{ busy ? t('remove.moving') : t('upgrade.confirm') }}</button>
+      <button class="btn btn-ghost" type="button" :disabled="busy" @click="open = false">
+        <Icon name="lucide:x" /> {{ t('common.cancel') }}
+      </button>
+      <button
+        class="btn btn-primary"
+        type="button"
+        :disabled="busy || reach === null"
+        data-testid="upgrade-confirm"
+        @click="upgrade"
+      >
+        <Icon :name="busy ? 'lucide:loader' : 'lucide:atom'" /> {{ busy ? t('remove.moving') : t('upgrade.confirm') }}
+      </button>
     </template>
   </BaseDialog>
 </template>
 
 <style scoped>
-.body { display: grid; gap: .6rem; }
+.body {
+  display: grid;
+  gap: 0.6rem;
+}
 </style>

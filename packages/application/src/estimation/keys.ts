@@ -23,5 +23,10 @@ export function matchTyped(deck: readonly string[], typed: string): TypedCard {
 }
 
 /** The key that adds to the typed text: one printable character, with no modifier. Anything else (arrows, Tab, Ctrl+C) is not a card key. */
-export const cardKey = (e: { readonly key: string; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean }): string | null =>
+export const cardKey = (e: {
+  readonly key: string
+  readonly ctrlKey?: boolean
+  readonly metaKey?: boolean
+  readonly altKey?: boolean
+}): string | null =>
   !e.ctrlKey && !e.metaKey && !e.altKey && [...e.key].length === 1 && e.key.trim() !== '' ? e.key : null

@@ -6,7 +6,16 @@ import { CELEBRATION_MS, createCelebrationQueue, playCelebration, QUEUE_MAX, STA
 
 const NOW = 1_000_000
 const action = (id: string, status: ActionStatus, at = NOW - 1000, sourceNote?: string): ActionItem => ({
-  id, text: id, owner: '', done: status === 'done', status, history: [{ status: 'todo', at: 1 }, ...(status === 'todo' ? [] : [{ status, at }])], due: null, carriedFrom: null, sourceNote, createdAt: 1,
+  id,
+  text: id,
+  owner: '',
+  done: status === 'done',
+  status,
+  history: [{ status: 'todo', at: 1 }, ...(status === 'todo' ? [] : [{ status, at }])],
+  due: null,
+  carriedFrom: null,
+  sourceNote,
+  createdAt: 1,
 })
 const snap = (actions: ActionItem[], now = NOW) => ({ actions, now }) as unknown as Snapshot
 
@@ -16,7 +25,9 @@ describe('doneTransitions: only live moves to done', () => {
     expect(doneTransitions(null, snap([action('a', 'done')]))).toEqual([])
     // Live: todo then done a second ago, with its source idea.
     const todo = snap([action('a', 'todo', 0, 'n1')])
-    expect(doneTransitions(todo, snap([action('a', 'done', NOW - 1000, 'n1')]))).toEqual([{ actionId: 'a', sourceId: 'n1' }])
+    expect(doneTransitions(todo, snap([action('a', 'done', NOW - 1000, 'n1')]))).toEqual([
+      { actionId: 'a', sourceId: 'n1' },
+    ])
     // Replayed or caught up by anti-entropy: the change is old.
     expect(doneTransitions(todo, snap([action('a', 'done', NOW - LIVE_WINDOW_MS - 1, 'n1')]))).toEqual([])
     // Already done before: nothing again on the next snapshot.
@@ -24,7 +35,9 @@ describe('doneTransitions: only live moves to done', () => {
     // Done then reopened: no celebration when it leaves done, and again when it comes back.
     const done = snap([action('a', 'done')])
     expect(doneTransitions(done, snap([action('a', 'doing', NOW)]))).toEqual([])
-    expect(doneTransitions(snap([action('a', 'doing')]), snap([action('a', 'done', NOW)]))).toEqual([{ actionId: 'a', sourceId: null }])
+    expect(doneTransitions(snap([action('a', 'doing')]), snap([action('a', 'done', NOW)]))).toEqual([
+      { actionId: 'a', sourceId: null },
+    ])
   })
 
   it('an action that appears already done (a carry-over or a history load) does not celebrate', () => {
@@ -33,7 +46,11 @@ describe('doneTransitions: only live moves to done', () => {
 
   it('several ideas done at once are all reported', () => {
     const prev = snap([action('a', 'todo'), action('b', 'doing'), action('c', 'todo')])
-    expect(doneTransitions(prev, snap([action('a', 'done'), action('b', 'done'), action('c', 'todo')])).map((m) => m.actionId)).toEqual(['a', 'b'])
+    expect(
+      doneTransitions(prev, snap([action('a', 'done'), action('b', 'done'), action('c', 'todo')])).map(
+        (m) => m.actionId,
+      ),
+    ).toEqual(['a', 'b'])
   })
 })
 
@@ -55,13 +72,20 @@ describe('createCelebrationQueue: one at a time, three at most, then one combine
   function harness() {
     const log: string[] = []
     const finish: (() => void)[] = []
-    const queue = createCelebrationQueue<string>({ run: (job, done) => { log.push(job); finish.push(done) }, combine: (jobs) => `combined:${jobs.length}` })
+    const queue = createCelebrationQueue<string>({
+      run: (job, done) => {
+        log.push(job)
+        finish.push(done)
+      },
+      combine: (jobs) => `combined:${jobs.length}`,
+    })
     return { log, queue, next: () => finish.shift()!() }
   }
 
   it('starts the first at once and holds the others until it ends', () => {
     const h = harness()
-    h.queue.push('a'); h.queue.push('b')
+    h.queue.push('a')
+    h.queue.push('b')
     expect(h.log).toEqual(['a'])
     h.next()
     expect(h.log).toEqual(['a', 'b'])
@@ -80,8 +104,12 @@ describe('createCelebrationQueue: one at a time, three at most, then one combine
 
   it('a job finished twice does not start two successors, and an idle queue starts again', () => {
     const h = harness()
-    h.queue.push('a'); h.queue.push('b'); h.queue.push('c')
-    h.next(); h.next(); h.next()
+    h.queue.push('a')
+    h.queue.push('b')
+    h.queue.push('c')
+    h.next()
+    h.next()
+    h.next()
     expect(h.log).toEqual(['a', 'b', 'c'])
     h.queue.push('d')
     expect(h.log).toEqual(['a', 'b', 'c', 'd'])
@@ -89,18 +117,57 @@ describe('createCelebrationQueue: one at a time, three at most, then one combine
 })
 
 describe('reduced motion: a static check mark for 600 ms, no animation', () => {
-  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 
   function fakeDom(reduced: boolean) {
-    const made: { className: string; children: unknown[]; dataset: Record<string, string>; removed: boolean; textContent: string }[] = []
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }), devicePixelRatio: 1, innerWidth: 800, innerHeight: 600 })
+    const made: {
+      className: string
+      children: unknown[]
+      dataset: Record<string, string>
+      removed: boolean
+      textContent: string
+    }[] = []
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: reduced }),
+      devicePixelRatio: 1,
+      innerWidth: 800,
+      innerHeight: 600,
+    })
     vi.stubGlobal('document', {
       documentElement: { dataset: {} },
       body: { appendChild: vi.fn() },
-      createElement: () => { const e = { className: '', children: [] as unknown[], dataset: {} as Record<string, string>, removed: false, textContent: '', style: { setProperty: vi.fn() }, setAttribute: vi.fn(), appendChild(c: unknown) { e.children.push(c) }, remove() { e.removed = true } }; made.push(e); return e },
+      createElement: () => {
+        const e = {
+          className: '',
+          children: [] as unknown[],
+          dataset: {} as Record<string, string>,
+          removed: false,
+          textContent: '',
+          style: { setProperty: vi.fn() },
+          setAttribute: vi.fn(),
+          appendChild(c: unknown) {
+            e.children.push(c)
+          },
+          remove() {
+            e.removed = true
+          },
+        }
+        made.push(e)
+        return e
+      },
     })
     vi.stubGlobal('getComputedStyle', () => ({ position: 'static' }))
-    const host = { style: { position: '' }, children: [] as unknown[], appendChild(c: unknown) { host.children.push(c) }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 10, height: 10 }) }
+    const host = {
+      style: { position: '' },
+      children: [] as unknown[],
+      appendChild(c: unknown) {
+        host.children.push(c)
+      },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 10, height: 10 }),
+    }
     return { host: host as unknown as HTMLElement, made }
   }
 

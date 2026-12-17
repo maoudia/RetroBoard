@@ -7,19 +7,28 @@ const floor = { score: 100, packages: { domain: 100, sync: 100 } }
 
 describe('mutation ratchet', () => {
   it('scores detected over detected plus undetected, ignoring the ignored ones', () => {
-    const r = score({ 'packages/domain/src/a.ts': file('Killed', 'Timeout', 'Ignored'), 'packages/sync/src/b.ts': file('Killed', 'Survived', 'NoCoverage', 'CompileError') })
+    const r = score({
+      'packages/domain/src/a.ts': file('Killed', 'Timeout', 'Ignored'),
+      'packages/sync/src/b.ts': file('Killed', 'Survived', 'NoCoverage', 'CompileError'),
+    })
     expect(r.packages.domain.score).toBe(100)
     expect(r.packages.sync).toMatchObject({ score: 33.33, survived: 1, noCoverage: 1 })
     expect(r.score).toBe(60)
   })
 
   it('passes at 100 percent everywhere', () => {
-    const current = score({ 'packages/domain/src/a.ts': file('Killed'), 'packages/sync/src/b.ts': file('Killed', 'Timeout') })
+    const current = score({
+      'packages/domain/src/a.ts': file('Killed'),
+      'packages/sync/src/b.ts': file('Killed', 'Timeout'),
+    })
     expect(failuresOf(current, floor, null)).toEqual([])
   })
 
   it('fails on one surviving mutant, for the package and for the total', () => {
-    const current = score({ 'packages/domain/src/a.ts': file(...Array(199).fill('Killed'), 'Survived'), 'packages/sync/src/b.ts': file('Killed') })
+    const current = score({
+      'packages/domain/src/a.ts': file(...Array(199).fill('Killed'), 'Survived'),
+      'packages/sync/src/b.ts': file('Killed'),
+    })
     const failures = failuresOf(current, floor, null)
     expect(failures).toHaveLength(2)
     expect(failures[0]).toContain('overall')
@@ -27,7 +36,10 @@ describe('mutation ratchet', () => {
   })
 
   it('fails on a mutant without coverage as on a survivor', () => {
-    const current = score({ 'packages/domain/src/a.ts': file('Killed', 'NoCoverage'), 'packages/sync/src/b.ts': file('Killed') })
+    const current = score({
+      'packages/domain/src/a.ts': file('Killed', 'NoCoverage'),
+      'packages/sync/src/b.ts': file('Killed'),
+    })
     expect(failuresOf(current, floor, null).some((f) => f.startsWith('domain'))).toBe(true)
   })
 

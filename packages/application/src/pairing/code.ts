@@ -46,7 +46,12 @@ export const formatPairingCode = (code: PairingCode): string => `${code.channel}
 /** What a person typed or scanned: any case, accents, spaces or hyphens. Null when it is not a code. */
 export function parsePairingCode(text: string): PairingCode | null {
   // Stryker disable next-line Regex: empty parts are filtered out
-  const parts = text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+  const parts = text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
   const [channel, ...words] = parts
   if (!channel || !/^\d{4}$/.test(channel) || words.length !== PAIRING_WORD_COUNT) return null
   return words.every((w) => PAIRING_WORDS.includes(w)) ? { channel, words } : null

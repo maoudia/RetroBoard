@@ -6,17 +6,30 @@ export function useBoardAnnouncements() {
   const announcer = useLiveAnnouncer()
   let seen: Set<string> | null = null
 
-  watch(() => board.snapshot?.notes, (notes) => {
-    if (!notes) { seen = null; return }
-    for (const id of newIds(seen, notes.map((n) => n.id))) {
-      const n = notes.find((x) => x.id === id)
-      if (!n || n.mine) continue
-      announcer.collect({ kind: 'note', column: board.columns.find((c) => c.id === n.columnId)?.title ?? '' })
-    }
-    seen = new Set(notes.map((n) => n.id))
-  }, { immediate: true })
+  watch(
+    () => board.snapshot?.notes,
+    (notes) => {
+      if (!notes) {
+        seen = null
+        return
+      }
+      for (const id of newIds(
+        seen,
+        notes.map((n) => n.id),
+      )) {
+        const n = notes.find((x) => x.id === id)
+        if (!n || n.mine) continue
+        announcer.collect({ kind: 'note', column: board.columns.find((c) => c.id === n.columnId)?.title ?? '' })
+      }
+      seen = new Set(notes.map((n) => n.id))
+    },
+    { immediate: true },
+  )
 
-  watch(() => board.countsHidden, (hidden, was) => {
-    if (was && !hidden) announcer.collect({ kind: 'revealed' })
-  })
+  watch(
+    () => board.countsHidden,
+    (hidden, was) => {
+      if (was && !hidden) announcer.collect({ kind: 'revealed' })
+    },
+  )
 }

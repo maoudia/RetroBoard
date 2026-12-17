@@ -11,7 +11,10 @@ export const fromUtf8 = (bytes: Uint8Array): string => decoder.decode(bytes)
 export function concat(...parts: Uint8Array[]): Bytes {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let offset = 0
-  for (const p of parts) { out.set(p, offset); offset += p.length }
+  for (const p of parts) {
+    out.set(p, offset)
+    offset += p.length
+  }
   return out
 }
 

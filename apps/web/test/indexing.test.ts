@@ -33,23 +33,51 @@ describe('indexing switch', () => {
   })
 
   it('sets noindex on every page while off', () => {
-    for (const p of ['/', '/new', '/formats/starfish/', '/boards']) expect(robotsMeta('none', p)).toBe('noindex, nofollow')
+    for (const p of ['/', '/new', '/formats/starfish/', '/boards'])
+      expect(robotsMeta('none', p)).toBe('noindex, nofollow')
   })
 
   it('sets index on the public pages only once on, noindex on the private ones always', () => {
     expect(meta('public')).toBe('index, follow')
-    for (const p of ['/new', '/formats/starfish/', '/en/formats/', '/guide/en/']) expect(robotsMeta('public', p), p).toBe('index, follow')
-    for (const p of ['/boards', '/boards.html', '/board', '/check', '/offline', '/dev/service-pages', '/storage/callback']) expect(robotsMeta('public', p), p).toBe('noindex, nofollow')
+    for (const p of ['/new', '/formats/starfish/', '/en/formats/', '/guide/en/'])
+      expect(robotsMeta('public', p), p).toBe('index, follow')
+    for (const p of [
+      '/boards',
+      '/boards.html',
+      '/board',
+      '/check',
+      '/offline',
+      '/dev/service-pages',
+      '/storage/callback',
+    ])
+      expect(robotsMeta('public', p), p).toBe('noindex, nofollow')
   })
 
   it('rewrites the robots meta of a built page and leaves the rest alone', () => {
-    const html = '<head><meta name="viewport" content="x"><meta name="robots" content="index, follow"><title>t</title></head>'
-    expect(withRobotsMeta(html, 'noindex, nofollow')).toBe('<head><meta name="viewport" content="x"><meta name="robots" content="noindex, nofollow"><title>t</title></head>')
+    const html =
+      '<head><meta name="viewport" content="x"><meta name="robots" content="index, follow"><title>t</title></head>'
+    expect(withRobotsMeta(html, 'noindex, nofollow')).toBe(
+      '<head><meta name="viewport" content="x"><meta name="robots" content="noindex, nofollow"><title>t</title></head>',
+    )
     expect(withRobotsMeta('<head></head>', 'noindex, nofollow')).toBe('<head></head>')
   })
 
   it('reads the private routes the same way as the protocol package, for the paths of the site', () => {
-    for (const p of ['/', '/new', '/boards', '/boards/x', '/board', '/check', '/offline', '/dev/a', '/storage/callback', '/boardroom', '/devices', '/formats/']) expect(isPrivate(p), p).toBe(isPrivatePath(p))
+    for (const p of [
+      '/',
+      '/new',
+      '/boards',
+      '/boards/x',
+      '/board',
+      '/check',
+      '/offline',
+      '/dev/a',
+      '/storage/callback',
+      '/boardroom',
+      '/devices',
+      '/formats/',
+    ])
+      expect(isPrivate(p), p).toBe(isPrivatePath(p))
   })
 })
 
@@ -57,7 +85,12 @@ describe('sitemap', () => {
   const files = ['index.html', 'new.html', 'privacy.html', 'boards.html', 'board.html', 'check.html', 'offline.html', 'dev/service-pages.html', 'storage/callback.html', '404.html', '200.html', 'busy.html', 'maintenance.html', 'unsupported.html', 'formats/index.html', 'formats/starfish/index.html', 'en/formats/index.html', 'en/formats/starfish/index.html', 'guide/en/index.html', 'guide/en/create.html', 'whats-new.html', 'en/whats-new.html', 'poker.html', 'poker/room.html', 'scrum-poker.html', 'en/scrum-poker.html', '_nuxt/x.html']
 
   it('maps files to URLs', () => {
-    expect([pathOf('index.html'), pathOf('new.html'), pathOf('formats/starfish/index.html'), pathOf('guide/en/create.html')]).toEqual(['/', '/new', '/formats/starfish/', '/guide/en/create'])
+    expect([
+      pathOf('index.html'),
+      pathOf('new.html'),
+      pathOf('formats/starfish/index.html'),
+      pathOf('guide/en/create.html'),
+    ]).toEqual(['/', '/new', '/formats/starfish/', '/guide/en/create'])
   })
 
   it('lists the public pages and no private, error or service URL', () => {
@@ -76,7 +109,13 @@ describe('sitemap', () => {
 
   it('has a French and an English page for every format of the catalogue, whatever the catalogue holds', () => {
     const generated = TEMPLATES.flatMap((x) => (['fr', 'en'] as const).map((l) => formatPath(x.id, l)))
-    const built = (publicPaths(['formats/index.html', 'en/formats/index.html', ...generated.map((p) => `${p.slice(1)}index.html`)]) as string[]).filter((p) => /\/formats\/.+/.test(p))
+    const built = (
+      publicPaths([
+        'formats/index.html',
+        'en/formats/index.html',
+        ...generated.map((p) => `${p.slice(1)}index.html`),
+      ]) as string[]
+    ).filter((p) => /\/formats\/.+/.test(p))
     expect(built.sort()).toEqual([...generated].sort())
     expect(new Set(generated).size).toBe(TEMPLATES.length * 2)
   })

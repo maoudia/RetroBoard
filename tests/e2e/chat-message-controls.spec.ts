@@ -2,8 +2,15 @@ import { expect, type Page, test } from '@playwright/test'
 import { axe, createBoard, join, settle } from './helpers'
 
 const rowOf = (page: Page, text: string) => page.locator('[data-testid^="chat-row-"]').filter({ hasText: text })
-const say = async (page: Page, text: string) => { await page.getByTestId('chat-input').fill(text); await page.getByTestId('chat-send').click() }
-const openChat = async (page: Page) => { await page.getByTestId('btn-chat').scrollIntoViewIfNeeded(); await page.getByTestId('btn-chat').click(); await expect(page.getByTestId('chat-panel')).toBeVisible() }
+const say = async (page: Page, text: string) => {
+  await page.getByTestId('chat-input').fill(text)
+  await page.getByTestId('chat-send').click()
+}
+const openChat = async (page: Page) => {
+  await page.getByTestId('btn-chat').scrollIntoViewIfNeeded()
+  await page.getByTestId('btn-chat').click()
+  await expect(page.getByTestId('chat-panel')).toBeVisible()
+}
 
 async function room(page: Page, browser: Parameters<typeof join>[0]) {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
@@ -17,7 +24,10 @@ async function room(page: Page, browser: Parameters<typeof join>[0]) {
 }
 
 for (const width of [1280, 360]) {
-  test(`edit, delete and moderate chat messages at ${width}px (change chat-message-controls)`, async ({ page, browser }) => {
+  test(`edit, delete and moderate chat messages at ${width}px (change chat-message-controls)`, async ({
+    page,
+    browser,
+  }) => {
     await page.setViewportSize({ width, height: 800 })
     const { bob, carol } = await room(page, browser)
     await bob.page.setViewportSize({ width, height: 800 })
@@ -50,7 +60,8 @@ for (const width of [1280, 360]) {
     await rowOf(page, 'Plain line').locator('[data-testid^="chat-more-"]').click()
     await expect(page.locator('[data-testid$="-item"]')).toHaveCount(0)
     await page.locator('[data-testid^="chat-delete-"]').click()
-    for (const p of [page, bob.page, carol.page]) await expect(p.getByTestId('chat-log')).toContainText('Message supprimé par un animateur')
+    for (const p of [page, bob.page, carol.page])
+      await expect(p.getByTestId('chat-log')).toContainText('Message supprimé par un animateur')
 
     // The author deletes their own line: neutral tombstone for all.
     await rowOf(bob.page, 'Five more minutes?').locator('[data-testid^="chat-more-"]').click()
@@ -72,7 +83,10 @@ for (const width of [1280, 360]) {
   })
 }
 
-test('undo within 5 s keeps the message, and a closed tab still sends the delete (change chat-message-controls)', async ({ page, browser }) => {
+test('undo within 5 s keeps the message, and a closed tab still sends the delete (change chat-message-controls)', async ({
+  page,
+  browser,
+}) => {
   const { bob, carol } = await room(page, browser)
   await say(bob.page, 'Take it back')
   await expect(rowOf(page, 'Take it back')).toBeVisible()
@@ -117,7 +131,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await rowOf(page, 'A line to edit').locator('[data-testid^="chat-more-"]').click()
     await settle(page)
     const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-    const check = async () => (await axe(page).withTags(tags).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)
+    const check = async () =>
+      (await axe(page).withTags(tags).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)
     expect(await check()).toEqual([])
     await page.locator('[data-testid$="-item"]').click()
     await settle(page)

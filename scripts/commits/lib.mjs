@@ -27,7 +27,9 @@ export function checkMessage(message) {
  * Co-authored-by trailer for bots on squash merges (release-please, Dependabot): those are not written by anybody and stay allowed.
  */
 export function checkTrailers(message) {
-  const bad = String(message).split('\n').filter((l) => /^co-authored-by:/i.test(l.trim()) && !/\[bot\]/i.test(l))
+  const bad = String(message)
+    .split('\n')
+    .filter((l) => /^co-authored-by:/i.test(l.trim()) && !/\[bot\]/i.test(l))
   return bad.map((l) => `"${l.trim()}": no co-author trailers (one author only: Claude <noreply@anthropic.com>)`)
 }
 

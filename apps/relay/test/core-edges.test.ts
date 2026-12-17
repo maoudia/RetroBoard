@@ -32,9 +32,17 @@ describe('error pages edges', () => {
   it('answers a HEAD without a body, for the branded page and for the text', async () => {
     const head = new Request('https://x.test/', { method: 'HEAD', headers: { Accept: 'text/html' } })
     const page = pickErrorResponse(head, 404, new Response('<h1>nope</h1>'), 'Not found')
-    expect([page.status, page.headers.get('content-type'), await page.text()]).toEqual([404, 'text/html; charset=utf-8', ''])
+    expect([page.status, page.headers.get('content-type'), await page.text()]).toEqual([
+      404,
+      'text/html; charset=utf-8',
+      '',
+    ])
     const text = pickErrorResponse(new Request('https://x.test/', { method: 'HEAD' }), 404, null, 'Not found')
-    expect([text.status, text.headers.get('content-type'), await text.text()]).toEqual([404, 'text/plain; charset=utf-8', ''])
+    expect([text.status, text.headers.get('content-type'), await text.text()]).toEqual([
+      404,
+      'text/plain; charset=utf-8',
+      '',
+    ])
   })
 })
 
@@ -87,20 +95,35 @@ describe('CSP hashes of the build', () => {
   })
 
   it('are empty when the asset layer fails', async () => {
-    expect(await load({ fetch: async () => { throw new Error('down') } })).toEqual({ scripts: [], styles: [] })
+    expect(
+      await load({
+        fetch: async () => {
+          throw new Error('down')
+        },
+      }),
+    ).toEqual({ scripts: [], styles: [] })
   })
 })
 
 describe('provider settings edges', () => {
   it('offers no fake endpoints for a blank list', async () => {
-    const body = await providersResponse({ ONEDRIVE_CLIENT_ID: '11111111-2222-3333-4444-555555555555', FAKE_PROVIDER_ORIGINS: '' }, false).json()
+    const body = await providersResponse(
+      { ONEDRIVE_CLIENT_ID: '11111111-2222-3333-4444-555555555555', FAKE_PROVIDER_ORIGINS: '' },
+      false,
+    ).json()
     expect(body).toEqual({ onedrive: { clientId: '11111111-2222-3333-4444-555555555555' } })
   })
 })
 
 describe('handleHttp edges', () => {
   const deps = (over: Partial<HttpDeps> = {}): HttpDeps => ({
-    assets: { fetch: async (r) => new Response(new URL(typeof r === 'string' ? r : r.url).pathname === '/_csp.json' ? '{"scripts":[],"styles":[]}' : 'gone', { status: new URL(typeof r === 'string' ? r : r.url).pathname === '/_csp.json' ? 200 : 404 }) },
+    assets: {
+      fetch: async (r) =>
+        new Response(
+          new URL(typeof r === 'string' ? r : r.url).pathname === '/_csp.json' ? '{"scripts":[],"styles":[]}' : 'gone',
+          { status: new URL(typeof r === 'string' ? r : r.url).pathname === '/_csp.json' ? 200 : 404 },
+        ),
+    },
     settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '1' },
     clientIp: null,
     relay: async () => new Response('relayed'),
@@ -109,13 +132,21 @@ describe('handleHttp edges', () => {
 
   it('counts every client of an unknown address together for the page limit', async () => {
     const d = deps()
-    const get = () => handleHttp(new Request('https://retroboard.example/boards', { headers: { Accept: 'text/html' } }), d)
+    const get = () =>
+      handleHttp(new Request('https://retroboard.example/boards', { headers: { Accept: 'text/html' } }), d)
     expect((await get()).status).toBe(404)
     expect((await get()).status).toBe(429)
   })
 
   it('answers a missing page in plain text when the branded one is not available either', async () => {
-    const res = await handleHttp(new Request('https://retroboard.example/nowhere', { headers: { Accept: 'text/html' } }), deps({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0' } }))
-    expect([res.status, res.headers.get('content-type'), await res.text()]).toEqual([404, 'text/plain; charset=utf-8', 'Not found'])
+    const res = await handleHttp(
+      new Request('https://retroboard.example/nowhere', { headers: { Accept: 'text/html' } }),
+      deps({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0' } }),
+    )
+    expect([res.status, res.headers.get('content-type'), await res.text()]).toEqual([
+      404,
+      'text/plain; charset=utf-8',
+      'Not found',
+    ])
   })
 })

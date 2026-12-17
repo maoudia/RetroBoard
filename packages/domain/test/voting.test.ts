@@ -7,7 +7,9 @@ function board() {
   h.run({ t: 'note.add', columnId: h.col(0), text: 'a' })
   h.run({ t: 'note.add', columnId: h.col(0), text: 'b' })
   h.run({ t: 'note.add', columnId: h.col(0), text: 'c' })
-  const [a, b, c] = Object.values(h.state.notes).sort((x, y) => x.text.localeCompare(y.text)).map((n) => n.id) as [string, string, string]
+  const [a, b, c] = Object.values(h.state.notes)
+    .sort((x, y) => x.text.localeCompare(y.text))
+    .map((n) => n.id) as [string, string, string]
   return { h, a, b, c }
 }
 const snap = (h: ReturnType<typeof harness>, cid = alice.cid) => buildSnapshot(h.state, { cid }, [], h.now)
@@ -152,12 +154,20 @@ describe('merging clusters', () => {
     const { h, a, b } = board()
     h.run({ t: 'note.add', columnId: h.col(1), text: 'x' })
     h.run({ t: 'note.add', columnId: h.col(1), text: 'y' })
-    const [x, y] = Object.values(h.state.notes).filter((n) => n.columnId === h.col(1)).map((n) => n.id) as [string, string]
+    const [x, y] = Object.values(h.state.notes)
+      .filter((n) => n.columnId === h.col(1))
+      .map((n) => n.id) as [string, string]
     h.run({ t: 'note.group', id: a, ontoId: b })
     h.run({ t: 'note.group', id: x, ontoId: y })
-    expect(h.run({ t: 'group.merge', id: h.state.notes[a]!.groupId!, ontoId: h.state.notes[x]!.groupId! })).toEqual({ ok: false, error: 'same-column-required' })
+    expect(h.run({ t: 'group.merge', id: h.state.notes[a]!.groupId!, ontoId: h.state.notes[x]!.groupId! })).toEqual({
+      ok: false,
+      error: 'same-column-required',
+    })
     h.run({ t: 'settings.update', locked: true })
-    expect(h.run({ t: 'group.merge', id: h.state.notes[a]!.groupId!, ontoId: h.state.notes[x]!.groupId! })).toEqual({ ok: false, error: 'locked' })
+    expect(h.run({ t: 'group.merge', id: h.state.notes[a]!.groupId!, ontoId: h.state.notes[x]!.groupId! })).toEqual({
+      ok: false,
+      error: 'locked',
+    })
   })
 })
 
@@ -171,7 +181,10 @@ describe('moving a cluster to another column', () => {
     expect(h.run({ t: 'group.move', id: g, columnId: h.col(0) }).ok).toBe(true)
     expect(h.run({ t: 'group.move', id: g, columnId: h.col(1) }).ok).toBe(true)
     expect(h.state.groups[g]).toMatchObject({ columnId: h.col(1), title: 'Pipeline', voters: [alice.cid] })
-    expect([a, b].map((id) => [h.state.notes[id]!.columnId, h.state.notes[id]!.groupId])).toEqual([[h.col(1), g], [h.col(1), g]])
+    expect([a, b].map((id) => [h.state.notes[id]!.columnId, h.state.notes[id]!.groupId])).toEqual([
+      [h.col(1), g],
+      [h.col(1), g],
+    ])
     expect(h.state.notes[Object.keys(h.state.notes).find((id) => ![a, b].includes(id))!]!.columnId).toBe(h.col(0))
   })
 

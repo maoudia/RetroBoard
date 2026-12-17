@@ -6,7 +6,7 @@ const ago = (ms: number) => NOW - ms
 
 describe('lastOpenedLabel', () => {
   it('says just now under a minute', () => {
-    expect(lastOpenedLabel(ago(20_000), NOW, 'fr')).toBe('à l\'instant')
+    expect(lastOpenedLabel(ago(20_000), NOW, 'fr')).toBe("à l'instant")
     expect(lastOpenedLabel(ago(20_000), NOW, 'en')).toBe('just now')
   })
 

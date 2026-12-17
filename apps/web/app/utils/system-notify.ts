@@ -6,7 +6,11 @@ export async function askNotifyPermission(): Promise<boolean> {
   if (!canNotify()) return false
   if (Notification.permission === 'granted') return true
   if (Notification.permission === 'denied') return false
-  try { return (await Notification.requestPermission()) === 'granted' } catch { return false }
+  try {
+    return (await Notification.requestPermission()) === 'granted'
+  } catch {
+    return false
+  }
 }
 
 /** Shows a notification when permission was granted and the tab is in the background. */
@@ -14,9 +18,14 @@ export function systemNotify(title: string, body: string): boolean {
   if (!canNotify() || Notification.permission !== 'granted' || !document.hidden) return false
   try {
     const n = new Notification(title, { body, tag: 'retroboard-time', silent: true })
-    n.onclick = () => { window.focus(); n.close() }
+    n.onclick = () => {
+      window.focus()
+      n.close()
+    }
     return true
-  } catch { return false }
+  } catch {
+    return false
+  }
 }
 
 /** One system notification of the attention model (change attention-and-notifications). */
@@ -36,7 +45,12 @@ export function showAttentionNotice(n: AttentionNotice): boolean {
   if (!canNotify() || Notification.permission !== 'granted') return false
   try {
     const note = new Notification(n.title, { body: n.body, tag: n.tag, silent: !n.sound })
-    note.onclick = () => { n.onClick(); note.close() }
+    note.onclick = () => {
+      n.onClick()
+      note.close()
+    }
     return true
-  } catch { return false }
+  } catch {
+    return false
+  }
 }

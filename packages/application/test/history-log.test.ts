@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { type BoardState, type Command, emptyLedger, foldAll, type NoteRecord, reduce, type VerifiedEvent } from '@retroboard/domain'
+import {
+  type BoardState,
+  type Command,
+  emptyLedger,
+  foldAll,
+  type NoteRecord,
+  reduce,
+  type VerifiedEvent,
+} from '@retroboard/domain'
 import { alice, bob, harness } from '@retroboard/testkit'
 import { historyOf, REWIND_MAX_COMMANDS, restoreCommands, rewindPlan } from '../src'
 
@@ -10,9 +18,16 @@ const eid = (n: number) => `01J${String(n).padStart(23, '0')}`
 
 /** A signed-event log by hand: genesis, then commands by the facilitator or Bob. */
 function log() {
-  const events: VerifiedEvent[] = [{ id: eid(1), at: 10, author: FAC, body: { t: 'genesis', roomId, facilitatorKey: FAC } }]
+  const events: VerifiedEvent[] = [
+    { id: eid(1), at: 10, author: FAC, body: { t: 'genesis', roomId, facilitatorKey: FAC } },
+  ]
   const add = (cmd: Command, author = FAC, name: string | null = 'Alice', showName = true): string => {
-    events.push({ id: eid(events.length + 1), at: 10 + events.length * 100, author, body: { t: 'cmd', cmd, name, showName } })
+    events.push({
+      id: eid(events.length + 1),
+      at: 10 + events.length * 100,
+      author,
+      body: { t: 'cmd', cmd, name, showName },
+    })
     return eid(events.length)
   }
   const board = () => foldAll(emptyLedger(roomId), events).board
@@ -26,7 +41,10 @@ function started() {
   const col = l.board().columns.map((c) => c.id)
   l.add({ t: 'note.add', columnId: col[0]!, text: 'one' })
   l.add({ t: 'note.add', columnId: col[0]!, text: 'two' })
-  const ids = Object.fromEntries(Object.values(l.board().notes).map((n) => [n.text, n.id])) as Record<'one' | 'two', string>
+  const ids = Object.fromEntries(Object.values(l.board().notes).map((n) => [n.text, n.id])) as Record<
+    'one' | 'two',
+    string
+  >
   return { ...l, col, ids }
 }
 
@@ -95,7 +113,7 @@ describe('unpublish in the history', () => {
     expect(plan.skipped).toBe(0)
   })
 
-  it('lists a facilitator unpublishing a participant\'s idea', () => {
+  it("lists a facilitator unpublishing a participant's idea", () => {
     const l = started()
     l.add({ t: 'note.add', columnId: l.col[0]!, text: 'bob' }, BOB, 'Bob', false)
     const id = Object.values(l.board().notes).find((n) => n.text === 'bob')!.id
@@ -127,8 +145,12 @@ describe('rewindPlan', () => {
 function board() {
   const h = harness()
   h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', title: 'T' })
-  for (const [i, text] of ['one', 'two', 'three', 'four'].entries()) h.run({ t: 'note.add', columnId: h.col(0), text }, i % 2 ? bob : alice)
-  const ids = Object.fromEntries(Object.values(h.state.notes).map((n) => [n.text, n.id])) as Record<'one' | 'two' | 'three' | 'four', string>
+  for (const [i, text] of ['one', 'two', 'three', 'four'].entries())
+    h.run({ t: 'note.add', columnId: h.col(0), text }, i % 2 ? bob : alice)
+  const ids = Object.fromEntries(Object.values(h.state.notes).map((n) => [n.text, n.id])) as Record<
+    'one' | 'two' | 'three' | 'four',
+    string
+  >
   return { h, ids }
 }
 
@@ -137,15 +159,24 @@ function apply(state: BoardState, commands: Command[]): BoardState {
   let s = state
   let n = 0
   for (const c of commands) {
-    const out = reduce(s, c, { cid: 'fac', name: null, showName: false, moderator: true }, { now: 1, newId: () => `real${n++}` })
+    const out = reduce(
+      s,
+      c,
+      { cid: 'fac', name: null, showName: false, moderator: true },
+      { now: 1, newId: () => `real${n++}` },
+    )
     if (out.ok) s = out.state
   }
   return s
 }
-const shape = (s: BoardState) => Object.values(s.notes).map((n) => `${n.id}|${n.columnId}|${n.text}|${n.color}`).sort()
+const shape = (s: BoardState) =>
+  Object.values(s.notes)
+    .map((n) => `${n.id}|${n.columnId}|${n.text}|${n.color}`)
+    .sort()
 const partition = (s: BoardState) => {
   const byGroup = new Map<string, string[]>()
-  for (const n of Object.values(s.notes)) if (n.groupId) byGroup.set(n.groupId, [...(byGroup.get(n.groupId) ?? []), n.id])
+  for (const n of Object.values(s.notes))
+    if (n.groupId) byGroup.set(n.groupId, [...(byGroup.get(n.groupId) ?? []), n.id])
   return [...byGroup.values()].map((v) => v.sort().join(',')).sort()
 }
 
@@ -216,7 +247,9 @@ describe('restoreCommands', () => {
     h.run({ t: 'note.add', columnId: h.col(0), text: 'late' })
     expect(h.run({ t: 'note.delete', id: ids.four }, bob).ok).toBe(true)
     const plan = restoreCommands(before, h.state)
-    expect(plan.commands).toEqual([{ t: 'note.add', columnId: h.col(0), text: 'four', color: before.notes[ids.four]!.color }])
+    expect(plan.commands).toEqual([
+      { t: 'note.add', columnId: h.col(0), text: 'four', color: before.notes[ids.four]!.color },
+    ])
     expect(plan.skipped).toBe(0)
     const notes = Object.values(apply(h.state, plan.commands).notes)
     expect(notes.some((n) => n.text === 'late')).toBe(true)
@@ -265,25 +298,62 @@ describe('restoreCommands', () => {
 describe('rewind plans are exact', () => {
   const base = () => harness().state
   const col = (s: BoardState, i: number) => s.columns[i]!.id
-  const idea = (s: BoardState, id: string, over: Partial<NoteRecord> = {}): NoteRecord => ({ id, columnId: col(s, 0), text: id, color: 0, author: null, ownerCid: 'o', groupId: null, voters: [], createdAt: 1, ...over })
-  const put = (s: BoardState, notes: NoteRecord[], groups: BoardState['groups'] = {}): BoardState => ({ ...s, notes: Object.fromEntries(notes.map((n) => [n.id, n])), groups })
-  const group = (s: BoardState, id: string, over: Partial<BoardState['groups'][string]> = {}) => ({ id, columnId: col(s, 0), title: null, voters: [], ...over })
+  const idea = (s: BoardState, id: string, over: Partial<NoteRecord> = {}): NoteRecord => ({
+    id,
+    columnId: col(s, 0),
+    text: id,
+    color: 0,
+    author: null,
+    ownerCid: 'o',
+    groupId: null,
+    voters: [],
+    createdAt: 1,
+    ...over,
+  })
+  const put = (s: BoardState, notes: NoteRecord[], groups: BoardState['groups'] = {}): BoardState => ({
+    ...s,
+    notes: Object.fromEntries(notes.map((n) => [n.id, n])),
+    groups,
+  })
+  const group = (s: BoardState, id: string, over: Partial<BoardState['groups'][string]> = {}) => ({
+    id,
+    columnId: col(s, 0),
+    title: null,
+    voters: [],
+    ...over,
+  })
 
   it('restores ideas in the order they were written, and by id when written together', () => {
     const s = base()
-    const target = put(s, [idea(s, 'c', { createdAt: 3, text: 'old' }), idea(s, 'a', { createdAt: 1, text: 'old' }), idea(s, 'b', { createdAt: 2, text: 'old' })])
-    const now = put(s, Object.values(target.notes).map((n) => ({ ...n, text: 'new' })))
+    const target = put(s, [
+      idea(s, 'c', { createdAt: 3, text: 'old' }),
+      idea(s, 'a', { createdAt: 1, text: 'old' }),
+      idea(s, 'b', { createdAt: 2, text: 'old' }),
+    ])
+    const now = put(
+      s,
+      Object.values(target.notes).map((n) => ({ ...n, text: 'new' })),
+    )
     expect(restoreCommands(target, now).commands.map((c) => (c as { id: string }).id)).toEqual(['a', 'b', 'c'])
     const tied = put(s, [idea(s, 'z', { text: 'old' }), idea(s, 'm', { text: 'old' })])
-    const tiedNow = put(s, Object.values(tied.notes).map((n) => ({ ...n, text: 'new' })))
+    const tiedNow = put(
+      s,
+      Object.values(tied.notes).map((n) => ({ ...n, text: 'new' })),
+    )
     expect(restoreCommands(tied, tiedNow).commands.map((c) => (c as { id: string }).id)).toEqual(['m', 'z'])
   })
 
   it('brings deleted ideas back oldest first, with their text, colour and column', () => {
     const s = base()
-    const target = put(s, [idea(s, 'y', { createdAt: 5, columnId: col(s, 1), color: 2, text: 'Y' }), idea(s, 'x', { createdAt: 4, text: 'X', color: 1 })])
+    const target = put(s, [
+      idea(s, 'y', { createdAt: 5, columnId: col(s, 1), color: 2, text: 'Y' }),
+      idea(s, 'x', { createdAt: 4, text: 'X', color: 1 }),
+    ])
     expect(restoreCommands(target, put(s, []))).toEqual({
-      commands: [{ t: 'note.add', columnId: col(s, 0), text: 'X', color: 1 }, { t: 'note.add', columnId: col(s, 1), text: 'Y', color: 2 }],
+      commands: [
+        { t: 'note.add', columnId: col(s, 0), text: 'X', color: 1 },
+        { t: 'note.add', columnId: col(s, 1), text: 'Y', color: 2 },
+      ],
       skipped: 0,
       tooMany: false,
     })
@@ -294,7 +364,9 @@ describe('rewind plans are exact', () => {
     const gone = idea(s, 'gone', { text: 'dup', color: 1 })
     const add = [{ t: 'note.add', columnId: col(s, 0), text: 'dup', color: 1 }]
     expect(restoreCommands(put(s, [gone]), put(s, [idea(s, 'late', { text: 'dup', color: 3 })])).commands).toEqual(add)
-    expect(restoreCommands(put(s, [gone]), put(s, [idea(s, 'late', { text: 'other', color: 1 })])).commands).toEqual(add)
+    expect(restoreCommands(put(s, [gone]), put(s, [idea(s, 'late', { text: 'other', color: 1 })])).commands).toEqual(
+      add,
+    )
     expect(restoreCommands(put(s, [gone]), put(s, [idea(s, 'late', { text: 'dup', color: 1 })])).commands).toEqual([])
   })
 
@@ -302,31 +374,66 @@ describe('rewind plans are exact', () => {
     const s = base()
     const keep = idea(s, 'keep', { text: 'dup', color: 2 })
     const gone = idea(s, 'gone', { text: 'dup', color: 2, createdAt: 2 })
-    expect(restoreCommands(put(s, [keep, gone]), put(s, [keep])).commands).toEqual([{ t: 'note.add', columnId: col(s, 0), text: 'dup', color: 2 }])
+    expect(restoreCommands(put(s, [keep, gone]), put(s, [keep])).commands).toEqual([
+      { t: 'note.add', columnId: col(s, 0), text: 'dup', color: 2 },
+    ])
     const g1 = idea(s, 'g1', { text: 'dup' })
     const g2 = idea(s, 'g2', { text: 'dup', createdAt: 2 })
-    expect(restoreCommands(put(s, [g1, g2]), put(s, [idea(s, 'late', { text: 'dup' })])).commands).toEqual([{ t: 'note.add', columnId: col(s, 0), text: 'dup', color: 0 }])
+    expect(restoreCommands(put(s, [g1, g2]), put(s, [idea(s, 'late', { text: 'dup' })])).commands).toEqual([
+      { t: 'note.add', columnId: col(s, 0), text: 'dup', color: 0 },
+    ])
   })
 
   it('skips what points at a column that no longer exists, and moves what points at one that does', () => {
     const s = base()
-    expect(restoreCommands(put(s, [idea(s, 'g', { columnId: 'gone-col' })]), put(s, []))).toEqual({ commands: [], skipped: 1, tooMany: false })
-    expect(restoreCommands(put(s, [idea(s, 'm', { columnId: 'gone-col' })]), put(s, [idea(s, 'm')]))).toEqual({ commands: [], skipped: 1, tooMany: false })
-    expect(restoreCommands(put(s, [idea(s, 'm', { columnId: col(s, 1) })]), put(s, [idea(s, 'm')]))).toEqual({ commands: [{ t: 'note.move', id: 'm', columnId: col(s, 1) }], skipped: 0, tooMany: false })
+    expect(restoreCommands(put(s, [idea(s, 'g', { columnId: 'gone-col' })]), put(s, []))).toEqual({
+      commands: [],
+      skipped: 1,
+      tooMany: false,
+    })
+    expect(restoreCommands(put(s, [idea(s, 'm', { columnId: 'gone-col' })]), put(s, [idea(s, 'm')]))).toEqual({
+      commands: [],
+      skipped: 1,
+      tooMany: false,
+    })
+    expect(restoreCommands(put(s, [idea(s, 'm', { columnId: col(s, 1) })]), put(s, [idea(s, 'm')]))).toEqual({
+      commands: [{ t: 'note.move', id: 'm', columnId: col(s, 1) }],
+      skipped: 0,
+      tooMany: false,
+    })
   })
 
   it('counts a command the board refuses instead of sending it', () => {
     const s = base()
     const now = { ...put(s, [idea(s, 'a', { text: 'ok' })]), settings: { ...s.settings, noteMaxLength: 3 } }
-    expect(restoreCommands(put(s, [idea(s, 'a', { text: 'too long' })]), now)).toEqual({ commands: [], skipped: 1, tooMany: false })
+    expect(restoreCommands(put(s, [idea(s, 'a', { text: 'too long' })]), now)).toEqual({
+      commands: [],
+      skipped: 1,
+      tooMany: false,
+    })
   })
 
   it('changes nothing for clusters that are the same, and puts a cluster back in its column whole', () => {
     const s = base()
-    const grouped = (columnId: string) => put(s, [idea(s, 'a', { groupId: 'g1', columnId }), idea(s, 'b', { groupId: 'g1', columnId })], { g1: group(s, 'g1', { columnId }) })
-    expect(restoreCommands(grouped(col(s, 0)), grouped(col(s, 0)))).toEqual({ commands: [], skipped: 0, tooMany: false })
-    expect(restoreCommands(grouped(col(s, 0)), grouped(col(s, 1)))).toEqual({ commands: [{ t: 'group.move', id: 'g1', columnId: col(s, 0) }], skipped: 0, tooMany: false })
-    const target = put(s, [idea(s, 'a', { groupId: 'g1', columnId: 'gone-col' }), idea(s, 'b', { groupId: 'g1', columnId: 'gone-col' })], { g1: group(s, 'g1', { columnId: 'gone-col' }) })
+    const grouped = (columnId: string) =>
+      put(s, [idea(s, 'a', { groupId: 'g1', columnId }), idea(s, 'b', { groupId: 'g1', columnId })], {
+        g1: group(s, 'g1', { columnId }),
+      })
+    expect(restoreCommands(grouped(col(s, 0)), grouped(col(s, 0)))).toEqual({
+      commands: [],
+      skipped: 0,
+      tooMany: false,
+    })
+    expect(restoreCommands(grouped(col(s, 0)), grouped(col(s, 1)))).toEqual({
+      commands: [{ t: 'group.move', id: 'g1', columnId: col(s, 0) }],
+      skipped: 0,
+      tooMany: false,
+    })
+    const target = put(
+      s,
+      [idea(s, 'a', { groupId: 'g1', columnId: 'gone-col' }), idea(s, 'b', { groupId: 'g1', columnId: 'gone-col' })],
+      { g1: group(s, 'g1', { columnId: 'gone-col' }) },
+    )
     expect(restoreCommands(target, grouped(col(s, 1)))).toEqual({ commands: [], skipped: 2, tooMany: false })
   })
 
@@ -334,10 +441,21 @@ describe('rewind plans are exact', () => {
     const s = base()
     const pair = put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' })], { g1: group(s, 'g1') })
     const apart = put(s, [idea(s, 'a'), idea(s, 'b')])
-    expect(restoreCommands(apart, pair)).toEqual({ commands: [{ t: 'note.ungroup', id: 'a' }], skipped: 0, tooMany: false })
-    const trio = put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' }), idea(s, 'c', { groupId: 'g1' })], { g1: group(s, 'g1') })
+    expect(restoreCommands(apart, pair)).toEqual({
+      commands: [{ t: 'note.ungroup', id: 'a' }],
+      skipped: 0,
+      tooMany: false,
+    })
+    const trio = put(
+      s,
+      [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' }), idea(s, 'c', { groupId: 'g1' })],
+      { g1: group(s, 'g1') },
+    )
     expect(restoreCommands(trio, put(s, [idea(s, 'a'), idea(s, 'b'), idea(s, 'c')]))).toEqual({
-      commands: [{ t: 'note.group', id: 'b', ontoId: 'a' }, { t: 'note.group', id: 'c', ontoId: 'a' }],
+      commands: [
+        { t: 'note.group', id: 'b', ontoId: 'a' },
+        { t: 'note.group', id: 'c', ontoId: 'a' },
+      ],
       skipped: 0,
       tooMany: false,
     })
@@ -345,17 +463,32 @@ describe('rewind plans are exact', () => {
 
   it('counts every idea of a voted cluster it leaves alone', () => {
     const s = base()
-    const voted = put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' })], { g1: group(s, 'g1', { voters: ['v'] }) })
-    expect(restoreCommands(put(s, [idea(s, 'a'), idea(s, 'b')]), voted)).toEqual({ commands: [], skipped: 2, tooMany: false })
-    const target = put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' }), idea(s, 'c', { groupId: 'g1' })], { g1: group(s, 'g1') })
-    const now = put(s, [idea(s, 'a', { groupId: 'g2' }), idea(s, 'b', { groupId: 'g2' }), idea(s, 'c')], { g2: group(s, 'g2', { voters: ['v'] }) })
+    const voted = put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' })], {
+      g1: group(s, 'g1', { voters: ['v'] }),
+    })
+    expect(restoreCommands(put(s, [idea(s, 'a'), idea(s, 'b')]), voted)).toEqual({
+      commands: [],
+      skipped: 2,
+      tooMany: false,
+    })
+    const target = put(
+      s,
+      [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' }), idea(s, 'c', { groupId: 'g1' })],
+      { g1: group(s, 'g1') },
+    )
+    const now = put(s, [idea(s, 'a', { groupId: 'g2' }), idea(s, 'b', { groupId: 'g2' }), idea(s, 'c')], {
+      g2: group(s, 'g2', { voters: ['v'] }),
+    })
     expect(restoreCommands(target, now).skipped).toBeGreaterThan(0)
   })
 
   it('puts a cluster title back only when it differs, and an empty title back as empty', () => {
     const s = base()
-    const titled = (title: string | null) => put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' })], { g1: group(s, 'g1', { title }) })
-    expect(restoreCommands(titled('CI'), titled('Pipe')).commands).toEqual([{ t: 'group.rename', id: 'g1', title: 'CI' }])
+    const titled = (title: string | null) =>
+      put(s, [idea(s, 'a', { groupId: 'g1' }), idea(s, 'b', { groupId: 'g1' })], { g1: group(s, 'g1', { title }) })
+    expect(restoreCommands(titled('CI'), titled('Pipe')).commands).toEqual([
+      { t: 'group.rename', id: 'g1', title: 'CI' },
+    ])
     expect(restoreCommands(titled(null), titled('X')).commands).toEqual([{ t: 'group.rename', id: 'g1', title: '' }])
     expect(restoreCommands(titled('CI'), titled(null)).commands).toEqual([{ t: 'group.rename', id: 'g1', title: 'CI' }])
     expect(restoreCommands(titled('CI'), titled('CI')).commands).toEqual([])
@@ -364,10 +497,19 @@ describe('rewind plans are exact', () => {
 
   it('allows exactly the number of commands the fold rate limit allows', () => {
     const s = base()
-    const many = (n: number) => Array.from({ length: n }, (_, i) => idea(s, `n${String(i).padStart(3, '0')}`, { createdAt: i, text: 'old' }))
-    const edited = (n: number) => put(s, many(n).map((x) => ({ ...x, text: 'new' })))
-    expect(restoreCommands(put(s, many(REWIND_MAX_COMMANDS)), edited(REWIND_MAX_COMMANDS))).toMatchObject({ tooMany: false })
-    expect(restoreCommands(put(s, many(REWIND_MAX_COMMANDS)), edited(REWIND_MAX_COMMANDS)).commands).toHaveLength(REWIND_MAX_COMMANDS)
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => idea(s, `n${String(i).padStart(3, '0')}`, { createdAt: i, text: 'old' }))
+    const edited = (n: number) =>
+      put(
+        s,
+        many(n).map((x) => ({ ...x, text: 'new' })),
+      )
+    expect(restoreCommands(put(s, many(REWIND_MAX_COMMANDS)), edited(REWIND_MAX_COMMANDS))).toMatchObject({
+      tooMany: false,
+    })
+    expect(restoreCommands(put(s, many(REWIND_MAX_COMMANDS)), edited(REWIND_MAX_COMMANDS)).commands).toHaveLength(
+      REWIND_MAX_COMMANDS,
+    )
     expect(restoreCommands(put(s, many(REWIND_MAX_COMMANDS + 1)), edited(REWIND_MAX_COMMANDS + 1)).tooMany).toBe(true)
   })
 })
@@ -377,7 +519,11 @@ describe('history of the log is exact', () => {
     const l = started()
     l.add({ t: 'note.move', id: l.ids.one, columnId: l.col[1]! })
     const second = l.add({ t: 'note.edit', id: l.ids.two, text: 'zz' })
-    expect(rewindPlan(roomId, l.events, second)).toEqual({ commands: [{ t: 'note.edit', id: l.ids.two, text: 'two' }], skipped: 0, tooMany: false })
+    expect(rewindPlan(roomId, l.events, second)).toEqual({
+      commands: [{ t: 'note.edit', id: l.ids.two, text: 'two' }],
+      skipped: 0,
+      tooMany: false,
+    })
   })
 
   it('cuts a long idea text for the panel', () => {

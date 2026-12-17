@@ -4,7 +4,11 @@
  */
 import { prefersReducedMotion } from '~/utils/fx'
 
-interface Flight { columnId: string; text: string; rect: DOMRect }
+interface Flight {
+  columnId: string
+  text: string
+  rect: DOMRect
+}
 const pending: Flight[] = []
 
 export function useFlights() {
@@ -12,7 +16,10 @@ export function useFlights() {
     if (!el) return
     pending.push({ columnId, text: text.trim(), rect: el.getBoundingClientRect() })
     // Never keep stale flights around (e.g. the server rejected the publish).
-    setTimeout(() => { const i = pending.findIndex((f) => f.text === text.trim() && f.columnId === columnId); if (i >= 0) pending.splice(i, 1) }, 4000)
+    setTimeout(() => {
+      const i = pending.findIndex((f) => f.text === text.trim() && f.columnId === columnId)
+      if (i >= 0) pending.splice(i, 1)
+    }, 4000)
   }
   function consume(columnId: string, text: string): DOMRect | null {
     const i = pending.findIndex((f) => f.columnId === columnId && f.text === text)
@@ -22,7 +29,10 @@ export function useFlights() {
   function stick(el: HTMLElement) {
     if (!el.isConnected || prefersReducedMotion() || el.querySelector('textarea')) return
     const stuck = el.animate(
-      [{ transform: 'scale(1.035)', boxShadow: '0 12px 22px rgb(0 0 0 / .28)' }, { transform: 'scale(1)', boxShadow: '0 1px 2px rgb(0 0 0 / .18)' }],
+      [
+        { transform: 'scale(1.035)', boxShadow: '0 12px 22px rgb(0 0 0 / .28)' },
+        { transform: 'scale(1)', boxShadow: '0 1px 2px rgb(0 0 0 / .18)' },
+      ],
       { duration: 220, easing: 'cubic-bezier(.3,0,.2,1)' },
     )
     stuck.id = 'note-stick'
@@ -34,13 +44,24 @@ export function useFlights() {
     const dy = from.top - to.top
     const flight = el.animate(
       [
-        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}) rotate(-4deg)`, opacity: 0.85, offset: 0 },
-        { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 28}px) scale(1.06) rotate(3deg)`, opacity: 1, offset: 0.55 },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}) rotate(-4deg)`,
+          opacity: 0.85,
+          offset: 0,
+        },
+        {
+          transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 28}px) scale(1.06) rotate(3deg)`,
+          opacity: 1,
+          offset: 0.55,
+        },
         { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1, offset: 1 },
       ],
       { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' },
     )
-    flight.finished.then(() => stick(el), () => {})
+    flight.finished.then(
+      () => stick(el),
+      () => {},
+    )
   }
   /**
    * Unpublish: a copy of the note flies into the draft stack of its column while the note leaves the board (reverse of the publish
@@ -51,11 +72,26 @@ export function useFlights() {
     const from = el.getBoundingClientRect()
     const to = target.getBoundingClientRect()
     const ghost = el.cloneNode(true) as HTMLElement
-    for (const n of [ghost, ...ghost.querySelectorAll<HTMLElement>('[id], [data-testid], [data-anchor], [data-source-id]')]) for (const a of ['id', 'data-testid', 'data-anchor', 'data-source-id']) n.removeAttribute(a)
+    for (const n of [
+      ghost,
+      ...ghost.querySelectorAll<HTMLElement>('[id], [data-testid], [data-anchor], [data-source-id]'),
+    ])
+      for (const a of ['id', 'data-testid', 'data-anchor', 'data-source-id']) n.removeAttribute(a)
     ghost.setAttribute('aria-hidden', 'true')
     ghost.setAttribute('inert', '')
     ghost.dataset.flightGhost = ''
-    Object.assign(ghost.style, { position: 'fixed', left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, margin: '0', zIndex: '80', pointerEvents: 'none', transform: 'none', transition: 'none' })
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      left: `${from.left}px`,
+      top: `${from.top}px`,
+      width: `${from.width}px`,
+      height: `${from.height}px`,
+      margin: '0',
+      zIndex: '80',
+      pointerEvents: 'none',
+      transform: 'none',
+      transition: 'none',
+    })
     document.body.appendChild(ghost)
     const dx = to.left + to.width / 2 - (from.left + from.width / 2)
     const dy = to.top + to.height / 2 - (from.top + from.height / 2)
@@ -63,12 +99,19 @@ export function useFlights() {
     const flight = ghost.animate(
       [
         { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-        { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - 24}px) scale(1.04) rotate(-3deg)`, opacity: 1, offset: 0.45 },
+        {
+          transform: `translate(${dx * 0.4}px, ${dy * 0.4 - 24}px) scale(1.04) rotate(-3deg)`,
+          opacity: 1,
+          offset: 0.45,
+        },
         { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(2deg)`, opacity: 0.2, offset: 1 },
       ],
       { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' },
     )
-    flight.finished.then(() => ghost.remove(), () => ghost.remove())
+    flight.finished.then(
+      () => ghost.remove(),
+      () => ghost.remove(),
+    )
   }
   return { record, consume, fly, flyOut }
 }

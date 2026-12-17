@@ -5,7 +5,10 @@
  */
 import { STORY_BATCH_BYTES, STORY_BATCH_MAX, STORY_TITLE_MAX } from '@retroboard/domain'
 
-export interface ParsedStory { readonly title: string; readonly key?: string }
+export interface ParsedStory {
+  readonly title: string
+  readonly key?: string
+}
 
 const BULLET = /^(?:[-*+•]|\d{1,3}[.)])\s/
 /** (Spaces are already single here.) A key at the start of a line, then a separator (colon, dash, tab, space) or the end of the line. */
@@ -35,7 +38,11 @@ export function storyBatches<T extends object>(stories: readonly T[]): T[][] {
   let size = 1
   for (const story of stories) {
     const bytes = JSON.stringify(story).length + 1
-    if (batch.length > 0 && (batch.length >= STORY_BATCH_MAX || size + bytes > STORY_BATCH_BYTES)) { batches.push(batch); batch = []; size = 1 }
+    if (batch.length > 0 && (batch.length >= STORY_BATCH_MAX || size + bytes > STORY_BATCH_BYTES)) {
+      batches.push(batch)
+      batch = []
+      size = 1
+    }
     batch.push(story)
     size += bytes
   }

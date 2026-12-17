@@ -87,11 +87,18 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 onMounted(() => {
   const invite = parseInvite(location.hash)
-  if (invite?.kind !== 'encrypted') { badLink.value = true; return }
+  if (invite?.kind !== 'encrypted') {
+    badLink.value = true
+    return
+  }
   ring.value = invite.ring
   // The link people share never carries the moderator secret.
   shareUrl.value = `${location.origin}/poker/room#${formatInvite(participantRing(invite.ring), 'participant')}`
-  try { name.value = sessionStorage.getItem(NAME_SLOT) ?? '' } catch { /* private mode: ask again */ }
+  try {
+    name.value = sessionStorage.getItem(NAME_SLOT) ?? ''
+  } catch {
+    /* private mode: ask again */
+  }
   // The profile of this browser is the one of every page (the avatar of the bar). A reload keeps the seat; a first visit offers the name this browser already uses, to confirm.
   const identity = useIdentityStore()
   identity.load()
@@ -101,13 +108,24 @@ onMounted(() => {
 })
 const host = useJoinHostStore()
 // A knock on the code opens the sheet, where the person is let in or refused.
-watch(() => host.knocks.length, (n) => { if (n) inviteOpen.value = true })
+watch(
+  () => host.knocks.length,
+  (n) => {
+    if (n) inviteOpen.value = true
+  },
+)
 // The room's theme is imposed on every seat (only light or dark stays personal); the device theme comes back when the person leaves.
 const theme = useThemeStore()
 const deviceSettings = useSettingsStore()
-watch(() => view.value?.themeId ?? null, (id) => { void theme.use(id ?? deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false) })
+watch(
+  () => view.value?.themeId ?? null,
+  (id) => {
+    void theme.use(id ?? deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
+  },
+)
 onBeforeUnmount(() => {
-  client?.close(); host.stop()
+  client?.close()
+  host.stop()
   void theme.use(deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
 })
 
@@ -122,10 +140,18 @@ function submit() {
 async function join() {
   const who = name.value.trim()
   if (!who || !ring.value || joined.value) return
-  try { sessionStorage.setItem(NAME_SLOT, who) } catch { /* kept for this page only */ }
+  try {
+    sessionStorage.setItem(NAME_SLOT, who)
+  } catch {
+    /* kept for this page only */
+  }
   joined.value = true
   if (ring.value.passcode) {
-    try { passcode.value = await $ports.vault.get(ring.value.roomId) } catch { passcode.value = null }
+    try {
+      passcode.value = await $ports.vault.get(ring.value.roomId)
+    } catch {
+      passcode.value = null
+    }
     if (passcode.value === null) return
   }
   await startClient()
@@ -136,7 +162,13 @@ async function startClient() {
   if (!ring.value) return
   client?.close()
   const base = useRuntimeConfig().public.wsUrl || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
-  const store = (() => { try { return sessionStorage } catch { return undefined } })()
+  const store = (() => {
+    try {
+      return sessionStorage
+    } catch {
+      return undefined
+    }
+  })()
   const init = readPokerInit(store, ring.value.roomId)
   const deck = init && isValidDeck(init.deck) ? init.deck : undefined
   const themeId = init?.themeId
@@ -148,7 +180,12 @@ async function startClient() {
       view.value = v
       if (v.status === 'live') void listRoom(v)
       // A wrong remembered or typed passcode is forgotten, so the prompt is not skipped for ever.
-      if (v.status === 'locked' && ring.value) { wrongCode.value = true; passcode.value = null; void $ports.vault.delete(ring.value.roomId); client?.close() }
+      if (v.status === 'locked' && ring.value) {
+        wrongCode.value = true
+        passcode.value = null
+        void $ports.vault.delete(ring.value.roomId)
+        client?.close()
+      }
     },
   })
   await client.start()
@@ -163,11 +200,19 @@ async function listRoom(v: PokerView) {
   try {
     const library = useLibraryStore()
     const entry = pokerLibraryEntry({
-      hash: location.hash, title: pt('poker.library.title', { date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }) }), phase: v.phase, now: Date.now(),
-      known: ring.value ? library.get(ring.value.roomId) : undefined, saveJoined: useSettingsStore().s.saveJoinedBoards,
+      hash: location.hash,
+      title: pt('poker.library.title', {
+        date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }),
+      }),
+      phase: v.phase,
+      now: Date.now(),
+      known: ring.value ? library.get(ring.value.roomId) : undefined,
+      saveJoined: useSettingsStore().s.saveJoinedBoards,
     })
     if (entry) await library.save(entry)
-  } catch { /* a browser without a library keeps the room unlisted */ }
+  } catch {
+    /* a browser without a library keeps the room unlisted */
+  }
 }
 
 async function unlock(code: string) {
@@ -200,34 +245,71 @@ watch(view, (now, before) => {
 const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
 // Every card of the room (the hand, the seats, the distribution) wears the look of the round on the table.
-provide(CARD_STYLE, computed(() => ({ look: round.value?.look ?? 'plain', deck: round.value?.deck ?? [] })))
+provide(
+  CARD_STYLE,
+  computed(() => ({ look: round.value?.look ?? 'plain', deck: round.value?.deck ?? [] })),
+)
 const live = computed(() => !!view.value && view.value.status !== 'board' && view.value.status !== 'locked')
 /** The countdown of the open round: the clock ticks here, on this device, from the time the round opened (task 3.3). */
 const now = ref(Date.now())
 let ticker: ReturnType<typeof setInterval> | undefined
-const left = computed(() => { const r = round.value; return r && !r.revealed ? secondsLeft(r.at, r.countdown, now.value) : null })
-watch(() => left.value !== null, (on) => { clearInterval(ticker); if (on) { now.value = Date.now(); ticker = setInterval(() => { now.value = Date.now() }, 250) } }, { immediate: true })
+const left = computed(() => {
+  const r = round.value
+  return r && !r.revealed ? secondsLeft(r.at, r.countdown, now.value) : null
+})
+watch(
+  () => left.value !== null,
+  (on) => {
+    clearInterval(ticker)
+    if (on) {
+      now.value = Date.now()
+      ticker = setInterval(() => {
+        now.value = Date.now()
+      }, 250)
+    }
+  },
+  { immediate: true },
+)
 onBeforeUnmount(() => clearInterval(ticker))
 const status = computed(() => {
   const line = view.value ? statusOf(view.value) : null
   const base = line ? say(line) : ''
-  return left.value === null ? base : [base, pt('poker.countdown.left', { clock: clockOf(left.value) })].filter(Boolean).join(' · ')
+  return left.value === null
+    ? base
+    : [base, pt('poker.countdown.left', { clock: clockOf(left.value) })].filter(Boolean).join(' · ')
 })
-const hint = computed(() => { const line = view.value ? hintOf(view.value, say) : null; return line ? say(line) : '' })
+const hint = computed(() => {
+  const line = view.value ? hintOf(view.value, say) : null
+  return line ? say(line) : ''
+})
 const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
-watch(dock, (d) => { if (d === 'revealed') rise.value = true })
+watch(dock, (d) => {
+  if (d === 'revealed') rise.value = true
+})
 /** After the reveal the filled button is the likely next step: Next round when the room agrees, Vote again when it does not (K9). */
 const primary = computed(() => primaryOf(view.value?.verdict ?? null, view.value?.special ?? null))
 /** The list has a story after the selected one: the moderator's next step is that story. */
-const hasNextStory = computed(() => { const list = view.value?.stories ?? []; const at = list.findIndex((x) => x.current); return at !== -1 && at < list.length - 1 })
+const hasNextStory = computed(() => {
+  const list = view.value?.stories ?? []
+  const at = list.findIndex((x) => x.current)
+  return at !== -1 && at < list.length - 1
+})
 /** The key of the story on the table, as a link to its issue when the room has a Jira site. */
-const storyLink = computed(() => { const s = view.value?.story; return s?.key && view.value?.jiraSite ? issueLink(view.value.jiraSite, s.key) : null })
+const storyLink = computed(() => {
+  const s = view.value?.story
+  return s?.key && view.value?.jiraSite ? issueLink(view.value.jiraSite, s.key) : null
+})
 /** Nobody has played a card yet: the deck an import proposes is switched on by default. */
 const fresh = computed(() => (view.value?.round?.voted ?? 0) === 0 && (view.value?.round?.n ?? 1) <= 1)
 function importJira(request: ImportRequest) {
   if (!client) return
   const { site, field, deck } = request
-  if (site !== undefined || field !== undefined || deck) client.setJira({ ...(site !== undefined ? { jiraSite: site } : {}), ...(field !== undefined ? { estimateField: field } : {}), ...(deck ? { deck } : {}) })
+  if (site !== undefined || field !== undefined || deck)
+    client.setJira({
+      ...(site !== undefined ? { jiraSite: site } : {}),
+      ...(field !== undefined ? { estimateField: field } : {}),
+      ...(deck ? { deck } : {}),
+    })
   client.importIssues(planStories(request.plan, () => client!.newStoryId()))
   importOpen.value = false
   storiesOpen.value = true
@@ -253,17 +335,38 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
           <p v-if="view.story" class="story" data-testid="poker-story-line">
-            <a v-if="storyLink" class="key" :href="storyLink" target="_blank" rel="noopener noreferrer" :aria-label="pt('poker.stories.link', { key: view.story.key! })" data-testid="poker-story-line-link">{{ view.story.key }}</a>
+            <a
+              v-if="storyLink"
+              class="key"
+              :href="storyLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="pt('poker.stories.link', { key: view.story.key! })"
+              data-testid="poker-story-line-link"
+              >{{ view.story.key }}</a
+            >
             <span v-else-if="view.story.key" class="key">{{ view.story.key }}</span> {{ view.story.title }}
           </p>
           <PokerTable :seats="view.seats" :revealed="!!round?.revealed" @invite="openInvite">
             <template v-if="oval" #center>
               <p class="round">{{ title }}</p>
               <p class="muted">{{ status }}</p>
-              <button v-if="action === 'reveal'" type="button" class="btn btn-primary act" data-testid="poker-reveal" @click="client?.reveal()">
+              <button
+                v-if="action === 'reveal'"
+                type="button"
+                class="btn btn-primary act"
+                data-testid="poker-reveal"
+                @click="client?.reveal()"
+              >
                 <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
               </button>
-              <button v-else-if="action === 'invite'" type="button" class="btn btn-primary act" data-testid="poker-invite-cta" @click="openInvite">
+              <button
+                v-else-if="action === 'invite'"
+                type="button"
+                class="btn btn-primary act"
+                data-testid="poker-invite-cta"
+                @click="openInvite"
+              >
                 <Icon name="lucide:user-plus" /> {{ pt('poker.invite.cta') }}
               </button>
             </template>
@@ -272,7 +375,16 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           <PokerThrows v-if="oval && view.seats.length > 1" :flying="flying" @throw="client?.throwEmoji($event)" />
         </section>
         <PokerResults
-          v-if="view.stats" :stats="view.stats" :verdict="view.verdict" :outliers="view.outliers" :special="view.special" :signals="view.signals" :unreadable="view.unreadable" :decided="round?.decided ?? null" :moderator="view.moderator" :history="view.history"
+          v-if="view.stats"
+          :stats="view.stats"
+          :verdict="view.verdict"
+          :outliers="view.outliers"
+          :special="view.special"
+          :signals="view.signals"
+          :unreadable="view.unreadable"
+          :decided="round?.decided ?? null"
+          :moderator="view.moderator"
+          :history="view.history"
           @use="client?.decide($event)"
         />
         <aside v-else-if="beside" class="panel" :aria-label="pt('poker.results.title')" data-testid="poker-panel">
@@ -284,20 +396,44 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <PokerDock v-if="dock !== 'none' && round">
         <template v-if="dock === 'hand'">
           <template v-if="!oval">
-            <button v-if="action === 'reveal'" type="button" class="btn btn-primary act" data-testid="poker-reveal" @click="client?.reveal()">
+            <button
+              v-if="action === 'reveal'"
+              type="button"
+              class="btn btn-primary act"
+              data-testid="poker-reveal"
+              @click="client?.reveal()"
+            >
               <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
             </button>
-            <button v-else-if="action === 'invite'" type="button" class="btn btn-primary act" data-testid="poker-invite-cta" @click="openInvite">
+            <button
+              v-else-if="action === 'invite'"
+              type="button"
+              class="btn btn-primary act"
+              data-testid="poker-invite-cta"
+              @click="openInvite"
+            >
               <Icon name="lucide:user-plus" /> {{ pt('poker.invite.cta') }}
             </button>
           </template>
           <PokerHand :deck="round.deck" :mine="view.mine" :rise="rise" @pick="client?.vote($event)" />
         </template>
         <div v-else-if="view.moderator" class="acts" data-testid="poker-acts">
-          <button type="button" class="btn act" :class="{ 'btn-primary': primary === 'revote' }" data-testid="poker-revote" @click="client?.nextRound(true)">
+          <button
+            type="button"
+            class="btn act"
+            :class="{ 'btn-primary': primary === 'revote' }"
+            data-testid="poker-revote"
+            @click="client?.nextRound(true)"
+          >
             <Icon name="lucide:rotate-ccw" /> {{ pt('poker.revote') }}
           </button>
-          <button type="button" class="btn act" :class="{ 'btn-primary': primary === 'next' }" data-testid="poker-next" @click="hasNextStory ? client?.nextStory() : client?.nextRound()">
+          <button
+            type="button"
+            class="btn act"
+            :class="{ 'btn-primary': primary === 'next' }"
+            data-testid="poker-next"
+            @click="hasNextStory ? client?.nextStory() : client?.nextRound()"
+          >
             <Icon name="lucide:skip-forward" /> {{ pt(hasNextStory ? 'poker.nextStory' : 'poker.next') }}
           </button>
         </div>
@@ -307,17 +443,62 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <LazyExportDialog v-if="exportMounted" :poker="exportSource" />
       <PokerSummary v-model:open="summaryOpen" :summary="view.summary" :stories="view.stories" @export="summaryOpen = false; openExport()" />
       <PokerStories
-        v-model:open="storiesOpen" :stories="view.stories" :moderator="view.steerer" :site="view.jiraSite" :field="view.estimateField" @import-jira="storiesOpen = false; importOpen = true"
-        @add="client?.addStory($event)" @paste="client?.importStories($event)" @select="client?.selectStory($event); storiesOpen = false" @edit="(id, t, k) => client?.editStory(id, t, k)"
-        @remove="client?.removeStory($event)" @move="(id, to) => client?.moveStory(id, to)"
+        v-model:open="storiesOpen"
+        :stories="view.stories"
+        :moderator="view.steerer"
+        :site="view.jiraSite"
+        :field="view.estimateField"
+        @import-jira="
+          storiesOpen = false
+          importOpen = true
+        "
+        @add="client?.addStory($event)"
+        @paste="client?.importStories($event)"
+        @select="
+          client?.selectStory($event)
+          storiesOpen = false
+        "
+        @edit="(id, t, k) => client?.editStory(id, t, k)"
+        @remove="client?.removeStory($event)"
+        @move="(id, to) => client?.moveStory(id, to)"
       />
-      <PokerImport v-model:open="importOpen" :stories="view.stories" :deck="view.deck" :jira-site="view.jiraSite" :estimate-field="view.estimateField" :fresh="fresh" @import="importJira" />
-      <PokerRoles v-model:open="rolesOpen" :seats="view.seats.filter((x) => !x.me && x.voter)" :theme-id="view.themeId ?? theme.themeId" :everyone="view.everyone" :auto-reveal="view.autoReveal" :countdown="view.countdown" :quick="view.quick" @transfer="client?.transfer($event)" @everyone="client?.setEveryone($event)" @theme="client?.setTheme($event)" @rhythm="client?.setRhythm($event)" />
+      <PokerImport
+        v-model:open="importOpen"
+        :stories="view.stories"
+        :deck="view.deck"
+        :jira-site="view.jiraSite"
+        :estimate-field="view.estimateField"
+        :fresh="fresh"
+        @import="importJira"
+      />
+      <PokerRoles
+        v-model:open="rolesOpen"
+        :seats="view.seats.filter((x) => !x.me && x.voter)"
+        :theme-id="view.themeId ?? theme.themeId"
+        :everyone="view.everyone"
+        :auto-reveal="view.autoReveal"
+        :countdown="view.countdown"
+        :quick="view.quick"
+        @transfer="client?.transfer($event)"
+        @everyone="client?.setEveryone($event)"
+        @theme="client?.setTheme($event)"
+        @rhythm="client?.setRhythm($event)"
+      />
     </template>
 
     <PokerStep v-else-if="ring && !joined && !badLink" @submit="submit">
-      <h1><label for="poker-name">{{ pt('poker.name.label') }}</label></h1>
-      <input id="poker-name" v-model="name" class="field" type="text" maxlength="24" autocomplete="nickname" data-testid="poker-name">
+      <h1>
+        <label for="poker-name">{{ pt('poker.name.label') }}</label>
+      </h1>
+      <input
+        id="poker-name"
+        v-model="name"
+        class="field"
+        type="text"
+        maxlength="24"
+        autocomplete="nickname"
+        data-testid="poker-name"
+      />
       <p class="line">{{ pt('poker.name.hint') }}</p>
       <template #foot>
         <button type="submit" class="btn btn-primary primary" :disabled="!name.trim()" data-testid="poker-name-join">
@@ -331,10 +512,12 @@ const action = computed<'invite' | 'reveal' | null>(() => {
     <template v-else>
       <PokerBar :title="pt('poker.pageTitle')" />
       <p v-if="badLink" class="notice" role="alert" data-testid="poker-bad-link">
-        {{ pt('poker.error.link') }} <NuxtLink to="/poker" class="btn btn-sm"><Icon name="lucide:arrow-left" /> {{ pt('poker.back') }}</NuxtLink>
+        {{ pt('poker.error.link') }}
+        <NuxtLink to="/poker" class="btn btn-sm"><Icon name="lucide:arrow-left" /> {{ pt('poker.back') }}</NuxtLink>
       </p>
       <p v-else-if="view" class="notice" role="alert" data-testid="poker-board-hint">
-        {{ pt('poker.board.hint') }} <a :href="boardHref" class="btn btn-sm"><Icon name="lucide:layout-dashboard" /> {{ pt('poker.board.open') }}</a>
+        {{ pt('poker.board.hint') }}
+        <a :href="boardHref" class="btn btn-sm"><Icon name="lucide:layout-dashboard" /> {{ pt('poker.board.open') }}</a>
       </p>
     </template>
   </main>
@@ -342,41 +525,150 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 
 <style scoped>
 /* Not yet in the room (the name step, a bad link, a board's link): the look of the start page, a bar over one column. */
-.room { display: grid; align-content: start; }
+.room {
+  display: grid;
+  align-content: start;
+}
 /* A hint takes two lines at most (K12): the names of the people waited for are the one part that can be long, and the status line of the bar has the count. */
-.hint { margin: 0; font-size: var(--fs-sm); color: var(--muted); text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.line { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
-h1 { margin: 0; font-size: var(--fs-3xl); line-height: 1.1; }
-.notice { margin: var(--sp-4) auto; max-inline-size: min(44rem, calc(100% - 2 * var(--sp-4))); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-pill); font-size: var(--fs-sm); color: var(--muted); }
+.hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.line {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+h1 {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: 1.1;
+}
+.notice {
+  margin: var(--sp-4) auto;
+  max-inline-size: min(44rem, calc(100% - 2 * var(--sp-4)));
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
 /* In the room: the bar, the middle region and the dock over the dynamic viewport. The middle region is the only thing that scrolls. */
-.room.live { height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; }
-.region { min-height: 0; overflow-y: auto; padding: var(--sp-2) max(var(--sp-3), calc((100% - 44rem) / 2)); display: grid; gap: var(--sp-2); align-content: start; }
-.table { display: grid; gap: var(--sp-2); }
+.room.live {
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+}
+.region {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-2) max(var(--sp-3), calc((100% - 44rem) / 2));
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+}
+.table {
+  display: grid;
+  gap: var(--sp-2);
+}
 /* The middle region scrolls when a crowd needs more room than there is: it takes the focus so that the keyboard can scroll it. */
-.region:focus-visible { outline-offset: -2px; }
-.story { margin: 0; text-align: center; font-weight: 600; overflow-wrap: anywhere; }
-.story .key { font-size: var(--fs-sm); color: var(--muted); }
-.acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.region:focus-visible {
+  outline-offset: -2px;
+}
+.story {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.story .key {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
 /* The primary action of a phone is 48 px high; the buttons of the dock are never smaller than a thumb. The filled one has the quiet shadow of a card, no glow. */
-.act { min-block-size: 48px; }
-.act.btn-primary { box-shadow: var(--shadow-1); }
-.round { margin: 0; font-family: var(--f-display); font-size: calc(var(--fs-xl) * var(--type-scale, 1)); font-weight: 700; line-height: 1.1; }
-.muted { margin: 0; font-size: calc(var(--fs-sm) * var(--type-scale, 1)); color: var(--muted); }
+.act {
+  min-block-size: 48px;
+}
+.act.btn-primary {
+  box-shadow: var(--shadow-1);
+}
+.round {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: calc(var(--fs-xl) * var(--type-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+.muted {
+  margin: 0;
+  font-size: calc(var(--fs-sm) * var(--type-scale, 1));
+  color: var(--muted);
+}
 @media (min-width: 600px) {
-  .act { min-block-size: 44px; justify-self: center; min-inline-size: 12rem; }
-  .acts { grid-template-columns: repeat(2, minmax(10rem, 14rem)); justify-content: center; }
+  .act {
+    min-block-size: 44px;
+    justify-self: center;
+    min-inline-size: 12rem;
+  }
+  .acts {
+    grid-template-columns: repeat(2, minmax(10rem, 14rem));
+    justify-content: center;
+  }
   /* A tablet: the table takes what the results leave, the results come under it (a flex column: WebKit keeps a stale track when a grid row takes the rest of a
      region by min-content). The region scrolls only when the count of seats needs more room than there is. */
-  .region { display: flex; flex-direction: column; padding-inline: var(--sp-3); align-content: normal; }
-  .table { flex: 1 1 0; min-block-size: min-content; display: flex; flex-direction: column; }
-  .table > :deep(.stage) { flex: 1 0 auto; }
-  .region > :not(.table) { flex: none; }
+  .region {
+    display: flex;
+    flex-direction: column;
+    padding-inline: var(--sp-3);
+    align-content: normal;
+  }
+  .table {
+    flex: 1 1 0;
+    min-block-size: min-content;
+    display: flex;
+    flex-direction: column;
+  }
+  .table > :deep(.stage) {
+    flex: 1 0 auto;
+  }
+  .region > :not(.table) {
+    flex: none;
+  }
 }
 /* A laptop and wider: the table at the left, the results (or the quiet round panel before the reveal) at the right. */
 @media (min-width: 1024px) {
-  .region.beside { flex-direction: row; column-gap: var(--sp-4); }
-  .region.beside > .table { min-inline-size: 0; }
-  .region.beside > :not(.table) { flex: 0 0 calc(340px * var(--type-scale, 1)); align-self: flex-start; }
+  .region.beside {
+    flex-direction: row;
+    column-gap: var(--sp-4);
+  }
+  .region.beside > .table {
+    min-inline-size: 0;
+  }
+  .region.beside > :not(.table) {
+    flex: 0 0 calc(340px * var(--type-scale, 1));
+    align-self: flex-start;
+  }
 }
-.panel { display: grid; gap: var(--sp-2); padding: var(--sp-4) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); text-align: center; }
+.panel {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: center;
+}
 </style>

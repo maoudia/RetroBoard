@@ -70,22 +70,36 @@ export const AGENDA_PRESETS: Record<30 | 45 | 60 | 90, Record<PhaseKind, number>
   90: { checkin: 7, review: 8, write: 15, group: 12, vote: 8, rank: 7, actions: 23, close: 10 },
 }
 
-export interface PhaseInput { kind: PhaseKind; minutes: number; policy?: PhasePolicy }
+export interface PhaseInput {
+  kind: PhaseKind
+  minutes: number
+  policy?: PhasePolicy
+}
 
 export const presetPhases = (total: keyof typeof AGENDA_PRESETS): PhaseInput[] =>
   PHASE_KINDS.map((kind) => ({ kind, minutes: AGENDA_PRESETS[total][kind] }))
 
-export function newAgenda(phases: readonly PhaseInput[], newId: () => string, opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean } = {}): AgendaState {
+export function newAgenda(
+  phases: readonly PhaseInput[],
+  newId: () => string,
+  opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean } = {},
+): AgendaState {
   return {
     phases: phases.map((p) => {
       const policy = p.policy && normalizePolicy(p.kind, p.policy)
       return { id: newId(), kind: p.kind, plannedMs: Math.round(p.minutes * MIN), ...(policy ? { policy } : {}) }
     }),
-    current: -1, startedAt: 0, pausedAt: null, rules: opts.rules ?? true, autoPublish: opts.autoPublish ?? true, chain: opts.chain ?? false,
+    current: -1,
+    startedAt: 0,
+    pausedAt: null,
+    rules: opts.rules ?? true,
+    autoPublish: opts.autoPublish ?? true,
+    chain: opts.chain ?? false,
   }
 }
 
-export const agendaRunning = (a: AgendaState | null): a is AgendaState => !!a && a.current >= 0 && a.current < a.phases.length
+export const agendaRunning = (a: AgendaState | null): a is AgendaState =>
+  !!a && a.current >= 0 && a.current < a.phases.length
 
 export interface PhaseClock {
   index: number
@@ -108,14 +122,34 @@ export function phaseClock(a: AgendaState, now: number): PhaseClock {
   const running = a.current >= 0 && a.current < a.phases.length
   if (!running) {
     const ended = a.current >= a.phases.length
-    return { index: a.current, phase: null, elapsedMs: 0, remainingMs: 0, overtime: false, paused: false, capped: false, totalPlannedMs, totalElapsedMs: ended ? spent : 0 }
+    return {
+      index: a.current,
+      phase: null,
+      elapsedMs: 0,
+      remainingMs: 0,
+      overtime: false,
+      paused: false,
+      capped: false,
+      totalPlannedMs,
+      totalElapsedMs: ended ? spent : 0,
+    }
   }
   const phase = a.phases[a.current]!
   const raw = Math.max(0, (a.pausedAt ?? now) - a.startedAt)
   const budget = phaseBudgetMs(a)
   const elapsedMs = Math.min(raw, budget)
   const remainingMs = phase.plannedMs - elapsedMs
-  return { index: a.current, phase, elapsedMs, remainingMs, overtime: remainingMs < 0, paused: a.pausedAt !== null, capped: raw >= budget, totalPlannedMs, totalElapsedMs: spent + elapsedMs }
+  return {
+    index: a.current,
+    phase,
+    elapsedMs,
+    remainingMs,
+    overtime: remainingMs < 0,
+    paused: a.pausedAt !== null,
+    capped: raw >= budget,
+    totalPlannedMs,
+    totalElapsedMs: spent + elapsedMs,
+  }
 }
 
 /**
@@ -136,12 +170,17 @@ export function extendPhase(a: AgendaState, deltaMs: number, borrow: boolean): A
       const shares = room.map((r) => Math.floor((take * r) / available / 1000) * 1000)
       let rest = take - shares.reduce((n, s) => n + s, 0)
       // Rounding leftovers go to the phases with the most room; the sort is stable, so a tie keeps the phase order.
-      for (const i of room.map((r, i) => [r, i] as const).sort((x, y) => y[0] - x[0]).map(([, i]) => i)) {
+      for (const i of room
+        .map((r, i) => [r, i] as const)
+        .sort((x, y) => y[0] - x[0])
+        .map(([, i]) => i)) {
         const extra = Math.min(rest, room[i]! - shares[i]!)
         shares[i]! += extra
         rest -= extra
       }
-      later.forEach((p, i) => { p.plannedMs -= shares[i]! })
+      later.forEach((p, i) => {
+        p.plannedMs -= shares[i]!
+      })
     }
   }
   return { ...a, phases }
@@ -154,7 +193,19 @@ export const PHASE_PRESETS: Record<PhaseKind, readonly CommandType[]> = {
   review: ['action.status', 'action.update', 'action.toggle'],
   write: ['note.add', 'note.addMany', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
   // note.addMany: drafts auto-published when Write ends land at the start of Group.
-  group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move', 'note.edit', 'note.color', 'note.addMany'],
+  group: [
+    'note.group',
+    'note.ungroup',
+    'note.move',
+    'group.rename',
+    'group.recolor',
+    'group.dissolve',
+    'group.merge',
+    'group.move',
+    'note.edit',
+    'note.color',
+    'note.addMany',
+  ],
   vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
   rank: ['action.add'],
   actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
@@ -170,7 +221,16 @@ export type PhasePolicy = Partial<Record<Capability, boolean>>
 export const CAPABILITY_COMMANDS: Record<Exclude<Capability, 'freeze'>, readonly CommandType[]> = {
   write: ['note.add', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
   publish: ['note.addMany'],
-  group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move'],
+  group: [
+    'note.group',
+    'note.ungroup',
+    'note.move',
+    'group.rename',
+    'group.recolor',
+    'group.dissolve',
+    'group.merge',
+    'group.move',
+  ],
   vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
   actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
 }
@@ -213,7 +273,17 @@ export function phaseAllows(phase: PhaseKind | Pick<Phase, 'kind' | 'policy'>, c
 export function allowedInPhase(a: AgendaState | null, command: CommandType): boolean {
   if (!agendaRunning(a) || !a.rules) return true
   // Taking and giving back one's own speaking turn is never a phase matter.
-  if (command === 'talk.self' || command === 'talk.done' || command === 'talk.raise' || command === 'talk.lower' || command === 'chat.post' || command === 'chat.edit' || command === 'chat.delete' || command === 'presenter.set') return true
+  if (
+    command === 'talk.self' ||
+    command === 'talk.done' ||
+    command === 'talk.raise' ||
+    command === 'talk.lower' ||
+    command === 'chat.post' ||
+    command === 'chat.edit' ||
+    command === 'chat.delete' ||
+    command === 'presenter.set'
+  )
+    return true
   if (a.voteOpen && phaseAllows('vote', command)) return true
   return phaseAllows(a.phases[a.current]!, command)
 }

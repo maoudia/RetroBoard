@@ -1,7 +1,22 @@
 import type { ActionItem, ImportedAction } from '@retroboard/domain'
 import {
-  addTeam, assignBoard, switchTeam, type CarryCandidate, carryOver, currentTeam, EMPTY_WORKSPACE, lastSeries, nextTitle, projectsOf,
-  rememberOwner as rememberOwnerIn, saveRetro, setDefaults, type RetroStats, type Team, type TeamDefaults, type Workspace,
+  addTeam,
+  assignBoard,
+  switchTeam,
+  type CarryCandidate,
+  carryOver,
+  currentTeam,
+  EMPTY_WORKSPACE,
+  lastSeries,
+  nextTitle,
+  projectsOf,
+  rememberOwner as rememberOwnerIn,
+  saveRetro,
+  setDefaults,
+  type RetroStats,
+  type Team,
+  type TeamDefaults,
+  type Workspace,
 } from '@retroboard/application'
 import { randomId, safeStorage } from '~/utils/storage'
 
@@ -11,7 +26,12 @@ import { randomId, safeStorage } from '~/utils/storage'
  */
 const KEY = 'retroboard:workspace'
 const LEGACY_KEY = 'retroboard:team'
-interface LegacyProfile { lastTitle?: string | null; savedAt?: number | null; actions?: ImportedAction[]; owners?: string[] }
+interface LegacyProfile {
+  lastTitle?: string | null
+  savedAt?: number | null
+  actions?: ImportedAction[]
+  owners?: string[]
+}
 
 function load(): Workspace {
   const own = safeStorage.get<Workspace | null>(KEY, null)
@@ -21,8 +41,17 @@ function load(): Workspace {
   if (old.actions?.length) {
     const { ws: withTeam, team } = addTeam(ws, 'Team', 'default')
     ws = saveRetro(withTeam, {
-      boardId: 'legacy', teamId: team.id, project: null, title: old.lastTitle ?? '', at: old.savedAt ?? Date.now(),
-      actions: old.actions.map((a) => ({ text: a.text, owner: a.owner, status: a.status, ...(a.due ? { due: a.due } : {}) })),
+      boardId: 'legacy',
+      teamId: team.id,
+      project: null,
+      title: old.lastTitle ?? '',
+      at: old.savedAt ?? Date.now(),
+      actions: old.actions.map((a) => ({
+        text: a.text,
+        owner: a.owner,
+        status: a.status,
+        ...(a.due ? { due: a.due } : {}),
+      })),
     })
   }
   return ws
@@ -30,14 +59,20 @@ function load(): Workspace {
 
 export const useTeamStore = defineStore('team', () => {
   const ws = ref<Workspace>(load())
-  const commit = (next: Workspace) => { ws.value = next; safeStorage.set(KEY, next) }
+  const commit = (next: Workspace) => {
+    ws.value = next
+    safeStorage.set(KEY, next)
+  }
   const { t } = useT()
 
   const teams = computed(() => ws.value.teams)
   const current = computed<Team | null>(() => currentTeam(ws.value))
   /** Team whose boards the lists show (home and profile); empty shows every team. Picking one also makes it the team of the next board. */
   const view = ref('')
-  function switchTo(teamId: string) { view.value = teamId; commit(switchTeam(ws.value, teamId)) }
+  function switchTo(teamId: string) {
+    view.value = teamId
+    commit(switchTeam(ws.value, teamId))
+  }
   const owners = computed(() => ws.value.owners)
 
   /** The team of the next board: the last used one, created on first use so every board belongs to a team. */
@@ -53,12 +88,20 @@ export const useTeamStore = defineStore('team', () => {
     commit(made.ws)
     return made.team
   }
-  const assign = (boardId: string, teamId: string, project: string | null) => commit(assignBoard(ws.value, boardId, teamId, project))
+  const assign = (boardId: string, teamId: string, project: string | null) =>
+    commit(assignBoard(ws.value, boardId, teamId, project))
   const rememberOwner = (name: string) => commit(rememberOwnerIn(ws.value, name))
   const projects = (teamId: string) => projectsOf(ws.value, teamId)
   const candidates = (teamId: string, project?: string | null): CarryCandidate[] => carryOver(ws.value, teamId, project)
   /** The open actions of the team's previous boards, shaped for a new board (change simple-mode-ux-pass: the one-tap offer). */
-  const carryActions = (teamId: string, project?: string | null): ImportedAction[] => candidates(teamId, project).map((c) => ({ text: c.text, owner: c.owner, status: c.status as ImportedAction['status'], ...(c.due ? { due: c.due } : {}), from: c.from }))
+  const carryActions = (teamId: string, project?: string | null): ImportedAction[] =>
+    candidates(teamId, project).map((c) => ({
+      text: c.text,
+      owner: c.owner,
+      status: c.status as ImportedAction['status'],
+      ...(c.due ? { due: c.due } : {}),
+      from: c.from,
+    }))
   const defaultsOf = (teamId: string): TeamDefaults | undefined => ws.value.teams.find((x) => x.id === teamId)?.defaults
   const remember = (teamId: string, defaults: TeamDefaults) => commit(setDefaults(ws.value, teamId, defaults))
   const suggestTitle = (teamId: string) => nextTitle(ws.value, teamId)
@@ -69,15 +112,50 @@ export const useTeamStore = defineStore('team', () => {
     const known = ws.value.boards[boardId]
     const team = known ? known.teamId : ensureTeam().id
     let next = saveRetro(ws.value, {
-      boardId, teamId: team, project: known?.project ?? null, title, at: Date.now(),
+      boardId,
+      teamId: team,
+      project: known?.project ?? null,
+      title,
+      at: Date.now(),
       ...(stats ? { stats } : {}),
-      actions: actions.map((a) => ({ text: a.text, owner: a.owner, status: a.status, ...(a.due ? { due: a.due } : {}) })),
+      actions: actions.map((a) => ({
+        text: a.text,
+        owner: a.owner,
+        status: a.status,
+        ...(a.due ? { due: a.due } : {}),
+      })),
     })
     for (const a of actions) next = rememberOwnerIn(next, a.owner)
     commit(next)
   }
   /** Applies a change to the workspace (used by the lazy team-sharing components, so their code stays out of the entry). */
-  function update(fn: (w: Workspace) => Workspace) { view.value = ''; commit(fn(ws.value)) }
-  function clear() { commit({ ...EMPTY_WORKSPACE }) }
-  return { ws, teams, current, view, switchTo, owners, ensureTeam, create, assign, rememberOwner, projects, candidates, carryActions, suggestTitle, seriesOf, defaultsOf, remember, update, saveActions, clear }
+  function update(fn: (w: Workspace) => Workspace) {
+    view.value = ''
+    commit(fn(ws.value))
+  }
+  function clear() {
+    commit({ ...EMPTY_WORKSPACE })
+  }
+  return {
+    ws,
+    teams,
+    current,
+    view,
+    switchTo,
+    owners,
+    ensureTeam,
+    create,
+    assign,
+    rememberOwner,
+    projects,
+    candidates,
+    carryActions,
+    suggestTitle,
+    seriesOf,
+    defaultsOf,
+    remember,
+    update,
+    saveActions,
+    clear,
+  }
 })

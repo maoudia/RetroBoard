@@ -34,17 +34,27 @@ export interface SessionAgreement {
 export const MOVED_PURPOSE = 'rb/room-moved'
 
 /** What is sealed to a participant. */
-interface MovedPayload { readonly link: string; readonly by: string; readonly sig: string; readonly pq?: string }
+interface MovedPayload {
+  readonly link: string
+  readonly by: string
+  readonly sig: string
+  readonly pq?: string
+}
 
 /** Bound to the old room, so a frame sealed in one room never means anything in another. */
 const aadOf = (fromRoom: string): Uint8Array => utf8(`${INFO}|${fromRoom}`)
 
 /** What the facilitator signs: the signing domain, the recipient and the link (the hash after `#`). */
-export const movedMessage = (domain: string, recipientKey: string, link: string): string => `${INFO}\n${domain}\n${recipientKey}\n${link}`
+export const movedMessage = (domain: string, recipientKey: string, link: string): string =>
+  `${INFO}\n${domain}\n${recipientKey}\n${link}`
 
 /** Who gets a frame: the participants present when the move started, never a removed, hidden or key-less one, never me. */
 /** `xkey` is the recipient's X25519 key, or its hybrid key id on a post-quantum board, where `bundle` is the bundle it announced. */
-export interface Recipient { readonly conn: string; readonly xkey: string; readonly bundle?: string }
+export interface Recipient {
+  readonly conn: string
+  readonly xkey: string
+  readonly bundle?: string
+}
 
 export function moveRecipients(
   ledger: Pick<Ledger, 'removed' | 'hidden'>,
@@ -68,13 +78,24 @@ export function moveRecipients(
 
 /** One frame for one recipient: the ciphertext of its `room.moved` envelope. Null when the key is not a valid X25519 key. */
 /** The payload of a hand-off: the link, who sends it and their signature over it (both halves when the sender is a hybrid identity). */
-async function signedPayload(signer: SignerPort, domain: string, recipientKey: string, link: string): Promise<MovedPayload> {
+async function signedPayload(
+  signer: SignerPort,
+  domain: string,
+  recipientKey: string,
+  link: string,
+): Promise<MovedPayload> {
   const message = movedMessage(domain, recipientKey, link)
   const proof = signer.proof
   return { link, by: signer.publicKey, sig: await signer.sign(message), ...(proof ? { pq: await proof(message) } : {}) }
 }
 
-export async function sealMoved(signer: SignerPort, fromRoom: string, ring: KeyRing, recipient: Recipient, link: string): Promise<string | null> {
+export async function sealMoved(
+  signer: SignerPort,
+  fromRoom: string,
+  ring: KeyRing,
+  recipient: Recipient,
+  link: string,
+): Promise<string | null> {
   if (ring.pq) {
     // The bundle is checked against the id it was announced under before anything is sealed to it; no fallback to X25519.
     const bundle = recipient.bundle ? fromBase64Url(recipient.bundle) : null
@@ -88,7 +109,10 @@ export async function sealMoved(signer: SignerPort, fromRoom: string, ring: KeyR
   return toBase64Url(await sealTo(pub, utf8(JSON.stringify(payload)), aadOf(fromRoom)))
 }
 
-export interface OpenedMove { readonly ring: KeyRing; readonly hash: string }
+export interface OpenedMove {
+  readonly ring: KeyRing
+  readonly hash: string
+}
 
 /**
  * A participant opens a frame addressed to it. Everything is checked; anything wrong is a null and leaves no trace:
@@ -106,17 +130,37 @@ export async function openMoved(
 ): Promise<OpenedMove | null> {
   const sealed = fromBase64Url(ct)
   // On a post-quantum board only the hybrid key opens a hand-off; a session without one cannot be moved, and the new link must be post-quantum too.
-  const plain = sealed && (pq ? await me.hybrid?.open(sealed, aadOf(fromRoom), MOVED_PURPOSE) : await me.open(sealed, aadOf(fromRoom)))
+  const plain =
+    sealed &&
+    (pq ? await me.hybrid?.open(sealed, aadOf(fromRoom), MOVED_PURPOSE) : await me.open(sealed, aadOf(fromRoom)))
   if (!plain) return null
   let payload: unknown
-  try { payload = JSON.parse(fromUtf8(plain)) } catch { return null }
+  try {
+    payload = JSON.parse(fromUtf8(plain))
+  } catch {
+    return null
+  }
   if (typeof payload !== 'object' || payload === null) return null
   const { link, by, sig, pq: proof } = payload as Partial<MovedPayload>
   if (typeof link !== 'string' || typeof by !== 'string' || typeof sig !== 'string' || !leads(by)) return null
-  if (!await verifier.verify(by, sig, movedMessage(domain, pq ? me.hybrid!.keyId : me.publicKey, link), typeof proof === 'string' ? proof : undefined)) return null
+  if (
+    !(await verifier.verify(
+      by,
+      sig,
+      movedMessage(domain, pq ? me.hybrid!.keyId : me.publicKey, link),
+      typeof proof === 'string' ? proof : undefined,
+    ))
+  )
+    return null
   const invite = parseInvite(link)
   if (invite?.kind !== 'encrypted') return null
   const { ring } = invite
-  if (ring.signRoomId !== domain || ring.roomId === fromRoom || ring.facilitatorSecret !== undefined || (pq && !ring.pq)) return null
+  if (
+    ring.signRoomId !== domain ||
+    ring.roomId === fromRoom ||
+    ring.facilitatorSecret !== undefined ||
+    (pq && !ring.pq)
+  )
+    return null
   return { ring, hash: link }
 }

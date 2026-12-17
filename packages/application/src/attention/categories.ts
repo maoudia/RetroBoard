@@ -1,7 +1,6 @@
 /** The attention categories (change attention-and-notifications): one table drives the centre, the defaults and the tests. */
 export type AttentionCategory =
-  | 'phase' | 'timer' | 'turn' | 'voting' | 'action' | 'mention' | 'callback'
-  | 'idea' | 'chat' | 'presence' | 'presenter'
+  'phase' | 'timer' | 'turn' | 'voting' | 'action' | 'mention' | 'callback' | 'idea' | 'chat' | 'presence' | 'presenter'
 
 export type AttentionImportance = 'important' | 'quiet'
 /** Panel a click on a system notification opens. */
@@ -17,8 +16,20 @@ export interface CategoryInfo {
   target: AttentionTarget
 }
 
-const important = (id: AttentionCategory, target: AttentionTarget): CategoryInfo => ({ id, importance: 'important', default: true, labelKey: `attention.cat.${id}`, target })
-const quiet = (id: AttentionCategory, target: AttentionTarget): CategoryInfo => ({ id, importance: 'quiet', default: false, labelKey: `attention.cat.${id}`, target })
+const important = (id: AttentionCategory, target: AttentionTarget): CategoryInfo => ({
+  id,
+  importance: 'important',
+  default: true,
+  labelKey: `attention.cat.${id}`,
+  target,
+})
+const quiet = (id: AttentionCategory, target: AttentionTarget): CategoryInfo => ({
+  id,
+  importance: 'quiet',
+  default: false,
+  labelKey: `attention.cat.${id}`,
+  target,
+})
 
 export const ATTENTION_CATEGORIES: readonly CategoryInfo[] = [
   important('phase', 'board'),
@@ -41,9 +52,12 @@ export const defaultAttentionEnabled = (): Record<AttentionCategory, boolean> =>
   Object.fromEntries(ATTENTION_CATEGORIES.map((c) => [c.id, c.default])) as Record<AttentionCategory, boolean>
 
 /** The person's own switches over the defaults of the table; an unknown category in a stored file is ignored. */
-export const resolveAttentionEnabled = (overrides: Readonly<Record<string, unknown>> | null | undefined): Record<AttentionCategory, boolean> => {
+export const resolveAttentionEnabled = (
+  overrides: Readonly<Record<string, unknown>> | null | undefined,
+): Record<AttentionCategory, boolean> => {
   const out = defaultAttentionEnabled()
-  for (const c of ATTENTION_CATEGORIES) if (typeof overrides?.[c.id] === 'boolean') out[c.id] = overrides[c.id] as boolean
+  for (const c of ATTENTION_CATEGORIES)
+    if (typeof overrides?.[c.id] === 'boolean') out[c.id] = overrides[c.id] as boolean
   return out
 }
 

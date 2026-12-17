@@ -41,12 +41,18 @@ async function start() {
   if (!host) return
   const next = newPairingCode(randomBytes)
   code.value = next
-  const iceServers = String(config.public.iceServers ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((urls) => ({ urls }))
+  const iceServers = String(config.public.iceServers ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((urls) => ({ urls }))
   handle = hostPairing({
     code: next,
     open: pairingChannelOpener({ wsUrl: String(config.public.wsUrl ?? ''), location: window.location, iceServers }),
     ...host,
-    onProgress: (p) => { progress.value = p },
+    onProgress: (p) => {
+      progress.value = p
+    },
   })
 }
 onBeforeUnmount(stop)
@@ -55,7 +61,11 @@ onBeforeUnmount(stop)
 <template>
   <section class="pair" data-testid="pair-host">
     <h4>{{ t('sync.pair.title') }}</h4>
-    <div v-if="!code"><button class="btn btn-sm" type="button" data-testid="pair-add" @click="start"><Icon name="lucide:smartphone" /> {{ t('sync.pair.add') }}</button></div>
+    <div v-if="!code">
+      <button class="btn btn-sm" type="button" data-testid="pair-add" @click="start">
+        <Icon name="lucide:smartphone" /> {{ t('sync.pair.add') }}
+      </button>
+    </div>
     <template v-else>
       <template v-if="progress?.stage === 'waiting'">
         <p class="muted small">{{ t('sync.pair.host.lead') }}</p>
@@ -63,20 +73,48 @@ onBeforeUnmount(stop)
         <p class="code" data-testid="pair-code">{{ formatPairingCode(code) }}</p>
         <p class="muted small">{{ t('sync.pair.once') }}</p>
       </template>
-      <p class="state" role="status" aria-live="polite" data-testid="pair-state" :data-stage="progress?.stage">{{ state }}</p>
+      <p class="state" role="status" aria-live="polite" data-testid="pair-state" :data-stage="progress?.stage">
+        {{ state }}
+      </p>
       <div class="row">
-        <button v-if="over" class="btn btn-sm" type="button" data-testid="pair-again" @click="start"><Icon name="lucide:refresh-cw" /> {{ t('sync.pair.again') }}</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-testid="pair-cancel" @click="cancel"><Icon name="lucide:x" /> {{ t(over ? 'common.close' : 'common.cancel') }}</button>
+        <button v-if="over" class="btn btn-sm" type="button" data-testid="pair-again" @click="start">
+          <Icon name="lucide:refresh-cw" /> {{ t('sync.pair.again') }}
+        </button>
+        <button class="btn btn-ghost btn-sm" type="button" data-testid="pair-cancel" @click="cancel">
+          <Icon name="lucide:x" /> {{ t(over ? 'common.close' : 'common.cancel') }}
+        </button>
       </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-.pair { display: grid; gap: var(--sp-2); justify-items: start; }
-h4 { font-size: var(--fs-md); }
-.small { font-size: var(--fs-sm); margin: 0; }
-.code { margin: 0; font-family: var(--f-mono); font-size: var(--fs-lg); font-weight: 700; user-select: all; }
-.state { margin: 0; font-weight: 600; }
-.row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.pair {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+h4 {
+  font-size: var(--fs-md);
+}
+.small {
+  font-size: var(--fs-sm);
+  margin: 0;
+}
+.code {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  user-select: all;
+}
+.state {
+  margin: 0;
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 </style>

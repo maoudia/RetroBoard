@@ -15,7 +15,8 @@ const ISK_DSI = utf8('CPaceRistretto255_ISK')
 /** SHA-512 input block size: the generator string pads the secret to fill the first block. */
 const BLOCK = 128
 
-const sha512 = async (...parts: Uint8Array[]): Promise<Bytes> => new Uint8Array(await subtle().digest('SHA-512', concat(...parts)))
+const sha512 = async (...parts: Uint8Array[]): Promise<Bytes> =>
+  new Uint8Array(await subtle().digest('SHA-512', concat(...parts)))
 
 /** The length of `data` as LEB128, then `data`. */
 function prependLen(data: Uint8Array): Bytes {
@@ -66,7 +67,10 @@ export function cpaceMultiply(scalar: Uint8Array, point: Uint8Array): Bytes | nu
 }
 
 /** One side's share of a run: the secret scalar it keeps and the public share it sends. */
-export async function cpaceShare(inputs: CpaceInputs, scalar: Uint8Array = cpaceScalar()): Promise<{ scalar: Bytes; share: Bytes }> {
+export async function cpaceShare(
+  inputs: CpaceInputs,
+  scalar: Uint8Array = cpaceScalar(),
+): Promise<{ scalar: Bytes; share: Bytes }> {
   // Never null here: the generator is not the identity, and a scalar below the group order and above zero keeps it so.
   const share = cpaceMultiply(scalar, await cpaceGenerator(inputs))!
   return { scalar: scalar as Bytes, share }
@@ -95,6 +99,12 @@ export async function cpaceTag(isk: Uint8Array, sid: Uint8Array, share: Uint8Arr
   return new Uint8Array(await subtle().sign('HMAC', key, lvCat(share, ad)))
 }
 
-export async function cpaceCheckTag(tag: Uint8Array, isk: Uint8Array, sid: Uint8Array, share: Uint8Array, ad: Uint8Array): Promise<boolean> {
+export async function cpaceCheckTag(
+  tag: Uint8Array,
+  isk: Uint8Array,
+  sid: Uint8Array,
+  share: Uint8Array,
+  ad: Uint8Array,
+): Promise<boolean> {
   return equalBytes(tag, await cpaceTag(isk, sid, share, ad))
 }

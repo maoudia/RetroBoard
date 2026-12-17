@@ -116,7 +116,16 @@ const OPT_IN = [/initializeWebModelContext/]
 // key of the remembered deck), so they are reported and not counted.
 // 2026-12-17, poker-in-retroboard: the hand-off key of the deck is gone (the creation page writes `retroboard:init:<roomId>`, which the board page reads too), so the
 // poker chunks are told apart by their own markers: the room page (the key of the remembered name), the creation form (its "everyone moderates" test id) and /poker.
-const OPT_IN_SMALL = [/retroboard:oauth:/, /retroboard-vault-/, /derivation-failed/, /palette-more/, /cluster-recolor/, /retroboard:poker:name/, /poker-start-everyone/, /poker-public/]
+const OPT_IN_SMALL = [
+  /retroboard:oauth:/,
+  /retroboard-vault-/,
+  /derivation-failed/,
+  /palette-more/,
+  /cluster-recolor/,
+  /retroboard:poker:name/,
+  /poker-start-everyone/,
+  /poker-public/,
+]
 
 const assets = join(dir, '_nuxt')
 const html = readFileSync(join(dir, 'index.html'), 'utf8')
@@ -130,10 +139,18 @@ for (const file of readdirSync(assets).filter((f) => f.endsWith('.js'))) {
   const size = gzipSync(raw).length
   if (file === entry) entrySize = size
   const text = raw.toString('utf8')
-  if ((raw.length > 100_000 && OPT_IN.some((re) => re.test(text))) || OPT_IN_SMALL.some((re) => re.test(text))) { optIn.push(`${file} ${kb(size)} kB`); continue }
+  if ((raw.length > 100_000 && OPT_IN.some((re) => re.test(text))) || OPT_IN_SMALL.some((re) => re.test(text))) {
+    optIn.push(`${file} ${kb(size)} kB`)
+    continue
+  }
   total += size
 }
-console.log(`entry ${entry}: ${kb(entrySize)} kB (budget ${BUDGET.entryKb}), all eager-capable JS: ${kb(total)} kB (budget ${BUDGET.totalKb})`)
+console.log(
+  `entry ${entry}: ${kb(entrySize)} kB (budget ${BUDGET.entryKb}), all eager-capable JS: ${kb(total)} kB (budget ${BUDGET.totalKb})`,
+)
 if (optIn.length) console.log(`opt-in chunks not counted: ${optIn.join(', ')}`)
 const over = [kb(entrySize) > BUDGET.entryKb && 'entry', kb(total) > BUDGET.totalKb && 'total'].filter(Boolean)
-if (over.length) { console.error(`Bundle budget exceeded: ${over.join(', ')}`); process.exit(1) }
+if (over.length) {
+  console.error(`Bundle budget exceeded: ${over.join(', ')}`)
+  process.exit(1)
+}

@@ -18,14 +18,58 @@ const emit = defineEmits<{ submit: [] }>()
 </template>
 
 <style scoped>
-.step { min-block-size: 100dvh; display: flex; flex-direction: column; }
-.form { flex: 1; display: flex; flex-direction: column; }
-.body { flex: 1; inline-size: 100%; max-inline-size: 36rem; margin-inline: auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); display: grid; gap: var(--sp-4); align-content: start; box-sizing: border-box; }
-.foot { position: sticky; inset-block-end: 0; padding: var(--sp-3) var(--sp-4) max(var(--sp-3), env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--bg); }
-.foot :deep(.primary) { inline-size: 100%; min-block-size: 48px; justify-content: center; font-size: var(--fs-lg); box-shadow: var(--shadow-1); }
+.step {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.body {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+  box-sizing: border-box;
+}
+.foot {
+  position: sticky;
+  inset-block-end: 0;
+  padding: var(--sp-3) var(--sp-4) max(var(--sp-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.foot :deep(.primary) {
+  inline-size: 100%;
+  min-block-size: 48px;
+  justify-content: center;
+  font-size: var(--fs-lg);
+  box-shadow: var(--shadow-1);
+}
 @media (min-width: 600px) {
-  .body { flex: none; padding-bottom: var(--sp-4); }
-  .foot { position: static; inline-size: 100%; max-inline-size: 36rem; margin-inline: auto; padding: 0 var(--sp-4) var(--sp-6); border-top: 0; background: transparent; box-sizing: border-box; }
-  .foot :deep(.primary) { min-block-size: 56px; }
+  .body {
+    flex: none;
+    padding-bottom: var(--sp-4);
+  }
+  .foot {
+    position: static;
+    inline-size: 100%;
+    max-inline-size: 36rem;
+    margin-inline: auto;
+    padding: 0 var(--sp-4) var(--sp-6);
+    border-top: 0;
+    background: transparent;
+    box-sizing: border-box;
+  }
+  .foot :deep(.primary) {
+    min-block-size: 56px;
+  }
 }
 </style>

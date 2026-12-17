@@ -47,11 +47,15 @@ export function recoveryKeyFromBytes(bytes: Bytes): RecoveryKey {
 
 export const generateRecoveryKey = (): RecoveryKey => recoveryKeyFromBytes(randomBytes(RECOVERY_KEY_BYTES))
 
-export type RecoveryKeyParse = { readonly ok: true; readonly key: RecoveryKey } | { readonly ok: false; readonly reason: 'length' | 'characters' | 'check' }
+export type RecoveryKeyParse =
+  | { readonly ok: true; readonly key: RecoveryKey }
+  | { readonly ok: false; readonly reason: 'length' | 'characters' | 'check' }
 
 /** Accepts the printed text (any case, spaces, hyphens) or a QR payload. */
 export function parseRecoveryKey(input: string): RecoveryKeyParse {
-  const text = (input.startsWith(RECOVERY_QR_PREFIX) ? input.slice(RECOVERY_QR_PREFIX.length) : input).replace(/[\s-]/g, '').toLowerCase()
+  const text = (input.startsWith(RECOVERY_QR_PREFIX) ? input.slice(RECOVERY_QR_PREFIX.length) : input)
+    .replace(/[\s-]/g, '')
+    .toLowerCase()
   const size = [RECOVERY_KEY_BYTES, SHORT_KEY_BYTES].find((bytes) => text.length === keyChars(bytes) + CHECK_CHARS)
   if (!size) return { ok: false, reason: 'length' }
   const chars = text.slice(0, keyChars(size))
@@ -62,9 +66,19 @@ export function parseRecoveryKey(input: string): RecoveryKeyParse {
 }
 
 /** Adds (or replaces) the recovery wrap. The recovery key is returned once, for the person to store. */
-export async function addRecoveryWrap(info: VaultInfo, master: Uint8Array, now: number): Promise<{ info: VaultInfo; recoveryKey: RecoveryKey }> {
+export async function addRecoveryWrap(
+  info: VaultInfo,
+  master: Uint8Array,
+  now: number,
+): Promise<{ info: VaultInfo; recoveryKey: RecoveryKey }> {
   const recoveryKey = generateRecoveryKey()
-  const wrap: KeyWrap = await wrapMasterKey(master, recoveryKey.bytes, { vaultId: info.vaultId, keyId: info.activeKeyId.value, kind: 'recovery', kdf: { id: 'hkdf-sha256' }, now })
+  const wrap: KeyWrap = await wrapMasterKey(master, recoveryKey.bytes, {
+    vaultId: info.vaultId,
+    keyId: info.activeKeyId.value,
+    kind: 'recovery',
+    kdf: { id: 'hkdf-sha256' },
+    now,
+  })
   return { info: { ...info, wraps: [...info.wraps.filter((w) => w.kind !== 'recovery'), wrap] }, recoveryKey }
 }
 

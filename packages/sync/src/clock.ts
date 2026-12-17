@@ -10,7 +10,9 @@ export class HybridClock {
 
   constructor(private readonly wall: () => number = Date.now) {}
 
-  get current(): number { return this.last }
+  get current(): number {
+    return this.last
+  }
 
   /**
    * Timestamp for a new local event. `floor`: the latest timestamp of the local log; the event

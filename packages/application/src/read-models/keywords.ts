@@ -2,11 +2,16 @@
  * Local keyword grouping (change results-insights): the words that come back across ideas, computed on the
  * device with plain counting. No network, no model, nothing leaves the browser.
  */
-const STOP_FR = 'a au aux avec ce ces cet cette comme dans de des du elle en et il ils je la le les leur leurs lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que qui sa se ses son sur ta te tes toi ton tu un une vos votre vous plus tout tous très trop être avoir est sont était fait faire faut peu bien aussi donc car si y c d j l m n s t'
-const STOP_EN = 'a an and are as at be been but by for from had has have he her his i if in into is it its me my no not of on or our she so than that the their them then there these they this to too us was we were what when which who will with you your more very just can could should would about all any also because do does done get got how'
+const STOP_FR =
+  'a au aux avec ce ces cet cette comme dans de des du elle en et il ils je la le les leur leurs lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que qui sa se ses son sur ta te tes toi ton tu un une vos votre vous plus tout tous très trop être avoir est sont était fait faire faut peu bien aussi donc car si y c d j l m n s t'
+const STOP_EN =
+  'a an and are as at be been but by for from had has have he her his i if in into is it its me my no not of on or our she so than that the their them then there these they this to too us was we were what when which who will with you your more very just can could should would about all any also because do does done get got how'
 const STOP = new Set(`${STOP_FR} ${STOP_EN}`.split(' '))
 
-export interface Keyword { word: string; count: number }
+export interface Keyword {
+  word: string
+  count: number
+}
 
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'-]*/gu
 

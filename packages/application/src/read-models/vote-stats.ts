@@ -13,7 +13,11 @@ export interface TopIdea extends RankedItem {
   tied: boolean
 }
 
-export interface ColumnShare { columnId: string; votes: number; /** 0..1 of all votes. */ share: number }
+export interface ColumnShare {
+  columnId: string
+  votes: number
+  /** 0..1 of all votes. */ share: number
+}
 
 export type Spread = 'concentrated' | 'balanced'
 
@@ -37,7 +41,10 @@ export interface VoteStats {
 export const TOP_COUNT = 10
 export const CONCENTRATED_SHARE = 0.7
 
-export function voteStats(s: Pick<Snapshot, 'notes' | 'groups' | 'columns' | 'settings'>, participants?: number): VoteStats | null {
+export function voteStats(
+  s: Pick<Snapshot, 'notes' | 'groups' | 'columns' | 'settings'>,
+  participants?: number,
+): VoteStats | null {
   const ranking = buildRanking(s)
   if (!ranking) return null
   const totalVotes = ranking.reduce((n, r) => n + r.votes, 0)
@@ -47,12 +54,16 @@ export function voteStats(s: Pick<Snapshot, 'notes' | 'groups' | 'columns' | 'se
   const count = new Map<string, number>()
   for (const r of ranking) count.set(key(r), (count.get(key(r)) ?? 0) + 1)
   // Only voted ideas are listed, so the lead is above zero whenever there is a ratio to compute.
-  const top = ranking.filter((r) => r.votes > 0).slice(0, TOP_COUNT)
+  const top = ranking
+    .filter((r) => r.votes > 0)
+    .slice(0, TOP_COUNT)
     .map((r) => ({ ...r, ratio: r.votes / lead, tied: count.get(key(r))! > 1 }))
-  const perColumn = s.columns.filter((c) => c.votable !== false).map((c) => {
-    const votes = ranking.filter((r) => r.columnId === c.id).reduce((n, r) => n + r.votes, 0)
-    return { columnId: c.id, votes, share: totalVotes > 0 ? votes / totalVotes : 0 }
-  })
+  const perColumn = s.columns
+    .filter((c) => c.votable !== false)
+    .map((c) => {
+      const votes = ranking.filter((r) => r.columnId === c.id).reduce((n, r) => n + r.votes, 0)
+      return { columnId: c.id, votes, share: totalVotes > 0 ? votes / totalVotes : 0 }
+    })
   const people = participants ?? 0
   // No budget in the up and down style.
   const votesAvailable = people > 0 && s.settings.voteStyle !== 'updown' ? people * s.settings.voteLimit : null

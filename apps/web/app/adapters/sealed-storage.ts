@@ -26,17 +26,36 @@ export function createSealedStorage(sealer: Sealer | null, storage: Store): Seal
         const legacy = JSON.parse(raw) as T
         storage.setItem(key, await sealer.seal(raw))
         return legacy
-      } catch { return fallback }
+      } catch {
+        return fallback
+      }
     },
     async write(key, value) {
       if (!sealer) return
-      try { storage.setItem(key, await sealer.seal(JSON.stringify(value))) } catch { /* quota, blocked storage, no key: kept in memory */ }
+      try {
+        storage.setItem(key, await sealer.seal(JSON.stringify(value)))
+      } catch {
+        /* quota, blocked storage, no key: kept in memory */
+      }
     },
-    remove(key) { try { storage.removeItem(key) } catch { /* ignore */ } },
+    remove(key) {
+      try {
+        storage.removeItem(key)
+      } catch {
+        /* ignore */
+      }
+    },
   }
 }
 
 /** Removes the drafts and the typed text kept for rooms whose local copy was deleted. */
 export function forgetDrafts(roomIds: readonly string[], storage: Pick<Storage, 'removeItem'> = localStorage): void {
-  for (const id of roomIds) { try { storage.removeItem(`retroboard:drafts:${id}`); storage.removeItem(`retroboard:compose:${id}`) } catch { /* ignore */ } }
+  for (const id of roomIds) {
+    try {
+      storage.removeItem(`retroboard:drafts:${id}`)
+      storage.removeItem(`retroboard:compose:${id}`)
+    } catch {
+      /* ignore */
+    }
+  }
 }

@@ -37,12 +37,20 @@ describe('cluster titles, exactly', () => {
     expect(suggestClusterTitles(['wolf bear', 'deer hawk'], 3)[0]).toBe('Wolf')
     expect(suggestClusterTitles(['wolf deer bear', 'wolf lion bear'], 1)).toEqual(['Wolf bear'])
     // side by side once beats apart three times
-    expect(suggestClusterTitles(['deer and hawk', 'deer and hawk', 'deer and hawk', 'wolf bear', 'wolf and bear'], 1)).toEqual(['Wolf bear'])
+    expect(
+      suggestClusterTitles(['deer and hawk', 'deer and hawk', 'deer and hawk', 'wolf bear', 'wolf and bear'], 1),
+    ).toEqual(['Wolf bear'])
     // equal adjacency: the one in more ideas
-    expect(suggestClusterTitles(['wolf and bear', 'wolf and bear', 'deer and hawk', 'deer and hawk', 'deer and hawk'], 1)).toEqual(['Deer hawk'])
+    expect(
+      suggestClusterTitles(['wolf and bear', 'wolf and bear', 'deer and hawk', 'deer and hawk', 'deer and hawk'], 1),
+    ).toEqual(['Deer hawk'])
     // equal in everything: the first seen
-    expect(suggestClusterTitles(['wolf and bear', 'wolf and bear', 'deer and hawk', 'deer and hawk'], 1)).toEqual(['Wolf bear'])
-    expect(suggestClusterTitles(['deer and hawk', 'deer and hawk', 'wolf and bear', 'wolf and bear'], 1)).toEqual(['Deer hawk'])
+    expect(suggestClusterTitles(['wolf and bear', 'wolf and bear', 'deer and hawk', 'deer and hawk'], 1)).toEqual([
+      'Wolf bear',
+    ])
+    expect(suggestClusterTitles(['deer and hawk', 'deer and hawk', 'wolf and bear', 'wolf and bear'], 1)).toEqual([
+      'Deer hawk',
+    ])
   })
 
   it('ranks words by the ideas that hold them, then their count, then first seen', () => {

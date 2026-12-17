@@ -6,9 +6,21 @@ import { describe, expect, it } from 'vitest'
 import { buildReport } from '@retroboard/application'
 import { buildSnapshot, MIN } from '@retroboard/domain'
 import { alice, bob, harness } from '@retroboard/testkit'
-import { toActionsCsv, toAgentsBundle, toCsv, toDocHtml, toJson, toMarkdown, toPlainText, toReportHtml, toSheetsTsv, toSlack } from '../src'
+import {
+  toActionsCsv,
+  toAgentsBundle,
+  toCsv,
+  toDocHtml,
+  toJson,
+  toMarkdown,
+  toPlainText,
+  toReportHtml,
+  toSheetsTsv,
+  toSlack,
+} from '../src'
 
-const t = (key: string, params?: Record<string, string | number>) => (params ? `${key}(${Object.values(params).join(',')})` : key)
+const t = (key: string, params?: Record<string, string | number>) =>
+  params ? `${key}(${Object.values(params).join(',')})` : key
 const date = new Date('2026-10-25T00:00:00Z')
 
 function full(secret = false) {
@@ -27,7 +39,13 @@ function full(secret = false) {
   h.run({ t: 'action.add', text: 'Cache deps', owner: 'Ana', due: '2026-11-01' })
   h.run({ t: 'action.add', text: 'Shorter standups', owner: '' })
   h.run({ t: 'action.import', items: [{ text: 'Old one', owner: 'Zed', status: 'blocked', from: 'Sprint 41' }] })
-  h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 3 }] })
+  h.run({
+    t: 'agenda.set',
+    phases: [
+      { kind: 'write', minutes: 5 },
+      { kind: 'vote', minutes: 3 },
+    ],
+  })
   h.run({ t: 'agenda.start' })
   h.tick(6 * MIN)
   h.run({ t: 'agenda.next' })
@@ -38,7 +56,15 @@ function full(secret = false) {
   h.tick(MIN)
   h.run({ t: 'talk.end' })
   if (secret) h.run({ t: 'settings.update', secretVoting: true })
-  const snap = buildSnapshot(h.state, { cid: alice.cid }, [{ name: 'Alice', me: true }, { name: null, me: false }], h.now)
+  const snap = buildSnapshot(
+    h.state,
+    { cid: alice.cid },
+    [
+      { name: 'Alice', me: true },
+      { name: null, me: false },
+    ],
+    h.now,
+  )
   return { snap, report: buildReport(snap, date) }
 }
 
@@ -52,7 +78,11 @@ function empty() {
 const labels = t as Parameters<typeof toMarkdown>[1]['labels']
 
 describe('golden outputs', () => {
-  for (const [name, fixture] of [['full', () => full()], ['secret', () => full(true)], ['empty', empty]] as const) {
+  for (const [name, fixture] of [
+    ['full', () => full()],
+    ['secret', () => full(true)],
+    ['empty', empty],
+  ] as const) {
     it(`${name}: every destination`, () => {
       const { snap, report } = fixture()
       expect({

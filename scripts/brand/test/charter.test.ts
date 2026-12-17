@@ -12,8 +12,15 @@ const value = (variant: 'light' | 'dark', token: string): string | undefined => 
   return (variants[variant] as unknown as Record<string, string>)[token]
 }
 
-const cells = (line: string): string[] => line.split('|').slice(1, -1).map((c) => c.trim().replaceAll('`', ''))
-const colourRows = charter.split('\n').filter((l) => /^\|.*\|\s*`#[0-9a-f]{6}/i.test(l)).map(cells)
+const cells = (line: string): string[] =>
+  line
+    .split('|')
+    .slice(1, -1)
+    .map((c) => c.trim().replaceAll('`', ''))
+const colourRows = charter
+  .split('\n')
+  .filter((l) => /^\|.*\|\s*`#[0-9a-f]{6}/i.test(l))
+  .map(cells)
 
 describe('the brand charter colour table', () => {
   it('lists the colours', () => {
@@ -25,17 +32,20 @@ describe('the brand charter colour table', () => {
     expect(value('dark', token!), `${name} dark`).toBe(dark)
   })
 
-  it.each(colourRows)('%s: the text pair reaches 4.5:1 and the quoted ratio is right', (name, _token, _light, _dark, pair, ratios) => {
-    const m = /^(\S+) on (\S+)$/.exec(pair!)
-    expect(m, `${name}: pair "${pair}"`).not.toBeNull()
-    const quoted = ratios!.split('/').map((r) => r.trim())
-    ;(['light', 'dark'] as const).forEach((variant, i) => {
-      const fg = value(variant, m![1]!)
-      const bg = value(variant, m![2]!)
-      expect(fg && bg, `${name}: tokens of "${pair}"`).toBeTruthy()
-      const ratio = contrast(fg!, bg!)
-      expect(ratio, `${name} ${variant}`).toBeGreaterThanOrEqual(4.5)
-      expect(ratio.toFixed(2), `${name} ${variant} quoted ratio`).toBe(quoted[i])
-    })
-  })
+  it.each(colourRows)(
+    '%s: the text pair reaches 4.5:1 and the quoted ratio is right',
+    (name, _token, _light, _dark, pair, ratios) => {
+      const m = /^(\S+) on (\S+)$/.exec(pair!)
+      expect(m, `${name}: pair "${pair}"`).not.toBeNull()
+      const quoted = ratios!.split('/').map((r) => r.trim())
+      ;(['light', 'dark'] as const).forEach((variant, i) => {
+        const fg = value(variant, m![1]!)
+        const bg = value(variant, m![2]!)
+        expect(fg && bg, `${name}: tokens of "${pair}"`).toBeTruthy()
+        const ratio = contrast(fg!, bg!)
+        expect(ratio, `${name} ${variant}`).toBeGreaterThanOrEqual(4.5)
+        expect(ratio.toFixed(2), `${name} ${variant} quoted ratio`).toBe(quoted[i])
+      })
+    },
+  )
 })

@@ -14,7 +14,12 @@ export interface RecoveryKeyView {
   readonly qr: string
 }
 
-export interface VaultDevice { readonly device: string; readonly name: string; readonly updatedAt: number; readonly self: boolean }
+export interface VaultDevice {
+  readonly device: string
+  readonly name: string
+  readonly updatedAt: number
+  readonly self: boolean
+}
 
 export interface VaultSyncReport {
   readonly pushed: number
@@ -60,7 +65,10 @@ export interface VaultCryptoPort {
   /** True when the vault asks for a newer reader than this build. */
   tooNew(info: VaultInfo): boolean
   /** A new vault: a random master key wrapped by the password and by a fresh recovery key. */
-  create(password: string, now: number): Promise<{ info: VaultInfo; recoveryKey: RecoveryKeyView; vault: UnlockedVault }>
+  create(
+    password: string,
+    now: number,
+  ): Promise<{ info: VaultInfo; recoveryKey: RecoveryKeyView; vault: UnlockedVault }>
   unlock(info: VaultInfo, secret: UnlockSecret): Promise<UnlockOutcome>
   /** Opens the vault with the key itself, as received from a paired device. A wrong key fails when the first object is read. */
   adopt?(info: VaultInfo, key: Uint8Array): Promise<UnlockedVault>
@@ -68,9 +76,19 @@ export interface VaultCryptoPort {
 
 /** What the person sees of sync, as text and an announcement. */
 export type VaultStatus =
-  | 'unsupported' | 'off' | 'locked' | 'syncing' | 'synced' | 'offline'
-  | 'allow-folder' | 'folder-not-found' | 'waiting-for-file' | 'needs-attention' | 'target-full'
+  | 'unsupported'
+  | 'off'
+  | 'locked'
+  | 'syncing'
+  | 'synced'
+  | 'offline'
+  | 'allow-folder'
+  | 'folder-not-found'
+  | 'waiting-for-file'
+  | 'needs-attention'
+  | 'target-full'
   /** A provider's sign-in ended (OneDrive: a refresh token lasts 24 hours): one click on "Sign in again". */
   | 'sign-in-again'
 
-export type AttentionReason = 'newer-reader' | 'wrong-vault' | 'vault-missing' | 'auth-expired' | 'forbidden' | 'refused' | 'unexpected'
+export type AttentionReason =
+  'newer-reader' | 'wrong-vault' | 'vault-missing' | 'auth-expired' | 'forbidden' | 'refused' | 'unexpected'

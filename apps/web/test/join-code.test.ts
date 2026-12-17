@@ -1,6 +1,13 @@
 import { agreementKeyPair, fromBase64Url, openFrom, sealTo, toBase64Url, utf8, fromUtf8 } from '@retroboard/crypto'
 import { describe, expect, it } from 'vitest'
-import { joinRoomId, JOIN_ALPHABET, newJoinCode, normalizeJoinCode, openJoinMsg, sealJoinMsg } from '../app/utils/join-code'
+import {
+  joinRoomId,
+  JOIN_ALPHABET,
+  newJoinCode,
+  normalizeJoinCode,
+  openJoinMsg,
+  sealJoinMsg,
+} from '../app/utils/join-code'
 
 describe('join code', () => {
   it('makes codes without look-alike characters and reads them back loosely', () => {

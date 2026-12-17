@@ -20,7 +20,10 @@ beforeAll(() => {
   publicDir = join(mkdtempSync(join(tmpdir(), 'rb-node-')), 'public')
   mkdirSync(join(publicDir, '_nuxt'), { recursive: true })
   mkdirSync(join(publicDir, 'boards'))
-  writeFileSync(join(publicDir, 'index.html'), '<html><body><div id="__nuxt"></div><script type="module" src="/_nuxt/entry1.js"></script></body></html>')
+  writeFileSync(
+    join(publicDir, 'index.html'),
+    '<html><body><div id="__nuxt"></div><script type="module" src="/_nuxt/entry1.js"></script></body></html>',
+  )
   writeFileSync(join(publicDir, 'boards', 'index.html'), '<html><body><div id="__nuxt"></div></body></html>')
   writeFileSync(join(publicDir, '404.html'), '<html><body>branded 404</body></html>')
   writeFileSync(join(publicDir, '_nuxt', 'entry1.js'), 'export {}')
@@ -34,24 +37,45 @@ afterEach(async () => {
 })
 
 const serve = async (options: Partial<NodeOptions> = {}) => {
-  const server = await startServer({ publicDir, port: 0, host: '127.0.0.1', settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0' }, drainMs: 500, ...options })
+  const server = await startServer({
+    publicDir,
+    port: 0,
+    host: '127.0.0.1',
+    settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0' },
+    drainMs: 500,
+    ...options,
+  })
   started.push(server)
   return { server, base: `http://127.0.0.1:${server.port}` }
 }
 
-interface Client { ws: WebSocket; frames: { t: string; [k: string]: unknown }[]; closed: Promise<{ code: number; reason: string }> }
+interface Client {
+  ws: WebSocket
+  frames: { t: string; [k: string]: unknown }[]
+  closed: Promise<{ code: number; reason: string }>
+}
 const connect = (base: string, room = ROOM, origin = base, autoPong = true): Client => {
   const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/ws2?room=${room}`, { headers: { Origin: origin }, autoPong })
   sockets.push(ws)
   const frames: Client['frames'] = []
-  ws.on('message', (data) => { const text = data.toString(); if (text !== 'pong') frames.push(JSON.parse(text)) })
-  const closed = new Promise<{ code: number; reason: string }>((resolve) => ws.on('close', (code, reason) => resolve({ code, reason: reason.toString() })))
-  ws.on('error', () => { /* the close event carries the outcome */ })
+  ws.on('message', (data) => {
+    const text = data.toString()
+    if (text !== 'pong') frames.push(JSON.parse(text))
+  })
+  const closed = new Promise<{ code: number; reason: string }>((resolve) =>
+    ws.on('close', (code, reason) => resolve({ code, reason: reason.toString() })),
+  )
+  ws.on('error', () => {
+    /* the close event carries the outcome */
+  })
   return { ws, frames, closed }
 }
 const until = async (test: () => boolean, ms = 3000) => {
   const end = Date.now() + ms
-  while (!test()) { if (Date.now() > end) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 10)) }
+  while (!test()) {
+    if (Date.now() > end) throw new Error('timeout')
+    await new Promise((r) => setTimeout(r, 10))
+  }
 }
 const opened = (c: Client) => until(() => c.frames.some((f) => f.t === 'hist'))
 
@@ -70,7 +94,11 @@ describe('Node adapter: site', () => {
   it('answers a missing hashed file with an uncacheable non-HTML 404 and an unknown page with the branded one', async () => {
     const { base } = await serve()
     const gone = await fetch(`${base}/_nuxt/gone.js`)
-    expect([gone.status, gone.headers.get('cache-control'), gone.headers.get('content-type')]).toEqual([404, 'no-store', 'text/plain; charset=utf-8'])
+    expect([gone.status, gone.headers.get('cache-control'), gone.headers.get('content-type')]).toEqual([
+      404,
+      'no-store',
+      'text/plain; charset=utf-8',
+    ])
     const page = await fetch(`${base}/nope`, { headers: { Accept: 'text/html' } })
     expect([page.status, await page.text()]).toEqual([404, expect.stringContaining('branded 404')])
   })
@@ -84,25 +112,51 @@ describe('Node adapter: site', () => {
   })
 
   it('limits page loads per resolved client address, with the configured header', async () => {
-    const { base } = await serve({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '2', CLIENT_IP_HEADER: 'X-Real-IP' } })
-    const page = (ip: string) => fetch(`${base}/boards`, { headers: { Accept: 'text/html', 'X-Real-IP': ip } }).then((r) => r.status)
-    expect([await page('198.51.100.1'), await page('198.51.100.1'), await page('198.51.100.1')]).toEqual([200, 200, 429])
+    const { base } = await serve({
+      settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '2', CLIENT_IP_HEADER: 'X-Real-IP' },
+    })
+    const page = (ip: string) =>
+      fetch(`${base}/boards`, { headers: { Accept: 'text/html', 'X-Real-IP': ip } }).then((r) => r.status)
+    expect([await page('198.51.100.1'), await page('198.51.100.1'), await page('198.51.100.1')]).toEqual([
+      200, 200, 429,
+    ])
     expect(await page('198.51.100.2')).toBe(200)
   })
 
   it('reads the operator of the instance from the environment', () => {
-    expect(settingsFromEnv({ OPERATOR_NAME: 'Example Asso', OPERATOR_CONTACT: 'retro@example.org' }))
-      .toEqual({ OPERATOR_NAME: 'Example Asso', OPERATOR_CONTACT: 'retro@example.org' })
+    expect(settingsFromEnv({ OPERATOR_NAME: 'Example Asso', OPERATOR_CONTACT: 'retro@example.org' })).toEqual({
+      OPERATOR_NAME: 'Example Asso',
+      OPERATOR_CONTACT: 'retro@example.org',
+    })
   })
 
   it('reads the OneDrive client id and the fake provider origin from the environment', () => {
-    expect(settingsFromEnv({ ONEDRIVE_CLIENT_ID: '11111111-2222-4333-8444-555555555555', FAKE_PROVIDER_ORIGINS: 'http://127.0.0.1:8789' }))
-      .toEqual({ ONEDRIVE_CLIENT_ID: '11111111-2222-4333-8444-555555555555', FAKE_PROVIDER_ORIGINS: 'http://127.0.0.1:8789' })
+    expect(
+      settingsFromEnv({
+        ONEDRIVE_CLIENT_ID: '11111111-2222-4333-8444-555555555555',
+        FAKE_PROVIDER_ORIGINS: 'http://127.0.0.1:8789',
+      }),
+    ).toEqual({
+      ONEDRIVE_CLIENT_ID: '11111111-2222-4333-8444-555555555555',
+      FAKE_PROVIDER_ORIGINS: 'http://127.0.0.1:8789',
+    })
   })
 
   it('reads the settings from the environment', () => {
-    expect(settingsFromEnv({ SELF_HOSTED: '1', CLIENT_IP_HEADER: 'X-Forwarded-For', TRUSTED_PROXIES: '2', RATE_LIMIT_PER_MIN: '', ORIGIN_TRIAL_TOKENS: '{"a.example":"t"}' }))
-      .toEqual({ SELF_HOSTED: '1', CLIENT_IP_HEADER: 'X-Forwarded-For', TRUSTED_PROXIES: '2', ORIGIN_TRIAL_TOKENS: { 'a.example': 't' } })
+    expect(
+      settingsFromEnv({
+        SELF_HOSTED: '1',
+        CLIENT_IP_HEADER: 'X-Forwarded-For',
+        TRUSTED_PROXIES: '2',
+        RATE_LIMIT_PER_MIN: '',
+        ORIGIN_TRIAL_TOKENS: '{"a.example":"t"}',
+      }),
+    ).toEqual({
+      SELF_HOSTED: '1',
+      CLIENT_IP_HEADER: 'X-Forwarded-For',
+      TRUSTED_PROXIES: '2',
+      ORIGIN_TRIAL_TOKENS: { 'a.example': 't' },
+    })
   })
 })
 
@@ -149,7 +203,8 @@ describe('Node adapter: relay', () => {
     const { base } = await serve()
     const foreign = connect(base, ROOM, 'https://evil.example')
     const bad = connect(base, 'short')
-    const status = (c: Client) => new Promise<number>((resolve) => c.ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)))
+    const status = (c: Client) =>
+      new Promise<number>((resolve) => c.ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)))
     expect([await status(foreign), await status(bad)]).toEqual([403, 400])
   })
 
@@ -170,12 +225,21 @@ describe('Node adapter: relay', () => {
   it('refuses the third socket of a room whose link asks for a cap of two, and ignores a cap it cannot read', async () => {
     const { base } = await serve({ maxConnectionsPerAddress: 0, maxConnectsPerMinute: 0 })
     const capped = (cap: string) => {
-      const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/ws2?room=${ROOM}&cap=${cap}`, { headers: { Origin: base } })
+      const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/ws2?room=${ROOM}&cap=${cap}`, {
+        headers: { Origin: base },
+      })
       sockets.push(ws)
       const frames: Client['frames'] = []
-      ws.on('message', (data) => { const text = data.toString(); if (text !== 'pong') frames.push(JSON.parse(text)) })
-      const closed = new Promise<{ code: number; reason: string }>((resolve) => ws.on('close', (code, reason) => resolve({ code, reason: reason.toString() })))
-      ws.on('error', () => { /* the close event carries the outcome */ })
+      ws.on('message', (data) => {
+        const text = data.toString()
+        if (text !== 'pong') frames.push(JSON.parse(text))
+      })
+      const closed = new Promise<{ code: number; reason: string }>((resolve) =>
+        ws.on('close', (code, reason) => resolve({ code, reason: reason.toString() })),
+      )
+      ws.on('error', () => {
+        /* the close event carries the outcome */
+      })
       return { ws, frames, closed } as Client
     }
     const members = [capped('2'), capped('2')]
@@ -195,7 +259,11 @@ describe('Node adapter: relay', () => {
     await Promise.all([opened(a), opened(b)])
     a.ws.send('x'.repeat(MAX_FRAME_BYTES + 1))
     expect((await a.closed).code).toBe(1009)
-    await until(() => b.frames.filter((f) => f.t === 'peers').at(-1)?.peers instanceof Array && (b.frames.filter((f) => f.t === 'peers').at(-1)?.peers as string[]).length === 1)
+    await until(
+      () =>
+        b.frames.filter((f) => f.t === 'peers').at(-1)?.peers instanceof Array &&
+        (b.frames.filter((f) => f.t === 'peers').at(-1)?.peers as string[]).length === 1,
+    )
     expect(b.ws.readyState).toBe(WebSocket.OPEN)
   })
 
@@ -212,7 +280,9 @@ describe('Node adapter: relay', () => {
     const [a, b] = [connect(base), connect(base)]
     await Promise.all([opened(a), opened(b)])
     const third = connect(base)
-    const status = await new Promise<number>((resolve) => third.ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)))
+    const status = await new Promise<number>((resolve) =>
+      third.ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)),
+    )
     expect(status).toBe(429)
     a.ws.close()
     await a.closed
@@ -226,7 +296,11 @@ describe('Node adapter: relay', () => {
     const [a, b] = [connect(base), connect(base)]
     await Promise.all([opened(a), opened(b)])
     const third = connect(base)
-    expect(await new Promise<number>((resolve) => third.ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)))).toBe(429)
+    expect(
+      await new Promise<number>((resolve) =>
+        third.ws.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0)),
+      ),
+    ).toBe(429)
   })
 
   it('closes a silent socket after the idle timeout and tells the room', async () => {
@@ -238,7 +312,12 @@ describe('Node adapter: relay', () => {
     const verdict = await quiet.closed
     expect(verdict.code).toBe(1001)
     expect(lively.ws.readyState).toBe(WebSocket.OPEN)
-    await until(() => lively.frames.filter((f) => f.t === 'peers').at(-1)?.peers instanceof Array && (lively.frames.filter((f) => f.t === 'peers').at(-1)?.peers as string[]).length === 1, 4000)
+    await until(
+      () =>
+        lively.frames.filter((f) => f.t === 'peers').at(-1)?.peers instanceof Array &&
+        (lively.frames.filter((f) => f.t === 'peers').at(-1)?.peers as string[]).length === 1,
+      4000,
+    )
   })
 
   it('closes every socket with 1001 on shutdown and stops listening', async () => {
@@ -254,14 +333,25 @@ describe('Node adapter: relay', () => {
 describe('Node adapter: logs never carry a URL', () => {
   it('writes event names, short hashes and counts only through a full smoke run', async () => {
     const lines: string[] = []
-    const capture = (...args: unknown[]) => { lines.push(args.map(String).join(' ')) }
-    const spies = [vi.spyOn(console, 'log'), vi.spyOn(console, 'warn'), vi.spyOn(console, 'error'), vi.spyOn(console, 'info')]
+    const capture = (...args: unknown[]) => {
+      lines.push(args.map(String).join(' '))
+    }
+    const spies = [
+      vi.spyOn(console, 'log'),
+      vi.spyOn(console, 'warn'),
+      vi.spyOn(console, 'error'),
+      vi.spyOn(console, 'info'),
+    ]
     const { base } = await serve()
     const mine = connect(base, ROOM)
     await opened(mine)
     for (const spy of spies) spy.mockImplementation(capture)
     // The smoke script reports through its own `log`: keep its output out of the adapter's.
-    const failures = await runSmoke(base, { log: () => { /* quiet */ } })
+    const failures = await runSmoke(base, {
+      log: () => {
+        /* quiet */
+      },
+    })
     mine.ws.close()
     await mine.closed
     await new Promise((r) => setTimeout(r, 50))
@@ -273,7 +363,9 @@ describe('Node adapter: logs never carry a URL', () => {
     expect(text).not.toMatch(/ws2|room=|\/boards|\/_nuxt|127\.0\.0\.1|https?:|evil/i)
     for (const line of adapter) {
       const entry = JSON.parse(line) as Record<string, unknown>
-      expect(Object.keys(entry).every((k) => ['level', 'event', 'rh', 'v', 'n', 'reason', 'port', 'code'].includes(k))).toBe(true)
+      expect(
+        Object.keys(entry).every((k) => ['level', 'event', 'rh', 'v', 'n', 'reason', 'port', 'code'].includes(k)),
+      ).toBe(true)
     }
     expect(adapter.some((l) => l.includes('"ws.open"'))).toBe(true)
   })
@@ -281,8 +373,19 @@ describe('Node adapter: logs never carry a URL', () => {
 
 describe('Node adapter: relay contract', () => {
   it('passes the relay contract script, over the limits the script mirrors', async () => {
-    expect(contractLimits).toEqual({ maxConnections: LIMITS.maxConnections, boardFrames: FRAME_MAX, liveFrames: EPH_MAX, maxFrameBytes: MAX_FRAME_BYTES })
+    expect(contractLimits).toEqual({
+      maxConnections: LIMITS.maxConnections,
+      boardFrames: FRAME_MAX,
+      liveFrames: EPH_MAX,
+      maxFrameBytes: MAX_FRAME_BYTES,
+    })
     const { base } = await serve({ maxConnectionsPerAddress: 0, maxConnectsPerMinute: 0 })
-    expect(await runContract(base, { log: () => { /* quiet */ } })).toEqual([])
+    expect(
+      await runContract(base, {
+        log: () => {
+          /* quiet */
+        },
+      }),
+    ).toEqual([])
   }, 30_000)
 })

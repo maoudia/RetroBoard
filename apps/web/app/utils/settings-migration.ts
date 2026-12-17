@@ -11,8 +11,13 @@ export function migrate(stored: Record<string, unknown>): Record<string, unknown
   // "While the tab is open" (0) is gone: a board must survive closing the tab, or it is lost when nobody else is online.
   if (rest.retentionDays === 0) rest.retentionDays = -1
   // The notification centre: an unknown privacy level falls back to the safe one, a stored category map must be a plain object.
-  if (rest.attnPrivacy !== undefined && !['private', 'names', 'full'].includes(rest.attnPrivacy as string)) delete rest.attnPrivacy
-  if (rest.attnCats !== undefined && (typeof rest.attnCats !== 'object' || rest.attnCats === null || Array.isArray(rest.attnCats))) delete rest.attnCats
+  if (rest.attnPrivacy !== undefined && !['private', 'names', 'full'].includes(rest.attnPrivacy as string))
+    delete rest.attnPrivacy
+  if (
+    rest.attnCats !== undefined &&
+    (typeof rest.attnCats !== 'object' || rest.attnCats === null || Array.isArray(rest.attnCats))
+  )
+    delete rest.attnCats
   if (rest.attnDndUntil !== undefined && typeof rest.attnDndUntil !== 'number') delete rest.attnDndUntil
   return rest as Record<string, unknown>
 }

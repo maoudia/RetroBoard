@@ -6,21 +6,42 @@ import { type Attachment, capOf, RoomCore, type RoomPort } from '../src/core/roo
 
 const ROOM = 'Ab3dEfGhIjKlMnOpQrStUv'
 const OTHER_ROOM = 'Zz3dEfGhIjKlMnOpQrStUv'
-const env = (i: number, room = ROOM): Envelope => ({ v: 2, room, id: `01J${String(i).padStart(23, '0')}`, hlc: i, ct: 'AAAA' })
+const env = (i: number, room = ROOM): Envelope => ({
+  v: 2,
+  room,
+  id: `01J${String(i).padStart(23, '0')}`,
+  hlc: i,
+  ct: 'AAAA',
+})
 
-interface FakeSocket { out: RelayFrame[]; raw: string[]; closed: { code: number; reason?: string } | null; att: Attachment | null }
+interface FakeSocket {
+  out: RelayFrame[]
+  raw: string[]
+  closed: { code: number; reason?: string } | null
+  att: Attachment | null
+}
 
 /** A port over plain objects: what a runtime adapter provides, with the attachment kept on the socket as in a hibernating object. */
 function harness() {
   const live: FakeSocket[] = []
   const logs: { level: string; event: string; fields?: Record<string, unknown> }[] = []
-  const log: Logger = { info: (event, fields) => logs.push({ level: 'info', event, fields }), warn: (event, fields) => logs.push({ level: 'warn', event, fields }) }
+  const log: Logger = {
+    info: (event, fields) => logs.push({ level: 'info', event, fields }),
+    warn: (event, fields) => logs.push({ level: 'warn', event, fields }),
+  }
   const port: RoomPort<FakeSocket> = {
     sockets: () => live,
-    send: (ws, text) => { ws.raw.push(text); ws.out.push(JSON.parse(text) as RelayFrame) },
-    close: (ws, code, reason) => { ws.closed = { code, reason } },
+    send: (ws, text) => {
+      ws.raw.push(text)
+      ws.out.push(JSON.parse(text) as RelayFrame)
+    },
+    close: (ws, code, reason) => {
+      ws.closed = { code, reason }
+    },
     attachment: (ws) => ws.att,
-    attach: (ws, att) => { ws.att = { ...att } },
+    attach: (ws, att) => {
+      ws.att = { ...att }
+    },
   }
   let n = 0
   const core = new RoomCore<FakeSocket>(port, log, () => `conn${String(++n).padStart(4, '0')}`)
@@ -31,8 +52,12 @@ function harness() {
     core.open(ws, 'rh01', room, now)
     return ws
   }
-  const leave = (ws: FakeSocket) => { live.splice(live.indexOf(ws), 1); core.leave(ws) }
-  const say = (ws: FakeSocket, frame: unknown, now = 1000) => core.message(ws, typeof frame === 'string' ? frame : JSON.stringify(frame), now)
+  const leave = (ws: FakeSocket) => {
+    live.splice(live.indexOf(ws), 1)
+    core.leave(ws)
+  }
+  const say = (ws: FakeSocket, frame: unknown, now = 1000) =>
+    core.message(ws, typeof frame === 'string' ? frame : JSON.stringify(frame), now)
   return { core, live, logs, join, leave, say, socket }
 }
 
@@ -88,7 +113,8 @@ describe('RoomCore admission', () => {
 
   it('reports full at the cap a client asks for, never above the connection limit', () => {
     const h = harness()
-    h.join(); h.join()
+    h.join()
+    h.join()
     expect(h.core.full(2)).toBe(true)
     expect(h.core.full(3)).toBe(false)
     expect(h.core.full(LIMITS.maxConnections + 10)).toBe(false)
@@ -100,7 +126,8 @@ describe('RoomCore admission', () => {
     expect(capOf('2')).toBe(2)
     expect(capOf('15')).toBe(15)
     expect(capOf(String(LIMITS.maxConnections))).toBe(LIMITS.maxConnections)
-    for (const bad of [null, '', '1', '0', '31', '99', '100', '2.5', '-3', 'ten', '1e1', ' 5']) expect(capOf(bad), String(bad)).toBeUndefined()
+    for (const bad of [null, '', '1', '0', '31', '99', '100', '2.5', '-3', 'ten', '1e1', ' 5'])
+      expect(capOf(bad), String(bad)).toBeUndefined()
   })
 
   it('tells the others who is left when a connection leaves', () => {
@@ -127,7 +154,8 @@ describe('RoomCore admission', () => {
 
 describe('RoomCore buffer lifetime', () => {
   const publish = (h: ReturnType<typeof harness>, ws: FakeSocket) => h.say(ws, { t: 'pub', envs: [env(1), env(2)] })
-  const history = (ws: FakeSocket) => ws.out.filter((f) => f.t === 'hist').flatMap((f) => (f.t === 'hist' ? f.envs : []))
+  const history = (ws: FakeSocket) =>
+    ws.out.filter((f) => f.t === 'hist').flatMap((f) => (f.t === 'hist' ? f.envs : []))
 
   it('keeps the buffer while somebody is connected', () => {
     const h = harness()
@@ -270,7 +298,9 @@ describe('RoomCore frames', () => {
     const a = h.join()
     const b = h.join()
     const c = h.join()
-    b.raw.push = () => { throw new Error('gone') }
+    b.raw.push = () => {
+      throw new Error('gone')
+    }
     h.say(a, { t: 'pub', envs: [env(1)] })
     expect(last(c)).toEqual({ t: 'env', envs: [env(1)] })
   })

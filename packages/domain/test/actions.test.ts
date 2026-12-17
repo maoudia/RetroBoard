@@ -9,7 +9,13 @@ describe('action workflow', () => {
     const h = harness()
     h.run({ t: 'action.add', text: 'Cache deps', owner: 'Bob', due: '2026-11-07' })
     const a = first(h)
-    expect([a.status, a.done, a.due, a.carriedFrom, a.history.map((x) => x.status)]).toEqual(['todo', false, '2026-11-07', null, ['todo']])
+    expect([a.status, a.done, a.due, a.carriedFrom, a.history.map((x) => x.status)]).toEqual([
+      'todo',
+      false,
+      '2026-11-07',
+      null,
+      ['todo'],
+    ])
     h.tick(1_000)
     h.run({ t: 'action.status', id: a.id, status: 'blocked' })
     h.tick(1_000)
@@ -48,26 +54,44 @@ describe('action workflow', () => {
     expect(h.run({ t: 'action.add', text: 'x', owner: '', due: '2026-02-31' })).toEqual({ ok: false, error: 'invalid' })
     expect(h.run({ t: 'action.add', text: 'x', owner: '', due: '07/11/2026' })).toEqual({ ok: false, error: 'invalid' })
     h.run({ t: 'action.add', text: 'x', owner: '' })
-    expect(h.run({ t: 'action.status', id: first(h).id, status: 'waiting' as never })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'action.status', id: first(h).id, status: 'waiting' as never })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
   })
 
   it('imports carried-over actions with their status, owner and origin, atomically and within limits', () => {
     const h = harness()
-    h.run({ t: 'action.import', items: [
-      { text: 'Fix flaky tests', owner: 'Ana', status: 'blocked', from: 'Sprint 42' },
-      { text: 'Write runbook', owner: '', status: 'doing', due: '2026-11-01' },
-    ] })
+    h.run({
+      t: 'action.import',
+      items: [
+        { text: 'Fix flaky tests', owner: 'Ana', status: 'blocked', from: 'Sprint 42' },
+        { text: 'Write runbook', owner: '', status: 'doing', due: '2026-11-01' },
+      ],
+    })
     const all = Object.values(h.state.actions)
-    expect(all.map((a) => [a.text, a.owner, a.status, a.carriedFrom])).toEqual([['Fix flaky tests', 'Ana', 'blocked', 'Sprint 42'], ['Write runbook', '', 'doing', '']])
+    expect(all.map((a) => [a.text, a.owner, a.status, a.carriedFrom])).toEqual([
+      ['Fix flaky tests', 'Ana', 'blocked', 'Sprint 42'],
+      ['Write runbook', '', 'doing', ''],
+    ])
     expect(all.every(isOpenAction)).toBe(true)
-    const many = Array.from({ length: LIMITS.maxImport + 1 }, (_, i) => ({ text: `a${i}`, owner: '', status: 'todo' as const }))
+    const many = Array.from({ length: LIMITS.maxImport + 1 }, (_, i) => ({
+      text: `a${i}`,
+      owner: '',
+      status: 'todo' as const,
+    }))
     expect(h.run({ t: 'action.import', items: many })).toEqual({ ok: false, error: 'invalid' })
     for (let i = 0; i < LIMITS.maxActions - 2; i++) h.run({ t: 'action.add', text: `a${i}`, owner: '' })
-    expect(h.run({ t: 'action.import', items: [{ text: 'one too many', owner: '', status: 'todo' }] })).toEqual({ ok: false, error: 'limit-reached' })
+    expect(h.run({ t: 'action.import', items: [{ text: 'one too many', owner: '', status: 'todo' }] })).toEqual({
+      ok: false,
+      error: 'limit-reached',
+    })
   })
 
   it('open actions exclude done and dropped; snapshots carry statuses', () => {
-    expect(['todo', 'doing', 'blocked', 'done', 'dropped'].map((status) => isOpenAction({ status: status as never }))).toEqual([true, true, true, false, false])
+    expect(
+      ['todo', 'doing', 'blocked', 'done', 'dropped'].map((status) => isOpenAction({ status: status as never })),
+    ).toEqual([true, true, true, false, false])
     const h = harness()
     h.run({ t: 'settings.update', actionMode: 'workflow' })
     h.run({ t: 'action.add', text: 'x', owner: '' })
@@ -97,8 +121,14 @@ describe('action from a note', () => {
     h.run({ t: 'note.group', id: a, ontoId: b })
     const group = Object.keys(h.state.groups)[0]!
     expect(h.run({ t: 'action.add', text: 'From group', owner: '', sourceNote: group }).ok).toBe(true)
-    expect(h.run({ t: 'action.add', text: 'Nope', owner: '', sourceNote: 'unknown-id-1' })).toEqual({ ok: false, error: 'not-found' })
-    expect(h.run({ t: 'action.add', text: 'Bad id', owner: '', sourceNote: '!' })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'action.add', text: 'Nope', owner: '', sourceNote: 'unknown-id-1' })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
+    expect(h.run({ t: 'action.add', text: 'Bad id', owner: '', sourceNote: '!' })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
   })
 
   it('actions without a source stay as they were', () => {

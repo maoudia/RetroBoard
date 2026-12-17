@@ -38,14 +38,19 @@ export class LocalRelaySocket {
 
   send(data: string): void {
     if (this.readyState !== OPEN) return
-    if (data === 'ping') { this.onmessage?.({ data: 'pong' } as MessageEvent); return }
+    if (data === 'ping') {
+      this.onmessage?.({ data: 'pong' } as MessageEvent)
+      return
+    }
     const checked = checkFrame(this.budgets, data, Date.now(), LIMITS.rateWindowMs)
     if (checked.verdict === 'close') return this.shut(checked.code, checked.reason)
     if (checked.verdict === 'ok' && checked.frame?.t === 'pub') this.buffer.add(checked.frame.envs)
     // eph and sig frames have nobody to reach.
   }
 
-  close(): void { this.shut(1000, '') }
+  close(): void {
+    this.shut(1000, '')
+  }
 
   private shut(code: number, reason: string): void {
     if (this.readyState === CLOSED) return

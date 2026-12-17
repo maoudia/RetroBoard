@@ -8,7 +8,11 @@ test.describe('the toolbar list panels share one style (history-panel-phone-layo
     await page.setViewportSize({ width: 390, height: 800 })
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const measures: Array<{ width: number; padding: string; gap: string }> = []
-    for (const [button, panel] of [['btn-history', 'history-panel'], ['btn-activity', 'activity-panel'], ['btn-participants', 'participants-panel']] as const) {
+    for (const [button, panel] of [
+      ['btn-history', 'history-panel'],
+      ['btn-activity', 'activity-panel'],
+      ['btn-participants', 'participants-panel'],
+    ] as const) {
       const show = page.getByTestId('chrome-show')
       if (await show.isVisible()) await show.click()
       const trigger = page.getByTestId(button)
@@ -16,15 +20,25 @@ test.describe('the toolbar list panels share one style (history-panel-phone-layo
       await trigger.click()
       await expect(page.getByTestId(panel)).toBeVisible()
       await settle(page)
-      measures.push(await page.getByTestId(panel).evaluate((el) => {
-        const dd = el.closest('.dd-panel') as HTMLElement
-        const list = el.querySelector('ul')
-        return { width: Math.round(dd.getBoundingClientRect().width), padding: getComputedStyle(el).padding, gap: list ? getComputedStyle(list).rowGap : '' }
-      }))
+      measures.push(
+        await page.getByTestId(panel).evaluate((el) => {
+          const dd = el.closest('.dd-panel') as HTMLElement
+          const list = el.querySelector('ul')
+          return {
+            width: Math.round(dd.getBoundingClientRect().width),
+            padding: getComputedStyle(el).padding,
+            gap: list ? getComputedStyle(list).rowGap : '',
+          }
+        }),
+      )
       await page.keyboard.press('Escape')
       await expect(page.getByTestId(panel)).toBeHidden()
     }
-    const [history, activity, people] = measures as [typeof measures[number], typeof measures[number], typeof measures[number]]
+    const [history, activity, people] = measures as [
+      (typeof measures)[number],
+      (typeof measures)[number],
+      (typeof measures)[number],
+    ]
     expect(activity.width).toBe(history.width)
     expect(people.width).toBe(history.width)
     expect(activity.padding).toBe(history.padding)

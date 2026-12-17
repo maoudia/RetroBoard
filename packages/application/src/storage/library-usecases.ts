@@ -4,7 +4,16 @@
  */
 import type { ClockPort } from '../ports/device'
 import type { ReplicaStorePort } from '../ports/replica'
-import { type Library, type LibraryEntry, type NewEntry, archiveEntry, forgetEntry, getEntry, saveEntry, touchEntry } from './library'
+import {
+  type Library,
+  type LibraryEntry,
+  type NewEntry,
+  archiveEntry,
+  forgetEntry,
+  getEntry,
+  saveEntry,
+  touchEntry,
+} from './library'
 
 export interface LibraryStorePort {
   load(): Promise<Library>
@@ -26,7 +35,11 @@ export async function saveBoardToLibrary(deps: LibraryDeps, input: NewEntry): Pr
 }
 
 /** Records that a listed board was opened or changed. A board that is not listed stays unlisted. */
-export async function recordBoardActivity(deps: LibraryDeps, boardId: string, at: number = deps.clock.now()): Promise<void> {
+export async function recordBoardActivity(
+  deps: LibraryDeps,
+  boardId: string,
+  at: number = deps.clock.now(),
+): Promise<void> {
   await deps.store.update((l) => touchEntry(l, boardId, at, deps.clock.now(), deps.device))
 }
 
@@ -39,13 +52,23 @@ export async function archiveBoard(deps: LibraryDeps, boardId: string, archived 
  * Removes the entry (a tombstone that wins over older copies of it). With `deleteLocalCopy`, and after the person
  * confirmed, the board's events are dropped from this browser too. Other participants and the relay are not involved.
  */
-export async function forgetBoard(deps: LibraryDeps, boardId: string, opts: { replica?: ReplicaStorePort; deleteLocalCopy?: boolean } = {}): Promise<void> {
+export async function forgetBoard(
+  deps: LibraryDeps,
+  boardId: string,
+  opts: { replica?: ReplicaStorePort; deleteLocalCopy?: boolean } = {},
+): Promise<void> {
   await deps.store.update((l) => forgetEntry(l, boardId, deps.clock.now(), deps.device))
   if (opts.deleteLocalCopy) await opts.replica?.delete(boardId)
 }
 
 export type OpenLibraryBoard =
-  | { readonly ok: true; readonly entry: LibraryEntry; /** The link fragment to navigate to. */ readonly hash: string; readonly needsPasscode: boolean; readonly hasLocalCopy: boolean }
+  | {
+      readonly ok: true
+      readonly entry: LibraryEntry
+      /** The link fragment to navigate to. */ readonly hash: string
+      readonly needsPasscode: boolean
+      readonly hasLocalCopy: boolean
+    }
   | { readonly ok: false; readonly error: 'not-in-library' }
 
 /**
@@ -53,7 +76,10 @@ export type OpenLibraryBoard =
  * browser still holds its events. The board's events are read from the replica by the live path that follows; fetching them
  * from a connected target when the replica is empty comes with the vault engine.
  */
-export async function openLibraryBoard(deps: LibraryDeps & { replica?: ReplicaStorePort }, boardId: string): Promise<OpenLibraryBoard> {
+export async function openLibraryBoard(
+  deps: LibraryDeps & { replica?: ReplicaStorePort },
+  boardId: string,
+): Promise<OpenLibraryBoard> {
   const entry = getEntry(await deps.store.load(), boardId)
   if (!entry) return { ok: false, error: 'not-in-library' }
   const hasLocalCopy = deps.replica ? (await deps.replica.load(boardId)).length > 0 : false

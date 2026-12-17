@@ -16,4 +16,3 @@ export const WRAP_MAX = 14
 
 /** Whether a deck is too long to wrap in a hand: a custom deck of 15 to 24 cards of a scale. */
 export const scrolls = (cards: number): boolean => cards > WRAP_MAX
-

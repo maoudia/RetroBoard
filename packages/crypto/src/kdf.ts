@@ -8,7 +8,12 @@ import { type Bytes, fromBase64Url, toBase64Url, utf8 } from './bytes'
 import { hkdf, open, pbkdf2, randomBytes, randomKey, seal } from './primitives'
 
 export type KdfParams =
-  | { readonly id: 'argon2id'; /** memory in KiB */ readonly m: number; /** passes */ readonly t: number; /** lanes */ readonly p: number }
+  | {
+      readonly id: 'argon2id'
+      /** memory in KiB */ readonly m: number
+      /** passes */ readonly t: number
+      /** lanes */ readonly p: number
+    }
   | { readonly id: 'pbkdf2-sha256'; readonly iterations: number }
   /** No stretching: for a secret that is already 160 random bits (the recovery key). */
   | { readonly id: 'hkdf-sha256' }
@@ -31,10 +36,18 @@ const within = (n: number, min: number, max: number) => Number.isInteger(n) && n
 /** True when the parameters are known, not below the floor and not above the ceiling. */
 export function isAcceptableKdf(kdf: KdfParams): boolean {
   switch (kdf.id) {
-    case 'argon2id': return within(kdf.m, ARGON2ID_FLOOR.m, ARGON2ID_CEILING.m) && within(kdf.t, ARGON2ID_FLOOR.t, ARGON2ID_CEILING.t) && within(kdf.p, ARGON2ID_FLOOR.p, ARGON2ID_CEILING.p)
-    case 'pbkdf2-sha256': return within(kdf.iterations, PBKDF2_FLOOR, PBKDF2_CEILING)
-    case 'hkdf-sha256': return true
-    default: return false
+    case 'argon2id':
+      return (
+        within(kdf.m, ARGON2ID_FLOOR.m, ARGON2ID_CEILING.m) &&
+        within(kdf.t, ARGON2ID_FLOOR.t, ARGON2ID_CEILING.t) &&
+        within(kdf.p, ARGON2ID_FLOOR.p, ARGON2ID_CEILING.p)
+      )
+    case 'pbkdf2-sha256':
+      return within(kdf.iterations, PBKDF2_FLOOR, PBKDF2_CEILING)
+    case 'hkdf-sha256':
+      return true
+    default:
+      return false
   }
 }
 
@@ -45,7 +58,9 @@ let offThread: WrapKeyDeriver | null = null
  * Routes the memory-hard derivation somewhere else, in the app a first-party worker, so typing a password never freezes
  * the page. `null` puts it back in this thread. The worker itself calls `deriveWrapKey` with no router installed.
  */
-export function useWrapKeyDeriver(deriver: WrapKeyDeriver | null): void { offThread = deriver }
+export function useWrapKeyDeriver(deriver: WrapKeyDeriver | null): void {
+  offThread = deriver
+}
 
 export async function deriveWrapKey(secret: Uint8Array, salt: Uint8Array, kdf: KdfParams): Promise<Bytes> {
   if (!isAcceptableKdf(kdf)) throw new Error('key derivation parameters refused')
@@ -54,10 +69,14 @@ export async function deriveWrapKey(secret: Uint8Array, salt: Uint8Array, kdf: K
     case 'argon2id': {
       // Lazy: the memory-hard function is only needed when a password is typed, so it stays out of the entry chunk.
       const { argon2idAsync } = await import('@noble/hashes/argon2.js')
-      return new Uint8Array(await argon2idAsync(secret, salt, { m: kdf.m, t: kdf.t, p: kdf.p, dkLen: 32, asyncTick: 10 })) as Bytes
+      return new Uint8Array(
+        await argon2idAsync(secret, salt, { m: kdf.m, t: kdf.t, p: kdf.p, dkLen: 32, asyncTick: 10 }),
+      ) as Bytes
     }
-    case 'pbkdf2-sha256': return pbkdf2(secret, salt, kdf.iterations)
-    default: return hkdf(secret, salt, utf8('rb/wrap/hkdf/v1'))
+    case 'pbkdf2-sha256':
+      return pbkdf2(secret, salt, kdf.iterations)
+    default:
+      return hkdf(secret, salt, utf8('rb/wrap/hkdf/v1'))
   }
 }
 
@@ -80,12 +99,21 @@ export interface KeyWrap {
 const wrapAad = (vaultId: string, keyId: string, kind: WrapKind) => utf8(`rb/wrap/v1|${vaultId}|${keyId}|${kind}`)
 
 export async function wrapMasterKey(
-  master: Uint8Array, secret: Uint8Array, opts: { vaultId: string; keyId: string; kind: WrapKind; kdf: KdfParams; now: number },
+  master: Uint8Array,
+  secret: Uint8Array,
+  opts: { vaultId: string; keyId: string; kind: WrapKind; kdf: KdfParams; now: number },
 ): Promise<KeyWrap> {
   const salt = randomBytes(16)
   const wrapKey = await deriveWrapKey(secret, salt, opts.kdf)
   const sealed = await seal(wrapKey, master, wrapAad(opts.vaultId, opts.keyId, opts.kind))
-  return { kind: opts.kind, keyId: opts.keyId, kdf: opts.kdf, salt: toBase64Url(salt), wrapped: toBase64Url(sealed), updatedTime: opts.now }
+  return {
+    kind: opts.kind,
+    keyId: opts.keyId,
+    kdf: opts.kdf,
+    salt: toBase64Url(salt),
+    wrapped: toBase64Url(sealed),
+    updatedTime: opts.now,
+  }
 }
 
 /** The master key, or null for a wrong secret, a refused parameter set or a wrap made for another vault. */
@@ -97,7 +125,10 @@ export async function unwrapMasterKey(wrap: KeyWrap, secret: Uint8Array, vaultId
 }
 
 /** A value with the time it was last changed: `info.json` merges per property by it, as Joplin's `info.json` does. */
-export interface Timed<T> { readonly value: T; readonly updatedTime: number }
+export interface Timed<T> {
+  readonly value: T
+  readonly updatedTime: number
+}
 
 /**
  * `info.json`: the only plaintext object of a vault. It holds the format version, ids, key ids, wrapped keys with their
@@ -117,16 +148,34 @@ export interface VaultInfo {
 const randomId = (bytes: number) => [...randomBytes(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 /** A new vault: a random master key wrapped once by the password. Add the recovery key with `addRecoveryWrap`. */
-export async function createVaultInfo(password: string, now: number, kdf: KdfParams = DEFAULT_ARGON2ID): Promise<{ info: VaultInfo; master: Bytes }> {
+export async function createVaultInfo(
+  password: string,
+  now: number,
+  kdf: KdfParams = DEFAULT_ARGON2ID,
+): Promise<{ info: VaultInfo; master: Bytes }> {
   if (!acceptablePassword(password)) throw new Error('password too short')
   const master = randomKey()
   const vaultId = randomId(16)
   const keyId = randomId(8)
   const wrap = await wrapMasterKey(master, passwordBytes(password), { vaultId, keyId, kind: 'password', kdf, now })
-  return { info: { version: 1, minReader: 1, vaultId, cipher: 'aes-256-gcm', activeKeyId: { value: keyId, updatedTime: now }, wraps: [wrap], settings: {} }, master }
+  return {
+    info: {
+      version: 1,
+      minReader: 1,
+      vaultId,
+      cipher: 'aes-256-gcm',
+      activeKeyId: { value: keyId, updatedTime: now },
+      wraps: [wrap],
+      settings: {},
+    },
+    master,
+  }
 }
 
-export interface Unlocked { readonly master: Bytes; readonly keyId: string }
+export interface Unlocked {
+  readonly master: Bytes
+  readonly keyId: string
+}
 
 /** Tries every wrap of the given kind: a password change leaves one, an interrupted merge may leave two. */
 export async function unlockWith(info: VaultInfo, kind: WrapKind, secret: Uint8Array): Promise<Unlocked | null> {
@@ -139,26 +188,58 @@ export async function unlockWith(info: VaultInfo, kind: WrapKind, secret: Uint8A
   return null
 }
 
-export const unlockWithPassword = (info: VaultInfo, password: string) => unlockWith(info, 'password', passwordBytes(password))
+export const unlockWithPassword = (info: VaultInfo, password: string) =>
+  unlockWith(info, 'password', passwordBytes(password))
 
 /** A password change re-wraps the master key only: nothing else in the vault is re-encrypted. */
-export async function changePassword(info: VaultInfo, master: Uint8Array, newPassword: string, now: number, kdf: KdfParams = DEFAULT_ARGON2ID): Promise<VaultInfo> {
+export async function changePassword(
+  info: VaultInfo,
+  master: Uint8Array,
+  newPassword: string,
+  now: number,
+  kdf: KdfParams = DEFAULT_ARGON2ID,
+): Promise<VaultInfo> {
   if (!acceptablePassword(newPassword)) throw new Error('password too short')
-  const wrap = await wrapMasterKey(master, passwordBytes(newPassword), { vaultId: info.vaultId, keyId: info.activeKeyId.value, kind: 'password', kdf, now })
+  const wrap = await wrapMasterKey(master, passwordBytes(newPassword), {
+    vaultId: info.vaultId,
+    keyId: info.activeKeyId.value,
+    kind: 'password',
+    kdf,
+    now,
+  })
   return { ...info, wraps: [...info.wraps.filter((w) => w.kind !== 'password'), wrap] }
 }
 
 /** At least 12 characters (code points) once normalised. */
-export const acceptablePassword = (password: string): boolean => [...password.normalize('NFKC')].length >= MIN_PASSWORD_LENGTH
+export const acceptablePassword = (password: string): boolean =>
+  [...password.normalize('NFKC')].length >= MIN_PASSWORD_LENGTH
 
 export type PasswordStrength = 'weak' | 'fair' | 'good' | 'strong'
 
 /** Thresholds in bits: under 40 weak, under 60 fair, under 80 good. */
-export const strengthLevel = (bits: number): PasswordStrength => (bits < 40 ? 'weak' : bits < 60 ? 'fair' : bits < 80 ? 'good' : 'strong')
+export const strengthLevel = (bits: number): PasswordStrength =>
+  bits < 40 ? 'weak' : bits < 60 ? 'fair' : bits < 80 ? 'good' : 'strong'
 
-const POOLS: readonly (readonly [RegExp, number])[] = [[/[a-z]/, 26], [/[A-Z]/, 26], [/\d/, 10], [/[ -/:-@[-`{-~]/, 33]]
+const POOLS: readonly (readonly [RegExp, number])[] = [
+  [/[a-z]/, 26],
+  [/[A-Z]/, 26],
+  [/\d/, 10],
+  [/[ -/:-@[-`{-~]/, 33],
+]
 const NON_ASCII_POOL = 100
-const COMMON = ['password', 'motdepasse', 'azerty', 'qwerty', 'letmein', 'welcome', 'retroboard', 'iloveyou', 'admin', '123456', 'abcdef']
+const COMMON = [
+  'password',
+  'motdepasse',
+  'azerty',
+  'qwerty',
+  'letmein',
+  'welcome',
+  'retroboard',
+  'iloveyou',
+  'admin',
+  '123456',
+  'abcdef',
+]
 const COMMON_PENALTY = 20
 
 /**
@@ -168,7 +249,9 @@ const COMMON_PENALTY = 20
 export function passwordStrength(password: string): { bits: number; level: PasswordStrength } {
   const normalised = password.normalize('NFKC')
   const chars = [...normalised]
-  const pool = POOLS.reduce((n, [re, size]) => n + (re.test(normalised) ? size : 0), 0) + (chars.some((c) => c.charCodeAt(0) > 126) ? NON_ASCII_POOL : 0)
+  const pool =
+    POOLS.reduce((n, [re, size]) => n + (re.test(normalised) ? size : 0), 0) +
+    (chars.some((c) => c.charCodeAt(0) > 126) ? NON_ASCII_POOL : 0)
   const raw = pool ? new Set(chars).size * Math.log2(pool) : 0
   const lower = normalised.toLowerCase()
   const bits = Math.max(0, Math.round(raw - (COMMON.some((w) => lower.includes(w)) ? COMMON_PENALTY : 0)))

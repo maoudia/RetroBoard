@@ -1,4 +1,18 @@
-import { CHAT_TEXT_MAX, type ActionStatusName, type Command, type PhaseKindName, type ErrorCode, type ImportedAction, LIMITS, type NewNote, type PhasePolicy, type Snapshot, type TimerMinutes, type VotableKind, type VoteStyle } from '@retroboard/domain'
+import {
+  CHAT_TEXT_MAX,
+  type ActionStatusName,
+  type Command,
+  type PhaseKindName,
+  type ErrorCode,
+  type ImportedAction,
+  LIMITS,
+  type NewNote,
+  type PhasePolicy,
+  type Snapshot,
+  type TimerMinutes,
+  type VotableKind,
+  type VoteStyle,
+} from '@retroboard/domain'
 import { err, ok, type Result } from '../result'
 import type { BoardChannel } from '../ports'
 import { createUndoStack, type Inverse, inverseOf, type UndoLabel } from './history'
@@ -17,8 +31,40 @@ export interface BoardCommandDeps {
   onHistory?(size: number, redoSize: number): void
 }
 
-export interface SettingsPatch { title?: string; voteLimit?: number; maxVotesPerItem?: number; actionMode?: 'checkbox' | 'workflow'; votable?: 'notes' | 'clusters' | 'both'; secretVoting?: boolean; voteStyle?: VoteStyle; sealedBallot?: boolean; ballotKey?: string; votingEnabled?: boolean; locked?: boolean; browserAgentsAllowed?: boolean; agentVotes?: boolean; openFacilitation?: boolean; themeId?: string; talkMode?: 'off' | 'ring' | 'popup'; talkBudgetSec?: number; talkSelfStart?: boolean; noteMaxLength?: number; announceArrivals?: boolean; announcePublish?: boolean; hideWritingOnReturn?: boolean; progressBar?: boolean; noteSize?: 'small' | 'normal' | 'large'; noteText?: 'small' | 'normal' | 'large' }
-export interface ColumnInput { title: string; subtitle?: string; icon?: Extract<Command, { t: 'column.add' }>['icon']; color?: number; votable?: boolean }
+export interface SettingsPatch {
+  title?: string
+  voteLimit?: number
+  maxVotesPerItem?: number
+  actionMode?: 'checkbox' | 'workflow'
+  votable?: 'notes' | 'clusters' | 'both'
+  secretVoting?: boolean
+  voteStyle?: VoteStyle
+  sealedBallot?: boolean
+  ballotKey?: string
+  votingEnabled?: boolean
+  locked?: boolean
+  browserAgentsAllowed?: boolean
+  agentVotes?: boolean
+  openFacilitation?: boolean
+  themeId?: string
+  talkMode?: 'off' | 'ring' | 'popup'
+  talkBudgetSec?: number
+  talkSelfStart?: boolean
+  noteMaxLength?: number
+  announceArrivals?: boolean
+  announcePublish?: boolean
+  hideWritingOnReturn?: boolean
+  progressBar?: boolean
+  noteSize?: 'small' | 'normal' | 'large'
+  noteText?: 'small' | 'normal' | 'large'
+}
+export interface ColumnInput {
+  title: string
+  subtitle?: string
+  icon?: Extract<Command, { t: 'column.add' }>['icon']
+  color?: number
+  votable?: boolean
+}
 
 /**
  * Board use cases shared by the UI, browser agents (WebMCP) and tests.
@@ -28,7 +74,10 @@ export interface ColumnInput { title: string; subtitle?: string; icon?: Extract<
 export function createBoardCommands(deps: BoardCommandDeps) {
   const send = (cmd: Command): BoardResult => (deps.channel()?.send(cmd) ? ok() : err('offline'))
   const locked = () => deps.view()?.settings.locked ?? false
-  const privileged = () => { const role = deps.view()?.access?.role; return role === 'facilitator' || role === 'co-facilitator' }
+  const privileged = () => {
+    const role = deps.view()?.access?.role
+    return role === 'facilitator' || role === 'co-facilitator'
+  }
   const whenOpen = (cmd: Command): BoardResult => (locked() ? err('locked') : send(cmd))
   // Reversible actions of this participant, undone with compensating commands (change board-undo-rewind).
   const history = createUndoStack()
@@ -38,7 +87,11 @@ export function createBoardCommands(deps: BoardCommandDeps) {
   const tracked = (cmd: Command, guarded: boolean): BoardResult => {
     const inverse = inverseOf(cmd, deps.view())
     const r = guarded ? whenOpen(cmd) : send(cmd)
-    if (r.ok && inverse) { history.push(inverse); redoStack.clear(); changed() }
+    if (r.ok && inverse) {
+      history.push(inverse)
+      redoStack.clear()
+      changed()
+    }
     return r
   }
 
@@ -78,7 +131,10 @@ export function createBoardCommands(deps: BoardCommandDeps) {
       if (!step) return null
       for (const c of step.commands) {
         const r = locked() ? err('locked') : send(c)
-        if (!r.ok) { changed(); return { result: r, label: step.label } }
+        if (!r.ok) {
+          changed()
+          return { result: r, label: step.label }
+        }
       }
       if (step.redo) redoStack.push({ label: step.label, commands: step.redo })
       changed()
@@ -91,7 +147,10 @@ export function createBoardCommands(deps: BoardCommandDeps) {
       for (const c of step.commands) {
         const inverse = inverseOf(c, deps.view())
         const r = locked() ? err('locked') : send(c)
-        if (!r.ok) { changed(); return { result: r, label: step.label } }
+        if (!r.ok) {
+          changed()
+          return { result: r, label: step.label }
+        }
         if (inverse) history.push(inverse)
       }
       changed()
@@ -165,7 +224,8 @@ export function createBoardCommands(deps: BoardCommandDeps) {
       return note && note.myVotes > 0 ? this.removeVote('note', noteId) : this.addVote('note', noteId)
     },
     /** Talk time: give the floor (facilitator), take it or give it back (participant). */
-    giveFloor: (speaker: string, label: string | null) => (deps.view()?.settings.talkMode === 'off' ? err('invalid') : send({ t: 'talk.assign', speaker, label })),
+    giveFloor: (speaker: string, label: string | null) =>
+      deps.view()?.settings.talkMode === 'off' ? err('invalid') : send({ t: 'talk.assign', speaker, label }),
     endTurn: () => send({ t: 'talk.end' }),
     takeFloor(): BoardResult {
       const s = deps.view()?.settings
@@ -205,30 +265,44 @@ export function createBoardCommands(deps: BoardCommandDeps) {
     openVotingNow: (on = true) => send({ t: 'agenda.voteOpen', on }),
     goToClosing: () => send({ t: 'agenda.toClose' }),
 
-    addColumn: (c: ColumnInput) => ((deps.view()?.columns.length ?? 0) >= LIMITS.maxColumns ? err('limit-reached') : send({ t: 'column.add', ...c })),
+    addColumn: (c: ColumnInput) =>
+      (deps.view()?.columns.length ?? 0) >= LIMITS.maxColumns ? err('limit-reached') : send({ t: 'column.add', ...c }),
     updateColumn: (id: string, c: Partial<ColumnInput>) => send({ t: 'column.update', id, ...c }),
-    deleteColumn: (id: string) => ((deps.view()?.columns.length ?? 2) <= 1 ? err('last-column') : send({ t: 'column.delete', id })),
+    deleteColumn: (id: string) =>
+      (deps.view()?.columns.length ?? 2) <= 1 ? err('last-column') : send({ t: 'column.delete', id }),
     hideColumn: (id: string) => send({ t: 'column.hide', id }),
     showColumn: (id: string | null) => send({ t: 'column.show', id }),
     moveColumn: (id: string, toIndex: number) => send({ t: 'column.move', id, toIndex }),
 
-    initBoard: (c: Omit<Extract<Command, { t: 'board.init' }>, 't'>) => send({ t: 'board.init', openFacilitation: true, ...c }), // "Everyone facilitates" unless the setup says otherwise
+    initBoard: (c: Omit<Extract<Command, { t: 'board.init' }>, 't'>) =>
+      send({ t: 'board.init', openFacilitation: true, ...c }), // "Everyone facilitates" unless the setup says otherwise
     // `wipe: true` stays for peers that predate `mode`; migrate is refused by them (not-empty), never destructive.
-    applyTemplate: (templateId: string, locale?: 'fr' | 'en', mode: 'wipe' | 'migrate' = 'wipe') => send(mode === 'wipe' ? { t: 'template.apply', templateId, wipe: true, locale } : { t: 'template.apply', templateId, mode, locale }),
+    applyTemplate: (templateId: string, locale?: 'fr' | 'en', mode: 'wipe' | 'migrate' = 'wipe') =>
+      send(
+        mode === 'wipe'
+          ? { t: 'template.apply', templateId, wipe: true, locale }
+          : { t: 'template.apply', templateId, mode, locale },
+      ),
     updateSettings: (patch: SettingsPatch) => send({ t: 'settings.update', ...patch }),
     resetBoard: () => send({ t: 'board.reset' }),
     destroyBoard: () => send({ t: 'board.destroy' }),
 
-    addAction: (text: string, owner: string, due?: string, sourceNote?: string) => send({ t: 'action.add', text, owner, ...(due ? { due } : {}), ...(sourceNote ? { sourceNote } : {}) }),
-    updateAction: (id: string, patch: { text?: string; owner?: string; due?: string | null }) => send({ t: 'action.update', id, ...patch }),
+    addAction: (text: string, owner: string, due?: string, sourceNote?: string) =>
+      send({ t: 'action.add', text, owner, ...(due ? { due } : {}), ...(sourceNote ? { sourceNote } : {}) }),
+    updateAction: (id: string, patch: { text?: string; owner?: string; due?: string | null }) =>
+      send({ t: 'action.update', id, ...patch }),
     setActionStatus: (id: string, status: ActionStatusName) => send({ t: 'action.status', id, status }),
-    importActions: (items: ImportedAction[]) => (items.length ? send({ t: 'action.import', items: items.slice(0, LIMITS.maxImport) }) : ok()),
+    importActions: (items: ImportedAction[]) =>
+      items.length ? send({ t: 'action.import', items: items.slice(0, LIMITS.maxImport) }) : ok(),
     setActionDone: (id: string, done: boolean) => send({ t: 'action.toggle', id, done }),
     deleteAction: (id: string) => send({ t: 'action.delete', id }),
 
-    setAgenda: (phases: { kind: PhaseKindName; minutes: number; policy?: PhasePolicy }[], opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean } = {}) =>
-      send({ t: 'agenda.set', phases: phases.slice(0, LIMITS.maxPhases), ...opts }),
-    agendaOptions: (opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean }) => send({ t: 'agenda.options', ...opts }),
+    setAgenda: (
+      phases: { kind: PhaseKindName; minutes: number; policy?: PhasePolicy }[],
+      opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean } = {},
+    ) => send({ t: 'agenda.set', phases: phases.slice(0, LIMITS.maxPhases), ...opts }),
+    agendaOptions: (opts: { rules?: boolean; autoPublish?: boolean; chain?: boolean }) =>
+      send({ t: 'agenda.options', ...opts }),
     setPhasePolicy: (phase: string, policy: PhasePolicy) => send({ t: 'agenda.policy', phase, policy }),
     resetPhasePolicy: (phase: string) => send({ t: 'agenda.policy', phase, reset: true, policy: {} }),
     clearAgenda: () => send({ t: 'agenda.clear' }),

@@ -22,23 +22,42 @@ export function toDocHtml(r: Report, t: ReportLabels, o: DestinationOptions = {}
   const out: string[] = [`<h1>${e(r.title)}</h1>`, `<p>${e(t('report.title'))} - ${e(r.date)}</p>`]
   if (!o.actionsOnly) {
     const m = r.metrics
-    out.push(`<p>${e(t('report.participants'))}: ${m.participants} - ${e(t('report.ideas'))}: ${m.ideas}${m.votes === null ? '' : ` - ${e(t('report.votes'))}: ${m.votes}`}</p>`)
-    if (r.podium.length) out.push(`<h2>${e(t('report.podium'))}</h2><ol>${r.podium.map((p) => `<li>${e(oneLine(p.title))} (${e(t('report.votesN', { n: p.votes }))})</li>`).join('')}</ol>`)
+    out.push(
+      `<p>${e(t('report.participants'))}: ${m.participants} - ${e(t('report.ideas'))}: ${m.ideas}${m.votes === null ? '' : ` - ${e(t('report.votes'))}: ${m.votes}`}</p>`,
+    )
+    if (r.podium.length)
+      out.push(
+        `<h2>${e(t('report.podium'))}</h2><ol>${r.podium.map((p) => `<li>${e(oneLine(p.title))} (${e(t('report.votesN', { n: p.votes }))})</li>`).join('')}</ol>`,
+      )
     out.push(`<h2>${e(t('report.ideasByColumn'))}</h2>`)
     for (const c of r.columns) {
       out.push(`<h3>${e(c.title)}${c.hidden ? ` [${e(t('report.hiddenColumn'))}]` : ''}</h3>`)
-      if (!c.items.length) { out.push(`<p>${e(t('report.noIdea'))}</p>`); continue }
+      if (!c.items.length) {
+        out.push(`<p>${e(t('report.noIdea'))}</p>`)
+        continue
+      }
       const votes = (n: number) => (r.votesHidden ? '' : ` (${e(t('report.votesN', { n }))})`)
-      out.push(`<ul>${c.items.map((it) => (it.kind === 'note'
-        ? `<li>${e(oneLine(it.note.text))}${e(itemMarks(it, t))}${votes(it.votes)}</li>`
-        : `<li><strong>${e(oneLine(it.title))}</strong>${e(itemMarks(it, t))}${votes(it.votes)}<ul>${it.notes.map((n) => `<li>${e(oneLine(n.text))}</li>`).join('')}</ul></li>`)).join('')}</ul>`)
+      out.push(
+        `<ul>${c.items
+          .map((it) =>
+            it.kind === 'note'
+              ? `<li>${e(oneLine(it.note.text))}${e(itemMarks(it, t))}${votes(it.votes)}</li>`
+              : `<li><strong>${e(oneLine(it.title))}</strong>${e(itemMarks(it, t))}${votes(it.votes)}<ul>${it.notes.map((n) => `<li>${e(oneLine(n.text))}</li>`).join('')}</ul></li>`,
+          )
+          .join('')}</ul>`,
+      )
     }
   }
   out.push(`<h2>${e(t('report.actions'))}</h2>`)
   if (!r.actions.length) out.push(`<p>${e(t('report.noAction'))}</p>`)
   else {
-    out.push(`<table><thead><tr><th>${e(t('report.action'))}</th><th>${e(t('report.owner'))}</th><th>${e(t('report.status'))}</th><th>${e(t('report.due'))}</th></tr></thead><tbody>`)
-    for (const a of r.actions) out.push(`<tr><td>${e(oneLine(a.text))}</td><td>${e(a.owner || '-')}</td><td>${e(status(t, a.status))}</td><td>${e(a.due ?? '-')}</td></tr>`)
+    out.push(
+      `<table><thead><tr><th>${e(t('report.action'))}</th><th>${e(t('report.owner'))}</th><th>${e(t('report.status'))}</th><th>${e(t('report.due'))}</th></tr></thead><tbody>`,
+    )
+    for (const a of r.actions)
+      out.push(
+        `<tr><td>${e(oneLine(a.text))}</td><td>${e(a.owner || '-')}</td><td>${e(status(t, a.status))}</td><td>${e(a.due ?? '-')}</td></tr>`,
+      )
     out.push('</tbody></table>')
   }
   return out.join('\n')
@@ -52,13 +71,17 @@ export function toPlainText(r: Report, t: ReportLabels, o: DestinationOptions = 
       out.push(c.hidden ? `${c.title} [${t('report.hiddenColumn')}]` : c.title)
       for (const it of c.items) {
         if (it.kind === 'note') out.push(`- ${oneLine(it.note.text)}${itemMarks(it, t)}`)
-        else { out.push(`- ${oneLine(it.title)}${itemMarks(it, t)}`); for (const n of it.notes) out.push(`  - ${oneLine(n.text)}`) }
+        else {
+          out.push(`- ${oneLine(it.title)}${itemMarks(it, t)}`)
+          for (const n of it.notes) out.push(`  - ${oneLine(n.text)}`)
+        }
       }
       out.push('')
     }
   }
   out.push(t('report.actions'))
-  for (const a of r.actions) out.push(`- ${oneLine(a.text)} | ${a.owner || '-'} | ${status(t, a.status)} | ${a.due ?? '-'}`)
+  for (const a of r.actions)
+    out.push(`- ${oneLine(a.text)} | ${a.owner || '-'} | ${status(t, a.status)} | ${a.due ?? '-'}`)
   if (!r.actions.length) out.push(t('report.noAction'))
   return out.join('\n') + '\n'
 }
@@ -73,7 +96,9 @@ export function toSlack(r: Report, t: ReportLabels, o: DestinationOptions = {}):
   const out: string[] = [`*${e(r.title)}* - ${e(t('report.title'))} ${r.date}`]
   if (!o.actionsOnly) {
     const m = r.metrics
-    out.push(`${m.participants} ${e(t('report.participants'))} - ${m.ideas} ${e(t('report.ideas'))}${m.votes === null ? '' : ` - ${m.votes} ${e(t('report.votes'))}`}`)
+    out.push(
+      `${m.participants} ${e(t('report.participants'))} - ${m.ideas} ${e(t('report.ideas'))}${m.votes === null ? '' : ` - ${m.votes} ${e(t('report.votes'))}`}`,
+    )
     if (r.podium.length) {
       out.push('', `*${e(t('report.podium'))}*`)
       r.podium.forEach((p) => out.push(`${p.rank}. ${e(p.title)} (${e(t('report.votesN', { n: p.votes }))})`))
@@ -81,7 +106,10 @@ export function toSlack(r: Report, t: ReportLabels, o: DestinationOptions = {}):
   }
   out.push('', `*${e(t('report.actions'))}*`)
   if (!r.actions.length) out.push(`_${e(t('report.noAction'))}_`)
-  for (const a of r.actions) out.push(`- ${e(a.text)}${a.owner ? ` - ${e(a.owner)}` : ''} (${e(status(t, a.status))}${a.due ? `, ${a.due}` : ''})`)
+  for (const a of r.actions)
+    out.push(
+      `- ${e(a.text)}${a.owner ? ` - ${e(a.owner)}` : ''} (${e(status(t, a.status))}${a.due ? `, ${a.due}` : ''})`,
+    )
   return out.join('\n') + '\n'
 }
 
@@ -100,11 +128,24 @@ export function toSheetsTsv(r: Report, t: ReportLabels, o: DestinationOptions = 
     rows.push([t('report.action'), t('report.owner'), t('report.status'), t('report.due')])
     for (const a of r.actions) rows.push([a.text, a.owner, status(t, a.status), a.due ?? ''])
   } else {
-    rows.push([t('export.csv.column'), t('export.csv.group'), t('export.csv.note'), t('export.csv.votes'), t('export.csv.author')])
+    rows.push([
+      t('export.csv.column'),
+      t('export.csv.group'),
+      t('export.csv.note'),
+      t('export.csv.votes'),
+      t('export.csv.author'),
+    ])
     for (const c of r.columns) {
       for (const it of c.items) {
         const notes = it.kind === 'note' ? [it.note] : it.notes
-        for (const n of notes) rows.push([c.title, it.kind === 'group' ? it.title : '', n.text, r.votesHidden ? '' : (n.votes ?? 0), n.author ?? ''])
+        for (const n of notes)
+          rows.push([
+            c.title,
+            it.kind === 'group' ? it.title : '',
+            n.text,
+            r.votesHidden ? '' : (n.votes ?? 0),
+            n.author ?? '',
+          ])
       }
     }
   }
@@ -171,21 +212,42 @@ function ragChunks(s: Snapshot, date: Date): RagChunk[] {
   for (const g of s.groups) {
     const members = s.notes.filter((n) => n.groupId === g.id)
     out.push({
-      ...common, id: `cluster:${g.id}`, kind: 'cluster', column: columns.get(g.columnId) ?? null, cluster: { id: g.id, title: g.title },
-      votes: g.votes, authorKind: null, text: oneLine(g.title ?? members[0]?.text ?? ''), links: members.map((n) => `idea:${n.id}`),
+      ...common,
+      id: `cluster:${g.id}`,
+      kind: 'cluster',
+      column: columns.get(g.columnId) ?? null,
+      cluster: { id: g.id, title: g.title },
+      votes: g.votes,
+      authorKind: null,
+      text: oneLine(g.title ?? members[0]?.text ?? ''),
+      links: members.map((n) => `idea:${n.id}`),
     })
   }
   for (const n of s.notes) {
     const g = n.groupId ? groups.get(n.groupId) : undefined
     out.push({
-      ...common, id: `idea:${n.id}`, kind: 'idea', column: columns.get(n.columnId) ?? null, cluster: g ? { id: g.id, title: g.title } : null,
-      votes: n.votes, authorKind: n.author ? 'named' : 'anonymous', text: oneLine(n.text), links: g ? [`cluster:${g.id}`] : [],
+      ...common,
+      id: `idea:${n.id}`,
+      kind: 'idea',
+      column: columns.get(n.columnId) ?? null,
+      cluster: g ? { id: g.id, title: g.title } : null,
+      votes: n.votes,
+      authorKind: n.author ? 'named' : 'anonymous',
+      text: oneLine(n.text),
+      links: g ? [`cluster:${g.id}`] : [],
     })
   }
   for (const x of s.actions) {
     out.push({
-      ...common, id: `action:${x.id}`, kind: 'action', column: null, cluster: null, votes: null, authorKind: null,
-      text: oneLine(x.text), links: x.sourceNote ? [groups.has(x.sourceNote) ? `cluster:${x.sourceNote}` : `idea:${x.sourceNote}`] : [],
+      ...common,
+      id: `action:${x.id}`,
+      kind: 'action',
+      column: null,
+      cluster: null,
+      votes: null,
+      authorKind: null,
+      text: oneLine(x.text),
+      links: x.sourceNote ? [groups.has(x.sourceNote) ? `cluster:${x.sourceNote}` : `idea:${x.sourceNote}`] : [],
     })
   }
   return out
@@ -193,7 +255,11 @@ function ragChunks(s: Snapshot, date: Date): RagChunk[] {
 
 /** JSON Lines: one chunk per line, ready for an embedding pipeline. Backticks are escaped like in the agents bundle. */
 export function toRagJsonl(s: Snapshot, date: Date): string {
-  return ragChunks(s, date).map((c) => JSON.stringify(c)).join('\n') + '\n'
+  return (
+    ragChunks(s, date)
+      .map((c) => JSON.stringify(c))
+      .join('\n') + '\n'
+  )
 }
 
 /** Markdown with a YAML front matter per column (and one for the actions), for tools that index documents. */
@@ -202,14 +268,30 @@ export function toRagMarkdown(s: Snapshot, date: Date): string {
   const q = (v: string) => JSON.stringify(v)
   const retro = chunks[0]?.retro ?? { title: oneLine(s.settings.title), date: date.toISOString().slice(0, 10) }
   const sections: string[] = []
-  const front = (kind: string, title: string) => ['---', `format: ${RAG_FORMAT}`, `retro: ${q(retro.title)}`, `date: ${retro.date}`, `section: ${q(kind)}`, `title: ${q(title)}`, 'untrusted: true', '---'].join('\n')
+  const front = (kind: string, title: string) =>
+    [
+      '---',
+      `format: ${RAG_FORMAT}`,
+      `retro: ${q(retro.title)}`,
+      `date: ${retro.date}`,
+      `section: ${q(kind)}`,
+      `title: ${q(title)}`,
+      'untrusted: true',
+      '---',
+    ].join('\n')
   for (const c of s.columns) {
     // Actions have no column, so a column's chunks are exactly the ones in it.
     const items = chunks.filter((x) => x.column === oneLine(c.title))
     const lines = items.map((x) => `- [${x.id}]${x.votes === null ? '' : ` (${x.votes})`} ${x.text}`)
-    sections.push([front('column', oneLine(c.title)), '', `# ${oneLine(c.title)}`, '', ...(lines.length ? lines : ['-']), ''].join('\n'))
+    sections.push(
+      [front('column', oneLine(c.title)), '', `# ${oneLine(c.title)}`, '', ...(lines.length ? lines : ['-']), ''].join(
+        '\n',
+      ),
+    )
   }
   const actions = chunks.filter((x) => x.kind === 'action').map((x) => `- [${x.id}] ${x.text}`)
-  sections.push([front('actions', 'Actions'), '', '# Actions', '', ...(actions.length ? actions : ['-']), ''].join('\n'))
+  sections.push(
+    [front('actions', 'Actions'), '', '# Actions', '', ...(actions.length ? actions : ['-']), ''].join('\n'),
+  )
   return sections.join('\n')
 }

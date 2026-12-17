@@ -24,25 +24,45 @@ describe('note.add and note.addMany', () => {
   it('refuses a locked board, an unknown column, a too long text and a full board with the right code', () => {
     const h = harness()
     expect(h.run({ t: 'note.add', columnId: 'ghost-col', text: 'x' })).toEqual({ ok: false, error: 'not-found' })
-    expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'x'.repeat(h.state.settings.noteMaxLength + 1) })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'x'.repeat(h.state.settings.noteMaxLength + 1) })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'x'.repeat(h.state.settings.noteMaxLength) }).ok).toBe(true)
     lock(h)
     expect(h.run({ t: 'note.add', columnId: h.col(0), text: 'x' })).toEqual({ ok: false, error: 'locked' })
-    expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'x' }] })).toEqual({ ok: false, error: 'locked' })
+    expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'x' }] })).toEqual({
+      ok: false,
+      error: 'locked',
+    })
   })
 
   it('addMany reports every id, checks the total against the board limit and the text length', () => {
     const h = harness()
-    const out = h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'a' }, { columnId: h.col(1), text: 'b' }] })
+    const out = h.run({
+      t: 'note.addMany',
+      items: [
+        { columnId: h.col(0), text: 'a' },
+        { columnId: h.col(1), text: 'b' },
+      ],
+    })
     expect(dirtyOf(out)?.notes).toHaveLength(2)
-    expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'x'.repeat(h.state.settings.noteMaxLength + 1) }] })).toEqual({ ok: false, error: 'invalid' })
+    expect(
+      h.run({
+        t: 'note.addMany',
+        items: [{ columnId: h.col(0), text: 'x'.repeat(h.state.settings.noteMaxLength + 1) }],
+      }),
+    ).toEqual({ ok: false, error: 'invalid' })
   })
 
   it('addMany at exactly the limit succeeds and one more is refused', () => {
     const h = harness()
     for (let i = 0; i < LIMITS.maxNotes - 1; i++) h.run({ t: 'note.add', columnId: h.col(0), text: `n${i}` })
     expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'last' }] }).ok).toBe(true)
-    expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'over' }] })).toEqual({ ok: false, error: 'limit-reached' })
+    expect(h.run({ t: 'note.addMany', items: [{ columnId: h.col(0), text: 'over' }] })).toEqual({
+      ok: false,
+      error: 'limit-reached',
+    })
   })
 })
 
@@ -73,7 +93,10 @@ describe('note.edit by author and facilitator (change edit-published-notes)', ()
     const out = h.run({ t: 'note.edit', id, text: 'same' })
     expect(dirtyOf(out)?.notes).toEqual([])
     expect(h.state.notes[id]!.edited).toBeUndefined()
-    expect(h.run({ t: 'note.edit', id, text: 'x'.repeat(h.state.settings.noteMaxLength + 1) })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'note.edit', id, text: 'x'.repeat(h.state.settings.noteMaxLength + 1) })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
   })
 })
 
@@ -118,7 +141,11 @@ describe('note.delete, move, colour', () => {
     const h = harness()
     const a = note(h, 'a')
     const b = note(h, 'b')
-    expect(dirtyOf(h.run({ t: 'note.move', id: a, columnId: h.col(0) }))).toMatchObject({ notes: [], groups: [], meta: false })
+    expect(dirtyOf(h.run({ t: 'note.move', id: a, columnId: h.col(0) }))).toMatchObject({
+      notes: [],
+      groups: [],
+      meta: false,
+    })
     expect(h.run({ t: 'note.move', id: 'ghost-note', columnId: h.col(1) })).toEqual({ ok: false, error: 'not-found' })
     expect(h.run({ t: 'note.move', id: a, columnId: 'ghost-col' })).toEqual({ ok: false, error: 'not-found' })
     h.run({ t: 'note.group', id: a, ontoId: b })
@@ -330,7 +357,10 @@ describe('columns', () => {
     expect(h.state.columns.at(-1)).toMatchObject({ color: 2, votable: false })
     h.run({ t: 'column.add', title: 'Votable', votable: true })
     expect('votable' in h.state.columns.at(-1)!).toBe(false)
-    expect(h.run({ t: 'column.add', title: 'Bad', color: NOTE_COLOR_EXTENDED })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'column.add', title: 'Bad', color: NOTE_COLOR_EXTENDED })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     while (h.state.columns.length < LIMITS.maxColumns) h.run({ t: 'column.add', title: 'x' })
     expect(h.run({ t: 'column.add', title: 'one too many' })).toEqual({ ok: false, error: 'limit-reached' })
   })
@@ -391,7 +421,10 @@ describe('columns', () => {
   it('move clamps an index past the end to the last position (a peer may send any index)', () => {
     const h = harness()
     const first = h.col(0)
-    const out = reduce(h.state, { t: 'column.move', id: first, toIndex: 99 }, alice, { now: h.now, newId: () => 'idx00001' })
+    const out = reduce(h.state, { t: 'column.move', id: first, toIndex: 99 }, alice, {
+      now: h.now,
+      newId: () => 'idx00001',
+    })
     expect(out.ok && out.state.columns.at(-1)!.id).toBe(first)
     expect(out.ok && out.state.columns).toHaveLength(h.state.columns.length)
   })

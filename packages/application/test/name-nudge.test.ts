@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { NAME_NUDGE_DELAY_MS, type NudgeInput, shouldNudgeName } from '../src'
 
-const base: NudgeInput = { name: '', joinedForMs: NAME_NUDGE_DELAY_MS, ownNotes: 0, solo: false, presenter: false, dismissedHere: false, dismissedEverywhere: false, busy: false }
+const base: NudgeInput = {
+  name: '',
+  joinedForMs: NAME_NUDGE_DELAY_MS,
+  ownNotes: 0,
+  solo: false,
+  presenter: false,
+  dismissedHere: false,
+  dismissedEverywhere: false,
+  busy: false,
+}
 const with_ = (p: Partial<NudgeInput>) => shouldNudgeName({ ...base, ...p })
 
 describe('name nudge', () => {

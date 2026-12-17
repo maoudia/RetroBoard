@@ -3,8 +3,23 @@
  * etag, `add` for a create-only write and `update` with the rev for a conditional one. The access token comes from the caller,
  * which renews it with the refresh token.
  */
-import { type ObjectInfo, type ObjectPath, type SyncTargetPort, TargetError, isObjectPath } from '@retroboard/application'
-import { type RemoteDeps, type RemoteRequest, bytesOf, checkPath, checkPrefix, createSender, jsonOf, refusal } from './shared'
+import {
+  type ObjectInfo,
+  type ObjectPath,
+  type SyncTargetPort,
+  TargetError,
+  isObjectPath,
+} from '@retroboard/application'
+import {
+  type RemoteDeps,
+  type RemoteRequest,
+  bytesOf,
+  checkPath,
+  checkPrefix,
+  createSender,
+  jsonOf,
+  refusal,
+} from './shared'
 
 export interface DropboxDeps extends RemoteDeps {
   /** A current access token; throws a `TargetError` (`auth-expired` when the person must connect again). */
@@ -18,7 +33,13 @@ export interface DropboxDeps extends RemoteDeps {
 export const DROPBOX_API = 'https://api.dropboxapi.com'
 export const DROPBOX_CONTENT = 'https://content.dropboxapi.com'
 
-interface Meta { '.tag'?: string; path_lower?: string; rev?: string; size?: number; server_modified?: string }
+interface Meta {
+  '.tag'?: string
+  path_lower?: string
+  rev?: string
+  size?: number
+  server_modified?: string
+}
 
 const infoOf = (m: Meta): ObjectInfo | null => {
   const path = (m.path_lower ?? '').slice(1)
@@ -42,13 +63,18 @@ export function createDropboxTarget(deps: DropboxDeps): SyncTargetPort & { check
 
   async function call(url: string, init: RemoteRequest): Promise<Response> {
     for (let refreshed = false; ; refreshed = true) {
-      const res = await send(url, { ...init, method: 'POST', headers: { ...init.headers, Authorization: `Bearer ${await deps.token()}` } })
+      const res = await send(url, {
+        ...init,
+        method: 'POST',
+        headers: { ...init.headers, Authorization: `Bearer ${await deps.token()}` },
+      })
       if (res.status !== 401) return res
       if (refreshed) throw new TargetError('auth-expired')
       deps.invalidate()
     }
   }
-  const rpc = (path: string, body: unknown) => call(`${api}/2/${path}`, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const rpc = (path: string, body: unknown) =>
+    call(`${api}/2/${path}`, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
   /** The answer of a call, or null where Dropbox says the path is not there. */
   async function answer(res: Response): Promise<Response | null> {
@@ -67,7 +93,12 @@ export function createDropboxTarget(deps: DropboxDeps): SyncTargetPort & { check
 
   return {
     kind: 'dropbox',
-    capabilities: { conditionalPut: 'etag', atomicPut: true, listsModifiedTime: true, maxObjectBytes: 64 * 1024 * 1024 },
+    capabilities: {
+      conditionalPut: 'etag',
+      atomicPut: true,
+      listsModifiedTime: true,
+      maxObjectBytes: 64 * 1024 * 1024,
+    },
     async *list(prefix) {
       checkPrefix(prefix)
       let res = await answer(await rpc('files/list_folder', { path: '', recursive: true, limit: 2000 }))
@@ -82,10 +113,18 @@ export function createDropboxTarget(deps: DropboxDeps): SyncTargetPort & { check
     },
     async get(path) {
       checkPath(path)
-      const res = await answer(await call(`${content}/2/files/download`, { headers: { 'Dropbox-API-Arg': JSON.stringify({ path: `/${path}` }) } }))
+      const res = await answer(
+        await call(`${content}/2/files/download`, {
+          headers: { 'Dropbox-API-Arg': JSON.stringify({ path: `/${path}` }) },
+        }),
+      )
       if (!res) return null
       let rev = ''
-      try { rev = (JSON.parse(res.headers.get('Dropbox-API-Result') ?? '{}') as Meta).rev ?? '' } catch { /* asked below */ }
+      try {
+        rev = (JSON.parse(res.headers.get('Dropbox-API-Result') ?? '{}') as Meta).rev ?? ''
+      } catch {
+        /* asked below */
+      }
       const bytes = await bytesOf(res)
       return { bytes, etag: rev || ((await stat(path))?.etag ?? '') }
     },
@@ -93,10 +132,21 @@ export function createDropboxTarget(deps: DropboxDeps): SyncTargetPort & { check
       checkPath(path)
       const match = opts?.ifMatch
       const mode = match === undefined ? 'overwrite' : match === 'absent' ? 'add' : { '.tag': 'update', update: match }
-      const res = await answer(await call(`${content}/2/files/upload`, {
-        headers: { 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: `/${path}`, mode, autorename: false, strict_conflict: match !== undefined, mute: true }) },
-        body: bytes as BodyInit,
-      }))
+      const res = await answer(
+        await call(`${content}/2/files/upload`, {
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'Dropbox-API-Arg': JSON.stringify({
+              path: `/${path}`,
+              mode,
+              autorename: false,
+              strict_conflict: match !== undefined,
+              mute: true,
+            }),
+          },
+          body: bytes as BodyInit,
+        }),
+      )
       // A rev that is not the file's, or a file that is not there, under `update`.
       if (!res) throw new TargetError('precondition-failed')
       return { etag: (await jsonOf<Meta>(res)).rev ?? '' }
@@ -106,6 +156,8 @@ export function createDropboxTarget(deps: DropboxDeps): SyncTargetPort & { check
       await answer(await rpc('files/delete_v2', { path: `/${path}` }))
     },
     stat,
-    async check() { await answer(await rpc('files/list_folder', { path: '', limit: 1 })) },
+    async check() {
+      await answer(await rpc('files/list_folder', { path: '', limit: 1 }))
+    },
   }
 }

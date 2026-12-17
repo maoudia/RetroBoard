@@ -4,12 +4,20 @@ import { axe, settle } from './helpers'
 // Change user-manual-and-tutorials: the tutorial video of the guide is self-hosted (media-src 'self'), captioned, loads only
 // when played, and nothing leaves the origin.
 for (const locale of ['fr', 'en'] as const) {
-  test(`guide ${locale}: the tutorial video plays under the CSP with captions, from this origin only`, async ({ page, baseURL }) => {
+  test(`guide ${locale}: the tutorial video plays under the CSP with captions, from this origin only`, async ({
+    page,
+    baseURL,
+  }) => {
     const origin = new URL(baseURL!).origin
     const outside: string[] = []
     const problems: string[] = []
-    page.on('request', (r) => { if (!r.url().startsWith(origin) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) outside.push(r.url()) })
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
+    page.on('request', (r) => {
+      if (!r.url().startsWith(origin) && !r.url().startsWith('data:') && !r.url().startsWith('blob:'))
+        outside.push(r.url())
+    })
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(m.text())
+    })
     const res = await page.goto(`/guide/${locale}/index.html`)
     expect(res?.headers()['content-security-policy']).toContain("media-src 'self'")
     const video = page.locator('video')
@@ -29,7 +37,9 @@ for (const locale of ['fr', 'en'] as const) {
 
     // Nothing is fetched before the play button; then the metadata loads and the captions track is attached and readable.
     await video.evaluate((v) => v.load())
-    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState), { message: 'video metadata' }).toBeGreaterThanOrEqual(1)
+    await expect
+      .poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState), { message: 'video metadata' })
+      .toBeGreaterThanOrEqual(1)
     expect(await video.evaluate((v) => (v as HTMLVideoElement).duration)).toBeGreaterThan(30)
     const cues = await video.evaluate(async (v) => {
       const t = (v as HTMLVideoElement).textTracks[0]!

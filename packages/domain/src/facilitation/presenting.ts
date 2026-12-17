@@ -6,7 +6,11 @@ import { done, type HandlerMap } from '../shared/outcome'
 
 export const presentingHandlers: HandlerMap<'presenter.set'> = {
   'presenter.set': (s, c, a, ctx) => {
-    if (c.on) return done({ ...s, presenting: { cid: a.cid, name: a.showName && a.name ? a.name : null, at: ctx.now } }, { meta: true })
+    if (c.on)
+      return done(
+        { ...s, presenting: { cid: a.cid, name: a.showName && a.name ? a.name : null, at: ctx.now } },
+        { meta: true },
+      )
     // Only the one who started it (or nobody) clears it; a late "off" from someone else changes nothing.
     if (!s.presenting || s.presenting.cid !== a.cid) return done(s, {})
     return done({ ...s, presenting: null }, { meta: true })

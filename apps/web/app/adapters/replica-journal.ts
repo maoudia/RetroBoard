@@ -11,14 +11,27 @@ const PREFIX = 'retroboard:rep-wal:'
 
 export function withJournal(store: ReplicaStorePort, storage: Storage): ReplicaStorePort {
   const read = (room: string): ReplicaRecord[] => {
-    try { const v = JSON.parse(storage.getItem(PREFIX + room) ?? '[]') as unknown; return Array.isArray(v) ? (v as ReplicaRecord[]) : [] } catch { return [] }
+    try {
+      const v = JSON.parse(storage.getItem(PREFIX + room) ?? '[]') as unknown
+      return Array.isArray(v) ? (v as ReplicaRecord[]) : []
+    } catch {
+      return []
+    }
   }
   const save = (room: string, rows: ReplicaRecord[]) => {
-    try { if (rows.length) storage.setItem(PREFIX + room, JSON.stringify(rows)); else storage.removeItem(PREFIX + room) } catch { /* best effort */ }
+    try {
+      if (rows.length) storage.setItem(PREFIX + room, JSON.stringify(rows))
+      else storage.removeItem(PREFIX + room)
+    } catch {
+      /* best effort */
+    }
   }
   const forget = (room: string, done: readonly ReplicaRecord[]) => {
     const ids = new Set(done.map((r) => r.id))
-    save(room, read(room).filter((r) => !ids.has(r.id)))
+    save(
+      room,
+      read(room).filter((r) => !ids.has(r.id)),
+    )
   }
   /** Commits what a previous page left in the journal of `room`, then drops it from the journal. */
   const drain = async (room: string) => {
@@ -30,9 +43,14 @@ export function withJournal(store: ReplicaStorePort, storage: Storage): ReplicaS
   try {
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i)
-      if (key?.startsWith(PREFIX)) void drain(key.slice(PREFIX.length)).catch(() => { /* stays in the journal for the next start */ })
+      if (key?.startsWith(PREFIX))
+        void drain(key.slice(PREFIX.length)).catch(() => {
+          /* stays in the journal for the next start */
+        })
     }
-  } catch { /* no usable storage: the store alone */ }
+  } catch {
+    /* no usable storage: the store alone */
+  }
   return {
     stage(roomId, records) {
       const have = new Map(read(roomId).map((r) => [r.id, r]))

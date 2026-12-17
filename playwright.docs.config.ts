@@ -11,7 +11,13 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   outputDir: '.guide-tmp/results',
-  use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, baseURL: `http://127.0.0.1:${port}`, trace: 'off', video: 'off' },
+  use: {
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1280, height: 800 },
+    baseURL: `http://127.0.0.1:${port}`,
+    trace: 'off',
+    video: 'off',
+  },
   webServer: {
     // The guide shows what a deployment with OneDrive configured looks like (the id is a placeholder: the tour never signs in).
     command: `npx wrangler dev --port ${port} --ip 127.0.0.1 --var ONEDRIVE_CLIENT_ID:11111111-2222-4333-8444-555555555555`,

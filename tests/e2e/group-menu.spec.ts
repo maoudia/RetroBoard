@@ -3,16 +3,40 @@ import { axe, createBoard, join, publishNote, settle } from './helpers'
 
 /** Group menu and one open group per column (change group-colors-menu-and-scope, tasks 2.1 to 3.2). */
 
-type Store = { snapshot: { notes: { id: string; text: string; columnId: string; groupId?: string; color: number }[]; groups: { id: string; columnId: string }[] }; commands: Record<string, (...a: unknown[]) => void>; columns: { id: string }[] }
-const boardStore = (page: Page) => page.evaluateHandle(() => (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, unknown> } } } } }).__vue_app__.config.globalProperties.$pinia._s.get('board') as Store)
+type Store = {
+  snapshot: {
+    notes: { id: string; text: string; columnId: string; groupId?: string; color: number }[]
+    groups: { id: string; columnId: string }[]
+  }
+  commands: Record<string, (...a: unknown[]) => void>
+  columns: { id: string }[]
+}
+const boardStore = (page: Page) =>
+  page.evaluateHandle(
+    () =>
+      (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, unknown> } } } }
+        }
+      ).__vue_app__.config.globalProperties.$pinia._s.get('board') as Store,
+  )
 
 /** Publishes two notes in a column and groups them through the store (the drag is covered by clusters.spec.ts). */
 async function groupIn(page: Page, col: number, prefix: string) {
   for (const n of [1, 2]) await publishNote(page, col, `${prefix} ${n}`)
   const store = await boardStore(page)
-  await store.evaluate((s, p) => { const [a, b] = s.snapshot.notes.filter((n) => n.text.startsWith(p)); s.commands.groupNotes!(b!.id, a!.id) }, prefix)
+  await store.evaluate((s, p) => {
+    const [a, b] = s.snapshot.notes.filter((n) => n.text.startsWith(p))
+    s.commands.groupNotes!(b!.id, a!.id)
+  }, prefix)
   await settle(page)
-  const find = () => store.evaluate((s, p) => s.snapshot.groups.find((g) => s.snapshot.notes.some((n) => n.groupId === g.id && n.text.startsWith(p)))?.id ?? '', prefix)
+  const find = () =>
+    store.evaluate(
+      (s, p) =>
+        s.snapshot.groups.find((g) => s.snapshot.notes.some((n) => n.groupId === g.id && n.text.startsWith(p)))?.id ??
+        '',
+      prefix,
+    )
   await expect.poll(find).not.toBe('')
   return find()
 }
@@ -20,15 +44,25 @@ const stack = (page: Page, gid: string) => page.getByTestId(`group-${gid}`)
 const menuOf = (page: Page, gid: string) => page.getByTestId(`gmenu-menu-${gid}`)
 const panels = (page: Page) => page.getByTestId('group-panel')
 /** The three dots show on hover for a mouse: hovering the stack first is what a person does. */
-async function openMenu(page: Page, gid: string) { await stack(page, gid).hover(); await menuOf(page, gid).click() }
+async function openMenu(page: Page, gid: string) {
+  await stack(page, gid).hover()
+  await menuOf(page, gid).click()
+}
 
 test.describe('group menu', () => {
   test.skip(({ isMobile }) => isMobile, 'the menu is a bottom sheet on a phone: covered by the phone test below')
 
-  test('recolour from the stack without opening the panel; a facilitator gets pin and freeze', async ({ page, browser }) => {
+  test('recolour from the stack without opening the panel; a facilitator gets pin and freeze', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const bob = await join(browser, page.url(), 'Bob')
-    await bob.page.locator('dialog.dlg[open]').waitFor({ timeout: 10_000 }).then(() => bob.page.keyboard.press('Escape')).catch(() => undefined) // the offer to take over the lead
+    await bob.page
+      .locator('dialog.dlg[open]')
+      .waitFor({ timeout: 10_000 })
+      .then(() => bob.page.keyboard.press('Escape'))
+      .catch(() => undefined) // the offer to take over the lead
     const gid = await groupIn(page, 0, 'Deploy')
     await expect(stack(bob.page, gid)).toBeVisible()
 
@@ -56,7 +90,9 @@ test.describe('group menu', () => {
     await expect(stack(page, gid)).toHaveAttribute('style', /--note-17\)/)
   })
 
-  test('keyboard walk: Enter opens, Tab walks the entries, Escape closes and focus returns to the button', async ({ page }) => {
+  test('keyboard walk: Enter opens, Tab walks the entries, Escape closes and focus returns to the button', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     const gid = await groupIn(page, 0, 'Keys')
     const trigger = menuOf(page, gid)
@@ -71,7 +107,10 @@ test.describe('group menu', () => {
     await expect(page.locator('.dd-panel:popover-open :focus')).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(page.locator('.dd-panel:popover-open')).toHaveCount(0)
-    await expect(trigger, await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200) ?? '')).toBeFocused()
+    await expect(
+      trigger,
+      await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200) ?? ''),
+    ).toBeFocused()
     await expect(panels(page)).toHaveCount(0)
   })
 
@@ -88,7 +127,10 @@ test.describe('group menu', () => {
     await createBoard(page, { template: 'start-stop-continue' })
     const voted = await groupIn(page, 0, 'Voted')
     const plain = await groupIn(page, 0, 'Plain')
-    await page.locator('.cluster', { has: stack(page, voted) }).locator('[data-testid^="vote-"]').click()
+    await page
+      .locator('.cluster', { has: stack(page, voted) })
+      .locator('[data-testid^="vote-"]')
+      .click()
     await openMenu(page, voted)
     await page.getByTestId(`gmenu-dissolve-${voted}`).click()
     await expect(page.getByTestId('confirm')).toBeVisible()
@@ -109,11 +151,21 @@ test.describe('group menu', () => {
     const gid = await groupIn(page, 0, 'Parity')
     await openMenu(page, gid)
     const inMenu = async (k: string) => (await page.getByTestId(`gmenu-${k}-${gid}`).count()) > 0
-    const menu = { pin: await inMenu('pin'), freeze: await inMenu('freeze'), dissolve: await inMenu('dissolve'), action: await inMenu('action') }
+    const menu = {
+      pin: await inMenu('pin'),
+      freeze: await inMenu('freeze'),
+      dissolve: await inMenu('dissolve'),
+      action: await inMenu('action'),
+    }
     await page.keyboard.press('Escape')
     await stack(page, gid).click()
     await expect(page.getByTestId('group-pin')).toBeVisible()
-    const footer = { pin: (await page.getByTestId('group-pin').count()) > 0, freeze: (await page.getByTestId('group-freeze').count()) > 0, dissolve: (await page.getByTestId('group-dissolve').count()) > 0, action: (await page.getByTestId('group-create-action').count()) > 0 }
+    const footer = {
+      pin: (await page.getByTestId('group-pin').count()) > 0,
+      freeze: (await page.getByTestId('group-freeze').count()) > 0,
+      dissolve: (await page.getByTestId('group-dissolve').count()) > 0,
+      action: (await page.getByTestId('group-create-action').count()) > 0,
+    }
     expect(footer).toEqual(menu)
   })
 })
@@ -128,7 +180,8 @@ test.describe('one open group per column', () => {
     const b1 = await groupIn(page, 1, 'Pairing')
     return { a1, a2, b1 }
   }
-  const panelOf = (page: Page, col: number) => page.locator('section[data-testid^="column-"]').nth(col).getByTestId('group-panel')
+  const panelOf = (page: Page, col: number) =>
+    page.locator('section[data-testid^="column-"]').nth(col).getByTestId('group-panel')
 
   test('two columns side by side, replace in the same column, Escape closes one panel only', async ({ page }) => {
     const { a1, a2, b1 } = await twoColumns(page)
@@ -141,7 +194,21 @@ test.describe('one open group per column', () => {
 
     // Another group of the first column replaces its panel; the second column is unchanged.
     // (the panel covers its column: another group opens through a jump from an action, here the same state change)
-    await page.evaluate((id) => { const ui = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { openGroup(c: string, g: string): void }> } } } } }).__vue_app__.config.globalProperties.$pinia._s.get('ui')!; const board = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, unknown> } } } } }).__vue_app__.config.globalProperties.$pinia._s.get('board') as Store; ui.openGroup(board.snapshot.groups.find((g) => g.id === id)!.columnId, id) }, a2)
+    await page.evaluate((id) => {
+      const ui = (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: {
+            config: { globalProperties: { $pinia: { _s: Map<string, { openGroup(c: string, g: string): void }> } } }
+          }
+        }
+      ).__vue_app__.config.globalProperties.$pinia._s.get('ui')!
+      const board = (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, unknown> } } } }
+        }
+      ).__vue_app__.config.globalProperties.$pinia._s.get('board') as Store
+      ui.openGroup(board.snapshot.groups.find((g) => g.id === id)!.columnId, id)
+    }, a2)
     await expect(panels(page)).toHaveCount(2)
     await expect(panelOf(page, 0).getByTestId('group-title')).toHaveAttribute('placeholder', /Flaky/)
 
@@ -149,12 +216,18 @@ test.describe('one open group per column', () => {
     await panelOf(page, 1).getByTestId('group-title').focus()
     await page.keyboard.press('Escape')
     await expect(panels(page)).toHaveCount(1)
-    const left = await page.evaluate(() => [...document.querySelectorAll('[data-testid=group-panel]')].map((p) => p.closest('section[data-testid^=column-]')?.getAttribute('data-testid')))
+    const left = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid=group-panel]')].map((p) =>
+        p.closest('section[data-testid^=column-]')?.getAttribute('data-testid'),
+      ),
+    )
     await expect(panelOf(page, 0), JSON.stringify(left)).toBeVisible()
     await expect(stack(page, b1)).toBeFocused()
   })
 
-  test('dissolved closes its panel, merge opens the target, move keeps the panel in the new column', async ({ page }) => {
+  test('dissolved closes its panel, merge opens the target, move keeps the panel in the new column', async ({
+    page,
+  }) => {
     const { a1, a2, b1 } = await twoColumns(page)
     await stack(page, a1).click()
     await stack(page, b1).click()
@@ -229,11 +302,16 @@ test('TV: two panels side by side, each inside its own column', async ({ page })
   await stack(page, a).click()
   await stack(page, b).click()
   await expect(panels(page)).toHaveCount(2)
-  const boxes = await Promise.all([0, 1].map(async (i) => {
-    const col = page.locator('section[data-testid^="column-"]').nth(i)
-    const [c, p] = await Promise.all([col.boundingBox(), col.getByTestId('group-panel').boundingBox()]) as [NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>, NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>]
-    return { c, p }
-  }))
+  const boxes = await Promise.all(
+    [0, 1].map(async (i) => {
+      const col = page.locator('section[data-testid^="column-"]').nth(i)
+      const [c, p] = (await Promise.all([col.boundingBox(), col.getByTestId('group-panel').boundingBox()])) as [
+        NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>,
+        NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>,
+      ]
+      return { c, p }
+    }),
+  )
   for (const { c, p } of boxes) {
     expect(p.x).toBeGreaterThanOrEqual(c.x - 1)
     expect(p.x + p.width).toBeLessThanOrEqual(c.x + c.width + 1)

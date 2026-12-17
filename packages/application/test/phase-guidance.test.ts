@@ -5,13 +5,18 @@ import { reviewState, writingHidden } from '../src'
 const action = (status: string, carriedFrom: string | null) => ({ status, carriedFrom }) as never
 const agenda = (current: number, rules = true, kinds: PhaseKind[] = [...PHASE_KINDS]): AgendaState => ({
   phases: kinds.map((kind, i) => ({ id: `p${i}`, kind, plannedMs: 60_000 })),
-  current, startedAt: 0, pausedAt: null, rules, autoPublish: true,
+  current,
+  startedAt: 0,
+  pausedAt: null,
+  rules,
+  autoPublish: true,
 })
-const snap = (over: { hide?: boolean; agenda?: AgendaState | null; notes?: number }) => ({
-  settings: over.hide === undefined ? {} : { hideWritingOnReturn: over.hide },
-  agenda: over.agenda === undefined ? agenda(1) : over.agenda,
-  notes: Array.from({ length: over.notes ?? 6 }, () => ({})),
-}) as never
+const snap = (over: { hide?: boolean; agenda?: AgendaState | null; notes?: number }) =>
+  ({
+    settings: over.hide === undefined ? {} : { hideWritingOnReturn: over.hide },
+    agenda: over.agenda === undefined ? agenda(1) : over.agenda,
+    notes: Array.from({ length: over.notes ?? 6 }, () => ({})),
+  }) as never
 
 describe('reviewState', () => {
   it('is none without carried actions, even with plain actions', () => {
@@ -23,7 +28,9 @@ describe('reviewState', () => {
     expect(reviewState({ actions: [action('blocked', 'A')] })).toBe('open')
   })
   it('is allDone when every carried action is done or dropped', () => {
-    expect(reviewState({ actions: [action('done', 'A'), action('dropped', 'A'), action('todo', null)] })).toBe('allDone')
+    expect(reviewState({ actions: [action('done', 'A'), action('dropped', 'A'), action('todo', null)] })).toBe(
+      'allDone',
+    )
   })
 })
 

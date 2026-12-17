@@ -19,7 +19,13 @@ export const parseIndexing = (value) => (value === 'public' ? 'public' : 'none')
 /** `none`: everything disallowed, no sitemap named. `public`: public pages allowed, private prefixes disallowed, the sitemap named. */
 export function robotsTxt(indexing, origin) {
   if (indexing !== 'public') return 'User-agent: *\nDisallow: /\n'
-  return ['User-agent: *', 'Allow: /', ...PRIVATE_PREFIXES.map((p) => `Disallow: ${p}`), `Sitemap: ${origin}/sitemap.xml`, ''].join('\n')
+  return [
+    'User-agent: *',
+    'Allow: /',
+    ...PRIVATE_PREFIXES.map((p) => `Disallow: ${p}`),
+    `Sitemap: ${origin}/sitemap.xml`,
+    '',
+  ].join('\n')
 }
 
 /** The `robots` meta a built HTML file must carry: private routes always noindex, the others follow the switch. */
@@ -52,7 +58,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (!isPrivate(path)) continue
     const html = readFileSync(file, 'utf8')
     const next = withRobotsMeta(html, NOINDEX)
-    if (next !== html) { writeFileSync(file, next); shells++ }
+    if (next !== html) {
+      writeFileSync(file, next)
+      shells++
+    }
   }
   console.log(`robots: indexing ${indexing}, robots.txt written, ${shells} private shell(s) set to noindex`)
 }

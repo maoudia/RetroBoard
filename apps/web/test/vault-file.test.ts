@@ -1,10 +1,43 @@
 import { describe, expect, it, vi } from 'vitest'
-import { type Library, type StampedMap, type UnlockedVault, createVault, libraryCodec, mergeIncoming, mergeIncomingLibrary, saveEntry, stampedCodec, syncVault, unlockVault } from '@retroboard/application'
-import { type BoardEvent, type EngineMemory, type StreamCodec, type VaultLocal, VaultFileError, boardCodec, boardStream, isBoardStream, mergeEvents, readVaultFile, writeVaultFile } from '@retroboard/sync'
+import {
+  type Library,
+  type StampedMap,
+  type UnlockedVault,
+  createVault,
+  libraryCodec,
+  mergeIncoming,
+  mergeIncomingLibrary,
+  saveEntry,
+  stampedCodec,
+  syncVault,
+  unlockVault,
+} from '@retroboard/application'
+import {
+  type BoardEvent,
+  type EngineMemory,
+  type StreamCodec,
+  type VaultLocal,
+  VaultFileError,
+  boardCodec,
+  boardStream,
+  isBoardStream,
+  mergeEvents,
+  readVaultFile,
+  writeVaultFile,
+} from '@retroboard/sync'
 import { createFakeDirectory } from '@retroboard/testkit'
 import { createFolderTarget } from '../app/adapters/sync/folder-target'
 import { createVaultKit } from '../app/adapters/sync/vault-kit'
-import { buildVaultFile, createMemoryVaultTarget, lastBackupAt, LAST_BACKUP_KEY, openVaultFile, rememberBackup, saveVaultFile, vaultFileName } from '../app/adapters/sync/vault-file'
+import {
+  buildVaultFile,
+  createMemoryVaultTarget,
+  lastBackupAt,
+  LAST_BACKUP_KEY,
+  openVaultFile,
+  rememberBackup,
+  saveVaultFile,
+  vaultFileName,
+} from '../app/adapters/sync/vault-file'
 
 const PASSWORD = 'correct horse battery staple'
 const CANARIES = ['CANARY-title-7f3a', 'CANARY-note-91bc']
@@ -16,17 +49,50 @@ class Browser implements VaultLocal {
   events = new Map<string, BoardEvent[]>()
   memory: EngineMemory | null = null
   n = 0
-  constructor(readonly device: string, readonly target = createFolderTarget(createFakeDirectory())) {}
-  codec(stream: string) { return (isBoardStream(stream) ? boardCodec : stream === 'library' ? libraryCodec : stampedCodec) as unknown as StreamCodec }
-  async eager() { return ['library', 'settings', ...this.events.keys()].map((s) => (s === 'library' || s === 'settings' ? s : boardStream(s))) }
-  async read(stream: string): Promise<unknown> { return isBoardStream(stream) ? this.events.get(stream.slice(6)) ?? [] : stream === 'library' ? this.library : this.settings }
+  constructor(
+    readonly device: string,
+    readonly target = createFolderTarget(createFakeDirectory()),
+  ) {}
+  codec(stream: string) {
+    return (isBoardStream(stream)
+      ? boardCodec
+      : stream === 'library'
+        ? libraryCodec
+        : stampedCodec) as unknown as StreamCodec
+  }
+  async eager() {
+    return ['library', 'settings', ...this.events.keys()].map((s) =>
+      s === 'library' || s === 'settings' ? s : boardStream(s),
+    )
+  }
+  async read(stream: string): Promise<unknown> {
+    return isBoardStream(stream)
+      ? (this.events.get(stream.slice(6)) ?? [])
+      : stream === 'library'
+        ? this.library
+        : this.settings
+  }
   async apply(stream: string, delta: unknown) {
-    if (isBoardStream(stream)) this.events.set(stream.slice(6), mergeEvents(this.events.get(stream.slice(6)) ?? [], delta as BoardEvent[]))
+    if (isBoardStream(stream))
+      this.events.set(stream.slice(6), mergeEvents(this.events.get(stream.slice(6)) ?? [], delta as BoardEvent[]))
     else if (stream === 'library') this.library = mergeIncomingLibrary(this.library, delta as Library, clock.now)
     else this.settings = mergeIncoming(this.settings, delta as StampedMap, clock.now)
   }
   deps(target = this.target) {
-    const crypto = createVaultKit({ target, local: this, memory: { load: async () => this.memory, save: async (m) => { this.memory = structuredClone(m) } }, device: this.device, deviceName: this.device, now: () => clock.now, random: () => (this.n++).toString(16).padStart(8, '0') })
+    const crypto = createVaultKit({
+      target,
+      local: this,
+      memory: {
+        load: async () => this.memory,
+        save: async (m) => {
+          this.memory = structuredClone(m)
+        },
+      },
+      device: this.device,
+      deviceName: this.device,
+      now: () => clock.now,
+      random: () => (this.n++).toString(16).padStart(8, '0'),
+    })
     return { target, crypto, clock: { now: () => clock.now } }
   }
 }
@@ -35,7 +101,19 @@ async function source() {
   const a = new Browser('aaaaaaaaaaaaa')
   const created = await createVault(a.deps(), PASSWORD)
   if (!created.ok) throw new Error('create')
-  a.library = saveEntry(a.library, { boardId: 'board-1', title: CANARIES[0]!, role: 'facilitator', origin: 'created', fragment: '#c=x', hasPasscode: false }, clock.now, a.device)
+  a.library = saveEntry(
+    a.library,
+    {
+      boardId: 'board-1',
+      title: CANARIES[0]!,
+      role: 'facilitator',
+      origin: 'created',
+      fragment: '#c=x',
+      hasPasscode: false,
+    },
+    clock.now,
+    a.device,
+  )
   a.events.set('board-1', [{ id: 'e1', data: CANARIES[1]! }])
   await syncVault(a.deps(), created.vault, { open: [boardStream('board-1')] })
   return { a, vault: created.vault as UnlockedVault }
@@ -51,7 +129,10 @@ describe('a vault as a file', () => {
     const b = new Browser('bbbbbbbbbbbbb')
     const { target } = await openVaultFile(file)
     const deps = b.deps(target)
-    expect(await unlockVault(deps, { password: 'wrong wrong wrong wrong' })).toEqual({ ok: false, error: 'wrong-secret' })
+    expect(await unlockVault(deps, { password: 'wrong wrong wrong wrong' })).toEqual({
+      ok: false,
+      error: 'wrong-secret',
+    })
     const opened = await unlockVault(deps, { password: PASSWORD })
     if (!opened.ok) throw new Error('unlock')
     expect((await syncVault(deps, opened.vault)).status).toBe('synced')
@@ -97,7 +178,10 @@ describe('the memory target', () => {
 
 describe('saving the file', () => {
   const bytes = new Uint8Array([1, 2, 3])
-  const file = (canShare: boolean | undefined, share?: () => Promise<void>) => ({ nav: { ...(canShare === undefined ? {} : { canShare: () => canShare }), ...(share ? { share } : {}) }, download: vi.fn() })
+  const file = (canShare: boolean | undefined, share?: () => Promise<void>) => ({
+    nav: { ...(canShare === undefined ? {} : { canShare: () => canShare }), ...(share ? { share } : {}) },
+    download: vi.fn(),
+  })
 
   it('uses the share sheet when it can share files', async () => {
     const share = vi.fn(async () => {})
@@ -108,14 +192,22 @@ describe('saving the file', () => {
   })
 
   it('downloads when it cannot share files, has no share at all, or the sheet fails for another reason', async () => {
-    for (const env of [file(false, async () => {}), file(undefined), file(true, async () => { throw new Error('boom') })]) {
+    for (const env of [
+      file(false, async () => {}),
+      file(undefined),
+      file(true, async () => {
+        throw new Error('boom')
+      }),
+    ]) {
       expect(await saveVaultFile(bytes, 'x.rbv', env)).toBe('downloaded')
       expect(env.download).toHaveBeenCalledWith('x.rbv', bytes)
     }
   })
 
   it('treats a closed sheet as a cancel, not a failure and not a download', async () => {
-    const env = file(true, async () => { throw Object.assign(new Error('closed'), { name: 'AbortError' }) })
+    const env = file(true, async () => {
+      throw Object.assign(new Error('closed'), { name: 'AbortError' })
+    })
     expect(await saveVaultFile(bytes, 'x.rbv', env)).toBe('cancelled')
     expect(env.download).not.toHaveBeenCalled()
   })
@@ -127,7 +219,15 @@ describe('saving the file', () => {
 
   it('remembers when the last file was saved, and ignores a damaged value', () => {
     const store = new Map<string, string>()
-    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) } })
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v)
+      },
+      removeItem: (k: string) => {
+        store.delete(k)
+      },
+    })
     expect(lastBackupAt()).toBeNull()
     rememberBackup(1234)
     expect(lastBackupAt()).toBe(1234)

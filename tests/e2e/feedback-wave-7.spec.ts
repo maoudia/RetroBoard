@@ -2,7 +2,10 @@ import { expect, test } from '@playwright/test'
 import { createBoard, noteByText, phoneLayout, publishNote } from './helpers'
 
 test('size controls are rectangles with a readable selected state', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'a phone has no writing area to resize or fold: it writes in the bottom sheet')
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'a phone has no writing area to resize or fold: it writes in the bottom sheet',
+  )
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const btn = page.locator('[data-testid^="area-large-"]').first()
   await btn.click()
@@ -23,7 +26,10 @@ test('columns use the whole width of the board', async ({ page }) => {
 })
 
 test('the double chevron folds every column when they are locked together', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'a phone has no writing area to resize or fold: it writes in the bottom sheet')
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'a phone has no writing area to resize or fold: it writes in the bottom sheet',
+  )
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const first = page.locator('[data-testid^="area-all-"]').first()
   await expect(first).toHaveAttribute('aria-pressed', 'true')

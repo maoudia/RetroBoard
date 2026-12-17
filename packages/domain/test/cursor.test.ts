@@ -1,14 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import {
-  anchorPoint, canSendCursor, cursorInterval, CURSOR_SCALE, CURSOR_STALE_MS, dequantise, IDLE_AFTER_MS, lerp, MAX_VISIBLE_CURSORS,
-  placePoint, presenceStatus, quantise, type TimedCursor, visibleCursors,
+  anchorPoint,
+  canSendCursor,
+  cursorInterval,
+  CURSOR_SCALE,
+  CURSOR_STALE_MS,
+  dequantise,
+  IDLE_AFTER_MS,
+  lerp,
+  MAX_VISIBLE_CURSORS,
+  placePoint,
+  presenceStatus,
+  quantise,
+  type TimedCursor,
+  visibleCursors,
 } from '../src/presence/cursor'
 
-const cursor = (conn: string, at: number, anchor: string | null = 'n1'): TimedCursor => ({ conn, anchor, x: 0, y: 0, drag: false, at })
+const cursor = (conn: string, at: number, anchor: string | null = 'n1'): TimedCursor => ({
+  conn,
+  anchor,
+  x: 0,
+  y: 0,
+  drag: false,
+  at,
+})
 
 describe('anchored cursors', () => {
   it('quantises fractions to uint16 and clamps out-of-box values', () => {
-    expect([quantise(0), quantise(1), quantise(0.5), quantise(-2), quantise(3), quantise(Number.NaN)]).toEqual([0, CURSOR_SCALE, 32_768, 0, CURSOR_SCALE, 0])
+    expect([quantise(0), quantise(1), quantise(0.5), quantise(-2), quantise(3), quantise(Number.NaN)]).toEqual([
+      0,
+      CURSOR_SCALE,
+      32_768,
+      0,
+      CURSOR_SCALE,
+      0,
+    ])
     expect(dequantise(CURSOR_SCALE)).toBe(1)
     expect(dequantise(0)).toBe(0)
     expect(dequantise(CURSOR_SCALE * 2)).toBe(1)

@@ -4,7 +4,9 @@ import { closeShare, enterName, goStep, join, setMode } from './helpers'
 // Change board-creation-v2: the advanced creation flow is a stepper, quick start is one click, and the participant cap holds.
 test.use({ storageState: { cookies: [], origins: [] } })
 
-test('the stepper walks Team and title, Format and agenda, Voting, Actions, Access and Review, then creates the board', async ({ page }) => {
+test('the stepper walks Team and title, Format and agenda, Voting, Actions, Access and Review, then creates the board', async ({
+  page,
+}) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
   const order = ['team', 'format', 'voting', 'actions', 'access', 'review'] as const
@@ -41,7 +43,10 @@ test('quick start creates the board with the team defaults and the next sprint t
   await expect(page.getByTestId('board-title')).toContainText('Sprint 43')
 })
 
-test('a board limited to two participants turns the third away with "This retro is full"', async ({ page, browser }) => {
+test('a board limited to two participants turns the third away with "This retro is full"', async ({
+  page,
+  browser,
+}) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
   await goStep(page, 'access')

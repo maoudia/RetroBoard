@@ -5,7 +5,15 @@
  * file input. This module holds the parts that touch the browser or a target; the format itself is pure.
  */
 import { type ObjectInfo, type SyncTargetPort, TargetError } from '@retroboard/application'
-import { type InfoDoc, VAULT_FILE_EXTENSION, VAULT_FILE_MIME, VaultFileError, parseInfo, readVaultFile, writeVaultFile } from '@retroboard/sync'
+import {
+  type InfoDoc,
+  VAULT_FILE_EXTENSION,
+  VAULT_FILE_MIME,
+  VaultFileError,
+  parseInfo,
+  readVaultFile,
+  writeVaultFile,
+} from '@retroboard/sync'
 import { safeStorage } from '~/utils/storage'
 
 /** When the last file was saved on this device (a per-device hint, never synced). */
@@ -45,23 +53,41 @@ export function createMemoryVaultTarget(): SyncTargetPort {
   const info = (path: string): ObjectInfo => ({ path, size: rows.get(path)!.bytes.length, etag: rows.get(path)!.etag })
   return {
     kind: 'idb',
-    capabilities: { conditionalPut: 'etag', atomicPut: true, listsModifiedTime: false, maxObjectBytes: 64 * 1024 * 1024 },
-    async *list(prefix) { for (const path of [...rows.keys()].sort()) if (path.startsWith(prefix)) yield info(path) },
-    async get(path) { const r = rows.get(path); return r ? { bytes: r.bytes.slice(), etag: r.etag } : null },
+    capabilities: {
+      conditionalPut: 'etag',
+      atomicPut: true,
+      listsModifiedTime: false,
+      maxObjectBytes: 64 * 1024 * 1024,
+    },
+    async *list(prefix) {
+      for (const path of [...rows.keys()].sort()) if (path.startsWith(prefix)) yield info(path)
+    },
+    async get(path) {
+      const r = rows.get(path)
+      return r ? { bytes: r.bytes.slice(), etag: r.etag } : null
+    },
     async put(path, bytes, opts) {
       const current = rows.get(path)
-      if (opts?.ifMatch === 'absent' ? current : opts?.ifMatch !== undefined && current?.etag !== opts.ifMatch) throw new TargetError('precondition-failed')
+      if (opts?.ifMatch === 'absent' ? current : opts?.ifMatch !== undefined && current?.etag !== opts.ifMatch)
+        throw new TargetError('precondition-failed')
       const etag = `e${++n}`
       rows.set(path, { bytes: bytes.slice(), etag })
       return { etag }
     },
-    async delete(path) { rows.delete(path) },
-    async stat(path) { return rows.has(path) ? info(path) : null },
+    async delete(path) {
+      rows.delete(path)
+    },
+    async stat(path) {
+      return rows.has(path) ? info(path) : null
+    },
   }
 }
 
 /** Opens a file into a fresh memory target. Throws `VaultFileError` for anything that is not a good file of `expectVaultId` (when given). */
-export async function openVaultFile(bytes: Uint8Array, expectVaultId?: string): Promise<{ target: SyncTargetPort; vaultId: string }> {
+export async function openVaultFile(
+  bytes: Uint8Array,
+  expectVaultId?: string,
+): Promise<{ target: SyncTargetPort; vaultId: string }> {
   const content = readVaultFile(bytes, expectVaultId === undefined ? {} : { expectVaultId })
   const target = createMemoryVaultTarget()
   for (const o of content.objects) await target.put(o.path, o.bytes)
@@ -80,8 +106,9 @@ interface ShareNavigator {
  * has cancelled, which is not a failure. A sheet that errors for another reason falls back to the download, so the file is never lost.
  */
 export async function saveVaultFile(
-  bytes: Uint8Array, name: string,
-  env: { nav: ShareNavigator; download: (name: string, bytes: Uint8Array) => void } ,
+  bytes: Uint8Array,
+  name: string,
+  env: { nav: ShareNavigator; download: (name: string, bytes: Uint8Array) => void },
 ): Promise<SaveOutcome> {
   const file = new File([bytes as BlobPart], name, { type: VAULT_FILE_MIME })
   if (env.nav.share && env.nav.canShare?.({ files: [file] }) === true) {

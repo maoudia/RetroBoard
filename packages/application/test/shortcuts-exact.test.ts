@@ -1,11 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { type KeyContext, type KeyInput, resolveShortcut, SHORTCUTS } from '../src'
 
-const K = (key: string, over: Partial<KeyInput> = {}): KeyInput => ({ key, ctrlKey: false, metaKey: false, altKey: false, ...over })
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ enabled: true, typing: false, onControl: false, dialogOpen: false, facilitator: false, ...over })
+const K = (key: string, over: Partial<KeyInput> = {}): KeyInput => ({
+  key,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  ...over,
+})
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({
+  enabled: true,
+  typing: false,
+  onControl: false,
+  dialogOpen: false,
+  facilitator: false,
+  ...over,
+})
 
 describe('the shortcut table, exactly', () => {
-  const row = (id: string, keys: string[], group: string, label: string, display: string, extra: object = {}) => ({ id, keys, group, label, display, ...extra })
+  const row = (id: string, keys: string[], group: string, label: string, display: string, extra: object = {}) => ({
+    id,
+    keys,
+    group,
+    label,
+    display,
+    ...extra,
+  })
   it('lists every shortcut with its keys, group, label and display', () => {
     expect(SHORTCUTS.map((s) => ({ ...s }))).toStrictEqual([
       row('column.focus', ['1', '2', '3', '4', '5', '6', '7', '8'], 'navigate', 'kbd.column.focus', '1 - 8'),
@@ -42,8 +62,13 @@ describe('the shortcut table, exactly', () => {
 
 describe('the physical digit keys, exactly', () => {
   it('reads Digit1..8 and Numpad1..8 when the key itself is not a digit', () => {
-    for (const code of ['Digit1', 'Digit8', 'Numpad1', 'Numpad8']) expect(resolveShortcut(K('&', { code }), ctx()), code).toEqual({ id: 'column.focus', digit: Number(code.slice(-1)) })
-    for (const code of ['Digit0', 'Digit9', 'xDigit3', 'Digit3x', 'Digit', 'KeyA', '', undefined]) expect(resolveShortcut(K('&', { code }), ctx()), String(code)).toBeNull()
+    for (const code of ['Digit1', 'Digit8', 'Numpad1', 'Numpad8'])
+      expect(resolveShortcut(K('&', { code }), ctx()), code).toEqual({
+        id: 'column.focus',
+        digit: Number(code.slice(-1)),
+      })
+    for (const code of ['Digit0', 'Digit9', 'xDigit3', 'Digit3x', 'Digit', 'KeyA', '', undefined])
+      expect(resolveShortcut(K('&', { code }), ctx()), String(code)).toBeNull()
   })
   it('does not read it with Shift or AltGr held', () => {
     expect(resolveShortcut(K('&', { code: 'Digit1', shiftKey: true }), ctx())).toBeNull()

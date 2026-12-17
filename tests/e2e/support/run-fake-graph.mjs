@@ -8,7 +8,12 @@ import { fileURLToPath } from 'node:url'
 const outfile = `${mkdtempSync(`${tmpdir()}/rb-fake-graph-`)}/server.mjs`
 await build({
   entryPoints: [fileURLToPath(new URL('./fake-graph-server.ts', import.meta.url))],
-  outfile, bundle: true, platform: 'node', format: 'esm', target: 'node22', logLevel: 'warning',
+  outfile,
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  logLevel: 'warning',
   // The workspace package is not linked at the root: resolve it to its sources, as the adapter contract spec does.
   alias: { '@retroboard/testkit': fileURLToPath(new URL('../../../packages/testkit/src/index.ts', import.meta.url)) },
 })

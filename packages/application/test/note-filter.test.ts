@@ -1,13 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import type { SnapshotGroup, SnapshotNote } from '@retroboard/domain'
-import { type ColumnItem, EMPTY_FILTER, filterItems, isFilterActive, matchesFilter, similarIdeas, SIMILAR_THRESHOLD, similarity, tokens } from '../src'
+import {
+  type ColumnItem,
+  EMPTY_FILTER,
+  filterItems,
+  isFilterActive,
+  matchesFilter,
+  similarIdeas,
+  SIMILAR_THRESHOLD,
+  similarity,
+  tokens,
+} from '../src'
 
 const note = (id: string, o: Partial<SnapshotNote> = {}): SnapshotNote => ({
-  id, columnId: 'c1', text: 'idea', color: 0, author: null, groupId: null, votes: 0, voted: false, myVotes: 0, votable: true, mine: false, createdAt: 1, ...o,
+  id,
+  columnId: 'c1',
+  text: 'idea',
+  color: 0,
+  author: null,
+  groupId: null,
+  votes: 0,
+  voted: false,
+  myVotes: 0,
+  votable: true,
+  mine: false,
+  createdAt: 1,
+  ...o,
 })
 const loose = (n: SnapshotNote): ColumnItem => ({ kind: 'note', key: n.id, note: n, votes: n.votes ?? 0 })
 const cluster = (title: string, notes: SnapshotNote[], votes = 0): ColumnItem => ({
-  kind: 'group', key: 'g', group: { id: 'g', title } as unknown as SnapshotGroup, notes, votes, title,
+  kind: 'group',
+  key: 'g',
+  group: { id: 'g', title } as unknown as SnapshotGroup,
+  notes,
+  votes,
+  title,
 })
 
 describe('note filter', () => {
@@ -29,7 +56,11 @@ describe('note filter', () => {
   it('knows when it is active', () => {
     expect(isFilterActive(EMPTY_FILTER)).toBe(false)
     expect(isFilterActive({ ...EMPTY_FILTER, text: '  ' })).toBe(false)
-    expect([{ text: 'x' }, { colors: [1] }, { author: 'A' }, { voted: true }].every((p) => isFilterActive({ ...EMPTY_FILTER, ...p }))).toBe(true)
+    expect(
+      [{ text: 'x' }, { colors: [1] }, { author: 'A' }, { voted: true }].every((p) =>
+        isFilterActive({ ...EMPTY_FILTER, ...p }),
+      ),
+    ).toBe(true)
   })
 
   it('keeps everything without a filter, and filters loose notes', () => {
@@ -76,13 +107,19 @@ describe('similar ideas', () => {
     ]
     expect(similarIdeas('CI is slow', notes, 'c1').map((n) => n.id)).toEqual(['same'])
     expect(similarIdeas('the', notes, 'c1')).toEqual([])
-    expect(similarIdeas('slow', [note('x', { text: 'slow' }), note('y', { text: 'slow', createdAt: 0 })], 'c1', 1).map((n) => n.id)).toEqual(['y'])
+    expect(
+      similarIdeas('slow', [note('x', { text: 'slow' }), note('y', { text: 'slow', createdAt: 0 })], 'c1', 1).map(
+        (n) => n.id,
+      ),
+    ).toEqual(['y'])
   })
 })
 
 describe('similarity v2 (change feedback-wave-6)', () => {
   it('matches accents, plurals and close forms', () => {
-    expect(similarity('Deploiements trop lents', 'Les déploiements sont lents')).toBeGreaterThanOrEqual(SIMILAR_THRESHOLD)
+    expect(similarity('Deploiements trop lents', 'Les déploiements sont lents')).toBeGreaterThanOrEqual(
+      SIMILAR_THRESHOLD,
+    )
     expect(similarity('Too many meetings', 'Too many meeting')).toBeGreaterThanOrEqual(SIMILAR_THRESHOLD)
     expect(similarity('Communication problem', 'Comunication problems')).toBeGreaterThanOrEqual(SIMILAR_THRESHOLD)
   })

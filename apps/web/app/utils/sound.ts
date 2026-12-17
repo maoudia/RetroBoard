@@ -1,7 +1,8 @@
 /** Two soft notes, synthesised: no audio file to ship. */
 export function chime(): void {
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const Ctx =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     const ctx = new Ctx()
     ;[660, 880].forEach((f, i) => {
       const o = ctx.createOscillator()
@@ -16,5 +17,7 @@ export function chime(): void {
       o.stop(ctx.currentTime + i * 0.18 + 0.55)
     })
     setTimeout(() => void ctx.close(), 1500)
-  } catch { /* audio unavailable */ }
+  } catch {
+    /* audio unavailable */
+  }
 }

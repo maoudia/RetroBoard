@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { envelopeAad, parseClientFrame, parseEnvelope, parseEventOrUnknown, parsePresence, parseRelayFrame, parseSignedEvent } from '../src'
+import {
+  envelopeAad,
+  parseClientFrame,
+  parseEnvelope,
+  parseEventOrUnknown,
+  parsePresence,
+  parseRelayFrame,
+  parseSignedEvent,
+} from '../src'
 import { POKER_COMMAND_TAGS } from '../src/poker'
 
-const env = { v: 2 as const, room: 'Ab3dEfGhIjKlMnOpQrStUv', id: '01JABCDEFGHJKMNPQRSTVWXYZ0', hlc: 1_700_000_000_000, ct: 'AbC-_9' }
+const env = {
+  v: 2 as const,
+  room: 'Ab3dEfGhIjKlMnOpQrStUv',
+  id: '01JABCDEFGHJKMNPQRSTVWXYZ0',
+  hlc: 1_700_000_000_000,
+  ct: 'AbC-_9',
+}
 const key = 'a'.repeat(42) + 'A'
 
 describe('envelope v2', () => {
@@ -12,8 +26,14 @@ describe('envelope v2', () => {
   })
 
   it.each([
-    { ...env, v: 1 }, { ...env, room: 'x' }, { ...env, id: 'short' }, { ...env, hlc: -1 }, { ...env, hlc: 1.5 },
-    { ...env, ct: 'not base64!' }, { ...env, ct: 'a'.repeat(40_000) }, { ...env, extra: 'plaintext leak' },
+    { ...env, v: 1 },
+    { ...env, room: 'x' },
+    { ...env, id: 'short' },
+    { ...env, hlc: -1 },
+    { ...env, hlc: 1.5 },
+    { ...env, ct: 'not base64!' },
+    { ...env, ct: 'a'.repeat(40_000) },
+    { ...env, extra: 'plaintext leak' },
   ])('rejects %j', (bad) => {
     expect(parseEnvelope(bad)).toBeNull()
   })
@@ -31,22 +51,72 @@ describe('envelope v2', () => {
 
   it('parses the encrypted payloads', () => {
     const sig = 'A'.repeat(86)
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'vote.toggle', id: 'abcd' }, name: null, showName: false } })).not.toBeNull()
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig, body: { t: 'genesis', roomId: env.room, facilitatorKey: key } })).not.toBeNull()
+    expect(
+      parseSignedEvent({
+        id: env.id,
+        at: 1,
+        author: key,
+        sig,
+        body: { t: 'cmd', cmd: { t: 'vote.toggle', id: 'abcd' }, name: null, showName: false },
+      }),
+    ).not.toBeNull()
+    expect(
+      parseSignedEvent({
+        id: env.id,
+        at: 1,
+        author: key,
+        sig,
+        body: { t: 'genesis', roomId: env.room, facilitatorKey: key },
+      }),
+    ).not.toBeNull()
     // A genesis may carry the participant cap (change board-creation-v2), from the smallest board to the relay limit.
-    for (const maxParticipants of [2, 15, 30]) expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig, body: { t: 'genesis', roomId: env.room, facilitatorKey: key, maxParticipants } })).not.toBeNull()
-    for (const maxParticipants of [1, 0, 31, 2.5, '5']) expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig, body: { t: 'genesis', roomId: env.room, facilitatorKey: key, maxParticipants } })).toBeNull()
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'short', body: { t: 'role.delegate', key } })).toBeNull()
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'nope' }, name: null, showName: false } })).toBeNull()
+    for (const maxParticipants of [2, 15, 30])
+      expect(
+        parseSignedEvent({
+          id: env.id,
+          at: 1,
+          author: key,
+          sig,
+          body: { t: 'genesis', roomId: env.room, facilitatorKey: key, maxParticipants },
+        }),
+      ).not.toBeNull()
+    for (const maxParticipants of [1, 0, 31, 2.5, '5'])
+      expect(
+        parseSignedEvent({
+          id: env.id,
+          at: 1,
+          author: key,
+          sig,
+          body: { t: 'genesis', roomId: env.room, facilitatorKey: key, maxParticipants },
+        }),
+      ).toBeNull()
+    expect(
+      parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'short', body: { t: 'role.delegate', key } }),
+    ).toBeNull()
+    expect(
+      parseSignedEvent({
+        id: env.id,
+        at: 1,
+        author: key,
+        sig,
+        body: { t: 'cmd', cmd: { t: 'nope' }, name: null, showName: false },
+      }),
+    ).toBeNull()
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true })).not.toBeNull()
     // The avatar hue chosen in the profile travels with the presence, display only, bounded.
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, hue: 175 })).not.toBeNull()
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, hue: 360 })).toBeNull()
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, hue: 1.5 })).toBeNull()
     // How the participant chose to appear travels too; the reader ignores a mode it does not know, but a long value is refused.
-    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: null, showName: false, look: 'icon' })).toMatchObject({ look: 'icon' })
-    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 'a-future-mode' })).not.toBeNull()
-    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 'x'.repeat(17) })).toBeNull()
+    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: null, showName: false, look: 'icon' })).toMatchObject(
+      { look: 'icon' },
+    )
+    expect(
+      parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 'a-future-mode' }),
+    ).not.toBeNull()
+    expect(
+      parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 'x'.repeat(17) }),
+    ).toBeNull()
     expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, look: 3 })).toBeNull()
   })
 })
@@ -77,10 +147,20 @@ describe('board file and v2 payload details', () => {
     expect(parsePresence({ ...base, conn: 'no' })).toBeNull()
   })
 
-  it.each(['role.delegate', 'role.revoke', 'role.handover', 'role.claim', 'participant.hide', 'participant.unhide', 'participant.remove'])('accepts the %s role event', async (t) => {
+  it.each([
+    'role.delegate',
+    'role.revoke',
+    'role.handover',
+    'role.claim',
+    'participant.hide',
+    'participant.unhide',
+    'participant.remove',
+  ])('accepts the %s role event', async (t) => {
     const { parseSignedEvent } = await import('../src')
     expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body: { t, key } })).not.toBeNull()
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body: { t, key: 'bad' } })).toBeNull()
+    expect(
+      parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body: { t, key: 'bad' } }),
+    ).toBeNull()
   })
 
   it('accepts the rename event with a bounded name and rejects an oversized one', async () => {
@@ -106,24 +186,52 @@ describe('board file and v2 payload details', () => {
     expect(signed(invite)).not.toBeNull()
     expect(signed({ ...invite, maxIdeas: 0, scopes: ['read', 'idea', 'feedback', 'vote', 'action'] })).not.toBeNull()
     expect(signed({ ...invite, maxIdeas: 100 })).not.toBeNull()
-    for (const bad of [{ key: 'bad' }, { name: '' }, { name: '   ' }, { name: 'x'.repeat(25) }, { scopes: [] }, { scopes: ['admin'] }, { scopes: ['read', 'idea', 'feedback', 'vote', 'action', 'read'] }, { maxIdeas: -1 }, { maxIdeas: 101 }, { maxIdeas: 1.5 }, { exp: -1 }, { exp: 1.5 }, { extra: 1 }]) {
+    for (const bad of [
+      { key: 'bad' },
+      { name: '' },
+      { name: '   ' },
+      { name: 'x'.repeat(25) },
+      { scopes: [] },
+      { scopes: ['admin'] },
+      { scopes: ['read', 'idea', 'feedback', 'vote', 'action', 'read'] },
+      { maxIdeas: -1 },
+      { maxIdeas: 101 },
+      { maxIdeas: 1.5 },
+      { exp: -1 },
+      { exp: 1.5 },
+      { extra: 1 },
+    ]) {
       expect(signed({ ...invite, ...bad })).toBeNull()
     }
     expect(signed({ t: 'agent.revoke', key })).not.toBeNull()
     expect(signed({ t: 'agent.extend', key, exp: 5 })).not.toBeNull()
     expect(signed({ t: 'agent.extend', key, exp: 0 })).not.toBeNull()
-    for (const bad of [{ key: 'bad' }, { exp: -1 }, { exp: 1.5 }, { extra: 1 }]) expect(signed({ t: 'agent.extend', key, exp: 5, ...bad })).toBeNull()
+    for (const bad of [{ key: 'bad' }, { exp: -1 }, { exp: 1.5 }, { extra: 1 }])
+      expect(signed({ t: 'agent.extend', key, exp: 5, ...bad })).toBeNull()
     expect(signed({ t: 'agent.revoke', key: 'bad' })).toBeNull()
     expect(signed({ t: 'agent.revoke', key, name: 'x' })).toBeNull()
   })
 
   it('rejects unknown role events, a wrong signature length and bad relay frames', async () => {
-    const { parseRelayFrame, parseSignedEvent, MAX_FRAME_BYTES, RELAY_BUFFER, RELAY_BUFFER_BYTES, MAX_ENVELOPES_PER_MESSAGE } = await import('../src')
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body: { t: 'role.owner', key } })).toBeNull()
-    expect(parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(87), body: { t: 'role.revoke', key } })).toBeNull()
+    const {
+      parseRelayFrame,
+      parseSignedEvent,
+      MAX_FRAME_BYTES,
+      RELAY_BUFFER,
+      RELAY_BUFFER_BYTES,
+      MAX_ENVELOPES_PER_MESSAGE,
+    } = await import('../src')
+    expect(
+      parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(86), body: { t: 'role.owner', key } }),
+    ).toBeNull()
+    expect(
+      parseSignedEvent({ id: env.id, at: 1, author: key, sig: 'A'.repeat(87), body: { t: 'role.revoke', key } }),
+    ).toBeNull()
     expect(parseRelayFrame({ t: 'need' })).toEqual({ t: 'need' })
     expect(parseRelayFrame({ t: 'peers', peers: ['abcd1234'] })).not.toBeNull()
-    expect(parseRelayFrame({ t: 'env', envs: Array.from({ length: MAX_ENVELOPES_PER_MESSAGE + 1 }, () => env) })).toBeNull()
+    expect(
+      parseRelayFrame({ t: 'env', envs: Array.from({ length: MAX_ENVELOPES_PER_MESSAGE + 1 }, () => env) }),
+    ).toBeNull()
     expect(parseRelayFrame({ t: 'eph', env })).not.toBeNull()
     expect([MAX_FRAME_BYTES, RELAY_BUFFER, RELAY_BUFFER_BYTES]).toEqual([256 * 1024, 2_000, 4 * 1024 * 1024])
   })
@@ -184,9 +292,15 @@ describe('peer-to-peer frames', () => {
     const chunk = { t: 'snap', sid: env.id, hlc: 5, i: 0, n: 2, part: 'AbC-_9' }
     expect(parsePeerFrame(chunk)).toEqual(chunk)
     for (const bad of [
-      { ...chunk, part: 'a'.repeat(SNAP_CHUNK_CHARS + 1) }, { ...chunk, part: 'no base64!' }, { ...chunk, i: -1 }, { ...chunk, n: 0 },
-      { ...chunk, n: MAX_SNAPSHOT_CHUNKS + 1 }, { ...chunk, i: MAX_SNAPSHOT_CHUNKS }, { ...chunk, sid: '../x' },
-    ]) expect(parsePeerFrame(bad)).toBeNull()
+      { ...chunk, part: 'a'.repeat(SNAP_CHUNK_CHARS + 1) },
+      { ...chunk, part: 'no base64!' },
+      { ...chunk, i: -1 },
+      { ...chunk, n: 0 },
+      { ...chunk, n: MAX_SNAPSHOT_CHUNKS + 1 },
+      { ...chunk, i: MAX_SNAPSHOT_CHUNKS },
+      { ...chunk, sid: '../x' },
+    ])
+      expect(parsePeerFrame(bad)).toBeNull()
   })
 
   it('a snapshot envelope may carry a ciphertext far larger than an event envelope', async () => {
@@ -199,7 +313,8 @@ describe('peer-to-peer frames', () => {
   })
 
   it('the size limits of a snapshot are exact', async () => {
-    const { MAX_SNAPSHOT_CHUNKS, MAX_SNAPSHOT_CT_CHARS, parsePeerFrame, parseSnapshotEnvelope, SNAP_CHUNK_CHARS } = await import('../src')
+    const { MAX_SNAPSHOT_CHUNKS, MAX_SNAPSHOT_CT_CHARS, parsePeerFrame, parseSnapshotEnvelope, SNAP_CHUNK_CHARS } =
+      await import('../src')
     expect(MAX_SNAPSHOT_CT_CHARS).toBe(5_592_406)
     expect(MAX_SNAPSHOT_CHUNKS).toBe(350)
     expect(SNAP_CHUNK_CHARS).toBe(16_000)
@@ -213,20 +328,79 @@ describe('peer-to-peer frames', () => {
   it('a snapshot ledger needs its board, with notes, columns and settings', async () => {
     const { parseSnapshot } = await import('../src')
     const sig = 'A'.repeat(86)
-    const genesis = { id: env.id, at: 1, author: key, body: { t: 'genesis', roomId: env.room, facilitatorKey: key }, sig }
+    const genesis = {
+      id: env.id,
+      at: 1,
+      author: key,
+      body: { t: 'genesis', roomId: env.room, facilitatorKey: key },
+      sig,
+    }
     const board = { notes: {}, columns: [], settings: {} }
-    const ledger = { roomId: env.room, facilitatorKey: key, lead: key, facilitators: [key], hidden: [], removed: [], names: {}, selfNames: {}, board, applied: 1, recent: {} }
-    const snap = { v: 1, fold: 1, room: env.room, id: '01JABCDEFGHJKMNPQRSTVWXYZ1', cut: { at: 1, id: env.id }, genesis, ids: [env.id], ledger, author: key, sig }
+    const ledger = {
+      roomId: env.room,
+      facilitatorKey: key,
+      lead: key,
+      facilitators: [key],
+      hidden: [],
+      removed: [],
+      names: {},
+      selfNames: {},
+      board,
+      applied: 1,
+      recent: {},
+    }
+    const snap = {
+      v: 1,
+      fold: 1,
+      room: env.room,
+      id: '01JABCDEFGHJKMNPQRSTVWXYZ1',
+      cut: { at: 1, id: env.id },
+      genesis,
+      ids: [env.id],
+      ledger,
+      author: key,
+      sig,
+    }
     expect(parseSnapshot(snap)).not.toBeNull()
-    for (const bad of [{}, { columns: [], settings: {} }, { notes: {}, settings: {} }, { notes: {}, columns: [] }]) expect(parseSnapshot({ ...snap, ledger: { ...ledger, board: bad } })).toBeNull()
+    for (const bad of [{}, { columns: [], settings: {} }, { notes: {}, settings: {} }, { notes: {}, columns: [] }])
+      expect(parseSnapshot({ ...snap, ledger: { ...ledger, board: bad } })).toBeNull()
   })
 
   it('a snapshot ledger may list the agent keys (older snapshots have none), and only keys', async () => {
     const { parseSnapshot } = await import('../src')
     const sig = 'A'.repeat(86)
-    const genesis = { id: env.id, at: 1, author: key, body: { t: 'genesis', roomId: env.room, facilitatorKey: key }, sig }
-    const ledger = { roomId: env.room, facilitatorKey: key, lead: key, facilitators: [key], hidden: [], removed: [], names: {}, selfNames: {}, board: { notes: {}, columns: [], settings: {} }, applied: 1, recent: {} }
-    const snap = { v: 1, fold: 1, room: env.room, id: '01JABCDEFGHJKMNPQRSTVWXYZ1', cut: { at: 1, id: env.id }, genesis, ids: [env.id], ledger, author: key, sig }
+    const genesis = {
+      id: env.id,
+      at: 1,
+      author: key,
+      body: { t: 'genesis', roomId: env.room, facilitatorKey: key },
+      sig,
+    }
+    const ledger = {
+      roomId: env.room,
+      facilitatorKey: key,
+      lead: key,
+      facilitators: [key],
+      hidden: [],
+      removed: [],
+      names: {},
+      selfNames: {},
+      board: { notes: {}, columns: [], settings: {} },
+      applied: 1,
+      recent: {},
+    }
+    const snap = {
+      v: 1,
+      fold: 1,
+      room: env.room,
+      id: '01JABCDEFGHJKMNPQRSTVWXYZ1',
+      cut: { at: 1, id: env.id },
+      genesis,
+      ids: [env.id],
+      ledger,
+      author: key,
+      sig,
+    }
     expect(parseSnapshot(snap)).not.toBeNull()
     expect(parseSnapshot({ ...snap, ledger: { ...ledger, agentKeys: [key] } })).not.toBeNull()
     expect(parseSnapshot({ ...snap, ledger: { ...ledger, agentKeys: ['x'] } })).toBeNull()
@@ -236,20 +410,58 @@ describe('peer-to-peer frames', () => {
   it('a snapshot is strict: fields, sizes and the shape of the ledger', async () => {
     const { parseSnapshot, SNAPSHOT_MAX_EVENTS } = await import('../src')
     const sig = 'A'.repeat(86)
-    const genesis = { id: env.id, at: 1, author: key, body: { t: 'genesis', roomId: env.room, facilitatorKey: key }, sig }
-    const ledger = { roomId: env.room, facilitatorKey: key, lead: key, facilitators: [key], hidden: [], removed: [], names: {}, selfNames: {}, board: { notes: {}, columns: [], settings: {} }, applied: 1, recent: {} }
-    const snap = { v: 1, fold: 1, room: env.room, id: '01JABCDEFGHJKMNPQRSTVWXYZ1', cut: { at: 1, id: env.id }, genesis, ids: [env.id], ledger, author: key, sig }
+    const genesis = {
+      id: env.id,
+      at: 1,
+      author: key,
+      body: { t: 'genesis', roomId: env.room, facilitatorKey: key },
+      sig,
+    }
+    const ledger = {
+      roomId: env.room,
+      facilitatorKey: key,
+      lead: key,
+      facilitators: [key],
+      hidden: [],
+      removed: [],
+      names: {},
+      selfNames: {},
+      board: { notes: {}, columns: [], settings: {} },
+      applied: 1,
+      recent: {},
+    }
+    const snap = {
+      v: 1,
+      fold: 1,
+      room: env.room,
+      id: '01JABCDEFGHJKMNPQRSTVWXYZ1',
+      cut: { at: 1, id: env.id },
+      genesis,
+      ids: [env.id],
+      ledger,
+      author: key,
+      sig,
+    }
     expect(parseSnapshot(snap)).not.toBeNull()
     for (const bad of [
-      { ...snap, extra: 1 }, { ...snap, v: 2 }, { ...snap, ids: [] }, { ...snap, ids: Array(SNAPSHOT_MAX_EVENTS + 1).fill(env.id) },
-      { ...snap, sig: 'short' }, { ...snap, author: 'short' }, { ...snap, ledger: { ...ledger, board: 'x' } }, { ...snap, ledger: { ...ledger, facilitators: ['x'] } },
+      { ...snap, extra: 1 },
+      { ...snap, v: 2 },
+      { ...snap, ids: [] },
+      { ...snap, ids: Array(SNAPSHOT_MAX_EVENTS + 1).fill(env.id) },
+      { ...snap, sig: 'short' },
+      { ...snap, author: 'short' },
+      { ...snap, ledger: { ...ledger, board: 'x' } },
+      { ...snap, ledger: { ...ledger, facilitators: ['x'] } },
       { ...snap, genesis: { ...genesis, extra: 1 } },
-    ]) expect(parseSnapshot(bad)).toBeNull()
+    ])
+      expect(parseSnapshot(bad)).toBeNull()
   })
 
   it('presence can say the participant is relay-only', async () => {
     const { parsePresence } = await import('../src')
-    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: null, showName: false, relayOnly: true })?.relayOnly).toBe(true)
+    expect(
+      parsePresence({ t: 'presence', conn: 'abcd1234', name: null, showName: false, relayOnly: true })?.relayOnly,
+    ).toBe(true)
   })
 })
 
@@ -260,9 +472,27 @@ describe('versions that differ (deploy-safe-sessions)', () => {
 
   it('live frames ignore the keys they do not know', async () => {
     const { parseLive, parsePresence } = await import('../src')
-    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, mood: 'happy' })).toEqual({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true })
-    expect(parseLive({ t: 'cursor', conn: 'abcd1234', anchor: null, x: 1, y: 2, drag: false, color: 'red' })).toEqual({ t: 'cursor', conn: 'abcd1234', anchor: null, x: 1, y: 2, drag: false })
-    expect(parseLive({ t: 'focus', conn: 'abcd1234', column: null, note: null, typing: false, emoji: 'x' })).toEqual({ t: 'focus', conn: 'abcd1234', column: null, note: null, typing: false })
+    expect(parsePresence({ t: 'presence', conn: 'abcd1234', name: 'Ana', showName: true, mood: 'happy' })).toEqual({
+      t: 'presence',
+      conn: 'abcd1234',
+      name: 'Ana',
+      showName: true,
+    })
+    expect(parseLive({ t: 'cursor', conn: 'abcd1234', anchor: null, x: 1, y: 2, drag: false, color: 'red' })).toEqual({
+      t: 'cursor',
+      conn: 'abcd1234',
+      anchor: null,
+      x: 1,
+      y: 2,
+      drag: false,
+    })
+    expect(parseLive({ t: 'focus', conn: 'abcd1234', column: null, note: null, typing: false, emoji: 'x' })).toEqual({
+      t: 'focus',
+      conn: 'abcd1234',
+      column: null,
+      note: null,
+      typing: false,
+    })
     // The fields it does know are still checked.
     expect(parseLive({ t: 'focus', conn: 'abcd1234', column: null, note: null, typing: 'yes' })).toBeNull()
     expect(parseLive({ t: 'cursor', conn: 'abcd1234', anchor: null, x: -1, y: 2, drag: false })).toBeNull()
@@ -280,8 +510,11 @@ describe('versions that differ (deploy-safe-sessions)', () => {
     const { parseEventOrUnknown } = await import('../src')
     const known = cmd({ t: 'agenda.policy', phase: 'abcd1234', policy: { write: true, freeze: false } })
     expect(parseEventOrUnknown(known)).toEqual({ kind: 'known', event: known })
-    expect(parseEventOrUnknown(cmd({ t: 'agenda.policy', phase: 'abcd1234', reset: true, policy: {} }))?.kind).toBe('known')
-    for (const policy of [{ write: 1 }, { nope: true }, 'x']) expect(parseEventOrUnknown(cmd({ t: 'agenda.policy', phase: 'abcd1234', policy }))?.kind).not.toBe('known')
+    expect(parseEventOrUnknown(cmd({ t: 'agenda.policy', phase: 'abcd1234', reset: true, policy: {} }))?.kind).toBe(
+      'known',
+    )
+    for (const policy of [{ write: 1 }, { nope: true }, 'x'])
+      expect(parseEventOrUnknown(cmd({ t: 'agenda.policy', phase: 'abcd1234', policy }))?.kind).not.toBe('known')
   })
 
   it('an unknown command or body keeps every key, so the signature still checks', async () => {
@@ -332,10 +565,25 @@ describe('poker room events (ADR-0042)', () => {
     { t: 'poker', cmd: { t: 'estimate.decide', round: 'r1', card: '5' } },
     { t: 'poker', cmd: { t: 'story.add', id: 's1', title: 'Pay by card' } },
     { t: 'poker', cmd: { t: 'story.add', id: 's1', title: 'Pay by card', key: 'PAY-12' } },
-    { t: 'poker', cmd: { t: 'story.import', stories: [{ id: 's1', title: 'A' }, { id: 's2', title: 'B', key: 'PAY-13' }] } },
+    {
+      t: 'poker',
+      cmd: {
+        t: 'story.import',
+        stories: [
+          { id: 's1', title: 'A' },
+          { id: 's2', title: 'B', key: 'PAY-13' },
+        ],
+      },
+    },
     { t: 'poker', cmd: { t: 'story.add', id: 's1', title: 'Pay', key: 'PAY-1', type: 'Bug', prior: '5' } },
-    { t: 'poker', cmd: { t: 'story.import', stories: [{ id: 's1', title: 'A', key: 'PAY-1', type: 'Story', prior: '3' }] } },
-    { t: 'poker', cmd: { t: 'settings.update', jiraSite: 'https://acme.atlassian.net', estimateField: 'Story points' } },
+    {
+      t: 'poker',
+      cmd: { t: 'story.import', stories: [{ id: 's1', title: 'A', key: 'PAY-1', type: 'Story', prior: '3' }] },
+    },
+    {
+      t: 'poker',
+      cmd: { t: 'settings.update', jiraSite: 'https://acme.atlassian.net', estimateField: 'Story points' },
+    },
     { t: 'poker', cmd: { t: 'settings.update', jiraSite: null, estimateField: null } },
     { t: 'poker', cmd: { t: 'story.select', id: 's1' } },
     { t: 'poker', cmd: { t: 'story.edit', id: 's1', title: 'Pay' } },
@@ -384,11 +632,31 @@ describe('poker room events (ADR-0042)', () => {
   it('keeps a poker command of a newer version as unknown, with every key of its body, and still refuses a known command that does not fit', () => {
     const body = { t: 'poker', cmd: { t: 'timer.start', title: 'x', points: [1, 2] } }
     expect(parseEventOrUnknown(signed(body))).toEqual({ kind: 'unknown', event: signed(body) })
-    for (const t of ['seat.join', 'settings.update', 'round.start', 'vote.seal', 'round.reveal', 'estimate.decide', 'story.add', 'story.import', 'story.select', 'story.edit', 'story.remove', 'story.move', 'deck.style', 'room.theme']) expect(POKER_COMMAND_TAGS.has(t), t).toBe(true)
+    for (const t of [
+      'seat.join',
+      'settings.update',
+      'round.start',
+      'vote.seal',
+      'round.reveal',
+      'estimate.decide',
+      'story.add',
+      'story.import',
+      'story.select',
+      'story.edit',
+      'story.remove',
+      'story.move',
+      'deck.style',
+      'room.theme',
+    ])
+      expect(POKER_COMMAND_TAGS.has(t), t).toBe(true)
     expect(POKER_COMMAND_TAGS.size).toBe(14)
-    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 'tee', name: 'Shirts' } }))).toMatchObject({ kind: 'known' })
+    expect(
+      parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 'tee', name: 'Shirts' } })),
+    ).toMatchObject({ kind: 'known' })
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style' } }))).toBeNull()
-    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'room.theme', themeId: 'noel' } }))).toMatchObject({ kind: 'known' })
+    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'room.theme', themeId: 'noel' } }))).toMatchObject({
+      kind: 'known',
+    })
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'room.theme' } }))).toBeNull()
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 5 } }))).toBeNull()
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'round.reveal' } }))).toBeNull()
@@ -405,7 +673,23 @@ describe('note.approve on the wire', () => {
     const sig = 'A'.repeat(86)
     const key = 'k'.repeat(43)
     const id = '01J' + '0'.repeat(23)
-    expect(parseSignedEvent({ id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'note.approve', id: 'abcd' }, name: null, showName: false } })).not.toBeNull()
-    expect(parseSignedEvent({ id, at: 1, author: key, sig, body: { t: 'cmd', cmd: { t: 'note.approve' }, name: null, showName: false } })).toBeNull()
+    expect(
+      parseSignedEvent({
+        id,
+        at: 1,
+        author: key,
+        sig,
+        body: { t: 'cmd', cmd: { t: 'note.approve', id: 'abcd' }, name: null, showName: false },
+      }),
+    ).not.toBeNull()
+    expect(
+      parseSignedEvent({
+        id,
+        at: 1,
+        author: key,
+        sig,
+        body: { t: 'cmd', cmd: { t: 'note.approve' }, name: null, showName: false },
+      }),
+    ).toBeNull()
   })
 })

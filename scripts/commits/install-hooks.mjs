@@ -3,5 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 
 if (existsSync('.githooks') && existsSync('.git')) {
-  try { execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { stdio: 'ignore' }) } catch { /* no git available */ }
+  try {
+    execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { stdio: 'ignore' })
+  } catch {
+    /* no git available */
+  }
 }

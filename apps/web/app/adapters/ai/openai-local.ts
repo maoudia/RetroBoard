@@ -5,9 +5,16 @@ import { sig } from './signal'
  * Ollama, LM Studio and the like through the OpenAI-compatible API, on this machine only (change
  * local-ai-companion). The user configures CORS on their own server; the base URL must be localhost.
  */
-export interface OpenAiLocalConfig { baseUrl: string; model?: string; fetch?: typeof fetch }
+export interface OpenAiLocalConfig {
+  baseUrl: string
+  model?: string
+  fetch?: typeof fetch
+}
 
-const messages = (prompt: string, system?: string) => [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: prompt }]
+const messages = (prompt: string, system?: string) => [
+  ...(system ? [{ role: 'system', content: system }] : []),
+  { role: 'user', content: prompt },
+]
 
 /** The text deltas of the lines of a server-sent-events body (`data: {json}`, `data: [DONE]`). */
 export function sseDeltas(lines: readonly string[]): string[] {
@@ -19,7 +26,9 @@ export function sseDeltas(lines: readonly string[]): string[] {
     try {
       const d = (JSON.parse(data) as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content
       if (d) out.push(d)
-    } catch { /* a partial or foreign line carries nothing to show */ }
+    } catch {
+      /* a partial or foreign line carries nothing to show */
+    }
   }
   return out
 }
@@ -27,7 +36,9 @@ export function sseDeltas(lines: readonly string[]): string[] {
 export function openAiCompatibleLocal(cfg: OpenAiLocalConfig): LlmPort {
   const base = cfg.baseUrl.replace(/\/+$/, '')
   const doFetch = cfg.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
-  const guard = () => { if (!isLocalUrl(base)) throw new Error('local provider: the address must be localhost') }
+  const guard = () => {
+    if (!isLocalUrl(base)) throw new Error('local provider: the address must be localhost')
+  }
   let model = cfg.model
   async function pickModel(signal?: AbortSignal): Promise<string> {
     if (model) return model
@@ -39,7 +50,9 @@ export function openAiCompatibleLocal(cfg: OpenAiLocalConfig): LlmPort {
   async function post(prompt: string, stream: boolean, opts?: LlmOptions): Promise<Response> {
     guard()
     const res = await doFetch(`${base}/chat/completions`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal: sig(opts),
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: sig(opts),
       body: JSON.stringify({ model: await pickModel(sig(opts)), messages: messages(prompt, opts?.system), stream }),
     })
     if (!res.ok) throw new Error(`local provider: HTTP ${res.status}`)
@@ -49,10 +62,16 @@ export function openAiCompatibleLocal(cfg: OpenAiLocalConfig): LlmPort {
     id: 'local',
     async available() {
       if (!isLocalUrl(base)) return false
-      try { return (await doFetch(`${base}/models`)).ok } catch { return false }
+      try {
+        return (await doFetch(`${base}/models`)).ok
+      } catch {
+        return false
+      }
     },
     async complete(prompt, opts) {
-      const body = (await (await post(prompt, false, opts)).json()) as { choices?: { message?: { content?: string } }[] }
+      const body = (await (await post(prompt, false, opts)).json()) as {
+        choices?: { message?: { content?: string } }[]
+      }
       return body.choices?.[0]?.message?.content ?? ''
     },
     async *stream(prompt, opts) {

@@ -25,9 +25,20 @@ export function providersResponse(settings: ProviderSettings, head: boolean): Re
   const gdrive = (settings.GDRIVE_CLIENT_ID ?? '').trim()
   const fake = (settings.FAKE_PROVIDER_ORIGINS ?? '').split(',')[0]!.trim()
   const body = {
-    ...(GUID.test(clientId) ? { onedrive: { clientId, ...(fake ? { authority: `${fake}/consumers`, graph: `${fake}/v1.0` } : {}) } } : {}),
-    ...(APP_KEY.test(dropbox) ? { dropbox: { clientId: dropbox, ...(fake ? { authorize: `${fake}/dropbox/authorize`, api: fake, content: fake } : {}) } } : {}),
-    ...(GOOGLE_CLIENT.test(gdrive) ? { gdrive: { clientId: gdrive, ...(fake ? { authorize: `${fake}/google/authorize`, api: fake } : {}) } } : {}),
+    ...(GUID.test(clientId)
+      ? { onedrive: { clientId, ...(fake ? { authority: `${fake}/consumers`, graph: `${fake}/v1.0` } : {}) } }
+      : {}),
+    ...(APP_KEY.test(dropbox)
+      ? {
+          dropbox: {
+            clientId: dropbox,
+            ...(fake ? { authorize: `${fake}/dropbox/authorize`, api: fake, content: fake } : {}),
+          },
+        }
+      : {}),
+    ...(GOOGLE_CLIENT.test(gdrive)
+      ? { gdrive: { clientId: gdrive, ...(fake ? { authorize: `${fake}/google/authorize`, api: fake } : {}) } }
+      : {}),
     // GitHub needs no registration: only the e2e harness points it elsewhere.
     ...(fake ? { github: { api: fake } } : {}),
   }

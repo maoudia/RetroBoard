@@ -3,5 +3,7 @@
  * browser, so the client builds them from its own storage and never hydrates them from the build-time snapshot.
  */
 export default defineNuxtPlugin((nuxtApp) => {
-  nuxtApp.hook('app:rendered', () => { delete (nuxtApp.payload as { pinia?: unknown }).pinia })
+  nuxtApp.hook('app:rendered', () => {
+    delete (nuxtApp.payload as { pinia?: unknown }).pinia
+  })
 })

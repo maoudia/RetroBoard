@@ -4,19 +4,37 @@ import { axe, createBoard, join, noteByText, publishNote, settle } from './helpe
 
 /** Group colours (change group-colors-menu-and-scope, tasks 1.1 and 1.2): the cluster uses the note colour picker, quick row and extended shades. */
 
-type Store = { snapshot: { notes: { id: string; text: string; groupId?: string; color: number }[]; groups: { id: string }[] }; commands: Record<string, (...a: unknown[]) => void> }
-const boardStore = (page: Page) => page.evaluateHandle(() => (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, unknown> } } } } }).__vue_app__.config.globalProperties.$pinia._s.get('board') as Store)
+type Store = {
+  snapshot: { notes: { id: string; text: string; groupId?: string; color: number }[]; groups: { id: string }[] }
+  commands: Record<string, (...a: unknown[]) => void>
+}
+const boardStore = (page: Page) =>
+  page.evaluateHandle(
+    () =>
+      (
+        document.getElementById('__nuxt') as unknown as {
+          __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, unknown> } } } }
+        }
+      ).__vue_app__.config.globalProperties.$pinia._s.get('board') as Store,
+  )
 
 /** Publishes two notes and groups them through the store (the drag is covered by clusters.spec.ts). */
 async function groupOfTwo(page: Page) {
   for (const t of ['R1', 'R2']) await publishNote(page, 0, t)
   const store = await boardStore(page)
-  await store.evaluate((s) => { const [a, b] = s.snapshot.notes; s.commands.groupNotes!(b!.id, a!.id) })
+  await store.evaluate((s) => {
+    const [a, b] = s.snapshot.notes
+    s.commands.groupNotes!(b!.id, a!.id)
+  })
   await expect(page.locator('.cluster .stack')).toHaveCount(1)
   await settle(page)
 }
 
-test('a cluster is recoloured with the quick row, then with an extended shade from the palette; a frozen note keeps its colour', async ({ page, browser, isMobile }) => {
+test('a cluster is recoloured with the quick row, then with an extended shade from the palette; a frozen note keeps its colour', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(isMobile, 'the cluster panel footer is covered on desktop')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const bob = await join(browser, page.url(), 'Bob')
@@ -38,7 +56,12 @@ test('a cluster is recoloured with the quick row, then with an extended shade fr
   await expect(page.getByTestId('palette-5')).toHaveAttribute('aria-checked', 'true')
   await page.getByTestId('palette-more').click()
   await expect(page.locator('[data-testid^="palette-"][role="radio"]')).toHaveCount(24)
-  expect(await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze().then((r) => r.violations.map((v) => v.id))).toEqual([])
+  expect(
+    await axe(page)
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+      .then((r) => r.violations.map((v) => v.id)),
+  ).toEqual([])
   await page.getByTestId('palette-17').click()
   await expect(page.getByTestId('palette')).toBeHidden()
   await expect(page.getByTestId('group-panel')).toBeVisible()
@@ -55,7 +78,10 @@ test('a cluster is recoloured with the quick row, then with an extended shade fr
   await page.getByTestId('group-close').click()
   await expect(noteByText(bob.page, 'R2')).toHaveCount(0) // grouped notes are inside the stack for Bob too
   await bob.page.locator('.cluster .stack').click()
-  await expect(bob.page.locator('[data-testid="group-panel"] article.note').nth(1)).toHaveAttribute('style', /--note-17\)/)
+  await expect(bob.page.locator('[data-testid="group-panel"] article.note').nth(1)).toHaveAttribute(
+    'style',
+    /--note-17\)/,
+  )
   await bob.ctx.close()
 })
 
@@ -65,7 +91,13 @@ for (const variant of ['light', 'dark'] as const) {
     test(`cluster stack contrast in the 24 shades, ${theme}, ${variant}`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'the stack looks the same on a phone')
       await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: variant })
-      await page.addInitScript((v) => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ variant: v })) } catch { /* ignore */ } }, variant)
+      await page.addInitScript((v) => {
+        try {
+          localStorage.setItem('retroboard:settings', JSON.stringify({ variant: v }))
+        } catch {
+          /* ignore */
+        }
+      }, variant)
       await createBoard(page, { theme, template: 'start-stop-continue' })
       await groupOfTwo(page)
       const store = await boardStore(page)
@@ -76,14 +108,24 @@ for (const variant of ['light', 'dark'] as const) {
         await expect(page.locator('.cluster .stack')).toHaveAttribute('style', new RegExp(`--note-${i}\\)`))
         await settle(page)
         const ratio = await page.locator('.cluster .stack').evaluate((el) => {
-          const parse = (c: string) => { const p = c.match(/[\d.]+/g)!.map(Number); return { r: p[0]!, g: p[1]!, b: p[2]! } }
-          const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
-          const lum = (c: { r: number; g: number; b: number }) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+          const parse = (c: string) => {
+            const p = c.match(/[\d.]+/g)!.map(Number)
+            return { r: p[0]!, g: p[1]!, b: p[2]! }
+          }
+          const lin = (v: number) => {
+            v /= 255
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+          }
+          const lum = (c: { r: number; g: number; b: number }) =>
+            0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
           const face = getComputedStyle(el.querySelector('.face')!).backgroundColor
-          const worst = Math.min(...['.text', '.count'].map((sel) => {
-            const L1 = lum(parse(getComputedStyle(el.querySelector(sel)!).color)), L2 = lum(parse(face))
-            return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
-          }))
+          const worst = Math.min(
+            ...['.text', '.count'].map((sel) => {
+              const L1 = lum(parse(getComputedStyle(el.querySelector(sel)!).color)),
+                L2 = lum(parse(face))
+              return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
+            }),
+          )
           return worst
         })
         if (ratio < 4.5) low.push(`shade ${i}: ${ratio.toFixed(2)}`)

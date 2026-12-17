@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { en, fr, translate, type Locale } from '@retroboard/i18n'
 import { publishLabel } from '../app/utils/publish-label'
 
-const tr = (locale: Locale) => ((key: string, p?: Record<string, string | number>) => translate(locale, key, p)) as never
+const tr = (locale: Locale) =>
+  ((key: string, p?: Record<string, string | number>) => translate(locale, key, p)) as never
 const label = (locale: Locale, e: Parameters<typeof publishLabel>[0]) => publishLabel(e, tr(locale))
 
 describe('publishLabel (change publish-announcements)', () => {
@@ -21,7 +22,15 @@ describe('publishLabel (change publish-announcements)', () => {
     expect(label('fr', { people: 6, count: 23 })).toBe('6 personnes ont publié 23 idées')
   })
   it('has every key in both languages', () => {
-    for (const k of ['activity.published.one', 'activity.published.other', 'activity.publishedMany.one', 'activity.publishedMany.other', 'setup.publish', 'options.publish', 'profile.announcePublish']) {
+    for (const k of [
+      'activity.published.one',
+      'activity.published.other',
+      'activity.publishedMany.one',
+      'activity.publishedMany.other',
+      'setup.publish',
+      'options.publish',
+      'profile.announcePublish',
+    ]) {
       expect((en as Record<string, string>)[k], k).toBeTruthy()
       expect((fr as Record<string, string>)[k], k).toBeTruthy()
     }

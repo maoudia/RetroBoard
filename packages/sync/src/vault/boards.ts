@@ -5,7 +5,10 @@
  */
 import type { StreamCodec } from './types'
 
-export interface BoardEvent { readonly id: string; readonly data: string }
+export interface BoardEvent {
+  readonly id: string
+  readonly data: string
+}
 
 export const BOARD_STREAM_PREFIX = 'board:'
 export const boardStream = (boardId: string): string => `${BOARD_STREAM_PREFIX}${boardId}`
@@ -28,7 +31,11 @@ export const boardCodec: StreamCodec<BoardEvent[]> = {
     for (const e of events) {
       // A string is escaped by at most six bytes per character in JSON; the id and the punctuation come on top.
       const bytes = e.data.length + e.id.length + 32
-      if (part.length > 0 && size + bytes > maxBytes) { parts.push(part); part = []; size = OVERHEAD }
+      if (part.length > 0 && size + bytes > maxBytes) {
+        parts.push(part)
+        part = []
+        size = OVERHEAD
+      }
       part.push(e)
       size += bytes
     }

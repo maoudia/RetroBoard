@@ -7,7 +7,10 @@ import type { PokerView, SeatView } from './client'
 import type { PokerKey } from './strings'
 
 /** A line of text: a key of the poker strings and the values it needs. */
-export interface Say { readonly key: PokerKey; readonly params?: Readonly<Record<string, string | number>> }
+export interface Say {
+  readonly key: PokerKey
+  readonly params?: Readonly<Record<string, string | number>>
+}
 
 /** The one status line under the round: what is not normal, or the count while voting. "Connected" is never said. */
 export function statusOf(v: PokerView): Say | null {
@@ -75,9 +78,14 @@ export function announceOf(prev: PokerView | null, v: PokerView, say: (line: Say
   const round = v.round
   const before = prev?.round
   if (!round || !before || v.status !== 'live') return null
-  if (round.n !== before.n) return { key: !v.voter ? 'poker.announce.roundWatch' : round.revote ? 'poker.announce.revote' : 'poker.announce.round', params: { n: round.n } }
+  if (round.n !== before.n)
+    return {
+      key: !v.voter ? 'poker.announce.roundWatch' : round.revote ? 'poker.announce.revote' : 'poker.announce.round',
+      params: { n: round.n },
+    }
   if (round.revealed && !before.revealed) return revealed(v, say)
-  if (!round.revealed && round.voted !== before.voted) return { key: 'poker.progress', params: { voted: round.voted, total: round.voters } }
+  if (!round.revealed && round.voted !== before.voted)
+    return { key: 'poker.progress', params: { voted: round.voted, total: round.voters } }
   return null
 }
 
@@ -87,8 +95,12 @@ function revealed(v: PokerView, say: (line: Say) => string): Say {
   if (!stats || !verdict) return { key: 'poker.announce.revealedBare' }
   const word = say({ key: `poker.verdict.${v.special ?? verdict}` })
   if (stats.counted === 0) return { key: 'poker.announce.revealedNone', params: { verdict: word } }
-  if (stats.average === null || stats.median === null) return { key: 'poker.announce.revealedMedian', params: { median: stats.suggestion ?? '', verdict: word } }
-  return { key: 'poker.announce.revealed', params: { average: figure(stats.average), median: figure(stats.median), verdict: word } }
+  if (stats.average === null || stats.median === null)
+    return { key: 'poker.announce.revealedMedian', params: { median: stats.suggestion ?? '', verdict: word } }
+  return {
+    key: 'poker.announce.revealed',
+    params: { average: figure(stats.average), median: figure(stats.median), verdict: word },
+  }
 }
 
 /** The time the explain timer gives each of the extreme cards, in seconds (task 3.2). */
@@ -104,7 +116,11 @@ export function clockOf(seconds: number): string {
 export function digestFigures(d: RoundDigest, say: (line: Say) => string): string {
   const parts: Say[] = []
   if (d.average !== null) parts.push({ key: 'poker.history.average', params: { value: figure(d.average) } })
-  if (d.median !== null) parts.push({ key: 'poker.history.median', params: { value: typeof d.median === 'number' ? figure(d.median) : d.median } })
+  if (d.median !== null)
+    parts.push({
+      key: 'poker.history.median',
+      params: { value: typeof d.median === 'number' ? figure(d.median) : d.median },
+    })
   if (d.decided !== null) parts.push({ key: 'poker.history.decided', params: { card: d.decided } })
   return parts.length ? parts.map(say).join(', ') : say({ key: 'poker.history.none' })
 }

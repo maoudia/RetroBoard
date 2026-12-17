@@ -2,12 +2,23 @@
 import { hashFromScan } from '~/utils/invite'
 
 /** The part of the Barcode Detection API used here (not in the TypeScript DOM lib). */
-interface Detector { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> }
-interface DetectorClass { new (opts: { formats: string[] }): Detector; getSupportedFormats(): Promise<string[]> }
+interface Detector {
+  detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>
+}
+interface DetectorClass {
+  new (opts: { formats: string[] }): Detector
+  getSupportedFormats(): Promise<string[]>
+}
 const detectorClass = () => (globalThis as { BarcodeDetector?: DetectorClass }).BarcodeDetector
 
 /** What a scanned text means here: the value to hand over, or null for a code of another kind. Defaults to a board link. */
-const props = defineProps<{ parse?: (text: string) => string | null; label?: string; hint?: string; other?: string; buttonClass?: string }>()
+const props = defineProps<{
+  parse?: (text: string) => string | null
+  label?: string
+  hint?: string
+  other?: string
+  buttonClass?: string
+}>()
 const emit = defineEmits<{ found: [value: string] }>()
 const { t } = useT()
 const supported = ref(false)
@@ -39,13 +50,21 @@ async function start() {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
   } catch (e) {
     const name = (e as DOMException).name
-    state.value = name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'nocamera' : 'failed'
+    state.value =
+      name === 'NotAllowedError' || name === 'SecurityError'
+        ? 'denied'
+        : name === 'NotFoundError' || name === 'OverconstrainedError'
+          ? 'nocamera'
+          : 'failed'
     return
   }
   await nextTick()
   const el = video.value
   const Reader = detectorClass()
-  if (!el || !Reader || !open.value) { stop(); return }
+  if (!el || !Reader || !open.value) {
+    stop()
+    return
+  }
   el.srcObject = stream
   await el.play().catch(() => {})
   const reader = new Reader({ formats: ['qr_code'] })
@@ -57,25 +76,54 @@ async function start() {
     try {
       for (const code of await reader.detect(el)) {
         const hash = (props.parse ?? hashFromScan)(code.rawValue)
-        if (hash) { open.value = false; emit('found', hash); return }
+        if (hash) {
+          open.value = false
+          emit('found', hash)
+          return
+        }
         notBoard.value = true
       }
-    } catch { /* a frame that cannot be read is skipped */ } finally { busy = false }
+    } catch {
+      /* a frame that cannot be read is skipped */
+    } finally {
+      busy = false
+    }
   }, 250)
 }
 
-watch(open, (v) => { if (v) void start(); else stop() })
+watch(open, (v) => {
+  if (v) void start()
+  else stop()
+})
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <button v-if="supported" type="button" :class="props.buttonClass ?? 'ghost'" data-testid="join-scan" @click="open = true"><Icon name="lucide:scan-line" /> {{ props.label ?? t('landing.join.scan') }}</button>
+  <button
+    v-if="supported"
+    type="button"
+    :class="props.buttonClass ?? 'ghost'"
+    data-testid="join-scan"
+    @click="open = true"
+  >
+    <Icon name="lucide:scan-line" /> {{ props.label ?? t('landing.join.scan') }}
+  </button>
   <BaseDialog v-model:open="open" :title="props.label ?? t('landing.join.scan.title')" width="440px">
     <p class="muted">{{ props.hint ?? t('landing.join.scan.hint') }}</p>
-    <video v-show="state === 'scanning' || state === 'starting'" ref="video" class="preview" muted playsinline :aria-label="t('landing.join.scan.preview')" data-testid="scan-video" />
+    <video
+      v-show="state === 'scanning' || state === 'starting'"
+      ref="video"
+      class="preview"
+      muted
+      playsinline
+      :aria-label="t('landing.join.scan.preview')"
+      data-testid="scan-video"
+    />
     <p class="muted" role="status" data-testid="scan-state" :data-state="state">
       <template v-if="state === 'starting'">{{ t('landing.join.scan.starting') }}</template>
-      <template v-else-if="state === 'scanning' && notBoard">{{ props.other ?? t('landing.join.scan.notBoard') }}</template>
+      <template v-else-if="state === 'scanning' && notBoard">{{
+        props.other ?? t('landing.join.scan.notBoard')
+      }}</template>
       <template v-else-if="state === 'scanning'">{{ t('landing.join.scan.scanning') }}</template>
       <template v-else>{{ t(`landing.join.scan.${state}` as never) }}</template>
     </p>
@@ -83,5 +131,12 @@ onBeforeUnmount(stop)
 </template>
 
 <style scoped>
-.preview { width: 100%; max-height: 50dvh; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-card); background: #000; }
+.preview {
+  width: 100%;
+  max-height: 50dvh;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r-card);
+  background: #000;
+}
 </style>

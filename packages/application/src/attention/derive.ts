@@ -12,7 +12,8 @@ export interface AttentionMe {
   columnIds?: readonly string[]
 }
 
-const mentions = (text: string, name: string | null): boolean => !!name && text.toLowerCase().includes(`@${name.toLowerCase()}`)
+const mentions = (text: string, name: string | null): boolean =>
+  !!name && text.toLowerCase().includes(`@${name.toLowerCase()}`)
 
 /** Attention events between two snapshots, from the activity, talk, action, chat and idea read models. Pure. */
 export function attentionBetween(prev: Snapshot | null, next: Snapshot, at: number, me: AttentionMe): AttentionEvent[] {
@@ -26,9 +27,11 @@ export function attentionBetween(prev: Snapshot | null, next: Snapshot, at: numb
   const was = prev.talk.active
   const now = next.talk.active
   if (me.cid && now?.speaker === me.cid && was?.speaker !== me.cid) out.push({ category: 'turn', at })
-  if (next.presenting && !next.presenting.mine && next.presenting.at !== prev.presenting?.at) out.push({ category: 'presenter', at, who: next.presenting.name })
+  if (next.presenting && !next.presenting.mine && next.presenting.at !== prev.presenting?.at)
+    out.push({ category: 'presenter', at, who: next.presenting.name })
   const known = new Set(prev.actions.map((a) => a.id))
-  for (const a of next.actions) if (!known.has(a.id) && me.name && a.owner === me.name) out.push({ category: 'action', at, text: a.text })
+  for (const a of next.actions)
+    if (!known.has(a.id) && me.name && a.owner === me.name) out.push({ category: 'action', at, text: a.text })
   // Stryker disable next-line ArrayDeclaration: a placeholder id in the empty fallback matches no message, so it is equivalent
   const seenMsg = new Set((prev.chat ?? []).map((m) => m.id))
   for (const m of next.chat ?? []) {
@@ -39,7 +42,13 @@ export function attentionBetween(prev: Snapshot | null, next: Snapshot, at: numb
   for (const n of next.notes) {
     if (seenNote.has(n.id) || n.mine) continue
     if (me.columnIds?.length && !me.columnIds.includes(n.columnId)) continue
-    out.push({ category: 'idea', at, who: n.author, text: n.text, column: next.columns.find((c) => c.id === n.columnId)?.title ?? null })
+    out.push({
+      category: 'idea',
+      at,
+      who: n.author,
+      text: n.text,
+      column: next.columns.find((c) => c.id === n.columnId)?.title ?? null,
+    })
   }
   return out
 }
@@ -49,4 +58,5 @@ export const attentionFromPresence = (...args: Parameters<typeof presenceBetween
   presenceBetween(...args).map((e) => ({ category: 'presence' as const, at: e.at, who: e.name }))
 
 /** The timer end and its warning as attention events. */
-export const attentionFromTimer = (events: readonly TimerEvent[], at: number): AttentionEvent[] => events.map(() => ({ category: 'timer' as const, at }))
+export const attentionFromTimer = (events: readonly TimerEvent[], at: number): AttentionEvent[] =>
+  events.map(() => ({ category: 'timer' as const, at }))

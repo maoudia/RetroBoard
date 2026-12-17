@@ -29,8 +29,17 @@ export function retryAfterMs(value: string | null, now: number): number | null {
 }
 
 const CODES: Readonly<Record<number, TargetErrorCode>> = {
-  401: 'auth-expired', 403: 'forbidden', 404: 'not-found', 409: 'precondition-failed', 412: 'precondition-failed', 413: 'too-large',
-  507: 'target-full', 400: 'unsupported', 405: 'unsupported', 501: 'unsupported', 429: 'throttled',
+  401: 'auth-expired',
+  403: 'forbidden',
+  404: 'not-found',
+  409: 'precondition-failed',
+  412: 'precondition-failed',
+  413: 'too-large',
+  507: 'target-full',
+  400: 'unsupported',
+  405: 'unsupported',
+  501: 'unsupported',
+  429: 'throttled',
 }
 /** What a refused request means to the engine. */
 export const refusal = (status: number): TargetError => new TargetError(CODES[status] ?? 'unreachable')
@@ -54,20 +63,37 @@ export function createSender(deps: RemoteDeps): Send {
   const attempts = deps.attempts ?? 5
   let free = deps.maxInFlight ?? 3
   const queue: (() => void)[] = []
-  const acquire = (): Promise<void> => (free > 0 ? (free -= 1, Promise.resolve()) : new Promise<void>((r) => queue.push(r)))
-  const release = () => { const next = queue.shift(); if (next) next(); else free += 1 }
+  const acquire = (): Promise<void> =>
+    free > 0 ? ((free -= 1), Promise.resolve()) : new Promise<void>((r) => queue.push(r))
+  const release = () => {
+    const next = queue.shift()
+    if (next) next()
+    else free += 1
+  }
   return async (url, init = {}) => {
     for (let attempt = 1; ; attempt++) {
       await acquire()
       let res: Response
       try {
-        res = await deps.fetch(url, { method: init.method ?? 'GET', headers: init.headers ?? {}, body: init.body ?? null, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
+        res = await deps.fetch(url, {
+          method: init.method ?? 'GET',
+          headers: init.headers ?? {},
+          body: init.body ?? null,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          cache: 'no-store',
+        })
       } catch (e) {
         throw e instanceof TargetError ? e : new TargetError('unreachable', { cause: e })
-      } finally { release() }
+      } finally {
+        release()
+      }
       if (!THROTTLED.has(res.status)) return res
-      const wait = retryAfterMs(res.headers.get('Retry-After'), now()) ?? Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS) * (0.5 + random() / 2)
-      if (attempt >= attempts || wait > MAX_AUTO_WAIT_MS) throw new TargetError('throttled', { retryAfterMs: Math.ceil(wait) })
+      const wait =
+        retryAfterMs(res.headers.get('Retry-After'), now()) ??
+        Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS) * (0.5 + random() / 2)
+      if (attempt >= attempts || wait > MAX_AUTO_WAIT_MS)
+        throw new TargetError('throttled', { retryAfterMs: Math.ceil(wait) })
       await sleep(Math.ceil(wait))
     }
   }
@@ -83,7 +109,11 @@ export function checkPrefix(prefix: string): void {
 export const bytesOf = async (res: Response): Promise<Uint8Array> => new Uint8Array(await res.arrayBuffer())
 
 export async function jsonOf<T>(res: Response): Promise<T> {
-  try { return (await res.json()) as T } catch (e) { throw new TargetError('unreachable', { cause: e }) }
+  try {
+    return (await res.json()) as T
+  } catch (e) {
+    throw new TargetError('unreachable', { cause: e })
+  }
 }
 
 /**
@@ -92,7 +122,11 @@ export async function jsonOf<T>(res: Response): Promise<T> {
  */
 export function serverUrl(text: string): string | null {
   let url: URL
-  try { url = new URL(text.trim()) } catch { return null }
+  try {
+    url = new URL(text.trim())
+  } catch {
+    return null
+  }
   const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]'
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return null
   if (url.username || url.password || url.search || url.hash) return null
@@ -105,7 +139,10 @@ export function xmlText(xml: string, name: string): string | null {
   return m ? unescapeXml(m[1]!.trim()) : null
 }
 export const xmlBlocks = (xml: string, name: string): string[] =>
-  [...xml.matchAll(new RegExp(`<(?:[\\w-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${name}>`, 'g'))].map((m) => m[1]!)
+  [...xml.matchAll(new RegExp(`<(?:[\\w-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${name}>`, 'g'))].map(
+    (m) => m[1]!,
+  )
 
 const ENTITIES: Readonly<Record<string, string>> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }
-export const unescapeXml = (text: string): string => text.replace(/&(lt|gt|quot|apos|amp);/g, (_m, name: string) => ENTITIES[name]!)
+export const unescapeXml = (text: string): string =>
+  text.replace(/&(lt|gt|quot|apos|amp);/g, (_m, name: string) => ENTITIES[name]!)

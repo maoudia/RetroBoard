@@ -40,7 +40,13 @@ const asText = () => ({ text: pokerToText(input(), words()), done: pt('poker.sum
 </script>
 
 <template>
-  <BaseDialog data-testid="poker-summary-sheet" :open="open" :title="pt('poker.summary.title')" width="520px" @update:open="emit('update:open', $event)">
+  <BaseDialog
+    data-testid="poker-summary-sheet"
+    :open="open"
+    :title="pt('poker.summary.title')"
+    width="520px"
+    @update:open="emit('update:open', $event)"
+  >
     <p v-if="!rows.length" class="muted" data-testid="poker-summary-empty">{{ pt('poker.summary.empty') }}</p>
     <template v-else>
       <table class="grid" data-testid="poker-summary">

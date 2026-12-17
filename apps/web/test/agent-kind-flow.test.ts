@@ -13,7 +13,9 @@ async function pair() {
   const alice = await world.join('alice', { facilitator: true })
   await createBoardAs(world, alice)
   const bob = await world.join('bob')
-  expect(await world.until(() => [alice, bob].every((p) => p.status === 'open' && p.snapshot?.peers.length === 2))).toBe(true)
+  expect(
+    await world.until(() => [alice, bob].every((p) => p.status === 'open' && p.snapshot?.peers.length === 2)),
+  ).toBe(true)
   return { alice, bob }
 }
 
@@ -22,7 +24,9 @@ describe('a session worked through an agent (change agents-first-class)', () => 
     const { alice, bob } = await pair()
     expect(alice.snapshot?.peers.some((p) => p.kind)).toBe(false)
     expect(bob.transport.sendKind('agent')).toBe(true)
-    expect(await world.until(() => peerOf(alice, bob)?.kind === 'agent' && peerOf(bob, bob)?.kind === 'agent')).toBe(true)
+    expect(await world.until(() => peerOf(alice, bob)?.kind === 'agent' && peerOf(bob, bob)?.kind === 'agent')).toBe(
+      true,
+    )
     expect(peerOf(alice, alice)?.kind).toBeUndefined()
   })
 

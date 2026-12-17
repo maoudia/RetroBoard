@@ -46,7 +46,13 @@ export function sessionSummary(rounds: readonly SummaryRound[]): SessionSummary 
   const items = groups.map((g, i): SummaryItem => {
     const decided = g.filter((r) => r.decided !== null)
     const unanimous = g.findIndex((r) => (r.consensus ?? 0) >= 1)
-    return { index: i + 1, story: g[0]!.story ?? null, rounds: g.length, estimate: decided.length ? decided[decided.length - 1]!.decided : null, roundsToConsensus: unanimous === -1 ? null : unanimous + 1 }
+    return {
+      index: i + 1,
+      story: g[0]!.story ?? null,
+      rounds: g.length,
+      estimate: decided.length ? decided[decided.length - 1]!.decided : null,
+      roundsToConsensus: unanimous === -1 ? null : unanimous + 1,
+    }
   })
   const estimates = items.flatMap((it) => (it.estimate === null ? [] : [it.estimate]))
   const total = estimates.reduce((sum, card) => sum + (cardValue(card) ?? 0), 0)

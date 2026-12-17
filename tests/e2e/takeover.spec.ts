@@ -20,7 +20,10 @@ async function openAs(browser: import('@playwright/test').Browser, url: string, 
   return { ctx, page }
 }
 
-test('opening the facilitator link asks before taking over; confirming makes the last one the lead and tells the previous lead', async ({ page, browser }) => {
+test('opening the facilitator link asks before taking over; confirming makes the last one the lead and tells the previous lead', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   const link = await facilitatorLink(page)
   // The creator, who leads, is never asked.
@@ -62,7 +65,10 @@ test('open boards never ask', async ({ page, browser }) => {
   await erin.ctx.close()
 })
 
-test('the lead sees the facilitator link card at once, hands over to a connected participant, and the crown follows', async ({ page, browser }) => {
+test('the lead sees the facilitator link card at once, hands over to a connected participant, and the crown follows', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const participantUrl = await page.getByTestId('share-url').inputValue()
@@ -87,11 +93,17 @@ test('the lead sees the facilitator link card at once, hands over to a connected
   // The crown badge moves to Bob in everyone's participants list.
   await bob.page.getByTestId('btn-participants').click()
   await expect(bob.page.getByTestId('peers').locator('[data-role="facilitator"]')).toContainText('Bob')
-  await expect(bob.page.getByTestId('peers').locator('[data-role="facilitator"] [data-testid="badge-facilitator"]')).toBeVisible()
+  await expect(
+    bob.page.getByTestId('peers').locator('[data-role="facilitator"] [data-testid="badge-facilitator"]'),
+  ).toBeVisible()
   await bob.ctx.close()
 })
 
-test('the lead\'s pointer carries a crown for others, an ordinary pointer does not', async ({ page, browser, isMobile }) => {
+test("the lead's pointer carries a crown for others, an ordinary pointer does not", async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(!cursorsOn, 'shared pointers are paused (change cursors-off-for-now)')
   test.skip(isMobile, 'touch screens show no floating pointers')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })

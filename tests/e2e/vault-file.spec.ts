@@ -2,7 +2,8 @@ import { type BrowserContext, type Page, expect, test } from '@playwright/test'
 import { axe, createBoard, noteByText, publishNote } from './helpers'
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const WEBKIT_NO_OPFS = "Playwright's WebKit has no origin private file system in its ephemeral contexts, so the folder stub has nothing to hand out"
+const WEBKIT_NO_OPFS =
+  "Playwright's WebKit has no origin private file system in its ephemeral contexts, so the folder stub has nothing to hand out"
 const PASSWORD = 'correct horse battery staple'
 const TITLE = 'CANARY-title-7f3a'
 const NOTE = 'CANARY-note-91bc'
@@ -14,7 +15,8 @@ const NOTE = 'CANARY-note-91bc'
  */
 async function stubPicker(ctx: BrowserContext) {
   await ctx.addInitScript(() => {
-    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
+    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
+      async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
   })
 }
 
@@ -22,12 +24,19 @@ async function stubPicker(ctx: BrowserContext) {
 async function stubShare(ctx: BrowserContext, mode: 'files' | 'none' | 'closed') {
   await ctx.addInitScript((m) => {
     const nav = navigator as unknown as Record<string, unknown>
-    if (m === 'none') { nav.share = undefined; nav.canShare = undefined; return }
+    if (m === 'none') {
+      nav.share = undefined
+      nav.canShare = undefined
+      return
+    }
     nav.canShare = () => true
     nav.share = async (data: { files: File[] }) => {
       if (m === 'closed') throw Object.assign(new Error('closed'), { name: 'AbortError' })
       const bytes = new Uint8Array(await data.files[0]!.arrayBuffer())
-      ;(window as unknown as { __shared: { name: string; bytes: number[] } }).__shared = { name: data.files[0]!.name, bytes: [...bytes] }
+      ;(window as unknown as { __shared: { name: string; bytes: number[] } }).__shared = {
+        name: data.files[0]!.name,
+        bytes: [...bytes],
+      }
     }
   }, mode)
 }
@@ -51,7 +60,10 @@ async function connectVault(page: Page) {
   await expect(page.getByTestId('sync-status')).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
 }
 
-test('the vault is saved by the share sheet, and a device with no vault opens it with the password', async ({ browser, browserName }) => {
+test('the vault is saved by the share sheet, and a device with no vault opens it with the password', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   test.setTimeout(120_000)
   const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -64,7 +76,9 @@ test('the vault is saved by the share sheet, and a device with no vault opens it
 
   await expect(a.getByTestId('sync-file-last')).toContainText(/Aucun fichier|No file/)
   await a.getByTestId('sync-file-save').click()
-  await expect.poll(() => a.evaluate(() => (window as unknown as { __shared?: unknown }).__shared !== undefined)).toBe(true)
+  await expect
+    .poll(() => a.evaluate(() => (window as unknown as { __shared?: unknown }).__shared !== undefined))
+    .toBe(true)
   const shared = await a.evaluate(() => (window as unknown as { __shared: { name: string; bytes: number[] } }).__shared)
   expect(shared.name).toMatch(/^retroboard-\d{4}-\d{2}-\d{2}\.rbv$/)
   const file = Buffer.from(shared.bytes)
@@ -83,10 +97,14 @@ test('the vault is saved by the share sheet, and a device with no vault opens it
   const b = await ctxB.newPage()
   await b.goto('/new')
   await openSync(b)
-  await b.getByTestId('sync-file-input').setInputFiles({ name: 'cut.rbv', mimeType: 'application/octet-stream', buffer: file.subarray(0, file.length - 5) })
+  await b
+    .getByTestId('sync-file-input')
+    .setInputFiles({ name: 'cut.rbv', mimeType: 'application/octet-stream', buffer: file.subarray(0, file.length - 5) })
   await expect(b.getByTestId('sync-error')).toBeVisible()
   await expect(b.getByTestId('sync-file-form')).toHaveCount(0)
-  await b.getByTestId('sync-file-input').setInputFiles({ name: 'x.rbv', mimeType: 'application/octet-stream', buffer: file })
+  await b
+    .getByTestId('sync-file-input')
+    .setInputFiles({ name: 'x.rbv', mimeType: 'application/octet-stream', buffer: file })
   await expect(b.getByTestId('sync-file-form')).toBeVisible()
   expect((await axe(b).withTags(WCAG).analyze()).violations).toEqual([])
   await b.getByTestId('sync-file-secret').fill('not the right password')
@@ -100,13 +118,19 @@ test('the vault is saved by the share sheet, and a device with no vault opens it
   await b.goto('/boards')
   const row = b.locator('[data-testid^="library-row-"]').filter({ hasText: TITLE })
   await expect(row).toBeVisible({ timeout: 15_000 })
-  await row.getByRole('link', { name: new RegExp(TITLE) }).first().click()
+  await row
+    .getByRole('link', { name: new RegExp(TITLE) })
+    .first()
+    .click()
   await expect(noteByText(b, NOTE)).toBeVisible({ timeout: 20_000 })
   await ctxA.close()
   await ctxB.close()
 })
 
-test('without a share sheet the file is downloaded, and a closed sheet saves nothing', async ({ browser, browserName }) => {
+test('without a share sheet the file is downloaded, and a closed sheet saves nothing', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   test.setTimeout(90_000)
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })
@@ -133,7 +157,10 @@ test('without a share sheet the file is downloaded, and a closed sheet saves not
   await ctxClosed.close()
 })
 
-test('a file of another vault is refused when a vault is connected, and the sheet offers the file path on a phone-like browser', async ({ browser, browserName }) => {
+test('a file of another vault is refused when a vault is connected, and the sheet offers the file path on a phone-like browser', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   test.setTimeout(90_000)
   const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -143,8 +170,12 @@ test('a file of another vault is refused when a vault is connected, and the shee
   await a.goto('/new')
   await connectVault(a)
   await a.getByTestId('sync-file-save').click()
-  await expect.poll(() => a.evaluate(() => (window as unknown as { __shared?: unknown }).__shared !== undefined)).toBe(true)
-  const file = Buffer.from(await a.evaluate(() => (window as unknown as { __shared: { bytes: number[] } }).__shared.bytes))
+  await expect
+    .poll(() => a.evaluate(() => (window as unknown as { __shared?: unknown }).__shared !== undefined))
+    .toBe(true)
+  const file = Buffer.from(
+    await a.evaluate(() => (window as unknown as { __shared: { bytes: number[] } }).__shared.bytes),
+  )
 
   // Another browser has its own vault in its own folder: the first one's file belongs to a different vault.
   const ctxB = await browser.newContext({ viewport: { width: 1440, height: 900 } })
@@ -152,7 +183,9 @@ test('a file of another vault is refused when a vault is connected, and the shee
   const b = await ctxB.newPage()
   await b.goto('/new')
   await connectVault(b)
-  await b.getByTestId('sync-file-input').setInputFiles({ name: 'other.rbv', mimeType: 'application/octet-stream', buffer: file })
+  await b
+    .getByTestId('sync-file-input')
+    .setInputFiles({ name: 'other.rbv', mimeType: 'application/octet-stream', buffer: file })
   await expect(b.getByTestId('sync-error')).toBeVisible()
   await expect(b.getByTestId('sync-file-form')).toHaveCount(0)
   await ctxA.close()
@@ -160,7 +193,9 @@ test('a file of another vault is refused when a vault is connected, and the shee
 
   // A browser without a folder picker (Safari, a phone): the sheet offers the file path.
   const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  await ctxP.addInitScript(() => { delete (window as unknown as Record<string, unknown>).showDirectoryPicker })
+  await ctxP.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+  })
   const p = await ctxP.newPage()
   await p.goto('/new')
   await p.getByTestId('btn-profile').click()
@@ -168,7 +203,9 @@ test('a file of another vault is refused when a vault is connected, and the shee
   await expect(p.getByTestId('sync-path-file')).toBeVisible()
   await expect(p.getByTestId('sync-path-folder')).toHaveCount(0)
   expect((await axe(p).withTags(WCAG).analyze()).violations).toEqual([])
-  await p.getByTestId('sync-file-input').setInputFiles({ name: 'x.rbv', mimeType: 'application/octet-stream', buffer: file })
+  await p
+    .getByTestId('sync-file-input')
+    .setInputFiles({ name: 'x.rbv', mimeType: 'application/octet-stream', buffer: file })
   await expect(p.getByTestId('sync-file-form')).toBeVisible()
   await ctxP.close()
 })

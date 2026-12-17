@@ -1,7 +1,17 @@
 /** One line of a release: the Conventional Commit scope (when it has one) and its subject, as release-please wrote it. */
-export interface ReleaseItem { scope: string | null; text: string }
-export interface ReleaseSection { title: string; items: ReleaseItem[] }
-export interface Release { version: string; date: string; sections: ReleaseSection[] }
+export interface ReleaseItem {
+  scope: string | null
+  text: string
+}
+export interface ReleaseSection {
+  title: string
+  items: ReleaseItem[]
+}
+export interface Release {
+  version: string
+  date: string
+  sections: ReleaseSection[]
+}
 
 declare global {
   /** The latest releases parsed from CHANGELOG.md at build time (nuxt.config.ts `vite.define`); never read at runtime. */
@@ -33,7 +43,13 @@ export function parseChangelog(markdown: string, limit = 12): Release[] {
       releases.push(release)
       section = null
     } else if (release && line.startsWith('### ')) {
-      section = { title: line.slice(4).replace(/^[^\p{L}\p{N}]+/u, '').trim(), items: [] }
+      section = {
+        title: line
+          .slice(4)
+          .replace(/^[^\p{L}\p{N}]+/u, '')
+          .trim(),
+        items: [],
+      }
       release.sections.push(section)
     } else if (section) {
       const item = ITEM.exec(line)
@@ -47,11 +63,17 @@ export function parseChangelog(markdown: string, limit = 12): Release[] {
 /** The dictionary key (`whatsnew.section.<slug>`) of a release-please section title, or null for a title the page does not know. */
 export function sectionSlug(title: string): string | null {
   switch (title.toLowerCase()) {
-    case 'features': return 'features'
-    case 'bug fixes': return 'fixes'
-    case 'performance': return 'perf'
-    case 'refactoring': return 'refactor'
-    case 'breaking changes': return 'breaking'
-    default: return null
+    case 'features':
+      return 'features'
+    case 'bug fixes':
+      return 'fixes'
+    case 'performance':
+      return 'perf'
+    case 'refactoring':
+      return 'refactor'
+    case 'breaking changes':
+      return 'breaking'
+    default:
+      return null
   }
 }

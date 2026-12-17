@@ -17,14 +17,23 @@ export function pathOf(file) {
 
 /** The URL paths a crawler may be pointed at, sorted. */
 export function publicPaths(files) {
-  return files.map(pathOf).filter((p) => !isPrivate(p) && !SERVICE.includes(p) && !p.startsWith('/_') && !p.startsWith('/.')).sort()
+  return files
+    .map(pathOf)
+    .filter((p) => !isPrivate(p) && !SERVICE.includes(p) && !p.startsWith('/_') && !p.startsWith('/.'))
+    .sort()
 }
 
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 export function sitemapXml(paths, origin, lastmod) {
   const urls = paths.map((p) => `  <url><loc>${escape(origin + p)}</loc><lastmod>${lastmod}</lastmod></url>`)
-  return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>', ''].join('\n')
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+    '',
+  ].join('\n')
 }
 
 function* walk(root, d = root) {

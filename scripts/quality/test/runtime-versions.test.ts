@@ -44,7 +44,10 @@ describe('one Node version everywhere', () => {
   })
 
   it('is the engine floor and the version of the Node typings', () => {
-    const pkg = JSON.parse(read('package.json')) as { engines: { node: string }; devDependencies: Record<string, string> }
+    const pkg = JSON.parse(read('package.json')) as {
+      engines: { node: string }
+      devDependencies: Record<string, string>
+    }
     expect(pkg.engines.node).toBe(`>=${major}`)
     expect(pkg.devDependencies['@types/node']).toMatch(new RegExp(`^\\^${major}\\.`))
   })

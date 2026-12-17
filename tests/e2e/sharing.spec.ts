@@ -14,7 +14,10 @@ async function scan(qr: Locator): Promise<string | null> {
   return jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data ?? null
 }
 
-test('a new board opens the invite panel; chat message, email and QR hold the participant link only', async ({ page, browserName }) => {
+test('a new board opens the invite panel; chat message, email and QR hold the participant link only', async ({
+  page,
+  browserName,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', title: 'Sprint 42', keepShare: true })
   const url = await page.getByTestId('share-url').inputValue()
   expect(url).not.toMatch(/[#&]f=/)
@@ -66,7 +69,11 @@ test('passcode boards: the code is offered for copy but never put in the message
   }
 })
 
-test('presenter mode: no private drafts, no pointers, a QR card to join; Escape leaves', async ({ page, browser, isMobile }) => {
+test('presenter mode: no private drafts, no pointers, a QR card to join; Escape leaves', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(isMobile || narrow({ viewport: page.viewportSize() }), 'presenting is done from a laptop or a room screen')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-share').click()
@@ -114,7 +121,9 @@ test('everyone on a board sees the same three words, in the board language', asy
   await bob.ctx.close()
 })
 
-test('the share dialog gives the link and its buttons full, thumb-sized rows on a phone (change toast-notifications-v2)', async ({ page }) => {
+test('the share dialog gives the link and its buttons full, thumb-sized rows on a phone (change toast-notifications-v2)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-share').click()
@@ -129,7 +138,10 @@ test('the share dialog gives the link and its buttons full, thumb-sized rows on 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('starting the presentation view tells everyone who did it; notes stay inside their card (change toast-notifications-v2)', async ({ page, browser }) => {
+test('starting the presentation view tells everyone who did it; notes stay inside their card (change toast-notifications-v2)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   const link = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')

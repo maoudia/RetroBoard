@@ -2,6 +2,10 @@
 export const LANDING_KIND_KEY = 'retroboard:landing:kind'
 
 export function newTarget(): { path: string; query?: { kind: 'poker' } } {
-  try { if (localStorage.getItem(LANDING_KIND_KEY) === 'poker') return { path: '/new', query: { kind: 'poker' } } } catch { /* private mode: a retro */ }
+  try {
+    if (localStorage.getItem(LANDING_KIND_KEY) === 'poker') return { path: '/new', query: { kind: 'poker' } }
+  } catch {
+    /* private mode: a retro */
+  }
   return { path: '/new' }
 }

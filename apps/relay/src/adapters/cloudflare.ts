@@ -47,7 +47,11 @@ export class RelayRoom extends DurableObject<Env> {
   }
 
   override webSocketClose(ws: WebSocket, code: number): void {
-    try { ws.close(code === 1005 ? 1000 : code) } catch { /* already closed */ }
+    try {
+      ws.close(code === 1005 ? 1000 : code)
+    } catch {
+      /* already closed */
+    }
     this.core.leave(ws)
   }
 

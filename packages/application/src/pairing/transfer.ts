@@ -21,14 +21,19 @@ const MAX_OBJECTS = 20_000
 const MAX_BYTES = 64 * 1024 * 1024
 
 const isPath = (v: unknown): v is string => typeof v === 'string' && isObjectPath(v)
-const isCount = (v: unknown, max: number): v is number => Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= max
+const isCount = (v: unknown, max: number): v is number =>
+  Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= max
 
 // Web platform globals, named here because this layer has no DOM types.
 const { atob, btoa } = globalThis as unknown as { atob: (text: string) => string; btoa: (text: string) => string }
 const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes))
 const fromBase64 = (text: string): Uint8Array | null => {
   // Stryker disable next-line BlockStatement: undefined is refused by the same check as null
-  try { return Uint8Array.from(atob(text), (c: string) => c.charCodeAt(0)) } catch { return null }
+  try {
+    return Uint8Array.from(atob(text), (c: string) => c.charCodeAt(0))
+  } catch {
+    return null
+  }
 }
 
 /** Untrusted input to a transfer message, or null. */
@@ -37,8 +42,11 @@ export function parseTransferMessage(v: unknown): TransferMessage | null {
   if (!m) return null
   if (m.k === 'sent') return { k: 'sent' }
   if (m.k === 'have') {
-    const ok = typeof m.last === 'boolean' && Array.isArray(m.objects) && m.objects.length <= PAGE
-      && m.objects.every((o) => Array.isArray(o) && isPath(o[0]) && isCount(o[1], MAX_BYTES))
+    const ok =
+      typeof m.last === 'boolean' &&
+      Array.isArray(m.objects) &&
+      m.objects.length <= PAGE &&
+      m.objects.every((o) => Array.isArray(o) && isPath(o[0]) && isCount(o[1], MAX_BYTES))
     return ok ? { k: 'have', last: m.last as boolean, objects: m.objects as [string, number][] } : null
   }
   if (m.k === 'want') {
@@ -49,7 +57,9 @@ export function parseTransferMessage(v: unknown): TransferMessage | null {
   if (m.k === 'ack') return { k: 'ack', path: m.path, i: m.i }
   if (m.k !== 'chunk' || !isCount(m.n, Math.ceil(MAX_BYTES / TRANSFER_CHUNK_BYTES)) || m.i >= m.n) return null
   // Stryker disable next-line ConditionalExpression: a number has no length and fails the second test anyway
-  return typeof m.data === 'string' && m.data.length <= Math.ceil(TRANSFER_CHUNK_BYTES / 3) * 4 ? { k: 'chunk', path: m.path, i: m.i, n: m.n, data: m.data } : null
+  return typeof m.data === 'string' && m.data.length <= Math.ceil(TRANSFER_CHUNK_BYTES / 3) * 4
+    ? { k: 'chunk', path: m.path, i: m.i, n: m.n, data: m.data }
+    : null
 }
 
 export interface TransferOptions {
@@ -91,12 +101,19 @@ export function createTransfer(options: TransferOptions): Transfer {
   let chain: Promise<void> = Promise.resolve()
 
   function pages<T>(items: readonly T[], message: (slice: T[], last: boolean) => TransferMessage) {
-    for (let at = 0; at === 0 || at < items.length; at += PAGE) send(message(items.slice(at, at + PAGE), at + PAGE >= items.length))
+    for (let at = 0; at === 0 || at < items.length; at += PAGE)
+      send(message(items.slice(at, at + PAGE), at + PAGE >= items.length))
   }
   const sendOffer = () => pages(offered!, (objects, last) => ({ k: 'have', last, objects }))
   const sendChunk = () => {
     const c = current!
-    send({ k: 'chunk', path: c.path, i: c.i, n: c.n, data: toBase64(c.bytes.subarray(c.i * TRANSFER_CHUNK_BYTES, (c.i + 1) * TRANSFER_CHUNK_BYTES)) })
+    send({
+      k: 'chunk',
+      path: c.path,
+      i: c.i,
+      n: c.n,
+      data: toBase64(c.bytes.subarray(c.i * TRANSFER_CHUNK_BYTES, (c.i + 1) * TRANSFER_CHUNK_BYTES)),
+    })
   }
 
   async function next() {
@@ -130,7 +147,10 @@ export function createTransfer(options: TransferOptions): Transfer {
     if (chunks.length === m.n) {
       const bytes = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0))
       let at = 0
-      for (const c of chunks) { bytes.set(c, at); at += c.length }
+      for (const c of chunks) {
+        bytes.set(c, at)
+        at += c.length
+      }
       await sink.put(m.path, bytes)
       parts.delete(m.path)
       done.set(m.path, m.n)
@@ -144,7 +164,10 @@ export function createTransfer(options: TransferOptions): Transfer {
     const paths: string[] = []
     for (const [path, size] of seen) {
       const have = await sink.stat(path)
-      if (!have || (!onlyMissing && have.size !== size)) { paths.push(path); done.delete(path) }
+      if (!have || (!onlyMissing && have.size !== size)) {
+        paths.push(path)
+        done.delete(path)
+      }
     }
     pages(paths, (slice, last) => ({ k: 'want', last, paths: slice }))
   }
@@ -187,7 +210,10 @@ export function createTransfer(options: TransferOptions): Transfer {
       else await next()
       return
     }
-    if (!received) { received = true; onReceived() }
+    if (!received) {
+      received = true
+      onReceived()
+    }
   }
 
   return {

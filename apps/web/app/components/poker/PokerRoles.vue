@@ -4,34 +4,83 @@ import type { SeatView } from '~/poker/client'
 import { COUNTDOWN_CHOICES } from '@retroboard/application'
 import { pt } from '~/poker/strings'
 
-defineProps<{ open: boolean; seats: readonly SeatView[]; themeId: string; everyone: boolean; autoReveal: boolean; countdown: number; quick: boolean }>()
-const emit = defineEmits<{ 'update:open': [value: boolean]; transfer: [key: string]; everyone: [value: boolean]; theme: [id: string]; rhythm: [value: { autoReveal?: boolean; countdown?: number; quick?: boolean }] }>()
+defineProps<{
+  open: boolean
+  seats: readonly SeatView[]
+  themeId: string
+  everyone: boolean
+  autoReveal: boolean
+  countdown: number
+  quick: boolean
+}>()
+const emit = defineEmits<{
+  'update:open': [value: boolean]
+  transfer: [key: string]
+  everyone: [value: boolean]
+  theme: [id: string]
+  rhythm: [value: { autoReveal?: boolean; countdown?: number; quick?: boolean }]
+}>()
 </script>
 
 <template>
   <BaseDialog :open="open" :title="pt('poker.roles.title')" width="360px" @update:open="emit('update:open', $event)">
-    <div class="lbl" data-testid="poker-options-theme">{{ pt('poker.theme.title') }}
+    <div class="lbl" data-testid="poker-options-theme">
+      {{ pt('poker.theme.title') }}
       <ThemePicker :model-value="themeId" @update:model-value="emit('theme', $event)" />
     </div>
-    <ToggleSwitch plain :model-value="everyone" data-testid="poker-everyone" :label="pt('poker.roles.everyone')" @update:model-value="emit('everyone', $event)" />
+    <ToggleSwitch
+      plain
+      :model-value="everyone"
+      data-testid="poker-everyone"
+      :label="pt('poker.roles.everyone')"
+      @update:model-value="emit('everyone', $event)"
+    />
     <p class="hint">{{ pt('poker.roles.everyoneHint') }}</p>
     <fieldset class="rhythm" data-testid="poker-rhythm">
       <legend>{{ pt('poker.rhythm.title') }}</legend>
-      <ToggleSwitch plain :model-value="autoReveal" data-testid="poker-auto-reveal" :label="pt('poker.rhythm.autoReveal')" @update:model-value="emit('rhythm', { autoReveal: $event })" />
+      <ToggleSwitch
+        plain
+        :model-value="autoReveal"
+        data-testid="poker-auto-reveal"
+        :label="pt('poker.rhythm.autoReveal')"
+        @update:model-value="emit('rhythm', { autoReveal: $event })"
+      />
       <p class="hint">{{ pt('poker.rhythm.autoRevealHint') }}</p>
       <label class="every">
         {{ pt('poker.rhythm.countdown') }}
-        <select :value="countdown" class="input" data-testid="poker-countdown" @change="emit('rhythm', { countdown: Number(($event.target as HTMLSelectElement).value) })">
-          <option v-for="n in COUNTDOWN_CHOICES" :key="n" :value="n">{{ n === 0 ? pt('poker.rhythm.off') : pt('poker.rhythm.seconds', { n }) }}</option>
+        <select
+          :value="countdown"
+          class="input"
+          data-testid="poker-countdown"
+          @change="emit('rhythm', { countdown: Number(($event.target as HTMLSelectElement).value) })"
+        >
+          <option v-for="n in COUNTDOWN_CHOICES" :key="n" :value="n">
+            {{ n === 0 ? pt('poker.rhythm.off') : pt('poker.rhythm.seconds', { n }) }}
+          </option>
         </select>
       </label>
       <p class="hint">{{ pt('poker.rhythm.countdownHint') }}</p>
-      <ToggleSwitch plain :model-value="quick" data-testid="poker-quick" :label="pt('poker.rhythm.quick')" @update:model-value="emit('rhythm', { quick: $event })" />
+      <ToggleSwitch
+        plain
+        :model-value="quick"
+        data-testid="poker-quick"
+        :label="pt('poker.rhythm.quick')"
+        @update:model-value="emit('rhythm', { quick: $event })"
+      />
       <p class="hint">{{ pt('poker.rhythm.quickHint') }}</p>
     </fieldset>
     <ul v-if="seats.length" class="pass" data-testid="poker-pass-list">
       <li v-for="seat in seats" :key="seat.key">
-        <button type="button" class="btn" data-testid="poker-pass" :data-name="seat.name" @click="emit('transfer', seat.key); emit('update:open', false)">
+        <button
+          type="button"
+          class="btn"
+          data-testid="poker-pass"
+          :data-name="seat.name"
+          @click="
+            emit('transfer', seat.key)
+            emit('update:open', false)
+          "
+        >
           <Icon name="lucide:crown" /> {{ pt('poker.roles.pass', { name: seat.name }) }}
         </button>
       </li>
@@ -42,12 +91,49 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; transfer: [key: stri
 </template>
 
 <style scoped>
-.every { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 44px; font-weight: 600; }
-.rhythm { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
-.rhythm legend { padding: 0; font-weight: 700; margin-block-end: var(--sp-1); }
-.every select { margin-inline-start: auto; min-block-size: 44px; }
-.pass { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
-.pass .btn { inline-size: 100%; min-block-size: 44px; justify-content: flex-start; }
-.lbl { display: grid; gap: var(--sp-2); font-weight: 700; }
-.hint { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.every {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 44px;
+  font-weight: 600;
+}
+.rhythm {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-1);
+}
+.rhythm legend {
+  padding: 0;
+  font-weight: 700;
+  margin-block-end: var(--sp-1);
+}
+.every select {
+  margin-inline-start: auto;
+  min-block-size: 44px;
+}
+.pass {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.pass .btn {
+  inline-size: 100%;
+  min-block-size: 44px;
+  justify-content: flex-start;
+}
+.lbl {
+  display: grid;
+  gap: var(--sp-2);
+  font-weight: 700;
+}
+.hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
 </style>

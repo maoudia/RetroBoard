@@ -3,7 +3,11 @@ import { type Budgets, CLOSE_TOO_LARGE, checkFrame, EnvelopeBuffer, type RelayFr
 import { consoleLogger, type Logger } from './logger'
 
 /** Per-connection state an adapter keeps with its socket (Cloudflare: the hibernation attachment, max 2 KB). No board data here. */
-export interface Attachment extends Budgets { rh: string; room: string; conn: string }
+export interface Attachment extends Budgets {
+  rh: string
+  room: string
+  conn: string
+}
 
 /**
  * What the room core needs from a runtime. The per-connection state lives behind `attachment` and
@@ -111,11 +115,16 @@ export class RoomCore<S> {
   }
 
   private others(except?: S) {
-    return this.port.sockets().filter((ws) => ws !== except).map((ws) => ({ ws, att: this.port.attachment(ws) }))
+    return this.port
+      .sockets()
+      .filter((ws) => ws !== except)
+      .map((ws) => ({ ws, att: this.port.attachment(ws) }))
   }
 
   private conns(except?: S): string[] {
-    return this.others(except).flatMap((s) => (s.att ? [s.att.conn] : [])).sort()
+    return this.others(except)
+      .flatMap((s) => (s.att ? [s.att.conn] : []))
+      .sort()
   }
 
   private broadcastPeers(except?: S): void {
@@ -128,11 +137,19 @@ export class RoomCore<S> {
     const text = JSON.stringify(frame)
     for (const ws of this.port.sockets()) {
       if (ws === from) continue
-      try { this.port.send(ws, text) } catch { /* socket gone */ }
+      try {
+        this.port.send(ws, text)
+      } catch {
+        /* socket gone */
+      }
     }
   }
 
   private send(ws: S, frame: RelayFrame): void {
-    try { this.port.send(ws, JSON.stringify(frame)) } catch { /* socket gone */ }
+    try {
+      this.port.send(ws, JSON.stringify(frame))
+    } catch {
+      /* socket gone */
+    }
   }
 }

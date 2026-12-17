@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { fileSize, formatSize, frameDocument, markdownToHtml, parseDelimited, parseJsonLines, previewKind } from '../app/utils/file-preview'
+import {
+  fileSize,
+  formatSize,
+  frameDocument,
+  markdownToHtml,
+  parseDelimited,
+  parseJsonLines,
+  previewKind,
+} from '../app/utils/file-preview'
 
 const file = (name: string, opaque = false) => ({ name, mime: 'text/plain', content: '', opaque })
 
 describe('previewKind', () => {
   it('picks the rendering from the file extension', () => {
-    expect(['a.html', 'a.md', 'a.csv', 'a.tsv', 'a.json', 'a.jsonl', 'a.txt'].map((n) => previewKind(file(n)))).toEqual(['html', 'markdown', 'table', 'table', 'json', 'jsonl', 'text'])
+    expect(['a.html', 'a.md', 'a.csv', 'a.tsv', 'a.json', 'a.jsonl', 'a.txt'].map((n) => previewKind(file(n)))).toEqual(
+      ['html', 'markdown', 'table', 'table', 'json', 'jsonl', 'text'],
+    )
     expect(previewKind(file('a.retro', true))).toBe('opaque')
     expect(previewKind(file('A.CSV'))).toBe('table')
   })
@@ -17,16 +27,29 @@ describe('size', () => {
     expect(fileSize('é')).toBe(2)
   })
   it('formats with decimal units', () => {
-    expect([0, 999, 1000, 3456, 999_999, 1_200_000].map(formatSize)).toEqual(['0 B', '999 B', '1.0 kB', '3.5 kB', '1000.0 kB', '1.2 MB'])
+    expect([0, 999, 1000, 3456, 999_999, 1_200_000].map(formatSize)).toEqual([
+      '0 B',
+      '999 B',
+      '1.0 kB',
+      '3.5 kB',
+      '1000.0 kB',
+      '1.2 MB',
+    ])
   })
 })
 
 describe('parseDelimited', () => {
   it('reads quoted CSV cells with commas, quotes and line breaks', () => {
-    expect(parseDelimited('"a","b, c"\n"say ""hi""","l1\nl2"\n', ',')).toEqual([['a', 'b, c'], ['say "hi"', 'l1\nl2']])
+    expect(parseDelimited('"a","b, c"\n"say ""hi""","l1\nl2"\n', ',')).toEqual([
+      ['a', 'b, c'],
+      ['say "hi"', 'l1\nl2'],
+    ])
   })
   it('reads CRLF files and a last line without a line break', () => {
-    expect(parseDelimited('a,b\r\nc,d', ',')).toEqual([['a', 'b'], ['c', 'd']])
+    expect(parseDelimited('a,b\r\nc,d', ',')).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ])
   })
   it('reads TSV, where a quote is just a character', () => {
     expect(parseDelimited('x\t"y\tz\n', '\t')).toEqual([['x', '"y', 'z']])
@@ -45,7 +68,9 @@ describe('parseJsonLines', () => {
 
 describe('markdownToHtml', () => {
   it('renders headings, nested lists, task items, bold and emphasis', () => {
-    const html = markdownToHtml('# Title\n\n_2026-11-11_\n\n- **Group** (2 votes)\n  - child\n- [x] done (Ana)\n- [ ] todo\n')
+    const html = markdownToHtml(
+      '# Title\n\n_2026-11-11_\n\n- **Group** (2 votes)\n  - child\n- [x] done (Ana)\n- [ ] todo\n',
+    )
     expect(html).toContain('<h1>Title</h1>')
     expect(html).toContain('<p><em>2026-11-11</em></p>')
     expect(html).toContain('<li><strong>Group</strong> (2 votes)</li>')

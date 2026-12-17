@@ -18,7 +18,8 @@ describe('ROTI', () => {
 
   it('rejects scores outside 1..5 and non-integers, and a locked board', () => {
     const h = harness()
-    for (const score of [0, 6, 2.5, -1, Number.NaN]) expect(h.run({ t: 'roti.set', score })).toEqual({ ok: false, error: 'invalid' })
+    for (const score of [0, 6, 2.5, -1, Number.NaN])
+      expect(h.run({ t: 'roti.set', score })).toEqual({ ok: false, error: 'invalid' })
     h.run({ t: 'settings.update', locked: true })
     expect(h.run({ t: 'roti.set', score: 3 })).toEqual({ ok: false, error: 'locked' })
   })
@@ -44,7 +45,16 @@ describe('ROTI', () => {
   })
 
   it('phase rules: allowed in the close phase only', () => {
-    const a = { ...newAgenda([{ kind: 'write', minutes: 5 }, { kind: 'close', minutes: 3 }], () => 'x'), current: 0 }
+    const a = {
+      ...newAgenda(
+        [
+          { kind: 'write', minutes: 5 },
+          { kind: 'close', minutes: 3 },
+        ],
+        () => 'x',
+      ),
+      current: 0,
+    }
     expect(allowedInPhase(a, 'roti.set')).toBe(false)
     expect(allowedInPhase({ ...a, current: 1 }, 'roti.set')).toBe(true)
     expect(allowedInPhase(null, 'roti.set')).toBe(true)

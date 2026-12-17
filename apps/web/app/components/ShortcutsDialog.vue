@@ -4,7 +4,12 @@ const { t } = useT()
 const ui = useUiStore()
 const board = useBoardStore()
 const settings = useSettingsStore()
-const open = computed({ get: () => ui.dialog === 'help', set: (v) => { if (!v && ui.dialog === 'help') ui.close() } })
+const open = computed({
+  get: () => ui.dialog === 'help',
+  set: (v) => {
+    if (!v && ui.dialog === 'help') ui.close()
+  },
+})
 const mac = import.meta.client && /Mac|iPhone|iPad/i.test(navigator.platform)
 const mod = mac ? 'Cmd' : 'Ctrl'
 const GROUPS: ShortcutGroup[] = ['navigate', 'write', 'board', 'facilitate']
@@ -18,11 +23,15 @@ const rows = (g: ShortcutGroup) => SHORTCUTS.filter((s) => s.group === g && (!s.
       <h3>{{ t(`kbd.group.${g}`) }}</h3>
       <dl>
         <template v-for="s in rows(g)" :key="s.id">
-          <dt><kbd>{{ s.display }}</kbd></dt>
+          <dt>
+            <kbd>{{ s.display }}</kbd>
+          </dt>
           <dd>{{ t(s.label as never) }}</dd>
         </template>
         <template v-if="g === 'write'">
-          <dt><kbd>{{ mod }}+Enter</kbd></dt>
+          <dt>
+            <kbd>{{ mod }}+Enter</kbd>
+          </dt>
           <dd>{{ t('kbd.publishNow') }}</dd>
         </template>
       </dl>
@@ -39,10 +48,36 @@ const rows = (g: ShortcutGroup) => SHORTCUTS.filter((s) => s.group === g && (!s.
 </template>
 
 <style scoped>
-.grp { margin-top: .9rem; }
-h3 { margin: 0 0 .4rem; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem .9rem; margin: 0; align-items: baseline; }
-dt { justify-self: end; }
-dd { margin: 0; }
-kbd { font-family: var(--f-mono); font-size: var(--fs-sm); padding: .1rem .45rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: var(--r-xs); background: var(--surface2); }
+.grp {
+  margin-top: 0.9rem;
+}
+h3 {
+  margin: 0 0 0.4rem;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  align-items: baseline;
+}
+dt {
+  justify-self: end;
+}
+dd {
+  margin: 0;
+}
+kbd {
+  font-family: var(--f-mono);
+  font-size: var(--fs-sm);
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--r-xs);
+  background: var(--surface2);
+}
 </style>

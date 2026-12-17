@@ -23,7 +23,13 @@ for (const c of CANDIDATES) {
   const times = []
   for (let i = 0; i < RUNS; i++) {
     const t0 = performance.now()
-    await argon2idAsync('correct horse battery staple', new Uint8Array(16).fill(i + 1), { t: c.t, m: c.m, p: 1, dkLen: 32, asyncTick: 10 })
+    await argon2idAsync('correct horse battery staple', new Uint8Array(16).fill(i + 1), {
+      t: c.t,
+      m: c.m,
+      p: 1,
+      dkLen: 32,
+      asyncTick: 10,
+    })
     times.push(performance.now() - t0)
   }
   results.push({ ...c, desktopMs: Math.round(median(times)) })
@@ -34,7 +40,9 @@ if (process.argv.includes('--write')) {
   // until someone measures one: replace "estimatedMs" with "measuredMs" then.
   const PHONE_FACTOR = 5
   const out = {
-    node: process.version, platform: `${process.platform}-${process.arch}`, runs: RUNS,
+    node: process.version,
+    platform: `${process.platform}-${process.arch}`,
+    runs: RUNS,
     results: results.map((r) => ({ ...r, phone: { estimatedMs: r.desktopMs * PHONE_FACTOR } })),
     default: { id: 'argon2id', m: 32768, t: 3, p: 1 },
     why: 'Targets: at most 1.5 s on a desktop and 4 s on a mid-range phone. 64 MiB x 3 fits on the desktop (about 0.6 s) but the phone figure is unmeasured, so the default is 32 MiB x 3; the parameters are stored with every wrap, so raising them later keeps old wraps unlockable.',

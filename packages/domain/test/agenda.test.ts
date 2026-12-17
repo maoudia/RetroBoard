@@ -1,13 +1,36 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { harness } from '@retroboard/testkit'
-import { AGENDA_PRESETS, allowedInPhase, closePhase, type AgendaState, extendPhase, MIN, newAgenda, PHASE_FLOOR_MS, PHASE_KINDS, phaseClock, presetPhases } from '../src'
+import {
+  AGENDA_PRESETS,
+  allowedInPhase,
+  closePhase,
+  type AgendaState,
+  extendPhase,
+  MIN,
+  newAgenda,
+  PHASE_FLOOR_MS,
+  PHASE_KINDS,
+  phaseClock,
+  presetPhases,
+} from '../src'
 
-const ids = () => { let i = 0; return () => `p${i++}` }
+const ids = () => {
+  let i = 0
+  return () => `p${i++}`
+}
 /** Earlier phases ran exactly their plan, as recorded when they were left. */
 const started = (minutes: number[], current = 0, startedAt = 0): AgendaState => {
-  const a = newAgenda(minutes.map((m, i) => ({ kind: PHASE_KINDS[i % 8]!, minutes: m })), ids())
-  return { ...a, current, startedAt, phases: a.phases.map((p, i) => (i < current ? { ...p, actualMs: p.plannedMs } : p)) }
+  const a = newAgenda(
+    minutes.map((m, i) => ({ kind: PHASE_KINDS[i % 8]!, minutes: m })),
+    ids(),
+  )
+  return {
+    ...a,
+    current,
+    startedAt,
+    phases: a.phases.map((p, i) => (i < current ? { ...p, actualMs: p.plannedMs } : p)),
+  }
 }
 
 describe('presets', () => {
@@ -23,14 +46,24 @@ describe('phase clock', () => {
   it('reports elapsed, remaining, overtime and totals', () => {
     const a = started([10, 5, 5], 1, 1_000)
     const c = phaseClock(a, 1_000 + 2 * MIN)
-    expect([c.phase?.kind, c.elapsedMs, c.remainingMs, c.overtime, c.totalPlannedMs, c.totalElapsedMs]).toEqual(['review', 2 * MIN, 3 * MIN, false, 20 * MIN, 12 * MIN])
+    expect([c.phase?.kind, c.elapsedMs, c.remainingMs, c.overtime, c.totalPlannedMs, c.totalElapsedMs]).toEqual([
+      'review',
+      2 * MIN,
+      3 * MIN,
+      false,
+      20 * MIN,
+      12 * MIN,
+    ])
     expect(phaseClock(a, 1_000 + 7 * MIN)).toMatchObject({ remainingMs: -2 * MIN, overtime: true })
   })
 
   it('freezes while paused and handles before and after', () => {
     const a = { ...started([5], 0, 0), pausedAt: 2 * MIN }
     expect(phaseClock(a, 9 * MIN)).toMatchObject({ elapsedMs: 2 * MIN, paused: true })
-    expect(phaseClock(newAgenda([{ kind: 'write', minutes: 5 }], ids()), 0)).toMatchObject({ phase: null, totalElapsedMs: 0 })
+    expect(phaseClock(newAgenda([{ kind: 'write', minutes: 5 }], ids()), 0)).toMatchObject({
+      phase: null,
+      totalElapsedMs: 0,
+    })
     expect(phaseClock(started([5], 1), 0)).toMatchObject({ phase: null, totalElapsedMs: 5 * MIN })
   })
 })
@@ -73,17 +106,23 @@ describe('extending a phase', () => {
   })
 
   it('property: borrowing keeps the total when later phases have room, keeps floors and whole seconds', () => {
-    fc.assert(fc.property(fc.array(fc.integer({ min: 1, max: 30 }), { minLength: 2, maxLength: 8 }), fc.integer({ min: 1, max: 30 }), (mins, extra) => {
-      const before = started(mins)
-      const after = extendPhase(before, extra * MIN, true)
-      const sum = (x: AgendaState) => x.phases.reduce((n, p) => n + p.plannedMs, 0)
-      const room = before.phases.slice(1).reduce((n, p) => n + Math.max(0, p.plannedMs - PHASE_FLOOR_MS), 0)
-      expect(sum(after)).toBe(sum(before) + Math.max(0, extra * MIN - room))
-      after.phases.slice(1).forEach((p, i) => {
-        expect(p.plannedMs).toBeGreaterThanOrEqual(Math.min(PHASE_FLOOR_MS, before.phases[i + 1]!.plannedMs))
-        expect(p.plannedMs % 1000).toBe(0)
-      })
-    }))
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 1, max: 30 }), { minLength: 2, maxLength: 8 }),
+        fc.integer({ min: 1, max: 30 }),
+        (mins, extra) => {
+          const before = started(mins)
+          const after = extendPhase(before, extra * MIN, true)
+          const sum = (x: AgendaState) => x.phases.reduce((n, p) => n + p.plannedMs, 0)
+          const room = before.phases.slice(1).reduce((n, p) => n + Math.max(0, p.plannedMs - PHASE_FLOOR_MS), 0)
+          expect(sum(after)).toBe(sum(before) + Math.max(0, extra * MIN - room))
+          after.phases.slice(1).forEach((p, i) => {
+            expect(p.plannedMs).toBeGreaterThanOrEqual(Math.min(PHASE_FLOOR_MS, before.phases[i + 1]!.plannedMs))
+            expect(p.plannedMs % 1000).toBe(0)
+          })
+        },
+      ),
+    )
   })
 })
 
@@ -91,11 +130,19 @@ describe('agenda commands', () => {
   it('start, pause, resume (pause not counted), next, end', () => {
     const h = harness()
     expect(h.run({ t: 'agenda.start' })).toEqual({ ok: false, error: 'invalid' })
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 3 }] })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 5 },
+        { kind: 'vote', minutes: 3 },
+      ],
+    })
     h.run({ t: 'agenda.start' })
     const t0 = h.now
-    h.tick(MIN); h.run({ t: 'agenda.pause' })
-    h.tick(10 * MIN); h.run({ t: 'agenda.start' })
+    h.tick(MIN)
+    h.run({ t: 'agenda.pause' })
+    h.tick(10 * MIN)
+    h.run({ t: 'agenda.start' })
     h.tick(MIN)
     expect(phaseClock(h.state.agenda!, h.now)).toMatchObject({ elapsedMs: 2 * MIN, paused: false })
     expect(h.state.agenda!.startedAt).toBe(t0 + 10 * MIN)
@@ -104,7 +151,9 @@ describe('agenda commands', () => {
     expect(phaseClock(h.state.agenda!, h.now)).toMatchObject({ elapsedMs: 0, phase: { kind: 'vote' } })
     // The report needs the time actually spent: pauses excluded.
     expect(h.state.agenda!.phases[0]!.actualMs).toBe(2 * MIN)
-    h.tick(4 * MIN); h.run({ t: 'agenda.pause' }); h.tick(MIN)
+    h.tick(4 * MIN)
+    h.run({ t: 'agenda.pause' })
+    h.tick(MIN)
     h.run({ t: 'agenda.end' })
     expect(h.state.agenda!.current).toBe(2)
     expect(h.state.agenda!.phases[1]!.actualMs).toBe(4 * MIN)
@@ -115,7 +164,10 @@ describe('agenda commands', () => {
   it('validates phases, options, extend and clear', () => {
     const h = harness()
     expect(h.run({ t: 'agenda.set', phases: [] })).toEqual({ ok: false, error: 'invalid' })
-    expect(h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 500 }] })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 500 }] })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     expect(h.run({ t: 'agenda.options', rules: false })).toEqual({ ok: false, error: 'not-found' })
     h.run({ t: 'agenda.set', phases: presetPhases(60), rules: true, autoPublish: false })
     h.run({ t: 'agenda.options', rules: false })
@@ -148,7 +200,16 @@ describe('voting override and go to closing (facilitator-controls-v2)', () => {
   const setup = () => {
     const h = harness()
     h.run({ t: 'note.add', columnId: h.col(0), text: 'idea' })
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'group', minutes: 5 }, { kind: 'vote', minutes: 5 }, { kind: 'close', minutes: 5 }], rules: true })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 5 },
+        { kind: 'group', minutes: 5 },
+        { kind: 'vote', minutes: 5 },
+        { kind: 'close', minutes: 5 },
+      ],
+      rules: true,
+    })
     h.run({ t: 'agenda.start' })
     return { h }
   }
@@ -197,13 +258,30 @@ describe('voting override and go to closing (facilitator-controls-v2)', () => {
 
   it('go to closing needs a close phase', () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 5 }], rules: true })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 5 },
+        { kind: 'vote', minutes: 5 },
+      ],
+      rules: true,
+    })
     h.run({ t: 'agenda.start' })
     expect(h.run({ t: 'agenda.toClose' })).toEqual({ ok: false, error: 'not-found' })
   })
 
   it('the chronometer stops when the whole retro time is used up (change ux-irritants-wave-3)', () => {
-    const a = { ...newAgenda([{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 5 }], () => 'idphase01'), current: 0, startedAt: 1_000 }
+    const a = {
+      ...newAgenda(
+        [
+          { kind: 'write', minutes: 5 },
+          { kind: 'vote', minutes: 5 },
+        ],
+        () => 'idphase01',
+      ),
+      current: 0,
+      startedAt: 1_000,
+    }
     // First phase may overrun into the time of the next one, but never past the 10 planned minutes.
     expect(phaseClock(a, 1_000 + 7 * MIN)).toMatchObject({ elapsedMs: 7 * MIN, overtime: true, capped: false })
     const frozen = phaseClock(a, 1_000 + 3 * 60 * MIN)
@@ -218,14 +296,26 @@ describe('voting override and go to closing (facilitator-controls-v2)', () => {
 
   it('closes voting when the agenda ends, by the last phase or by ending it', () => {
     const a = harness()
-    a.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 1 }, { kind: 'vote', minutes: 1 }] })
+    a.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 1 },
+        { kind: 'vote', minutes: 1 },
+      ],
+    })
     a.run({ t: 'agenda.start' })
     a.run({ t: 'agenda.next' })
     expect(a.state.settings.votingClosed).toBe(false)
     a.run({ t: 'agenda.next' })
     expect(a.state.settings.votingClosed).toBe(true)
     const b = harness()
-    b.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 1 }, { kind: 'vote', minutes: 1 }] })
+    b.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 1 },
+        { kind: 'vote', minutes: 1 },
+      ],
+    })
     b.run({ t: 'agenda.start' })
     b.run({ t: 'agenda.end' })
     expect(b.state.settings.votingClosed).toBe(true)
@@ -233,8 +323,16 @@ describe('voting override and go to closing (facilitator-controls-v2)', () => {
 
   it('restarts every chronometer: first phase, no time spent, voting reopened', () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 2 }, { kind: 'vote', minutes: 1 }] })
-    h.run({ t: 'agenda.start' }); h.tick(MIN); h.run({ t: 'agenda.end' })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 2 },
+        { kind: 'vote', minutes: 1 },
+      ],
+    })
+    h.run({ t: 'agenda.start' })
+    h.tick(MIN)
+    h.run({ t: 'agenda.end' })
     expect(h.state.settings.votingClosed).toBe(true)
     h.tick(5 * MIN)
     h.run({ t: 'agenda.restart' })
@@ -248,7 +346,15 @@ describe('voting override and go to closing (facilitator-controls-v2)', () => {
   describe('automatic hand-over (agenda.advance)', () => {
     const run = (chain: boolean) => {
       const h = harness()
-      h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 2 }, { kind: 'vote', minutes: 1 }, { kind: 'close', minutes: 1 }], chain })
+      h.run({
+        t: 'agenda.set',
+        phases: [
+          { kind: 'write', minutes: 2 },
+          { kind: 'vote', minutes: 1 },
+          { kind: 'close', minutes: 1 },
+        ],
+        chain,
+      })
       h.run({ t: 'agenda.start' })
       return h
     }
@@ -283,9 +389,12 @@ describe('voting override and go to closing (facilitator-controls-v2)', () => {
     })
     it('never ends the retro by itself: the last phase stays open', () => {
       const h = run(true)
-      h.tick(2 * MIN + 100); h.run({ t: 'agenda.advance', from: 0 })
-      h.tick(MIN + 100); h.run({ t: 'agenda.advance', from: 1 })
-      h.tick(5 * MIN); h.run({ t: 'agenda.advance', from: 2 })
+      h.tick(2 * MIN + 100)
+      h.run({ t: 'agenda.advance', from: 0 })
+      h.tick(MIN + 100)
+      h.run({ t: 'agenda.advance', from: 1 })
+      h.tick(5 * MIN)
+      h.run({ t: 'agenda.advance', from: 2 })
       expect(h.state.agenda!.current).toBe(2)
     })
   })

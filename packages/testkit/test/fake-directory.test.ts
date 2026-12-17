@@ -3,7 +3,11 @@ import { createFakeDirectory } from '../src'
 
 const bytes = (...n: number[]) => new Uint8Array(n)
 
-const nameOf = async (op: () => Promise<unknown>) => op().then(() => null, (e: DOMException) => e.name)
+const nameOf = async (op: () => Promise<unknown>) =>
+  op().then(
+    () => null,
+    (e: DOMException) => e.name,
+  )
 
 describe('fake directory', () => {
   it('replaces a file whole on close, and leaves it as it was when the writer aborts', async () => {

@@ -1,8 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import type { VaultStatus } from '@retroboard/application'
-import { SHIELD_PATH, SYNC_GLYPHS, type SyncGlyph, shieldAction, signInReturnTo, syncStatusIcon } from '../app/utils/sync-status'
+import {
+  SHIELD_PATH,
+  SYNC_GLYPHS,
+  type SyncGlyph,
+  shieldAction,
+  signInReturnTo,
+  syncStatusIcon,
+} from '../app/utils/sync-status'
 
-const STATUSES = { unsupported: 0, off: 0, locked: 0, syncing: 0, synced: 0, offline: 0, 'allow-folder': 0, 'folder-not-found': 0, 'waiting-for-file': 0, 'needs-attention': 0, 'target-full': 0, 'sign-in-again': 0 } satisfies Record<VaultStatus, 0>
+const STATUSES = {
+  unsupported: 0,
+  off: 0,
+  locked: 0,
+  syncing: 0,
+  synced: 0,
+  offline: 0,
+  'allow-folder': 0,
+  'folder-not-found': 0,
+  'waiting-for-file': 0,
+  'needs-attention': 0,
+  'target-full': 0,
+  'sign-in-again': 0,
+} satisfies Record<VaultStatus, 0>
 const ALL = Object.keys(STATUSES) as VaultStatus[]
 
 describe('the sync shield icons (change sync-ux, 1.1)', () => {
@@ -18,7 +38,9 @@ describe('the sync shield icons (change sync-ux, 1.1)', () => {
     const shapes = Object.entries(SYNC_GLYPHS).map(([glyph, paths]) => [glyph, paths.join('|')] as const)
     expect(new Set(shapes.map(([, d]) => d)).size).toBe(shapes.length)
     // The states a person tells apart at a glance: off, locked, synced, syncing and the alert family.
-    const picks = (['off', 'locked', 'synced', 'syncing', 'needs-attention', 'offline'] as const).map((s) => syncStatusIcon(s))
+    const picks = (['off', 'locked', 'synced', 'syncing', 'needs-attention', 'offline'] as const).map((s) =>
+      syncStatusIcon(s),
+    )
     expect(new Set(picks).size).toBe(picks.length)
   })
 
@@ -31,7 +53,8 @@ describe('the sync shield icons (change sync-ux, 1.1)', () => {
       expect(paths.length, glyph).toBeGreaterThan(0)
     }
     // The ones that say "sync" carry the two arrows.
-    for (const g of ['off', 'syncing', 'synced', 'offline'] as const) expect(SYNC_GLYPHS[g].some((d) => d.startsWith('M8.4 12.5a3.6'))).toBe(true)
+    for (const g of ['off', 'syncing', 'synced', 'offline'] as const)
+      expect(SYNC_GLYPHS[g].some((d) => d.startsWith('M8.4 12.5a3.6'))).toBe(true)
   })
 })
 
@@ -48,7 +71,8 @@ describe('what pressing the shield does (change sync-ux, 1.2)', () => {
     expect(shieldAction('allow-folder', true)).toBe('allow')
     expect(shieldAction('folder-not-found', true)).toBe('rechoose')
     expect(shieldAction('sign-in-again', true)).toBe('sign-in')
-    for (const status of ['needs-attention', 'target-full', 'waiting-for-file'] as const) expect(shieldAction(status, true), status).toBe('panel')
+    for (const status of ['needs-attention', 'target-full', 'waiting-for-file'] as const)
+      expect(shieldAction(status, true), status).toBe('panel')
   })
 
   it('a sign-in comes back to a page, never to a board link', () => {

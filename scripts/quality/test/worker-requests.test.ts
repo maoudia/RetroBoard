@@ -4,7 +4,9 @@ import { invokesWorker, renderTable, runWorkerFirst, stripJsonc, tally } from '.
 
 describe('worker request counting', () => {
   it('reads run_worker_first from the real wrangler.jsonc, comments and urls included', () => {
-    expect(runWorkerFirst('{ // note\n "assets": { /* x */ "run_worker_first": true }, "u": "https://a.b/c" }')).toBe(true)
+    expect(runWorkerFirst('{ // note\n "assets": { /* x */ "run_worker_first": true }, "u": "https://a.b/c" }')).toBe(
+      true,
+    )
     expect(stripJsonc('{ "u": "https://a.b//c" } // tail')).toBe('{ "u": "https://a.b//c" } ')
     expect(runWorkerFirst('{}')).toBe(false)
   })
@@ -29,7 +31,11 @@ describe('worker request counting', () => {
   })
 
   it('renders one table row per page', () => {
-    const row = { page: '/', cold: { total: 36, hashed: 35, worker: 36 }, revisit: { total: 36, hashed: 35, worker: 36 } }
+    const row = {
+      page: '/',
+      cold: { total: 36, hashed: 35, worker: 36 },
+      revisit: { total: 36, hashed: 35, worker: 36 },
+    }
     expect(renderTable([row]).split('\n')[2]).toBe('| `/` | 36 | 35 | 36 | 36 | 36 |')
   })
 })

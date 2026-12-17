@@ -6,7 +6,9 @@ import { createBoard, noteByText, phoneLayout, publishNote } from './helpers'
 test.describe('phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
-  test('my own row shows my name even when I stay anonymous, and the direct line never says 0 person(s)', async ({ page }) => {
+  test('my own row shows my name even when I stay anonymous, and the direct line never says 0 person(s)', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Moncef' })
     // Hide the name from the others through the profile of this browser, then open the menu.
     await page.evaluate(() => {
@@ -37,7 +39,8 @@ test.describe('phone', () => {
     await createBoard(page, { template: 'start-stop-continue', autoAgenda: true })
     const stepper = page.getByTestId('stepper')
     await expect(stepper).toBeVisible()
-    for (const hit of await stepper.locator('.hit').all()) expect((await hit.boundingBox())!.width).toBeGreaterThanOrEqual(24)
+    for (const hit of await stepper.locator('.hit').all())
+      expect((await hit.boundingBox())!.width).toBeGreaterThanOrEqual(24)
     await page.getByTestId('stepper-info').click()
     expect(await page.getByTestId('stepper-all').locator('li').count()).toBeGreaterThan(2)
   })
@@ -76,7 +79,8 @@ test('the column width menu uses equal cells like the writing size', async ({ pa
   // The popover springs open: measure once it has settled.
   await expect(async () => {
     const widths: number[] = []
-    for (const b of await page.locator('[popover]:popover-open .size-pick button').all()) widths.push(Math.round((await b.boundingBox())!.width))
+    for (const b of await page.locator('[popover]:popover-open .size-pick button').all())
+      widths.push(Math.round((await b.boundingBox())!.width))
     expect(widths.length).toBe(4)
     expect(new Set(widths).size).toBe(1)
   }).toPass()
@@ -110,7 +114,10 @@ test('the clone entries of the board menu look like menu items', async ({ page, 
   await page.getByTestId('btn-boards').click()
   const clone = page.getByTestId('boards-clone')
   await expect(clone).toBeVisible()
-  const css = await clone.evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, w: s.borderTopWidth } })
+  const css = await clone.evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { bg: s.backgroundColor, w: s.borderTopWidth }
+  })
   expect(css.bg).toBe('rgba(0, 0, 0, 0)')
   const link = await page.getByTestId('boards-new').boundingBox()
   const cl = await clone.boundingBox()

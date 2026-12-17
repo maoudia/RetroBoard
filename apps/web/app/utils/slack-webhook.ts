@@ -8,9 +8,19 @@ export const SLACK_WEBHOOK_ORIGIN = 'https://hooks.slack.com'
 /** `https://hooks.slack.com/services/T.../B.../token`, nothing else (no credentials, port, query or other host). */
 export function isSlackWebhook(value: string): boolean {
   let url: URL
-  try { url = new URL(value.trim()) } catch { return false }
-  return url.origin === SLACK_WEBHOOK_ORIGIN && !url.username && !url.password && !url.search && !url.hash
-    && /^\/services\/[A-Z0-9]+\/[A-Z0-9]+\/[A-Za-z0-9]+$/.test(url.pathname)
+  try {
+    url = new URL(value.trim())
+  } catch {
+    return false
+  }
+  return (
+    url.origin === SLACK_WEBHOOK_ORIGIN &&
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash &&
+    /^\/services\/[A-Z0-9]+\/[A-Z0-9]+\/[A-Za-z0-9]+$/.test(url.pathname)
+  )
 }
 
 /** sent: Slack answered ok. rejected: Slack answered with an error (revoked or mistyped URL). unreachable: blocked or offline. */
@@ -24,9 +34,15 @@ export async function postToSlack(webhook: string, text: string, send: typeof fe
   if (!isSlackWebhook(webhook)) return 'invalid'
   try {
     const res = await send(webhook.trim(), {
-      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text }),
-      credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ text }),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
     })
     return res.ok ? 'sent' : 'rejected'
-  } catch { return 'unreachable' }
+  } catch {
+    return 'unreachable'
+  }
 }

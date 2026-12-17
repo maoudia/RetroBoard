@@ -1,14 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { buildSnapshot, type Command, emptyLedger, type EventBody, foldAll, foldEvent, type Ledger, type VerifiedEvent } from '../src'
+import {
+  buildSnapshot,
+  type Command,
+  emptyLedger,
+  type EventBody,
+  foldAll,
+  foldEvent,
+  type Ledger,
+  type VerifiedEvent,
+} from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const key = (c: string) => c.repeat(42) + 'A'
-const FAC = key('f'); const AGENT = key('g'); const ALICE = key('a'); const OTHER = key('h'); const CO = key('c')
+const FAC = key('f')
+const AGENT = key('g')
+const ALICE = key('a')
+const OTHER = key('h')
+const CO = key('c')
 
 let seq = 0
 const T0 = 1_000_000
-const ev = (author: string, body: EventBody, at = T0 + ++seq): VerifiedEvent => ({ id: `01J${String(++seq).padStart(23, '0')}`, at, author, body })
-const cmd = (author: string, c: Command, at?: number) => ev(author, { t: 'cmd', cmd: c, name: null, showName: false }, at)
+const ev = (author: string, body: EventBody, at = T0 + ++seq): VerifiedEvent => ({
+  id: `01J${String(++seq).padStart(23, '0')}`,
+  at,
+  author,
+  body,
+})
+const cmd = (author: string, c: Command, at?: number) =>
+  ev(author, { t: 'cmd', cmd: c, name: null, showName: false }, at)
 
 const start = foldAll(emptyLedger(roomId), [
   ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC }),
@@ -21,7 +40,10 @@ const ids = (l: Ledger) => Object.keys(l.board.notes)
 const withIdea = () => foldAll(start, [add(AGENT, 'flaky tests')])
 const idea = (l: Ledger) => l.board.notes[ids(l)[0]!]!
 const seen = (l: Ledger, cid: string, moderator = false) => buildSnapshot(l.board, { cid, moderator }, [], T0).notes
-const reason = (l: Ledger, e: VerifiedEvent) => { const out = foldEvent(l, e); return out.ok ? 'ok' : out.reason }
+const reason = (l: Ledger, e: VerifiedEvent) => {
+  const out = foldEvent(l, e)
+  return out.ok ? 'ok' : out.reason
+}
 
 describe('an invited agent idea waits for a facilitator', () => {
   it('is pending, an idea of a person or of a declared agent is not', () => {
@@ -57,7 +79,9 @@ describe('an invited agent idea waits for a facilitator', () => {
     const id = ids(l)[0]!
     const approved = foldAll(l, [cmd(FAC, { t: 'note.approve', id })])
     expect(foldAll(approved, [cmd(AGENT, { t: 'note.edit', id, text: 'other' })]).board.notes[id]?.pending).toBe(true)
-    expect(foldAll(approved, [cmd(FAC, { t: 'note.edit', id, text: 'other' })]).board.notes[id]).not.toHaveProperty('pending')
+    expect(foldAll(approved, [cmd(FAC, { t: 'note.edit', id, text: 'other' })]).board.notes[id]).not.toHaveProperty(
+      'pending',
+    )
   })
   it('is approved once, a second approval changes nothing', () => {
     const l = withIdea()
@@ -77,7 +101,10 @@ describe('an invited agent idea waits for a facilitator', () => {
 })
 
 describe('votes on agent ideas', () => {
-  const approved = () => { const l = withIdea(); return foldAll(l, [cmd(FAC, { t: 'note.approve', id: ids(l)[0]! })]) }
+  const approved = () => {
+    const l = withIdea()
+    return foldAll(l, [cmd(FAC, { t: 'note.approve', id: ids(l)[0]! })])
+  }
   const vote = (l: Ledger) => cmd(ALICE, { t: 'vote.add', kind: 'note', id: ids(l)[0]! })
   const allow = (l: Ledger) => foldAll(l, [cmd(FAC, { t: 'settings.update', agentVotes: true })])
 
@@ -118,6 +145,8 @@ describe('extending a session', () => {
     expect(reason(start, ev(FAC, { t: 'agent.extend', key: OTHER, exp: T0 + 90_000 }))).toBe('not-found')
     expect(reason(start, extend(FAC, T0 + 500, T0 + 500))).toBe('invalid')
     expect(reason(start, extend(FAC, Number.POSITIVE_INFINITY))).toBe('invalid')
-    expect(reason(foldAll(start, [ev(FAC, { t: 'agent.revoke', key: AGENT })]), extend(FAC, T0 + 90_000))).toBe('agent-revoked')
+    expect(reason(foldAll(start, [ev(FAC, { t: 'agent.revoke', key: AGENT })]), extend(FAC, T0 + 90_000))).toBe(
+      'agent-revoked',
+    )
   })
 })

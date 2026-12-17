@@ -4,7 +4,11 @@
  */
 import { type Bytes, type KdfParams, useWrapKeyDeriver } from '@retroboard/crypto'
 
-interface Reply { id: number; key?: Bytes; error?: string }
+interface Reply {
+  id: number
+  key?: Bytes
+  error?: string
+}
 
 export interface WorkerLike {
   postMessage(message: unknown): void
@@ -20,7 +24,12 @@ export function installKdfWorker(make: () => WorkerLike, idleMs = 30_000): () =>
   let next = 1
   const waiting = new Map<number, { resolve: (k: Bytes) => void; reject: (e: Error) => void }>()
 
-  const end = () => { worker?.terminate(); worker = null; if (idle) clearTimeout(idle); idle = null }
+  const end = () => {
+    worker?.terminate()
+    worker = null
+    if (idle) clearTimeout(idle)
+    idle = null
+  }
   function start(): WorkerLike {
     if (worker) return worker
     const w = make()
@@ -31,18 +40,32 @@ export function installKdfWorker(make: () => WorkerLike, idleMs = 30_000): () =>
       else job?.reject(new Error(data.error ?? 'derivation-failed'))
       if (waiting.size === 0) idle = setTimeout(end, idleMs)
     }
-    w.onerror = () => { for (const job of waiting.values()) job.reject(new Error('derivation-failed')); waiting.clear(); end() }
+    w.onerror = () => {
+      for (const job of waiting.values()) job.reject(new Error('derivation-failed'))
+      waiting.clear()
+      end()
+    }
     return (worker = w)
   }
 
-  useWrapKeyDeriver((secret: Uint8Array, salt: Uint8Array, kdf: KdfParams) => new Promise<Bytes>((resolve, reject) => {
-    if (idle) { clearTimeout(idle); idle = null }
-    const id = next++
-    waiting.set(id, { resolve, reject })
-    start().postMessage({ id, secret, salt, kdf })
-  }))
-  return () => { useWrapKeyDeriver(null); end() }
+  useWrapKeyDeriver(
+    (secret: Uint8Array, salt: Uint8Array, kdf: KdfParams) =>
+      new Promise<Bytes>((resolve, reject) => {
+        if (idle) {
+          clearTimeout(idle)
+          idle = null
+        }
+        const id = next++
+        waiting.set(id, { resolve, reject })
+        start().postMessage({ id, secret, salt, kdf })
+      }),
+  )
+  return () => {
+    useWrapKeyDeriver(null)
+    end()
+  }
 }
 
 /** The real worker, when the browser has one. */
-export const createKdfWorker = (): WorkerLike => new Worker(new URL('./kdf-worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike
+export const createKdfWorker = (): WorkerLike =>
+  new Worker(new URL('./kdf-worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike

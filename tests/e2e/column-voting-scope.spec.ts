@@ -3,7 +3,10 @@ import { axe, closeShare, column, createBoard, enterName, join, noteByText, publ
 
 test.skip(({ isMobile }) => isMobile, 'column settings are covered on desktop')
 
-test('Start and Stop take votes, Continue does not; the facilitator can switch a column on', async ({ page, browser }) => {
+test('Start and Stop take votes, Continue does not; the facilitator can switch a column on', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()
@@ -29,7 +32,9 @@ test('Start and Stop take votes, Continue does not; the facilitator can switch a
   await bob.ctx.close()
 })
 
-test('the creation form lists the columns where people vote and a change is applied to the new board', async ({ page }) => {
+test('the creation form lists the columns where people vote and a change is applied to the new board', async ({
+  page,
+}) => {
   await page.goto('/new')
   await goStep(page, 'format')
   await page.getByTestId('theme-studio').click()
@@ -55,7 +60,9 @@ test('the creation form lists the columns where people vote and a change is appl
 })
 
 // Change fix-votes-after-format-change: counted, shown and votable agree after a format change.
-test('a format change into a column that does not vote sets the votes aside, and they come back with the column', async ({ page }) => {
+test('a format change into a column that does not vote sets the votes aside, and they come back with the column', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', autoAgenda: false })
   await publishNote(page, 0, 'Try pairing')
   const vote = noteByText(page, 'Try pairing').locator('[data-testid^="vote-"]').first()
@@ -80,5 +87,7 @@ test('a format change into a column that does not vote sets the votes aside, and
   await page.getByTestId('col-rename').click()
   await page.getByTestId('col-votable').check()
   await page.getByTestId('col-save').click()
-  await expect(noteByText(page, 'Try pairing').locator('[data-testid^="unvote-"], [data-testid^="vote-"]').first()).toContainText('1')
+  await expect(
+    noteByText(page, 'Try pairing').locator('[data-testid^="unvote-"], [data-testid^="vote-"]').first(),
+  ).toContainText('1')
 })

@@ -20,7 +20,11 @@ const passphrase = ref('')
 const libraryOpen = ref(false)
 
 const settingsInput = ref<HTMLInputElement | null>(null)
-const settingsFile = (): StagedFile => ({ name: fileName('retroboard-settings', 'json', new Date()), content: buildSettingsFile({ ...settings.s }, new Date()), mime: 'application/json' })
+const settingsFile = (): StagedFile => ({
+  name: fileName('retroboard-settings', 'json', new Date()),
+  content: buildSettingsFile({ ...settings.s }, new Date()),
+  mime: 'application/json',
+})
 
 /** The picked file of an input, which is emptied so the same file can be picked again. */
 function picked(e: Event): File | undefined {
@@ -33,9 +37,15 @@ async function importSettings(e: Event) {
   const file = picked(e)
   if (!file) return
   const text = await unsealText(await file.text(), passphrase.value)
-  if (text === null) { push(t('myData.protected.wrong'), 'warn'); return }
+  if (text === null) {
+    push(t('myData.protected.wrong'), 'warn')
+    return
+  }
   const parsed = parseSettingsFile(text, DEFAULTS as unknown as Record<string, unknown>)
-  if (!parsed) { push(t('profile.settingsFile.invalid'), 'warn'); return }
+  if (!parsed) {
+    push(t('profile.settingsFile.invalid'), 'warn')
+    return
+  }
   settings.patch(parsed as Parameters<typeof settings.patch>[0])
   push(t('profile.settingsFile.imported', { n: Object.keys(parsed).length }), 'ok')
 }
@@ -46,9 +56,15 @@ async function openProtected(e: Event) {
   const file = picked(e)
   if (!file) return
   const envelope = parseSealed(await file.text())
-  if (!envelope) { push(t('myData.protected.invalid'), 'warn'); return }
+  if (!envelope) {
+    push(t('myData.protected.invalid'), 'warn')
+    return
+  }
   const opened = await openSealedFile(envelope, passphrase.value)
-  if (!opened) { push(t('myData.protected.wrong'), 'warn'); return }
+  if (!opened) {
+    push(t('myData.protected.wrong'), 'warn')
+    return
+  }
   actions.save(opened)
 }
 </script>
@@ -58,7 +74,15 @@ async function openProtected(e: Event) {
     <p class="muted small">{{ t('myData.hint') }}</p>
     <div class="pass">
       <label for="my-data-pass">{{ t('exportHub.passphrase') }}</label>
-      <input id="my-data-pass" v-model="passphrase" class="field" type="password" autocomplete="off" aria-describedby="my-data-pass-hint" data-testid="my-data-passphrase">
+      <input
+        id="my-data-pass"
+        v-model="passphrase"
+        class="field"
+        type="password"
+        autocomplete="off"
+        aria-describedby="my-data-pass-hint"
+        data-testid="my-data-passphrase"
+      />
       <p id="my-data-pass-hint" class="muted small">{{ t('myData.passphrase.hint', { n: MIN_PASSWORD_LENGTH }) }}</p>
     </div>
 
@@ -66,9 +90,28 @@ async function openProtected(e: Event) {
       <h4>{{ t('profile.settingsFile') }}</h4>
       <p class="muted small">{{ t('profile.settingsFile.hint') }}</p>
       <span class="acts">
-        <ExportAction kind="json" small direct :label="t('profile.settingsFile.export')" :build="settingsFile" :passphrase="passphrase" data-testid="settings-export" />
-        <button class="btn btn-sm" type="button" data-testid="settings-import" @click="settingsInput?.click()"><Icon name="lucide:upload" /> {{ t('profile.settingsFile.import') }}</button>
-        <input ref="settingsInput" class="sr-only" type="file" accept="application/json,.json,.sealed" tabindex="-1" aria-hidden="true" data-testid="settings-import-file" @change="importSettings">
+        <ExportAction
+          kind="json"
+          small
+          direct
+          :label="t('profile.settingsFile.export')"
+          :build="settingsFile"
+          :passphrase="passphrase"
+          data-testid="settings-export"
+        />
+        <button class="btn btn-sm" type="button" data-testid="settings-import" @click="settingsInput?.click()">
+          <Icon name="lucide:upload" /> {{ t('profile.settingsFile.import') }}
+        </button>
+        <input
+          ref="settingsInput"
+          class="sr-only"
+          type="file"
+          accept="application/json,.json,.sealed"
+          tabindex="-1"
+          aria-hidden="true"
+          data-testid="settings-import-file"
+          @change="importSettings"
+        />
       </span>
     </div>
 
@@ -80,31 +123,85 @@ async function openProtected(e: Event) {
     <div class="block" data-testid="my-data-library">
       <h4>{{ t('library.list') }}</h4>
       <span class="acts">
-        <button class="btn btn-sm" type="button" :aria-expanded="libraryOpen" data-testid="my-data-library-toggle" @click="libraryOpen = !libraryOpen"><Icon name="lucide:library" /> {{ t(libraryOpen ? 'myData.library.hide' : 'myData.library.show') }}</button>
+        <button
+          class="btn btn-sm"
+          type="button"
+          :aria-expanded="libraryOpen"
+          data-testid="my-data-library-toggle"
+          @click="libraryOpen = !libraryOpen"
+        >
+          <Icon name="lucide:library" /> {{ t(libraryOpen ? 'myData.library.hide' : 'myData.library.show') }}
+        </button>
       </span>
       <LazyLibraryList v-if="libraryOpen" />
     </div>
 
     <!-- The sealed vault file and its last-backup line (change sync-ux, group 4), while sync is not asking for something else. -->
-    <SyncFile v-if="(vault.step === 'idle' || vault.step === 'ready') && !vault.choice && vault.status !== 'sign-in-again'" class="block" variant="panel" />
+    <SyncFile
+      v-if="(vault.step === 'idle' || vault.step === 'ready') && !vault.choice && vault.status !== 'sign-in-again'"
+      class="block"
+      variant="panel"
+    />
 
     <div class="block">
       <h4>{{ t('myData.protected') }}</h4>
       <p class="muted small">{{ t('myData.protected.hint') }}</p>
       <span class="acts">
-        <button class="btn btn-sm" type="button" :disabled="!acceptablePassword(passphrase)" data-testid="my-data-protected" @click="protectedInput?.click()"><Icon name="lucide:file-key" /> {{ t('myData.protected.open') }}</button>
-        <input ref="protectedInput" class="sr-only" type="file" accept=".sealed,application/json" tabindex="-1" aria-hidden="true" data-testid="my-data-protected-file" @change="openProtected">
+        <button
+          class="btn btn-sm"
+          type="button"
+          :disabled="!acceptablePassword(passphrase)"
+          data-testid="my-data-protected"
+          @click="protectedInput?.click()"
+        >
+          <Icon name="lucide:file-key" /> {{ t('myData.protected.open') }}
+        </button>
+        <input
+          ref="protectedInput"
+          class="sr-only"
+          type="file"
+          accept=".sealed,application/json"
+          tabindex="-1"
+          aria-hidden="true"
+          data-testid="my-data-protected-file"
+          @change="openProtected"
+        />
       </span>
     </div>
   </div>
 </template>
 
 <style scoped>
-.mine, .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-.block { padding-top: var(--sp-3); border-top: 1px solid var(--border); }
-h4 { margin: 0; font-size: var(--fs-md); }
-.pass { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; }
-.pass p { font-weight: 400; }
-.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.small { font-size: var(--fs-sm); margin: 0; }
+.mine,
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+.block {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+h4 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.pass {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.pass p {
+  font-weight: 400;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.small {
+  font-size: var(--fs-sm);
+  margin: 0;
+}
 </style>

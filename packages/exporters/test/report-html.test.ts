@@ -5,7 +5,8 @@ import { alice, bob, harness } from '@retroboard/testkit'
 import type { Report } from '@retroboard/application'
 import { escapeHtml, toReportHtml } from '../src'
 
-const t = (key: string, params?: Record<string, string | number>) => (params ? `${key}(${Object.values(params).join(',')})` : key)
+const t = (key: string, params?: Record<string, string | number>) =>
+  params ? `${key}(${Object.values(params).join(',')})` : key
 
 function board() {
   const h = harness()
@@ -15,7 +16,13 @@ function board() {
   const meetings = Object.keys(h.state.notes)[1]!
   h.run({ t: 'vote.add', kind: 'note', id: meetings })
   h.run({ t: 'action.add', text: 'Cache deps', owner: 'Ana', due: '2026-11-01' })
-  h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 5 }] })
+  h.run({
+    t: 'agenda.set',
+    phases: [
+      { kind: 'write', minutes: 5 },
+      { kind: 'vote', minutes: 5 },
+    ],
+  })
   h.run({ t: 'agenda.start' })
   h.tick(6 * MIN)
   h.run({ t: 'agenda.end' })
@@ -24,7 +31,9 @@ function board() {
 
 describe('report as a standalone HTML file', () => {
   it('escapes everything that comes from the board', () => {
-    expect(escapeHtml(`<a href="x" onclick='y'>&</a>`)).toBe('&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;')
+    expect(escapeHtml(`<a href="x" onclick='y'>&</a>`)).toBe(
+      '&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;',
+    )
     const html = toReportHtml(board(), t)
     expect(html).not.toContain('<script>')
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
@@ -39,14 +48,28 @@ describe('report as a standalone HTML file', () => {
 
   it('has every section: metrics, podium, columns, actions, agenda', () => {
     const html = toReportHtml(board(), t)
-    for (const k of ['report.metrics', 'report.podium', 'report.ideasByColumn', 'report.actions', 'report.agenda']) expect(html).toContain(k)
+    for (const k of ['report.metrics', 'report.podium', 'report.ideasByColumn', 'report.actions', 'report.agenda'])
+      expect(html).toContain(k)
     expect(html).toContain('<li>Long meetings <span class="v">report.votesN(1)</span></li>')
     expect(html).toContain('<td>Cache deps</td><td>Ana</td><td>actions.status.todo</td><td>2026-11-01</td>')
     expect(html).toContain('<td>agenda.phase.write</td><td>5 min</td><td>6 min</td>')
   })
 
   it('carries the trends against the previous retros of the team, escaped, and nothing without history (change results-trends)', () => {
-    const r: Report = { ...board(), trends: { previous: 1, participation: { current: 6, before: 4, change: 'up' }, actionsDone: { done: 1, total: 2, from: '<S41>' }, recurring: ['deploy'], lines: [{ key: 'trends.participation.up', params: { current: 6, before: 4 } }, { key: 'trends.actions', params: { done: 1, total: 2, from: '<S41>' } }, { key: 'trends.recurring', params: { words: 'deploy' } }] } }
+    const r: Report = {
+      ...board(),
+      trends: {
+        previous: 1,
+        participation: { current: 6, before: 4, change: 'up' },
+        actionsDone: { done: 1, total: 2, from: '<S41>' },
+        recurring: ['deploy'],
+        lines: [
+          { key: 'trends.participation.up', params: { current: 6, before: 4 } },
+          { key: 'trends.actions', params: { done: 1, total: 2, from: '<S41>' } },
+          { key: 'trends.recurring', params: { words: 'deploy' } },
+        ],
+      },
+    }
     const html = toReportHtml(r, t)
     expect(html).toContain('<h2>trends.title</h2>')
     expect(html).toContain('<li>trends.participation.up(6,4)</li>')
@@ -83,13 +106,17 @@ describe('report sections, exactly', () => {
   })
 
   it('says how many actions were carried over and what became of them', () => {
-    expect(html({ carried: { total: 3, byStatus: { todo: 2, done: 1 } } })).toContain('<p class="muted">report.carried(3) actions.status.todo: 2, actions.status.done: 1</p>')
+    expect(html({ carried: { total: 3, byStatus: { todo: 2, done: 1 } } })).toContain(
+      '<p class="muted">report.carried(3) actions.status.todo: 2, actions.status.done: 1</p>',
+    )
     expect(html({ carried: { total: 0, byStatus: {} } })).not.toContain('report.carried')
   })
 
   it('shows the roti: its average, and one line per mark', () => {
     const out = html({ roti: { average: 3.25, total: 4, counts: [0, 1, 1, 1, 1] } })
-    expect(out).toContain('<h2>report.roti</h2><p>report.roti.average(3.3,4)</p><ul>\n<li>1 / 5: 0</li>\n<li>2 / 5: 1</li>\n<li>3 / 5: 1</li>\n<li>4 / 5: 1</li>\n<li>5 / 5: 1</li>\n</ul>\n<p class="muted">report.footer</p>')
+    expect(out).toContain(
+      '<h2>report.roti</h2><p>report.roti.average(3.3,4)</p><ul>\n<li>1 / 5: 0</li>\n<li>2 / 5: 1</li>\n<li>3 / 5: 1</li>\n<li>4 / 5: 1</li>\n<li>5 / 5: 1</li>\n</ul>\n<p class="muted">report.footer</p>',
+    )
     expect(html({ roti: null })).not.toContain('report.roti')
   })
 
@@ -100,4 +127,3 @@ describe('report sections, exactly', () => {
     expect(html).not.toContain('class="kpi"')
   })
 })
-

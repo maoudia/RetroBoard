@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { cleanLine, COMPANION_CHOICES, COMPANION_PERSONAS, companionLine, companionPrompt, type LlmPort, personaForTheme, resolvePersona } from '../src'
+import {
+  cleanLine,
+  COMPANION_CHOICES,
+  COMPANION_PERSONAS,
+  companionLine,
+  companionPrompt,
+  type LlmPort,
+  personaForTheme,
+  resolvePersona,
+} from '../src'
 
 const llm = (answer: string | Error, asked: { prompt?: string; system?: string }[] = []): LlmPort => ({
-  id: 'local', available: async () => true, stream: async function* () { /* unused */ },
-  complete: async (prompt, o) => { asked.push({ prompt, system: o?.system }); if (answer instanceof Error) throw answer; return answer },
+  id: 'local',
+  available: async () => true,
+  stream: async function* () {
+    /* unused */
+  },
+  complete: async (prompt, o) => {
+    asked.push({ prompt, system: o?.system })
+    if (answer instanceof Error) throw answer
+    return answer
+  },
 })
 const voice = { system: 'You are a pirate.', fallback: 'Arr, next phase!' }
 
@@ -39,7 +56,10 @@ describe('companionLine', () => {
   })
   it('asks the model with the persona as system prompt and the phase name only', async () => {
     const asked: { prompt?: string; system?: string }[] = []
-    expect(await companionLine(llm('"Hoist the votes!"', asked), voice, 'Vote', 'en')).toEqual({ text: 'Hoist the votes!', source: 'model' })
+    expect(await companionLine(llm('"Hoist the votes!"', asked), voice, 'Vote', 'en')).toEqual({
+      text: 'Hoist the votes!',
+      source: 'model',
+    })
     expect(asked).toEqual([{ prompt: companionPrompt('Vote', 'en'), system: 'You are a pirate.' }])
     expect(asked[0]!.prompt).toContain('Never mention a person')
   })
@@ -57,7 +77,12 @@ describe('exact values (mutation hardening)', () => {
     expect(COMPANION_CHOICES).toEqual(['', 'auto', 'coach', 'pirate', 'zen'])
   })
   it('maps every themed persona', () => {
-    expect([personaForTheme('buccaneer'), personaForTheme('sakura'), personaForTheme('paper'), personaForTheme('minimal')]).toEqual(['pirate', 'zen', 'zen', 'zen'])
+    expect([
+      personaForTheme('buccaneer'),
+      personaForTheme('sakura'),
+      personaForTheme('paper'),
+      personaForTheme('minimal'),
+    ]).toEqual(['pirate', 'zen', 'zen', 'zen'])
   })
   it('cleanLine skips blank lines, keeps 140 characters and refuses 141', () => {
     expect(cleanLine('  \n   Hello')).toBe('Hello')
@@ -66,8 +91,12 @@ describe('exact values (mutation hardening)', () => {
     expect(cleanLine('> - "quoted"  ')).toBe('quoted')
   })
   it('the prompt names the phase in the language, cut at 40 characters and without quotes or line breaks', () => {
-    expect(companionPrompt('Vote', 'fr')).toBe('The team is moving to the phase "Vote" of its retrospective. Say one short line (20 words at most) in French. Never mention a person or any content of the retrospective.')
-    expect(companionPrompt('Vote', 'en')).toBe('The team is moving to the phase "Vote" of its retrospective. Say one short line (20 words at most) in English. Never mention a person or any content of the retrospective.')
+    expect(companionPrompt('Vote', 'fr')).toBe(
+      'The team is moving to the phase "Vote" of its retrospective. Say one short line (20 words at most) in French. Never mention a person or any content of the retrospective.',
+    )
+    expect(companionPrompt('Vote', 'en')).toBe(
+      'The team is moving to the phase "Vote" of its retrospective. Say one short line (20 words at most) in English. Never mention a person or any content of the retrospective.',
+    )
     expect(companionPrompt(`a"b\nc${'z'.repeat(60)}`, 'en')).toContain(`"a b c${'z'.repeat(35)}"`)
   })
 })

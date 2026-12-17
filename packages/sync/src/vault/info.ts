@@ -5,7 +5,10 @@
  */
 import { VaultError } from './types'
 
-export interface Timed<T> { readonly value: T; readonly updatedTime: number }
+export interface Timed<T> {
+  readonly value: T
+  readonly updatedTime: number
+}
 
 /** The shape the engine needs of `VaultInfo` (`packages/crypto`): it keeps every other field of a wrap as it found it. */
 export interface InfoDoc {
@@ -21,17 +24,35 @@ export interface InfoDoc {
 /** The newest format of `info.json` this build reads: a vault asking for a newer reader is refused, not guessed at. */
 export const READER_VERSION = 1
 
-const isTimed = (v: unknown): v is Timed<unknown> => typeof v === 'object' && v !== null && Number.isFinite((v as Timed<unknown>).updatedTime) && 'value' in v
+const isTimed = (v: unknown): v is Timed<unknown> =>
+  typeof v === 'object' && v !== null && Number.isFinite((v as Timed<unknown>).updatedTime) && 'value' in v
 
 /** Untrusted JSON to an info document, or null when it is not one (an empty or half-synced file is not one). */
 export function parseInfo<I extends InfoDoc>(text: string): I | null {
   let v: Record<string, unknown> | null
   // Stryker disable next-line BlockStatement: v stays undefined and the check below refuses it
-  try { v = JSON.parse(text) as Record<string, unknown> | null } catch { return null }
+  try {
+    v = JSON.parse(text) as Record<string, unknown> | null
+  } catch {
+    return null
+  }
   if (!v) return null
-  if (!Number.isInteger(v.version) || !Number.isInteger(v.minReader) || typeof v.vaultId !== 'string' || typeof v.cipher !== 'string') return null
+  if (
+    !Number.isInteger(v.version) ||
+    !Number.isInteger(v.minReader) ||
+    typeof v.vaultId !== 'string' ||
+    typeof v.cipher !== 'string'
+  )
+    return null
   if (!isTimed(v.activeKeyId) || typeof v.activeKeyId.value !== 'string') return null
-  if (!Array.isArray(v.wraps) || !v.wraps.every((w: { kind?: unknown; updatedTime?: unknown } | null) => typeof w?.kind === 'string' && Number.isFinite(w.updatedTime))) return null
+  if (
+    !Array.isArray(v.wraps) ||
+    !v.wraps.every(
+      (w: { kind?: unknown; updatedTime?: unknown } | null) =>
+        typeof w?.kind === 'string' && Number.isFinite(w.updatedTime),
+    )
+  )
+    return null
   const settings = v.settings
   if (typeof settings !== 'object' || settings === null || !Object.values(settings).every(isTimed)) return null
   return v as unknown as I
@@ -39,12 +60,24 @@ export function parseInfo<I extends InfoDoc>(text: string): I | null {
 
 /** The highest `updatedTime` anywhere in the document: what the anti-rollback memory remembers. */
 export function infoTime(info: InfoDoc): number {
-  return Math.max(info.activeKeyId.updatedTime, ...info.wraps.map((w) => w.updatedTime), ...Object.values(info.settings).map((s) => s.updatedTime))
+  return Math.max(
+    info.activeKeyId.updatedTime,
+    ...info.wraps.map((w) => w.updatedTime),
+    ...Object.values(info.settings).map((s) => s.updatedTime),
+  )
 }
 
 /** JSON with sorted keys: equal documents give equal text whatever order a writer put their fields in. */
 const stable = (v: unknown): string =>
-  JSON.stringify(v, (_key, x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x))
+  JSON.stringify(v, (_key, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.keys(x)
+            .sort()
+            .map((k) => [k, (x as Record<string, unknown>)[k]]),
+        )
+      : x,
+  )
 
 /** A total order on equal times, so the merge does not depend on which copy is on the left. */
 const byJson = (a: unknown, b: unknown): number => {

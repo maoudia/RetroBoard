@@ -25,7 +25,12 @@ export function rotiSummary(state: Pick<BoardState, 'roti'>, viewerCid: string |
   for (const v of scores) if (Number.isInteger(v) && v >= ROTI_MIN && v <= ROTI_MAX) counts[v - ROTI_MIN]!++
   const total = counts.reduce((n, c) => n + c, 0)
   const sum = counts.reduce((n, c, i) => n + c * (i + ROTI_MIN), 0)
-  return { counts, total, average: total > 0 ? sum / total : null, mine: viewerCid ? (state.roti?.[viewerCid] ?? null) : null }
+  return {
+    counts,
+    total,
+    average: total > 0 ? sum / total : null,
+    mine: viewerCid ? (state.roti?.[viewerCid] ?? null) : null,
+  }
 }
 
 export const rotiHandlers: HandlerMap<'roti.set'> = {

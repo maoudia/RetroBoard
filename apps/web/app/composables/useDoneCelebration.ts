@@ -1,6 +1,13 @@
 import { tokensFor } from '@retroboard/themes'
 import { doneTransitions, celebrationAllowed } from '~/utils/done-celebration'
-import { CELEBRATION_MS, STATIC_MS, createCelebrationQueue, playCelebration, playCombined, prefersReducedMotion } from '~/utils/fx'
+import {
+  CELEBRATION_MS,
+  STATIC_MS,
+  createCelebrationQueue,
+  playCelebration,
+  playCombined,
+  prefersReducedMotion,
+} from '~/utils/fx'
 
 type Job = { kind: 'one'; actionId: string; sourceId: string | null } | { kind: 'many'; n: number }
 
@@ -35,7 +42,11 @@ export function useDoneCelebration() {
     combine: (jobs) => ({ kind: 'many', n: jobs.length }),
     run(job, done) {
       const { colors, label } = look()
-      if (job.kind === 'many') { playCombined(colors); setTimeout(done, CELEBRATION_MS); return }
+      if (job.kind === 'many') {
+        playCombined(colors)
+        setTimeout(done, CELEBRATION_MS)
+        return
+      }
       const hosts = targets(job)
       if (!hosts.length) return done()
       playCelebration(hosts, theme.theme.celebration.id, { colors, label })
@@ -46,7 +57,11 @@ export function useDoneCelebration() {
   onMounted(() => {
     const off = board.onSnapshot((prev, next) => {
       const moves = doneTransitions(prev, next)
-      if (!moves.length || !celebrationAllowed(settings.s, ui.presenter, window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return
+      if (
+        !moves.length ||
+        !celebrationAllowed(settings.s, ui.presenter, window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      )
+        return
       announcer.collect({ kind: 'done' })
       for (const m of moves) queue.push({ kind: 'one', actionId: m.actionId, sourceId: m.sourceId })
     })

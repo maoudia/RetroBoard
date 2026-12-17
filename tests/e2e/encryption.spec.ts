@@ -4,7 +4,13 @@ import { closeShare, createBoard, enterName, goStep, join, noteByText, publishNo
 const TEXT = 'Deploy on Fridays'
 const variants = (s: string) => {
   const b64 = Buffer.from(s).toString('base64')
-  return [s, b64, b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), encodeURIComponent(s), JSON.stringify(s).slice(1, -1)]
+  return [
+    s,
+    b64,
+    b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    encodeURIComponent(s),
+    JSON.stringify(s).slice(1, -1),
+  ]
 }
 
 test('the relay only sees ciphertext; the key never leaves the fragment', async ({ page, browser }) => {
@@ -43,7 +49,10 @@ test('the relay only sees ciphertext; the key never leaves the fragment', async 
   expect(frames.length).toBeGreaterThan(3)
   const wire = frames.join('\n')
   for (const v of [...variants(TEXT), key!, secret!, 'Alice']) expect(wire).not.toContain(v)
-  for (const r of requests) { expect(r).not.toContain(key!); expect(r).not.toContain(secret!) }
+  for (const r of requests) {
+    expect(r).not.toContain(key!)
+    expect(r).not.toContain(secret!)
+  }
   await bob.ctx.close()
 })
 
@@ -89,7 +98,10 @@ test('roles: participants are read-only; the facilitator promotes, hands over an
   await page.getByTestId('confirm').click()
   if (!(await page.getByTestId('peers').isVisible())) await page.getByTestId('btn-participants').click()
   await expect(page.getByTestId('peers').locator('li', { hasText: 'Bob' })).toHaveAttribute('data-role', 'facilitator')
-  await expect(page.getByTestId('peers').locator('li', { hasText: 'Alice' })).toHaveAttribute('data-role', 'co-facilitator')
+  await expect(page.getByTestId('peers').locator('li', { hasText: 'Alice' })).toHaveAttribute(
+    'data-role',
+    'co-facilitator',
+  )
   await page.keyboard.press('Escape')
   await bob.ctx.close()
 })
@@ -117,7 +129,10 @@ test('roles: hiding a participant hides their new notes for everyone', async ({ 
   await bob.ctx.close()
 })
 
-test('passcode: the link alone is not enough; a wrong passcode shows nothing and can be retried', async ({ page, browser }) => {
+test('passcode: the link alone is not enough; a wrong passcode shows nothing and can be retried', async ({
+  page,
+  browser,
+}) => {
   await page.goto('/new')
   await goStep(page, 'access')
   await page.getByTestId('setup-passcode').fill('blue-otter-42')
@@ -160,23 +175,31 @@ test('the board reopens from the encrypted local copy when the relay is unreacha
   await publishNote(page, 0, 'Survives offline')
   await page.waitForTimeout(600) // replica writes are batched (250 ms)
   // Cut the relay entirely: nothing can come from the server.
-  await page.routeWebSocket(/\/ws2/, (ws) => { ws.close() })
+  await page.routeWebSocket(/\/ws2/, (ws) => {
+    ws.close()
+  })
   await page.reload()
   await expect(noteByText(page, 'Survives offline')).toBeVisible()
   await expect(page.getByTestId('offline')).toBeVisible()
   // The local copy holds ciphertext only.
-  const stored = await page.evaluate(() => new Promise<string>((resolve) => {
-    const open = indexedDB.open('retroboard-replica')
-    open.onsuccess = () => {
-      const all = open.result.transaction('envelopes').objectStore('envelopes').getAll()
-      all.onsuccess = () => resolve(JSON.stringify(all.result))
-    }
-  }))
+  const stored = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('retroboard-replica')
+        open.onsuccess = () => {
+          const all = open.result.transaction('envelopes').objectStore('envelopes').getAll()
+          all.onsuccess = () => resolve(JSON.stringify(all.result))
+        }
+      }),
+  )
   expect(stored.length).toBeGreaterThan(100)
   expect(stored).not.toContain('Survives offline')
 })
 
-test('closing the tab never loses the board: it reopens from this browser with nobody else online', async ({ page, context }) => {
+test('closing the tab never loses the board: it reopens from this browser with nobody else online', async ({
+  page,
+  context,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Still here')
   await page.waitForTimeout(600)
@@ -187,7 +210,10 @@ test('closing the tab never loses the board: it reopens from this browser with n
   await expect(noteByText(again, 'Still here')).toBeVisible({ timeout: 15_000 })
 })
 
-test('board file: export, then restore into the same link after the board is gone everywhere', async ({ page, browser }) => {
+test('board file: export, then restore into the same link after the board is gone everywhere', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Kept in the file')
   const facilitatorLink = page.url()
@@ -203,7 +229,9 @@ test('board file: export, then restore into the same link after the board is gon
   const fresh = await ctx.newPage()
   const published: string[] = []
   await fresh.routeWebSocket(/\/ws2/, (ws) => {
-    ws.onMessage((m) => { if (m !== 'ping') published.push(String(m)) })
+    ws.onMessage((m) => {
+      if (m !== 'ping') published.push(String(m))
+    })
     ws.send(JSON.stringify({ t: 'welcome', conn: 'abcdefgh12', peers: ['abcdefgh12'] }))
     ws.send(JSON.stringify({ t: 'hist', envs: [], done: true }))
   })
@@ -218,7 +246,9 @@ test('board file: export, then restore into the same link after the board is gon
   await expect(fresh.getByTestId('waiting-local')).toContainText(/Aucune copie|No copy/)
   await fresh.getByTestId('waiting-retry').dispatchEvent('click') // the name dialog sits above the screen
   await expect(fresh.getByTestId('board-waiting')).toBeVisible()
-  await fresh.getByTestId('waiting-restore-input').setInputFiles({ name: 'board.retro', mimeType: 'application/octet-stream', buffer: Buffer.from(fileText) })
+  await fresh
+    .getByTestId('waiting-restore-input')
+    .setInputFiles({ name: 'board.retro', mimeType: 'application/octet-stream', buffer: Buffer.from(fileText) })
   await expect(noteByText(fresh, 'Kept in the file')).toBeVisible()
   await expect(fresh.getByTestId('board-waiting')).toHaveCount(0)
   // The restored board is backed up on the relay (memory only, ciphertext) for late joiners (ADR-0024).
@@ -230,7 +260,11 @@ test('board file: export, then restore into the same link after the board is gon
   await enterName(fresh, 'Alice')
   await fresh.getByTestId('btn-export').click()
   await fresh.getByTestId('export-dest-backup').click()
-  await fresh.getByTestId('import-retro-input').setInputFiles({ name: 'x.retro', mimeType: 'application/octet-stream', buffer: Buffer.from(fileText.replace(/"room":"[^"]+"/, '"room":"Zz3dEfGhIjKlMnOpQrStUv"')) })
+  await fresh.getByTestId('import-retro-input').setInputFiles({
+    name: 'x.retro',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(fileText.replace(/"room":"[^"]+"/, '"room":"Zz3dEfGhIjKlMnOpQrStUv"')),
+  })
   await expect(fresh.getByText(/does not belong|n'appartient pas/)).toBeVisible()
   await ctx.close()
 })

@@ -3,7 +3,9 @@ import { axe, createBoard, join } from './helpers'
 
 /** Change profile-avatars-and-team-space, groups 3.2 and 3.3: the identity block and "how others see me". */
 
-test('the profile button never shows a question mark; the dialog shows the same face as the name block', async ({ page }) => {
+test('the profile button never shows a question mark; the dialog shows the same face as the name block', async ({
+  page,
+}) => {
   await page.goto('/')
   const button = page.getByTestId('btn-profile')
   await expect(button).not.toContainText('?')
@@ -17,7 +19,9 @@ test('the profile button never shows a question mark; the dialog shows the same 
   // The colour picker stays the avatar background.
   const before = await page.getByTestId('profile-avatar').evaluate((e) => getComputedStyle(e).backgroundColor)
   await page.getByRole('radio', { name: /175/ }).click()
-  await expect.poll(() => page.getByTestId('profile-avatar').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(before)
+  await expect
+    .poll(() => page.getByTestId('profile-avatar').evaluate((e) => getComputedStyle(e).backgroundColor))
+    .not.toBe(before)
 })
 
 test('the live preview follows the mode and the name, and the dialog stays accessible', async ({ page }) => {

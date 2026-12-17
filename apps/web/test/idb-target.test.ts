@@ -8,19 +8,39 @@ import { openReplicaDb } from '../app/adapters/replica-idb'
 // The adapter uses the browser's global key range; node has none.
 ;(globalThis as { IDBKeyRange?: unknown }).IDBKeyRange = IDBKeyRange
 
-const FAULTS: Partial<Record<ContractFault, string>> = { 'permission-revoked': 'SecurityError', 'quota-full': 'QuotaExceededError', offline: 'InvalidStateError' }
+const FAULTS: Partial<Record<ContractFault, string>> = {
+  'permission-revoked': 'SecurityError',
+  'quota-full': 'QuotaExceededError',
+  offline: 'InvalidStateError',
+}
 
 /** The database with a switch that makes its next transaction fail the way a browser would. */
 function faulty(real: Promise<IDBDatabase>) {
   let next: DOMException | null = null
-  const db = real.then((d) => new Proxy(d, {
-    get(t, p) {
-      if (p === 'transaction') return (...a: Parameters<IDBDatabase['transaction']>) => { if (next) { const e = next; next = null; throw e } return t.transaction(...a) }
-      const v = Reflect.get(t, p) as unknown
-      return typeof v === 'function' ? v.bind(t) : v
+  const db = real.then(
+    (d) =>
+      new Proxy(d, {
+        get(t, p) {
+          if (p === 'transaction')
+            return (...a: Parameters<IDBDatabase['transaction']>) => {
+              if (next) {
+                const e = next
+                next = null
+                throw e
+              }
+              return t.transaction(...a)
+            }
+          const v = Reflect.get(t, p) as unknown
+          return typeof v === 'function' ? v.bind(t) : v
+        },
+      }),
+  )
+  return {
+    db,
+    fail: (name: string) => {
+      next = new DOMException('simulated', name)
     },
-  }))
-  return { db, fail: (name: string) => { next = new DOMException('simulated', name) } }
+  }
 }
 
 runSyncTargetContract('IndexedDB (fake-indexeddb)', () => {
@@ -55,7 +75,10 @@ describe('IndexedDB target', () => {
   })
   it('lets only one of two racing create-only writes win', async () => {
     const t = createIdbTarget(openReplicaDb(new IDBFactory()))
-    const results = await Promise.allSettled([t.put('info.json', new Uint8Array(1), { ifMatch: 'absent' }), t.put('info.json', new Uint8Array(2), { ifMatch: 'absent' })])
+    const results = await Promise.allSettled([
+      t.put('info.json', new Uint8Array(1), { ifMatch: 'absent' }),
+      t.put('info.json', new Uint8Array(2), { ifMatch: 'absent' }),
+    ])
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected'])
   })
   it('is added to a database made by the previous version without touching its data', async () => {
@@ -69,12 +92,18 @@ describe('IndexedDB target', () => {
         db.createObjectStore('keys')
         old.transaction!.objectStore('rooms').put({ room: 'r1', usedAt: 5 })
       }
-      old.onsuccess = () => { old.result.close(); resolve() }
+      old.onsuccess = () => {
+        old.result.close()
+        resolve()
+      }
       old.onerror = () => reject(old.error)
     })
     const db = await openReplicaDb(factory)
     expect([...db.objectStoreNames].sort()).toEqual(['envelopes', 'keys', 'rooms', 'vault'])
-    const row = await new Promise((resolve) => { const r = db.transaction('rooms').objectStore('rooms').get('r1'); r.onsuccess = () => resolve(r.result) })
+    const row = await new Promise((resolve) => {
+      const r = db.transaction('rooms').objectStore('rooms').get('r1')
+      r.onsuccess = () => resolve(r.result)
+    })
     expect(row).toEqual({ room: 'r1', usedAt: 5 })
   })
 })

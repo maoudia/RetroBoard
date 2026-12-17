@@ -4,7 +4,20 @@ import { createIdbVault, createSessionVault, createVault, openVaultDb } from '..
 
 const memoryStorage = (): Storage => {
   const m = new Map<string, string>()
-  return { get length() { return m.size }, clear: () => m.clear(), getItem: (k) => m.get(k) ?? null, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => { m.delete(k) }, setItem: (k, v) => { m.set(k, String(v)) } }
+  return {
+    get length() {
+      return m.size
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => {
+      m.delete(k)
+    },
+    setItem: (k, v) => {
+      m.set(k, String(v))
+    },
+  }
 }
 
 describe('passcode vault', () => {
@@ -15,8 +28,15 @@ describe('passcode vault', () => {
     expect(await vault.get('room-a')).toBe('kofbe2-Zyxpaw-myhgub')
     expect(await vault.get('room-b')).toBeNull()
     const db = await openVaultDb(factory)
-    const raw = await new Promise<unknown[]>((resolve) => { const r = db.transaction('codes').objectStore('codes').getAll(); r.onsuccess = () => resolve(r.result) })
-    expect(JSON.stringify(raw, (_k, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? Array.from(new Uint8Array(v as ArrayBuffer)) : v))).not.toContain('kofbe2')
+    const raw = await new Promise<unknown[]>((resolve) => {
+      const r = db.transaction('codes').objectStore('codes').getAll()
+      r.onsuccess = () => resolve(r.result)
+    })
+    expect(
+      JSON.stringify(raw, (_k, v) =>
+        v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? Array.from(new Uint8Array(v as ArrayBuffer)) : v,
+      ),
+    ).not.toContain('kofbe2')
   })
 
   it('binds the code to its room and forgets on delete and purge', async () => {

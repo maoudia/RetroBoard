@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { column, createBoard, phoneLayout } from './helpers'
 
-test('the writing area folds to a Write handle and comes back, with the W key too (change board-layout-v2)', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'a phone has no writing area to fold: it writes in the bottom sheet')
+test('the writing area folds to a Write handle and comes back, with the W key too (change board-layout-v2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'a phone has no writing area to fold: it writes in the bottom sheet',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   const id = (await column(page, 0).getAttribute('data-testid'))!.replace('column-', '')
   await expect(page.getByTestId(`draft-${id}`)).toBeVisible()
@@ -19,8 +25,14 @@ test('the writing area folds to a Write handle and comes back, with the W key to
   await expect(page.getByTestId(`write-handle-${id}`)).toBeVisible()
 })
 
-test('a column is widened by dragging its edge, and a preset gives the standard width back', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'mouse drag on desktop; touch uses the same pointer events')
+test('a column is widened by dragging its edge, and a preset gives the standard width back', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'mouse drag on desktop; touch uses the same pointer events',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   const col = column(page, 0)
   const id = (await col.getAttribute('data-testid'))!.replace('column-', '')
@@ -40,8 +52,14 @@ test('a column is widened by dragging its edge, and a preset gives the standard 
   await expect(col).toHaveAttribute('data-size', 'normal')
 })
 
-test('the writing field grows by dragging its grip, with the keyboard, and a preset gives the standard height back', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'mouse drag on desktop; touch uses the same pointer events')
+test('the writing field grows by dragging its grip, with the keyboard, and a preset gives the standard height back', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'mouse drag on desktop; touch uses the same pointer events',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   const id = (await column(page, 0).getAttribute('data-testid'))!.replace('column-', '')
   const field = page.getByTestId(`draft-${id}`)
@@ -57,13 +75,21 @@ test('the writing field grows by dragging its grip, with the keyboard, and a pre
   await page.keyboard.press('ArrowUp')
   await expect(async () => expect((await field.boundingBox())!.height).toBeLessThan(h1)).toPass()
   await page.reload()
-  await expect(async () => expect((await page.getByTestId(`draft-${id}`).boundingBox())!.height).toBeGreaterThan(h0 + 20)).toPass()
+  await expect(async () =>
+    expect((await page.getByTestId(`draft-${id}`).boundingBox())!.height).toBeGreaterThan(h0 + 20),
+  ).toPass()
   await page.getByTestId(`area-normal-${id}`).click()
   await expect(async () => expect(Math.abs((await field.boundingBox())!.height - h0)).toBeLessThan(4)).toPass()
 })
 
-test('one column can fold its own writing area with a slide, the others keep theirs (change ux-irritants-wave-2)', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'a phone has no writing area to fold: it writes in the bottom sheet')
+test('one column can fold its own writing area with a slide, the others keep theirs (change ux-irritants-wave-2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'a phone has no writing area to fold: it writes in the bottom sheet',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   const a = (await column(page, 0).getAttribute('data-testid'))!.replace('column-', '')
   const b = (await column(page, 1).getAttribute('data-testid'))!.replace('column-', '')
@@ -74,15 +100,23 @@ test('one column can fold its own writing area with a slide, the others keep the
   await expect(page.getByTestId(`write-handle-${a}`)).toBeVisible()
   await expect(page.getByTestId(`draft-${b}`)).toBeVisible()
   await expect(page.getByTestId(`write-handle-${b}`)).toHaveCount(0)
-  await expect(async () => expect((await column(page, 0).locator('.notes').boundingBox())!.height).toBeGreaterThan(before + 40)).toPass()
+  await expect(async () =>
+    expect((await column(page, 0).locator('.notes').boundingBox())!.height).toBeGreaterThan(before + 40),
+  ).toPass()
   await page.reload()
   await expect(page.getByTestId(`write-handle-${a}`)).toBeVisible()
   await page.getByTestId(`write-handle-${a}`).click()
   await expect(page.getByTestId(`draft-${a}`)).toBeVisible()
 })
 
-test('the toolbar writing switch folds and unfolds every column, even ones folded on their own (change ux-irritants-wave-3)', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'a phone has no writing area to fold: it writes in the bottom sheet')
+test('the toolbar writing switch folds and unfolds every column, even ones folded on their own (change ux-irritants-wave-3)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'a phone has no writing area to fold: it writes in the bottom sheet',
+  )
   await createBoard(page, { template: 'start-stop-continue' })
   const a = (await column(page, 0).getAttribute('data-testid'))!.replace('column-', '')
   const b = (await column(page, 1).getAttribute('data-testid'))!.replace('column-', '')
@@ -96,7 +130,9 @@ test('the toolbar writing switch folds and unfolds every column, even ones folde
   await expect(page.getByTestId(`draft-${b}`)).toBeVisible()
 })
 
-test('no edge drag handle on a phone: a swipe there must not resize a column (change toast-notifications-v2)', async ({ page }) => {
+test('no edge drag handle on a phone: a swipe there must not resize a column (change toast-notifications-v2)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await createBoard(page, { template: 'start-stop-continue' })
   const id = (await column(page, 0).getAttribute('data-testid'))!.replace('column-', '')
@@ -122,7 +158,10 @@ test('chat side and filter bar are remembered per screen class (change device-la
   }).toPass()
 })
 
-test('the writing size is per column, and the Write chevron sets every column at once (change toast-notifications-v2)', async ({ page, isMobile }) => {
+test('the writing size is per column, and the Write chevron sets every column at once (change toast-notifications-v2)', async ({
+  page,
+  isMobile,
+}) => {
   test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'the toolbar chevron is a desktop control')
   await createBoard(page, { template: 'start-stop-continue' })
   const a = (await column(page, 0).getAttribute('data-testid'))!.replace('column-', '')

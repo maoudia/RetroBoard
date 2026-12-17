@@ -19,17 +19,43 @@ function rate(n: number) {
     <p class="ask">{{ t('roti.ask') }}</p>
     <div class="scores" role="group" :aria-label="t('roti.ask')">
       <button
-        v-for="n in 5" :key="n" type="button" class="btn" :class="{ 'btn-primary': mine === n }" :aria-pressed="mine === n"
-        :aria-label="t('roti.score', { n })" :data-testid="`roti-${n}`" @click="rate(n)"
-      >{{ n }}</button>
+        v-for="n in 5"
+        :key="n"
+        type="button"
+        class="btn"
+        :class="{ 'btn-primary': mine === n }"
+        :aria-pressed="mine === n"
+        :aria-label="t('roti.score', { n })"
+        :data-testid="`roti-${n}`"
+        @click="rate(n)"
+      >
+        {{ n }}
+      </button>
     </div>
     <p v-if="mine" class="muted small" role="status" data-testid="roti-mine">{{ t('roti.mine', { n: mine }) }}</p>
   </section>
 </template>
 
 <style scoped>
-.roti { display: grid; gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: var(--r-card); margin-bottom: 1rem; }
-.ask { margin: 0; font-weight: 600; }
-.scores { display: flex; gap: .4rem; flex-wrap: wrap; }
-.small { margin: 0; font-size: var(--fs-sm); }
+.roti {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  margin-bottom: 1rem;
+}
+.ask {
+  margin: 0;
+  font-weight: 600;
+}
+.scores {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.small {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
 </style>

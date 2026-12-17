@@ -59,7 +59,12 @@ describe('a relay deploy during a live board', { timeout: 180_000 }, () => {
     expect(trio.map((p) => p.links?.peers)).toEqual([2, 2, 2])
     // The relay is still down: the event can only travel on the direct links.
     expect(bob.note('written during the deploy')).toBe(true)
-    expect(await world.until(() => alice.notes.includes('written during the deploy') && carol.notes.includes('written during the deploy'), 2_000)).toBe(true)
+    expect(
+      await world.until(
+        () => alice.notes.includes('written during the deploy') && carol.notes.includes('written during the deploy'),
+        2_000,
+      ),
+    ).toBe(true)
     world.relay.reopen()
     // Back under new connection ids, the same links carry on: no new WebRTC set-up, the three agree.
     expect(await world.until(() => trio.every((p) => p.status === 'open'), 60_000)).toBe(true)
@@ -67,7 +72,12 @@ describe('a relay deploy during a live board', { timeout: 180_000 }, () => {
     expect(world.rtc.pcs.size).toBe(links)
     expect(trio.map((p) => p.links?.peers)).toEqual([2, 2, 2])
     expect(alice.note('after the deploy')).toBe(true)
-    expect(await world.until(() => bob.notes.includes('after the deploy') && carol.notes.includes('after the deploy'), 2_000)).toBe(true)
+    expect(
+      await world.until(
+        () => bob.notes.includes('after the deploy') && carol.notes.includes('after the deploy'),
+        2_000,
+      ),
+    ).toBe(true)
     expect(world.converged()).toBe(true)
   })
 
@@ -87,7 +97,9 @@ describe('a relay deploy during a live board', { timeout: 180_000 }, () => {
     expect(world.rtc.pcs.size).toBe(links)
     expect(trio.map((p) => p.links?.peers)).toEqual([2, 2, 2])
     expect(carol.note('after the blip')).toBe(true)
-    expect(await world.until(() => alice.notes.includes('after the blip') && bob.notes.includes('after the blip'), 2_000)).toBe(true)
+    expect(
+      await world.until(() => alice.notes.includes('after the blip') && bob.notes.includes('after the blip'), 2_000),
+    ).toBe(true)
   })
 
   // 4.1: a link nobody claims is closed when the grace period ends: its owner did not come back (or came back as
@@ -114,7 +126,10 @@ describe('a relay deploy during a live board', { timeout: 180_000 }, () => {
     await world.publishFromNewerVersion()
     await world.run(500)
     expect([alice, bob].map((p) => p.replica.count(world.roomId))).toEqual(stored.map((n) => n + 2))
-    expect([alice.notices.filter((k) => k === 'newer-version'), bob.notices.filter((k) => k === 'newer-version')]).toEqual([['newer-version'], ['newer-version']])
+    expect([
+      alice.notices.filter((k) => k === 'newer-version'),
+      bob.notices.filter((k) => k === 'newer-version'),
+    ]).toEqual([['newer-version'], ['newer-version']])
   })
 
   it('a tab that joins later receives the event of the newer version from its peers, and the board is unchanged', async () => {
@@ -151,17 +166,20 @@ describe('a relay deploy during a live board', { timeout: 180_000 }, () => {
   it.each([
     ['a frame too large (1009)', { frameBytes: 64 * 1024 }, 1009],
     ['too many frames (1008)', { frames: 1 }, 1008],
-  ])('a holder refused by a tighter relay version reconnects at most twice a minute: %s', async (_name, tighter, code) => {
-    const holder = await holderOfBoardOf(100, 'bulky')
-    world = holder.world
-    world.relay.tighter = { ...world.relay.tighter, ...tighter }
-    expect(await world.until(() => world.relay.closes.length > 0, 60_000)).toBe(true)
-    const accepted = world.relay.stats.accepts
-    await world.run(60_000)
-    expect(world.relay.closes.every((c) => c === code)).toBe(true)
-    expect(world.relay.stats.accepts - accepted).toBeLessThanOrEqual(2)
-    expect(world.relay.stats.accepts - accepted).toBeGreaterThan(0)
-    // Rate: the second socket uploads only what the relay history lacked, one frame, and the board is complete.
-    if (code === 1008) expect([world.relay.closes, world.relay.buffered]).toEqual([[1008], holder.held])
-  })
+  ])(
+    'a holder refused by a tighter relay version reconnects at most twice a minute: %s',
+    async (_name, tighter, code) => {
+      const holder = await holderOfBoardOf(100, 'bulky')
+      world = holder.world
+      world.relay.tighter = { ...world.relay.tighter, ...tighter }
+      expect(await world.until(() => world.relay.closes.length > 0, 60_000)).toBe(true)
+      const accepted = world.relay.stats.accepts
+      await world.run(60_000)
+      expect(world.relay.closes.every((c) => c === code)).toBe(true)
+      expect(world.relay.stats.accepts - accepted).toBeLessThanOrEqual(2)
+      expect(world.relay.stats.accepts - accepted).toBeGreaterThan(0)
+      // Rate: the second socket uploads only what the relay history lacked, one frame, and the board is complete.
+      if (code === 1008) expect([world.relay.closes, world.relay.buffered]).toEqual([[1008], holder.held])
+    },
+  )
 })

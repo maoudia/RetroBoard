@@ -18,9 +18,11 @@ const plan = ref<{ label: string; noteIds: string[] }[]>([])
 function ask(m: 'author' | 'similar') {
   mode.value = m
   const snap = board.snapshot
-  plan.value = !snap ? [] : m === 'author'
-    ? groupByAuthorPlan(snap, props.column.id).map((p) => ({ label: p.author, noteIds: p.noteIds }))
-    : groupSimilarPlan(snap, props.column.id)
+  plan.value = !snap
+    ? []
+    : m === 'author'
+      ? groupByAuthorPlan(snap, props.column.id).map((p) => ({ label: p.author, noteIds: p.noteIds }))
+      : groupSimilarPlan(snap, props.column.id)
   if (plan.value.length) groupAsk.value = true
   else push(t(m === 'author' ? 'column.groupAuthor.none' : 'column.groupSimilar.none'), 'info')
 }
@@ -35,7 +37,9 @@ function applyGrouping() {
 }
 /** Facilitator: one colour for every idea of the column (change feedback-wave-7). Ideas inside groups follow their own group colour rules, so only loose ideas and group members are recoloured by note. */
 function colourAll(color: number) {
-  const ids = (board.snapshot?.notes ?? []).filter((n) => n.columnId === props.column.id && n.color !== color).map((n) => n.id)
+  const ids = (board.snapshot?.notes ?? [])
+    .filter((n) => n.columnId === props.column.id && n.color !== color)
+    .map((n) => n.id)
   for (const id of ids) board.commands.recolorNote(id, color)
   push(t('column.colourAll.done', { n: ids.length }), 'ok')
 }
@@ -55,66 +59,229 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
 <template>
   <Dropdown menu>
     <template #trigger="{ toggle, open }">
-      <button class="mini-btn" type="button" :aria-label="t('column.options')" aria-haspopup="menu" :aria-expanded="open" :data-testid="`col-menu-${column.id}`" @click="toggle">
+      <button
+        class="mini-btn"
+        type="button"
+        :aria-label="t('column.options')"
+        aria-haspopup="menu"
+        :aria-expanded="open"
+        :data-testid="`col-menu-${column.id}`"
+        @click="toggle"
+      >
         <Icon name="lucide:ellipsis-vertical" />
       </button>
     </template>
     <template #default="{ close }">
-      <button class="dd-item" type="button" role="menuitem" data-testid="col-rename" @click="ui.editColumn(column.id); close()"><Icon name="lucide:pencil" /> {{ t('column.rename') }}</button>
-      <button class="dd-item" type="button" role="menuitem" :disabled="index === 0" @click="move(index - 1); close()"><Icon name="lucide:arrow-left" /> {{ t('column.left') }}</button>
-      <button class="dd-item" type="button" role="menuitem" :disabled="index === count - 1" @click="move(index + 1); close()"><Icon name="lucide:arrow-right" /> {{ t('column.right') }}</button>
+      <button
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        data-testid="col-rename"
+        @click="
+          ui.editColumn(column.id)
+          close()
+        "
+      >
+        <Icon name="lucide:pencil" /> {{ t('column.rename') }}
+      </button>
+      <button
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :disabled="index === 0"
+        @click="
+          move(index - 1)
+          close()
+        "
+      >
+        <Icon name="lucide:arrow-left" /> {{ t('column.left') }}
+      </button>
+      <button
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :disabled="index === count - 1"
+        @click="
+          move(index + 1)
+          close()
+        "
+      >
+        <Icon name="lucide:arrow-right" /> {{ t('column.right') }}
+      </button>
       <div class="dd-sep" />
       <template v-if="board.access.canSteer">
         <p class="dd-label muted">{{ t('column.colourAll') }}</p>
-        <div class="swatches" role="group" :aria-label="t('column.colourAll')" :data-testid="`col-colour-all-${column.id}`">
+        <div
+          class="swatches"
+          role="group"
+          :aria-label="t('column.colourAll')"
+          :data-testid="`col-colour-all-${column.id}`"
+        >
           <button
-            v-for="i in NOTE_COLOR_COUNT" :key="i" type="button" role="menuitem" class="sw" :style="{ background: `var(--note-${i - 1})` }"
-            :aria-label="t('note.colorN', { n: i })" :data-testid="`col-colour-${column.id}-${i - 1}`" @click="colourAll(i - 1); close()"
+            v-for="i in NOTE_COLOR_COUNT"
+            :key="i"
+            type="button"
+            role="menuitem"
+            class="sw"
+            :style="{ background: `var(--note-${i - 1})` }"
+            :aria-label="t('note.colorN', { n: i })"
+            :data-testid="`col-colour-${column.id}-${i - 1}`"
+            @click="
+              colourAll(i - 1)
+              close()
+            "
           />
         </div>
-        <button class="dd-item" type="button" role="menuitem" :data-testid="`col-turn-${column.id}`" @click="board.commands.setTurn(board.snapshot?.turn === column.id ? null : column.id); close()">
-          <Icon :name="board.snapshot?.turn === column.id ? 'lucide:lock-open' : 'lucide:scan-line'" /> {{ t(board.snapshot?.turn === column.id ? 'turn.stop' : 'turn.open') }}
+        <button
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :data-testid="`col-turn-${column.id}`"
+          @click="
+            board.commands.setTurn(board.snapshot?.turn === column.id ? null : column.id)
+            close()
+          "
+        >
+          <Icon :name="board.snapshot?.turn === column.id ? 'lucide:lock-open' : 'lucide:scan-line'" />
+          {{ t(board.snapshot?.turn === column.id ? 'turn.stop' : 'turn.open') }}
         </button>
-        <button class="dd-item" type="button" role="menuitem" :disabled="visibleCount <= 1" :title="visibleCount <= 1 ? t('column.hide.last') : undefined" :data-testid="`col-hide-${column.id}`" @click="hide(); close()">
+        <button
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :disabled="visibleCount <= 1"
+          :title="visibleCount <= 1 ? t('column.hide.last') : undefined"
+          :data-testid="`col-hide-${column.id}`"
+          @click="
+            hide()
+            close()
+          "
+        >
           <Icon name="lucide:eye-off" /> {{ t('column.hide') }}
         </button>
-        <button class="dd-item" type="button" role="menuitem" :data-testid="`col-group-author-${column.id}`" @click="ask('author'); close()">
+        <button
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :data-testid="`col-group-author-${column.id}`"
+          @click="
+            ask('author')
+            close()
+          "
+        >
           <Icon name="lucide:users" /> {{ t('column.groupAuthor') }}
         </button>
-        <button class="dd-item" type="button" role="menuitem" :data-testid="`col-group-similar-${column.id}`" @click="ask('similar'); close()">
+        <button
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :data-testid="`col-group-similar-${column.id}`"
+          @click="
+            ask('similar')
+            close()
+          "
+        >
           <Icon name="lucide:sparkles" /> {{ t('column.groupSimilar') }}
         </button>
-        <button v-if="canUndo" class="dd-item" type="button" role="menuitem" :data-testid="`col-group-undo-${column.id}`" @click="undoGrouping(); close()">
+        <button
+          v-if="canUndo"
+          class="dd-item"
+          type="button"
+          role="menuitem"
+          :data-testid="`col-group-undo-${column.id}`"
+          @click="
+            undoGrouping()
+            close()
+          "
+        >
           <Icon name="lucide:undo-2" /> {{ t('column.groupAuthor.undo') }}
         </button>
       </template>
       <div class="dd-sep" />
-      <button v-if="board.access.canSteer" class="dd-item danger" type="button" role="menuitem" :disabled="!noteCount" :data-testid="`col-reset-${column.id}`" @click="resetAsk = true; close()">
+      <button
+        v-if="board.access.canSteer"
+        class="dd-item danger"
+        type="button"
+        role="menuitem"
+        :disabled="!noteCount"
+        :data-testid="`col-reset-${column.id}`"
+        @click="
+          resetAsk = true
+          close()
+        "
+      >
         <Icon name="lucide:eraser" /> {{ t('column.reset') }}
       </button>
-      <button class="dd-item danger" type="button" role="menuitem" :disabled="count <= 1" data-testid="col-delete" @click="confirm = true; close()">
+      <button
+        class="dd-item danger"
+        type="button"
+        role="menuitem"
+        :disabled="count <= 1"
+        data-testid="col-delete"
+        @click="
+          confirm = true
+          close()
+        "
+      >
         <Icon name="lucide:trash" /> {{ t('column.delete') }}
       </button>
     </template>
   </Dropdown>
   <ConfirmDialog
-    v-model:open="groupAsk" confirm-icon="lucide:group" :title="mode === 'author' ? t('column.groupAuthor.title') : t('column.groupSimilar.title')" :confirm-label="t('column.groupAuthor.ok')"
-    :message="t(mode === 'author' ? 'column.groupAuthor.msg' : 'column.groupSimilar.msg', { list: planText })" @confirm="applyGrouping"
+    v-model:open="groupAsk"
+    confirm-icon="lucide:group"
+    :title="mode === 'author' ? t('column.groupAuthor.title') : t('column.groupSimilar.title')"
+    :confirm-label="t('column.groupAuthor.ok')"
+    :message="t(mode === 'author' ? 'column.groupAuthor.msg' : 'column.groupSimilar.msg', { list: planText })"
+    @confirm="applyGrouping"
   />
   <ConfirmDialog
-    v-model:open="resetAsk" danger confirm-icon="lucide:eraser" :title="t('column.reset.title')" :confirm-label="t('column.reset.ok')"
-    :message="t('column.reset.msg', { n: noteCount, title: column.title })" @confirm="board.commands.resetColumn(column.id)"
+    v-model:open="resetAsk"
+    danger
+    confirm-icon="lucide:eraser"
+    :title="t('column.reset.title')"
+    :confirm-label="t('column.reset.ok')"
+    :message="t('column.reset.msg', { n: noteCount, title: column.title })"
+    @confirm="board.commands.resetColumn(column.id)"
   />
   <ConfirmDialog
-    v-model:open="confirm"  danger :title="t('column.delete.title')" :confirm-label="t('common.delete')"
-    :message="noteCount ? t('column.delete.msgNotes', { n: noteCount, title: column.title }) : t('column.delete.msgEmpty', { title: column.title })"
+    v-model:open="confirm"
+    danger
+    :title="t('column.delete.title')"
+    :confirm-label="t('common.delete')"
+    :message="
+      noteCount
+        ? t('column.delete.msgNotes', { n: noteCount, title: column.title })
+        : t('column.delete.msgEmpty', { title: column.title })
+    "
     @confirm="board.commands.deleteColumn(column.id)"
   />
 </template>
 
 <style scoped>
-.dd-label { margin: .35rem .6rem 0; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-.swatches { display: grid; grid-template-columns: repeat(8, minmax(22px, 1fr)); gap: 5px; padding: .3rem .5rem; }
-.sw { aspect-ratio: 1; min-width: 22px; min-height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform .15s; }
-.sw:hover { transform: scale(1.2); }
+.dd-label {
+  margin: 0.35rem 0.6rem 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(22px, 1fr));
+  gap: 5px;
+  padding: 0.3rem 0.5rem;
+}
+.sw {
+  aspect-ratio: 1;
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.sw:hover {
+  transform: scale(1.2);
+}
 </style>

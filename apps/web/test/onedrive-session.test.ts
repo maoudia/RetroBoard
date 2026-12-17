@@ -17,12 +17,17 @@ function setup() {
   const factory = new IDBFactory()
   const state = createSyncStateStore(factory)
   const navigations: string[] = []
-  const make = () => createOnedriveSession({
-    config: { clientId: fake.clientId, authority: fake.authority, graph: fake.graph, redirectUri: REDIRECT },
-    state, sealer: createLocalSealer(openReplicaDb(factory)), now: () => clock.now,
-    navigate: (url) => { navigations.push(url) },
-    makeWorker: () => loopbackWorker(fake.fetchFrom(PAGE), { sleep: async () => undefined }),
-  })
+  const make = () =>
+    createOnedriveSession({
+      config: { clientId: fake.clientId, authority: fake.authority, graph: fake.graph, redirectUri: REDIRECT },
+      state,
+      sealer: createLocalSealer(openReplicaDb(factory)),
+      now: () => clock.now,
+      navigate: (url) => {
+        navigations.push(url)
+      },
+      makeWorker: () => loopbackWorker(fake.fetchFrom(PAGE), { sleep: async () => undefined }),
+    })
   /** What Microsoft does with the authorize URL the window was sent to: it answers with the redirect back. */
   const follow = async (url: string) => (await fake.fetch(url)).headers.get('Location')!
   const search = (location: string) => new URL(location).search
@@ -37,7 +42,11 @@ describe('a OneDrive session, from the click to the stored token', () => {
     const session = t.make()
     await session.start('/boards', 'connect', 'select_account')
     const back = await t.follow(t.navigations[0]!)
-    expect(await session.complete(t.search(back))).toEqual({ kind: 'signed-in', returnTo: '/boards', intent: 'connect' })
+    expect(await session.complete(t.search(back))).toEqual({
+      kind: 'signed-in',
+      returnTo: '/boards',
+      intent: 'connect',
+    })
     expect(await session.target.get('info.json')).toBeNull()
     await session.target.put('info.json', new Uint8Array(1500))
     // A new page load: a new session object finds the sealed token and works without asking Microsoft's page again.
@@ -84,7 +93,11 @@ describe('a OneDrive session, from the click to the stored token', () => {
     const back = await t.follow(t.navigations[0]!)
     // Another page load: nothing of the tab is left, only the database.
     resetDeviceKeyCache()
-    expect(await t.make().complete(t.search(back))).toEqual({ kind: 'signed-in', returnTo: '/boards', intent: 'connect' })
+    expect(await t.make().complete(t.search(back))).toEqual({
+      kind: 'signed-in',
+      returnTo: '/boards',
+      intent: 'connect',
+    })
     await t.make().start('/boards', 'connect', 'select_account')
     const late = await t.follow(t.navigations[1]!)
     t.clock.now += 16 * 60_000
@@ -109,14 +122,35 @@ describe('what a deployment offers', () => {
     expect(onedriveConfig(null, '', PAGE)).toBeNull()
     expect(onedriveConfig({ onedrive: { clientId: 'nope' } }, '', PAGE)).toBeNull()
     expect(onedriveConfig({}, 'not-a-guid', PAGE)).toBeNull()
-    expect(onedriveConfig({}, CLIENT, PAGE)).toEqual({ clientId: CLIENT, authority: DEFAULT_AUTHORITY, graph: DEFAULT_GRAPH, redirectUri: REDIRECT })
-    expect(onedriveConfig({ onedrive: { clientId: '99999999-2222-4333-8444-555555555555' } }, CLIENT, PAGE)?.clientId).toBe('99999999-2222-4333-8444-555555555555')
+    expect(onedriveConfig({}, CLIENT, PAGE)).toEqual({
+      clientId: CLIENT,
+      authority: DEFAULT_AUTHORITY,
+      graph: DEFAULT_GRAPH,
+      redirectUri: REDIRECT,
+    })
+    expect(
+      onedriveConfig({ onedrive: { clientId: '99999999-2222-4333-8444-555555555555' } }, CLIENT, PAGE)?.clientId,
+    ).toBe('99999999-2222-4333-8444-555555555555')
   })
 
   it('reads the endpoints a deployment serves, only when they are web addresses, and the personal-account authority otherwise', () => {
-    const served = onedriveConfig({ onedrive: { clientId: CLIENT, authority: 'http://127.0.0.1:8788/consumers/', graph: 'http://127.0.0.1:8788/v1.0' } }, '', PAGE)
+    const served = onedriveConfig(
+      {
+        onedrive: {
+          clientId: CLIENT,
+          authority: 'http://127.0.0.1:8788/consumers/',
+          graph: 'http://127.0.0.1:8788/v1.0',
+        },
+      },
+      '',
+      PAGE,
+    )
     expect(served).toMatchObject({ authority: 'http://127.0.0.1:8788/consumers', graph: 'http://127.0.0.1:8788/v1.0' })
-    const hostile = onedriveConfig({ onedrive: { clientId: CLIENT, authority: 'javascript:alert(1)', graph: 42 } }, '', PAGE)
+    const hostile = onedriveConfig(
+      { onedrive: { clientId: CLIENT, authority: 'javascript:alert(1)', graph: 42 } },
+      '',
+      PAGE,
+    )
     expect(hostile).toMatchObject({ authority: DEFAULT_AUTHORITY, graph: DEFAULT_GRAPH })
     expect(DEFAULT_AUTHORITY).toContain('/consumers')
   })

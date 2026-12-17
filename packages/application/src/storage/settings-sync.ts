@@ -6,13 +6,54 @@
 
 /** Preferences about the person: last write wins per key. */
 export const SYNCED_SETTINGS = [
-  'locale', 'variant', 'defaultTheme', 'avatarHue', 'uiMode', 'motion', 'sound', 'ambient', 'presentGroups', 'shortcuts', 'keyHints',
-  'shareCursor', 'showCursors', 'notifyPos', 'phaseWarning', 'presenterHideMenus', 'stepperTime', 'ringTime', 'chatStatus', 'votedSort', 'saveJoinedBoards', 'celebrations', 'attentionBlink', 'announcePublish', 'persona', 'companion',
+  'locale',
+  'variant',
+  'defaultTheme',
+  'avatarHue',
+  'uiMode',
+  'motion',
+  'sound',
+  'ambient',
+  'presentGroups',
+  'shortcuts',
+  'keyHints',
+  'shareCursor',
+  'showCursors',
+  'notifyPos',
+  'phaseWarning',
+  'presenterHideMenus',
+  'stepperTime',
+  'ringTime',
+  'chatStatus',
+  'votedSort',
+  'saveJoinedBoards',
+  'celebrations',
+  'attentionBlink',
+  'announcePublish',
+  'persona',
+  'companion',
 ] as const
 
 /** Preferences about the device, its browser or a secret (ADR-0033): never synced. */
 export const LOCAL_ONLY_SETTINGS = [
-  'density', 'linkColumns', 'collapseButtons', 'chatSide', 'chatDock', 'chatPlace', 'retentionDays', 'systemNotify', 'notifyOffer', 'attnCats', 'attnDndUntil', 'attnPrivacy', 'browserAgents', 'p2p', 'gravatar', 'slackWebhook', 'aiProvider', 'aiUrl',
+  'density',
+  'linkColumns',
+  'collapseButtons',
+  'chatSide',
+  'chatDock',
+  'chatPlace',
+  'retentionDays',
+  'systemNotify',
+  'notifyOffer',
+  'attnCats',
+  'attnDndUntil',
+  'attnPrivacy',
+  'browserAgents',
+  'p2p',
+  'gravatar',
+  'slackWebhook',
+  'aiProvider',
+  'aiUrl',
 ] as const
 
 /** The person's display choices. */
@@ -28,7 +69,10 @@ export const LOCAL_ONLY_WORKSPACE = ['lastTeamId', 'boards'] as const
 type Key<T extends readonly string[]> = T[number]
 
 /** The synced part of a values object, in list order; unknown or missing keys are skipped. */
-export function pickKeys<T extends readonly string[]>(values: Readonly<Record<string, unknown>>, keys: T): Partial<Record<Key<T>, unknown>> {
+export function pickKeys<T extends readonly string[]>(
+  values: Readonly<Record<string, unknown>>,
+  keys: T,
+): Partial<Record<Key<T>, unknown>> {
   const out: Partial<Record<Key<T>, unknown>> = {}
   for (const k of keys) if (Object.hasOwn(values, k)) out[k as Key<T>] = values[k]
   return out

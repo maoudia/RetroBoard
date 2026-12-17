@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { createBoard } from './helpers'
 
-const hide = (page: import('@playwright/test').Page, hidden: boolean) => page.evaluate((h) => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
-  document.dispatchEvent(new Event('visibilitychange'))
-}, hidden)
-const iconHrefs = (page: import('@playwright/test').Page) => page.evaluate(() => [...document.querySelectorAll('link[rel="icon"]')].map((l) => l.getAttribute('href') ?? ''))
+const hide = (page: import('@playwright/test').Page, hidden: boolean) =>
+  page.evaluate((h) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+const iconHrefs = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => [...document.querySelectorAll('link[rel="icon"]')].map((l) => l.getAttribute('href') ?? ''))
 const attentionIcon = (page: import('@playwright/test').Page) => page.locator('link[rel="icon"][data-attention]')
 
 test('the favicon shows an attention dot while the tab is hidden and goes back on return', async ({ page }) => {

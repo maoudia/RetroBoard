@@ -6,8 +6,14 @@ export function useMedia(query: string, needs?: string): Ref<boolean> {
   const matches = ref(false)
   let list: MediaQueryList | null = null
   const can = () => needs === undefined || CSS.supports('width', needs)
-  const change = (e: MediaQueryListEvent) => { matches.value = e.matches && can() }
-  onMounted(() => { list = window.matchMedia(query); matches.value = list.matches && can(); list.addEventListener('change', change) })
+  const change = (e: MediaQueryListEvent) => {
+    matches.value = e.matches && can()
+  }
+  onMounted(() => {
+    list = window.matchMedia(query)
+    matches.value = list.matches && can()
+    list.addEventListener('change', change)
+  })
   onBeforeUnmount(() => list?.removeEventListener('change', change))
   return matches
 }

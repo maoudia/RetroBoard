@@ -11,6 +11,13 @@ export function readPokerInit(store: Pick<Storage, 'getItem'> | undefined, roomI
   try {
     const raw = JSON.parse(store?.getItem(`retroboard:init:${roomId}`) ?? 'null') as Partial<PokerInit> | null
     if (!raw || raw.kind !== 'poker' || !Array.isArray(raw.deck) || typeof raw.themeId !== 'string') return null
-    return { kind: 'poker', deck: raw.deck as string[], themeId: raw.themeId, ...(raw.everyone === true ? { everyone: true } : {}) }
-  } catch { return null }
+    return {
+      kind: 'poker',
+      deck: raw.deck as string[],
+      themeId: raw.themeId,
+      ...(raw.everyone === true ? { everyone: true } : {}),
+    }
+  } catch {
+    return null
+  }
 }

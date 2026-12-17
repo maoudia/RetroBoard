@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { harness } from '@retroboard/testkit'
-import { allowedInPhase, capabilityOn, CAPABILITIES, CAPABILITY_COMMANDS, type CommandType, normalizePolicy, PRIVILEGED_COMMANDS, PHASE_KINDS, PHASE_PRESETS, phaseAllows, type PhaseKind, presetCapability } from '../src'
+import {
+  allowedInPhase,
+  capabilityOn,
+  CAPABILITIES,
+  CAPABILITY_COMMANDS,
+  type CommandType,
+  normalizePolicy,
+  PRIVILEGED_COMMANDS,
+  PHASE_KINDS,
+  PHASE_PRESETS,
+  phaseAllows,
+  type PhaseKind,
+  presetCapability,
+} from '../src'
 
-const COMMANDS: CommandType[] = [...new Set([...Object.values(PHASE_PRESETS).flat(), 'chat.post', 'timer.start', 'note.group', 'vote.add', 'action.add'])] as CommandType[]
+const COMMANDS: CommandType[] = [
+  ...new Set([
+    ...Object.values(PHASE_PRESETS).flat(),
+    'chat.post',
+    'timer.start',
+    'note.group',
+    'vote.add',
+    'action.add',
+  ]),
+] as CommandType[]
 
 /** The table as it was before phase-controls: pinned here so a preset edit shows up as a failing test. */
 const OLD: Record<PhaseKind, CommandType[]> = {
@@ -10,7 +32,19 @@ const OLD: Record<PhaseKind, CommandType[]> = {
   review: ['action.status', 'action.update', 'action.toggle'],
   // note.unpublish joined the write preset with change note-edit-and-unpublish.
   write: ['note.add', 'note.addMany', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
-  group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move', 'note.edit', 'note.color', 'note.addMany'],
+  group: [
+    'note.group',
+    'note.ungroup',
+    'note.move',
+    'group.rename',
+    'group.recolor',
+    'group.dissolve',
+    'group.merge',
+    'group.move',
+    'note.edit',
+    'note.color',
+    'note.addMany',
+  ],
   vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
   rank: ['action.add'],
   actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
@@ -52,8 +86,26 @@ describe('phase policy', () => {
     expect(CAPABILITY_COMMANDS).toEqual({
       write: ['note.add', 'note.edit', 'note.delete', 'note.unpublish', 'note.color'],
       publish: ['note.addMany'],
-      group: ['note.group', 'note.ungroup', 'note.move', 'group.rename', 'group.recolor', 'group.dissolve', 'group.merge', 'group.move'],
-      vote: ['vote.add', 'vote.remove', 'vote.toggle', 'vote.up', 'vote.down', 'vote.clear', 'vote.seal', 'vote.unseal'],
+      group: [
+        'note.group',
+        'note.ungroup',
+        'note.move',
+        'group.rename',
+        'group.recolor',
+        'group.dissolve',
+        'group.merge',
+        'group.move',
+      ],
+      vote: [
+        'vote.add',
+        'vote.remove',
+        'vote.toggle',
+        'vote.up',
+        'vote.down',
+        'vote.clear',
+        'vote.seal',
+        'vote.unseal',
+      ],
       actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
     })
   })
@@ -67,27 +119,49 @@ describe('phase policy', () => {
         expect(phaseAllows({ kind: 'checkin', policy: { [c]: true } }, 'roti.set'), c).toBe(false)
       }
     }
-    expect(Object.fromEntries(Object.entries(CAPABILITY_COMMANDS).map(([k, v]) => [k, v.length]))).toEqual({ write: 5, publish: 1, group: 8, vote: 8, actions: 5 })
+    expect(Object.fromEntries(Object.entries(CAPABILITY_COMMANDS).map(([k, v]) => [k, v.length]))).toEqual({
+      write: 5,
+      publish: 1,
+      group: 8,
+      vote: 8,
+      actions: 5,
+    })
     expect(presetCapability('write', 'freeze')).toBe(false)
     expect(presetCapability('write', 'write')).toBe(true)
   })
 
   it('freeze closes everything governed, for any kind', () => {
-    for (const kind of PHASE_KINDS) for (const command of COMMANDS) expect(phaseAllows({ kind, policy: { freeze: true } }, command)).toBe(false)
+    for (const kind of PHASE_KINDS)
+      for (const command of COMMANDS) expect(phaseAllows({ kind, policy: { freeze: true } }, command)).toBe(false)
   })
 
   it('never governs chat, the talk turn or the presenter', () => {
     const h = harness()
     h.run({ t: 'agenda.set', phases: [{ kind: 'rank', minutes: 5, policy: { freeze: true } }], rules: true })
     h.run({ t: 'agenda.start' })
-    for (const c of ['chat.post', 'talk.self', 'talk.done', 'talk.raise', 'talk.lower', 'presenter.set'] as CommandType[]) expect(allowedInPhase(h.state.agenda, c)).toBe(true)
+    for (const c of [
+      'chat.post',
+      'talk.self',
+      'talk.done',
+      'talk.raise',
+      'talk.lower',
+      'presenter.set',
+    ] as CommandType[])
+      expect(allowedInPhase(h.state.agenda, c)).toBe(true)
   })
 })
 
 describe('command agenda.policy', () => {
   const setup = () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'group', minutes: 5 }], rules: true })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 5 },
+        { kind: 'group', minutes: 5 },
+      ],
+      rules: true,
+    })
     return { h, ids: h.state.agenda!.phases.map((p) => p.id) }
   }
 
@@ -109,8 +183,14 @@ describe('command agenda.policy', () => {
   it('does nothing when the policy would not change, and refuses an unknown phase or agenda', () => {
     const { h, ids } = setup()
     expect(h.run({ t: 'agenda.policy', phase: ids[0]!, policy: { write: true } })).toMatchObject({ ok: true })
-    expect(h.run({ t: 'agenda.policy', phase: 'nope1234', policy: { vote: true } })).toEqual({ ok: false, error: 'not-found' })
-    expect(harness().run({ t: 'agenda.policy', phase: 'nope1234', policy: { vote: true } })).toEqual({ ok: false, error: 'not-found' })
+    expect(h.run({ t: 'agenda.policy', phase: 'nope1234', policy: { vote: true } })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
+    expect(harness().run({ t: 'agenda.policy', phase: 'nope1234', policy: { vote: true } })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
   })
 
   it('says whether the fold changed anything: a change is a meta write, a repeat is clean', () => {

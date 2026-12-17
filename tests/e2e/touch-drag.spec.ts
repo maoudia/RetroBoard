@@ -7,7 +7,10 @@ import { axe, column, createBoard, noteByText, publishNote, settle } from './hel
  * Playwright has no long-press gesture: the finger is driven through the DevTools touch events (Chromium).
  */
 test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true })
-test.skip(({ browserName }) => browserName !== 'chromium', 'the finger is driven through the DevTools protocol, a Chromium API')
+test.skip(
+  ({ browserName }) => browserName !== 'chromium',
+  'the finger is driven through the DevTools protocol, a Chromium API',
+)
 
 const centre = async (loc: Locator) => {
   const box = (await loc.boundingBox())!
@@ -23,7 +26,10 @@ async function finger(page: Page, from: Locator, to: Locator, holdMs: number) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touch(a.x, a.y) })
   await page.waitForTimeout(holdMs)
   for (let i = 1; i <= 8; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touch(a.x + ((b.x - a.x) * i) / 8, a.y + ((b.y - a.y) * i) / 8) })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: touch(a.x + ((b.x - a.x) * i) / 8, a.y + ((b.y - a.y) * i) / 8),
+    })
     await page.waitForTimeout(30)
   }
   await page.waitForTimeout(100)
@@ -32,7 +38,10 @@ async function finger(page: Page, from: Locator, to: Locator, holdMs: number) {
   await settle(page) // the cards slide to their new places
 }
 const LONG = 600
-const clusters = (page: Page) => page.locator('[data-testid^="group-"]:not([data-testid^="group-with-"]):not([data-testid^="group-onto-"]):not([data-testid^="group-bulk"]):not([data-testid="group-panel"])')
+const clusters = (page: Page) =>
+  page.locator(
+    '[data-testid^="group-"]:not([data-testid^="group-with-"]):not([data-testid^="group-onto-"]):not([data-testid^="group-bulk"]):not([data-testid="group-panel"])',
+  )
 
 test.describe('long press on a tablet', () => {
   test('a note dropped on another note makes a cluster', async ({ page }) => {
@@ -49,7 +58,9 @@ test.describe('long press on a tablet', () => {
     await expect(noteByText(page, 'Three')).toBeVisible()
     // Nothing is left half-dragged: no picture of the note on the screen and no marker on the cards.
     await expect(page.locator('.touch-ghost, [data-lifted]')).toHaveCount(0)
-    expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)).toEqual([])
+    expect(
+      (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id),
+    ).toEqual([])
   })
 
   test('a note dropped on a cluster joins it', async ({ page }) => {

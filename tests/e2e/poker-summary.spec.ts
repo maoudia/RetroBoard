@@ -8,10 +8,14 @@ import { axe, settle } from './helpers'
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
-test('the summary lists the items and the total, and the room waits in the library, paused then finished, and reopens from it', async ({ page }) => {
+test('the summary lists the items and the total, and the room waits in the library, paused then finished, and reopens from it', async ({
+  page,
+}) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
   await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
   await page.getByTestId('poker-name').fill('Ann')

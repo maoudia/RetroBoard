@@ -2,9 +2,16 @@ import { existsSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { cursorsOn } from './helpers'
 
-test('the site ships its icons and manifest, and the landing says what is true (change stabilise-main)', async ({ page }) => {
+test('the site ships its icons and manifest, and the landing says what is true (change stabilise-main)', async ({
+  page,
+}) => {
   await page.goto('/')
-  for (const sel of ['link[rel="icon"][type="image/svg+xml"]', 'link[rel="icon"][sizes="32x32"]', 'link[rel="apple-touch-icon"]', 'link[rel="manifest"]']) {
+  for (const sel of [
+    'link[rel="icon"][type="image/svg+xml"]',
+    'link[rel="icon"][sizes="32x32"]',
+    'link[rel="apple-touch-icon"]',
+    'link[rel="manifest"]',
+  ]) {
     const href = await page.locator(sel).first().getAttribute('href')
     expect(href, sel).toBeTruthy()
     const res = await page.request.get(href!)
@@ -26,15 +33,24 @@ test('the landing footer does not overflow a 360 px phone (change stabilise-main
   await foot.scrollIntoViewIfNeeded()
   const overflow = await foot.evaluate((el) => el.scrollWidth - el.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
-  const boxes = await foot.locator('> *').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom] }))
-  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-    const [l1, r1, t1, b1] = boxes[i]!, [l2, r2, t2, b2] = boxes[j]!
-    const overlap = l1 < r2 - 1 && l2 < r1 - 1 && t1 < b2 - 1 && t2 < b1 - 1
-    expect(overlap, `footer items ${i} and ${j} overlap`).toBe(false)
-  }
+  const boxes = await foot.locator('> *').evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect()
+      return [r.left, r.right, r.top, r.bottom]
+    }),
+  )
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [l1, r1, t1, b1] = boxes[i]!,
+        [l2, r2, t2, b2] = boxes[j]!
+      const overlap = l1 < r2 - 1 && l2 < r1 - 1 && t1 < b2 - 1 && t2 < b1 - 1
+      expect(overlap, `footer items ${i} and ${j} overlap`).toBe(false)
+    }
 })
 
-test('the landing is prerendered: its content is in the HTML, with no inline style the CSP would refuse (change landing-speed-and-accessibility)', async ({ request }) => {
+test('the landing is prerendered: its content is in the HTML, with no inline style the CSP would refuse (change landing-speed-and-accessibility)', async ({
+  request,
+}) => {
   const html = await (await request.get('/')).text()
   // The hero text is served, not drawn by a script: the first paint does not wait for the bundle.
   expect(html).toMatch(/<h1[^>]*data-testid="hero-title"[^>]*>[^<]+/)
@@ -46,7 +62,9 @@ test('the landing is prerendered: its content is in the HTML, with no inline sty
 
 const REPO = 'https://github.com/maoudia/retroboard'
 
-test('the "Built in public, source available" section states the license and links to the source (change landing-v2-and-product-video, task 2.1)', async ({ page }) => {
+test('the "Built in public, source available" section states the license and links to the source (change landing-v2-and-product-video, task 2.1)', async ({
+  page,
+}) => {
   await page.goto('/')
   const section = page.getByTestId('landing-open')
   await expect(section.getByRole('heading', { level: 2 })).toContainText(/Construit en public|Built in public/)
@@ -76,7 +94,9 @@ test('the "Built in public, source available" section states the license and lin
   else await expect(menuLink).toBeHidden()
 })
 
-test('the open-code section and the feature cards are in English too, and are read without motion (change landing-v2-and-product-video, tasks 2.1 and 2.3)', async ({ browser }) => {
+test('the open-code section and the feature cards are in English too, and are read without motion (change landing-v2-and-product-video, tasks 2.1 and 2.3)', async ({
+  browser,
+}) => {
   const context = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce' })
   const page = await context.newPage()
   await page.goto('/?lang=x')
@@ -85,7 +105,8 @@ test('the open-code section and the feature cards are in English too, and are re
   await expect(section.getByRole('heading', { level: 2 })).toHaveText('Built in public, source available.')
   await expect(section.getByTestId('open-commercial')).toHaveText('Ask for a commercial license')
   await expect(page.locator('#features .card')).toHaveCount(cursorsOn ? 9 : 8)
-  for (const title of ['Agenda ring', 'Vote podium', ...(cursorsOn ? ['Live cursors'] : []), 'Exports']) await expect(page.locator('#features h3', { hasText: title })).toBeVisible()
+  for (const title of ['Agenda ring', 'Vote podium', ...(cursorsOn ? ['Live cursors'] : []), 'Exports'])
+    await expect(page.locator('#features h3', { hasText: title })).toBeVisible()
   // Reduced motion: nothing waits for a scroll to appear.
   await expect(section.locator('.card').first()).toHaveCSS('opacity', '1')
   await context.close()
@@ -93,37 +114,59 @@ test('the open-code section and the feature cards are in English too, and are re
 
 // Layout regression of the landing sections: in fr, en and the 40 % longer pseudo-locale, at a phone and a desktop width, no card
 // leaves the screen or covers another, and no text is cut by its card (change landing-v2-and-product-video, task 2.3).
-for (const lang of [{ id: 'fr', q: '' }, { id: 'en', q: '?lang=x' }, { id: 'pseudo', q: '?lang=pseudo' }]) {
+for (const lang of [
+  { id: 'fr', q: '' },
+  { id: 'en', q: '?lang=x' },
+  { id: 'pseudo', q: '?lang=pseudo' },
+]) {
   for (const width of [360, 768, 1440]) {
     test(`the feature and open-code cards keep their layout at ${width} px in ${lang.id}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       await page.goto(`/${lang.q}`)
       await page.waitForLoadState('networkidle')
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      ).toBeLessThanOrEqual(0)
       for (const scope of ['#features', '#open']) {
         const cards = page.locator(`${scope} .card`)
         const n = await cards.count()
         expect(n, scope).toBeGreaterThan(3)
-        const boxes = await cards.evaluateAll((els) => els.map((e) => {
-          const r = e.getBoundingClientRect()
-          return { l: r.left, r: r.right, t: r.top + scrollY, b: r.bottom + scrollY, cut: e.scrollHeight - e.clientHeight, wide: e.scrollWidth - e.clientWidth }
-        }))
+        const boxes = await cards.evaluateAll((els) =>
+          els.map((e) => {
+            const r = e.getBoundingClientRect()
+            return {
+              l: r.left,
+              r: r.right,
+              t: r.top + scrollY,
+              b: r.bottom + scrollY,
+              cut: e.scrollHeight - e.clientHeight,
+              wide: e.scrollWidth - e.clientWidth,
+            }
+          }),
+        )
         boxes.forEach((b, i) => {
           expect(b.l, `${scope} card ${i} left`).toBeGreaterThanOrEqual(-1)
           expect(b.r, `${scope} card ${i} right`).toBeLessThanOrEqual(width + 1)
           expect(b.cut, `${scope} card ${i} text cut`).toBeLessThanOrEqual(1)
           expect(b.wide, `${scope} card ${i} text cut sideways`).toBeLessThanOrEqual(1)
         })
-        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-          const a = boxes[i]!, c = boxes[j]!
-          expect(a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1, `${scope} cards ${i} and ${j} overlap`).toBe(false)
-        }
+        for (let i = 0; i < boxes.length; i++)
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i]!,
+              c = boxes[j]!
+            expect(
+              a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1,
+              `${scope} cards ${i} and ${j} overlap`,
+            ).toBe(false)
+          }
       }
     })
   }
 }
 
-test('the landing has an "Agent friendly" section that says what exists and what does not yet (change agents-first-class, task 2.1)', async ({ page }) => {
+test('the landing has an "Agent friendly" section that says what exists and what does not yet (change agents-first-class, task 2.1)', async ({
+  page,
+}) => {
   await page.goto('/')
   const section = page.getByTestId('landing-agents')
   await expect(section.getByRole('heading', { level: 2 })).toContainText(/Pensé pour les agents|Agent friendly/)

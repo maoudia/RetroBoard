@@ -24,7 +24,11 @@ async function emptied<T extends SyncTargetPort>(target: T): Promise<T> {
 
 if (env.RB_WEBDAV_URL) {
   runSyncTargetContract('WebDAV (a real server)', async () => {
-    const settings = { url: env.RB_WEBDAV_URL!, username: env.RB_WEBDAV_USER ?? '', password: env.RB_WEBDAV_PASSWORD ?? '' }
+    const settings = {
+      url: env.RB_WEBDAV_URL!,
+      username: env.RB_WEBDAV_USER ?? '',
+      password: env.RB_WEBDAV_PASSWORD ?? '',
+    }
     const probing = createWebdavTarget(settings, { fetch })
     await probing.check()
     const conditional = await probing.probe()
@@ -33,7 +37,13 @@ if (env.RB_WEBDAV_URL) {
 }
 
 if (env.RB_S3_ENDPOINT) {
-  const settings = { endpoint: env.RB_S3_ENDPOINT, region: env.RB_S3_REGION ?? 'us-east-1', bucket: env.RB_S3_BUCKET ?? 'retro-vault', accessKeyId: env.RB_S3_KEY ?? '', secretAccessKey: env.RB_S3_SECRET ?? '' }
+  const settings = {
+    endpoint: env.RB_S3_ENDPOINT,
+    region: env.RB_S3_REGION ?? 'us-east-1',
+    bucket: env.RB_S3_BUCKET ?? 'retro-vault',
+    accessKeyId: env.RB_S3_KEY ?? '',
+    secretAccessKey: env.RB_S3_SECRET ?? '',
+  }
   runSyncTargetContract('S3-compatible (a real server)', async () => {
     const probing = createS3Target(settings, { fetch })
     await probing.check()

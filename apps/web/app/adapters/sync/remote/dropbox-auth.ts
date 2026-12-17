@@ -34,14 +34,29 @@ export function createDropboxAuth(deps: DropboxAuthDeps) {
   async function grant(fields: Record<string, string>): Promise<void> {
     let res: Response
     try {
-      res = await deps.fetch(`${deps.api}/oauth2/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...fields, client_id: deps.settings.clientId }).toString(), credentials: 'omit', referrerPolicy: 'no-referrer' })
-    } catch (e) { throw new TargetError('unreachable', { cause: e }) }
+      res = await deps.fetch(`${deps.api}/oauth2/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ ...fields, client_id: deps.settings.clientId }).toString(),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      })
+    } catch (e) {
+      throw new TargetError('unreachable', { cause: e })
+    }
     if (res.status === 400 || res.status === 401) throw new TargetError('auth-expired')
     if (!res.ok) throw new TargetError('unreachable')
-    const body = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; refresh_token?: string }
+    const body = (await res.json().catch(() => ({}))) as {
+      access_token?: string
+      expires_in?: number
+      refresh_token?: string
+    }
     if (!body.access_token) throw new TargetError('unreachable')
     access = { token: body.access_token, until: now() + (body.expires_in ?? 3600) * 1000 }
-    if (body.refresh_token) { refresh = body.refresh_token; deps.onRefreshToken(refresh) }
+    if (body.refresh_token) {
+      refresh = body.refresh_token
+      deps.onRefreshToken(refresh)
+    }
   }
 
   return {
@@ -57,6 +72,8 @@ export function createDropboxAuth(deps: DropboxAuthDeps) {
       await grant({ grant_type: 'refresh_token', refresh_token: refresh })
       return access!.token
     },
-    invalidate(): void { access = null },
+    invalidate(): void {
+      access = null
+    },
   }
 }

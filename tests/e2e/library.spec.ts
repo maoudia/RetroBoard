@@ -5,7 +5,9 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** Change user-drive-storage, group 1: the board library of this browser. */
 
-test('a created board is listed, reopens after a reload, can be archived and restored, and is forgotten after a confirmation', async ({ page }) => {
+test('a created board is listed, reopens after a reload, can be archived and restored, and is forgotten after a confirmation', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Library retro' })
   await publishNote(page, 0, 'Kept in the browser')
   await page.goto('/boards')
@@ -20,7 +22,10 @@ test('a created board is listed, reopens after a reload, can be archived and res
   // Reopen after a reload: the link is rebuilt from the sealed entry, the events come from the replica.
   await page.reload()
   await expect(row).toBeVisible()
-  await row.getByRole('link', { name: /Library retro/ }).first().click()
+  await row
+    .getByRole('link', { name: /Library retro/ })
+    .first()
+    .click()
   await expect(noteByText(page, 'Kept in the browser')).toBeVisible({ timeout: 15_000 })
 
   // Archive hides it from the main list and keeps it under "Archived".
@@ -46,22 +51,38 @@ test('a created board is listed, reopens after a reload, can be archived and res
   await expect(page.getByTestId('library-empty')).toBeVisible()
 })
 
-test('a board protected by a passcode says so, and asks for the passcode when the device no longer remembers it', async ({ page }) => {
-  await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Guarded retro', passcode: 'Bright-Falcon-42' })
+test('a board protected by a passcode says so, and asks for the passcode when the device no longer remembers it', async ({
+  page,
+}) => {
+  await createBoard(page, {
+    template: 'start-stop-continue',
+    name: 'Alice',
+    title: 'Guarded retro',
+    passcode: 'Bright-Falcon-42',
+  })
   await page.goto('/boards')
   const row = page.locator('[data-testid^="library-row-"]').filter({ hasText: 'Guarded retro' })
   await expect(row).toContainText(/code d'accès|passcode/i)
   // The creator's device remembers the code (sealed); forget it the way another device would not have it.
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open('retroboard-vault', 1)
-    open.onerror = () => reject(open.error)
-    open.onsuccess = () => {
-      const tx = open.result.transaction('codes', 'readwrite')
-      tx.objectStore('codes').clear()
-      tx.oncomplete = () => { open.result.close(); resolve() }
-    }
-  }))
-  await row.getByRole('link', { name: /Guarded retro/ }).first().click()
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('retroboard-vault', 1)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('codes', 'readwrite')
+          tx.objectStore('codes').clear()
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await row
+    .getByRole('link', { name: /Guarded retro/ })
+    .first()
+    .click()
   await expect(page.getByTestId('passcode-input')).toBeVisible()
   await page.getByTestId('passcode-input').fill('Bright-Falcon-42')
   await page.getByTestId('passcode-submit').click()
@@ -69,7 +90,13 @@ test('a board protected by a passcode says so, and asks for the passcode when th
 })
 
 test('a board joined by link is not listed until "Save to my library"', async ({ page, browser }) => {
-  await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Shared retro', passcode: '', keepShare: true })
+  await createBoard(page, {
+    template: 'start-stop-continue',
+    name: 'Alice',
+    title: 'Shared retro',
+    passcode: '',
+    keepShare: true,
+  })
   const link = await page.getByTestId('share-url').inputValue()
   const bob = await join(browser, link, 'Bob')
   await bob.page.goto('/boards')
@@ -91,8 +118,15 @@ test('a board joined by link is not listed until "Save to my library"', async ({
 for (const scheme of ['light', 'dark'] as const) {
   test(`the library fits a phone and a TV without horizontal scroll and passes axe (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme })
-    await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'A rather long retrospective title that must not push the actions off the screen' })
-    for (const size of [{ width: 360, height: 740 }, { width: 2560, height: 1440 }]) {
+    await createBoard(page, {
+      template: 'start-stop-continue',
+      name: 'Alice',
+      title: 'A rather long retrospective title that must not push the actions off the screen',
+    })
+    for (const size of [
+      { width: 360, height: 740 },
+      { width: 2560, height: 1440 },
+    ]) {
       await page.setViewportSize(size)
       await page.goto('/boards')
       const row = page.locator('[data-testid^="library-row-"]').first()

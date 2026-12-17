@@ -20,7 +20,8 @@ export const VAULT_FILE_VERSION = 1
 export const VAULT_FILE_MAX_BYTES = 64 * 1024 * 1024
 export const VAULT_FILE_MAX_OBJECTS = 20000
 
-export type VaultFileErrorCode = 'not-a-vault-file' | 'newer-version' | 'truncated' | 'damaged' | 'too-large' | 'wrong-vault' | 'bad-path' | 'no-info'
+export type VaultFileErrorCode =
+  'not-a-vault-file' | 'newer-version' | 'truncated' | 'damaged' | 'too-large' | 'wrong-vault' | 'bad-path' | 'no-info'
 
 export class VaultFileError extends Error {
   readonly code: VaultFileErrorCode
@@ -31,8 +32,14 @@ export class VaultFileError extends Error {
   }
 }
 
-export interface VaultFileObject { readonly path: string; readonly bytes: Uint8Array }
-export interface VaultFileContent { readonly vaultId: string; readonly objects: readonly VaultFileObject[] }
+export interface VaultFileObject {
+  readonly path: string
+  readonly bytes: Uint8Array
+}
+export interface VaultFileContent {
+  readonly vaultId: string
+  readonly objects: readonly VaultFileObject[]
+}
 
 const MAGIC = [0x52, 0x42, 0x56, 0x46]
 const END = [0x52, 0x42, 0x56, 0x45]
@@ -56,7 +63,12 @@ const ascii = (s: string): Uint8Array => Uint8Array.from(s, (ch) => ch.charCodeA
 const textOf = (bytes: Uint8Array): string => String.fromCharCode(...bytes)
 
 /** Writes the file. Paths are sorted, so the same vault always gives the same layout. */
-export function writeVaultFile(vaultId: string, objects: readonly VaultFileObject[], maxBytes = VAULT_FILE_MAX_BYTES, maxObjects = VAULT_FILE_MAX_OBJECTS): Uint8Array {
+export function writeVaultFile(
+  vaultId: string,
+  objects: readonly VaultFileObject[],
+  maxBytes = VAULT_FILE_MAX_BYTES,
+  maxObjects = VAULT_FILE_MAX_OBJECTS,
+): Uint8Array {
   if (!VAULT_ID.test(vaultId)) throw new VaultFileError('damaged')
   if (objects.length > maxObjects) throw new VaultFileError('too-large')
   // Stryker disable next-line EqualityOperator: two equal paths are refused right below, so their order never shows
@@ -65,7 +77,8 @@ export function writeVaultFile(vaultId: string, objects: readonly VaultFileObjec
   let head = 4 + 1 + 1 + vaultId.length + 4
   let body = 0
   for (const [i, o] of sorted.entries()) {
-    if (!PATH.test(o.path) || o.path.length > 90 || (i > 0 && sorted[i - 1]!.path === o.path)) throw new VaultFileError('bad-path')
+    if (!PATH.test(o.path) || o.path.length > 90 || (i > 0 && sorted[i - 1]!.path === o.path))
+      throw new VaultFileError('bad-path')
     head += 1 + o.path.length + 4
     body += o.bytes.length
   }
@@ -87,7 +100,10 @@ export function writeVaultFile(vaultId: string, objects: readonly VaultFileObjec
     view.setUint32(at, o.bytes.length)
     at += 4
   }
-  for (const o of sorted) { out.set(o.bytes, at); at += o.bytes.length }
+  for (const o of sorted) {
+    out.set(o.bytes, at)
+    at += o.bytes.length
+  }
   out.set(END, at)
   view.setUint32(at + 4, crc32(out, at))
   return out
@@ -97,7 +113,10 @@ export function writeVaultFile(vaultId: string, objects: readonly VaultFileObjec
  * Reads the file, refusing anything that is not exactly what `writeVaultFile` makes: wrong magic, a newer version, a truncated or
  * damaged body, paths out of order, a size over the limit. `expectVaultId` refuses a file of another vault.
  */
-export function readVaultFile(bytes: Uint8Array, opts: { readonly expectVaultId?: string; readonly maxBytes?: number; readonly maxObjects?: number } = {}): VaultFileContent {
+export function readVaultFile(
+  bytes: Uint8Array,
+  opts: { readonly expectVaultId?: string; readonly maxBytes?: number; readonly maxObjects?: number } = {},
+): VaultFileContent {
   if (bytes.length > (opts.maxBytes ?? VAULT_FILE_MAX_BYTES)) throw new VaultFileError('too-large')
   if (MAGIC.some((b, i) => bytes[i] !== b)) throw new VaultFileError('not-a-vault-file')
   if (bytes[4]! > VAULT_FILE_VERSION || bytes[4] === 0) throw new VaultFileError('newer-version')
@@ -115,7 +134,10 @@ export function readVaultFile(bytes: Uint8Array, opts: { readonly expectVaultId?
   }
   const u8 = (): number => bytes[take(1)]!
   const u32 = (): number => view.getUint32(take(4))
-  const text = (n: number): string => { const from = take(n); return textOf(bytes.subarray(from, from + n)) }
+  const text = (n: number): string => {
+    const from = take(n)
+    return textOf(bytes.subarray(from, from + n))
+  }
 
   const vaultId = text(u8())
   if (!VAULT_ID.test(vaultId)) throw new VaultFileError('damaged')
@@ -125,10 +147,14 @@ export function readVaultFile(bytes: Uint8Array, opts: { readonly expectVaultId?
   const index: { path: string; size: number }[] = []
   for (let i = 0; i < count; i++) {
     const path = text(u8())
-    if (!PATH.test(path) || path.length > 90 || (i > 0 && index[i - 1]!.path >= path)) throw new VaultFileError('bad-path')
+    if (!PATH.test(path) || path.length > 90 || (i > 0 && index[i - 1]!.path >= path))
+      throw new VaultFileError('bad-path')
     index.push({ path, size: u32() })
   }
-  const objects = index.map((entry) => { const from = take(entry.size); return { path: entry.path, bytes: bytes.slice(from, from + entry.size) } })
+  const objects = index.map((entry) => {
+    const from = take(entry.size)
+    return { path: entry.path, bytes: bytes.slice(from, from + entry.size) }
+  })
   if (at !== end) throw new VaultFileError('damaged')
   if (!objects.some((o) => o.path === 'info.json')) throw new VaultFileError('no-info')
   return { vaultId, objects }

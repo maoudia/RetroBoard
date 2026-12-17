@@ -28,6 +28,11 @@ describe('open groups per column', () => {
     expect(reconcile({ a: 'g1' }, [{ id: 'g1', columnId: 'b' }])).toEqual({ b: 'g1' })
   })
   it('lets the group already open in the target column keep its place', () => {
-    expect(reconcile({ a: 'g1', b: 'g2' }, [{ id: 'g1', columnId: 'b' }, { id: 'g2', columnId: 'b' }])).toEqual({ b: 'g2' })
+    expect(
+      reconcile({ a: 'g1', b: 'g2' }, [
+        { id: 'g1', columnId: 'b' },
+        { id: 'g2', columnId: 'b' },
+      ]),
+    ).toEqual({ b: 'g2' })
   })
 })

@@ -19,7 +19,12 @@ export type AttentionSignal =
   | { type: 'dismiss' }
   | { type: 'dnd'; on: boolean }
 
-export const initialAttention = (visible = true): AttentionState => ({ phase: visible ? 'visible' : 'hiddenIdle', items: [], kept: [], dnd: false })
+export const initialAttention = (visible = true): AttentionState => ({
+  phase: visible ? 'visible' : 'hiddenIdle',
+  items: [],
+  kept: [],
+  dnd: false,
+})
 
 /** The count shown on the tab: the favicon caps it at 9+, the title and the badge show it whole. */
 export const attentionCount = (s: AttentionState): number => s.items.length
@@ -40,7 +45,9 @@ export function attentionReduce(s: AttentionState, sig: AttentionSignal): Attent
       return { ...s, items, kept, phase: items.length ? 'hiddenWithItems' : s.phase }
     }
     case 'dismiss':
-      return s.phase === 'visibleWithDigest' ? { ...s, phase: 'visible', items: [], kept: [] } : { ...s, items: [], kept: [], phase: s.phase === 'hiddenWithItems' ? 'hiddenIdle' : s.phase }
+      return s.phase === 'visibleWithDigest'
+        ? { ...s, phase: 'visible', items: [], kept: [] }
+        : { ...s, items: [], kept: [], phase: s.phase === 'hiddenWithItems' ? 'hiddenIdle' : s.phase }
     case 'dnd':
       return { ...s, dnd: sig.on }
   }

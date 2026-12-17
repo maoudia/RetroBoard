@@ -8,7 +8,10 @@ const shareLink = async (page: Page) => {
   return link
 }
 
-test('participants chat on the board; the unread badge, the clear button and the panel follow (change board-chat)', async ({ page, browser }) => {
+test('participants chat on the board; the unread badge, the clear button and the panel follow (change board-chat)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   const { page: bob, ctx } = await join(browser, await shareLink(page), 'Bob')
 
@@ -35,7 +38,12 @@ test('participants chat on the board; the unread badge, the clear button and the
 
   // Accessibility of the open panel (once its entrance animation is over: axe reads half-faded colours otherwise).
   await settle(page)
-  const found = (await axe(page).include('[data-testid="chat-panel"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}: ${v.nodes[0]?.failureSummary}`)
+  const found = (
+    await axe(page)
+      .include('[data-testid="chat-panel"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+  ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}: ${v.nodes[0]?.failureSummary}`)
   expect(found).toEqual([])
 
   // Only the facilitator clears, and everyone sees it empty.
@@ -68,7 +76,10 @@ test('the chat is a lateral drawer on a phone that fits the screen (change board
   await expect(page.getByTestId('chat-panel')).toHaveCount(0)
 })
 
-test('the chat floats: it never moves the columns, slides to the other side, shrinks to a bubble with the unread count (change toast-notifications-v2)', async ({ page, browser }) => {
+test('the chat floats: it never moves the columns, slides to the other side, shrinks to a bubble with the unread count (change toast-notifications-v2)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   const link = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
@@ -92,7 +103,9 @@ test('the chat floats: it never moves the columns, slides to the other side, shr
   expect(Math.abs(after.height - before.height)).toBeLessThan(1)
   const right = (await page.getByTestId('chat-panel').boundingBox())!
   await page.getByTestId('chat-flip').click()
-  await expect(async () => expect((await page.getByTestId('chat-panel').boundingBox())!.x).toBeLessThan(right.x)).toPass()
+  await expect(async () =>
+    expect((await page.getByTestId('chat-panel').boundingBox())!.x).toBeLessThan(right.x),
+  ).toPass()
   await page.getByTestId('chat-minimize').click()
   await expect(page.getByTestId('chat-bubble')).toBeVisible()
   await bob.page.getByTestId('btn-chat').click()

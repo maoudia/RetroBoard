@@ -21,7 +21,12 @@ test.describe('passcode by default', () => {
     await expect(field).toHaveAttribute('readonly', '')
     await expect(page.getByTestId('passcode-regen')).toHaveCount(0)
     await expect(page.getByTestId('passcode-generator')).toHaveCount(0)
-    const found = (await axe(page).include('[data-testid="passcode-block"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="passcode-block"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
   })
 
@@ -91,11 +96,19 @@ test.describe('passcode by default', () => {
     await expect(page.getByTestId('passcode-strength')).toContainText(/Fort|Strong/)
     await page.getByTestId('passcode-reveal').click()
     await expect(field).toHaveAttribute('type', 'password')
-    const found = (await axe(page).include('[data-testid="passcode-block"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)
+    const found = (
+      await axe(page)
+        .include('[data-testid="passcode-block"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)
     expect(found).toEqual([])
   })
 
-  test('the creator reloads and a returning participant comes back without being asked again', async ({ page, browser }) => {
+  test('the creator reloads and a returning participant comes back without being asked again', async ({
+    page,
+    browser,
+  }) => {
     await page.goto('/new')
     await goStep(page, 'format')
     await page.getByTestId('tab-all').click()
@@ -126,13 +139,19 @@ test.describe('passcode by default', () => {
     await expect(bob.getByTestId('board')).toBeVisible()
     await expect(bob.getByTestId('passcode-input')).toHaveCount(0)
     // Nothing readable is stored: the passcode is sealed in the vault.
-    const stored = await bob.evaluate(() => new Promise<string>((resolve) => {
-      const open = indexedDB.open('retroboard-vault')
-      open.onsuccess = () => {
-        const all = open.result.transaction('codes').objectStore('codes').getAll()
-        all.onsuccess = () => resolve(JSON.stringify(all.result, (_k, v) => (v instanceof ArrayBuffer ? Array.from(new Uint8Array(v)) : v)))
-      }
-    }))
+    const stored = await bob.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          const open = indexedDB.open('retroboard-vault')
+          open.onsuccess = () => {
+            const all = open.result.transaction('codes').objectStore('codes').getAll()
+            all.onsuccess = () =>
+              resolve(
+                JSON.stringify(all.result, (_k, v) => (v instanceof ArrayBuffer ? Array.from(new Uint8Array(v)) : v)),
+              )
+          }
+        }),
+    )
     expect(stored.length).toBeGreaterThan(20)
     expect(stored).not.toContain(code)
   })

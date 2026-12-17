@@ -10,7 +10,11 @@ import WebSocket from 'ws'
 import type { Logger } from '../src/core/logger'
 import type { RoomPort } from '../src/core/room'
 
-interface Spied { server: Server; listen: unknown[]; listener: (req: unknown, res: unknown) => void }
+interface Spied {
+  server: Server
+  listen: unknown[]
+  listener: (req: unknown, res: unknown) => void
+}
 const servers: Spied[] = []
 const ports: RoomPort<unknown>[] = []
 const cores: { open: unknown[][] }[] = []
@@ -27,7 +31,10 @@ vi.mock('node:http', async (importOriginal) => {
       servers.push(spied)
       if (control.listenOverride) {
         const listen = server.listen.bind(server) as (...a: unknown[]) => Server
-        ;(server as unknown as { listen: unknown }).listen = (...args: unknown[]) => { spied.listen = args; return listen(0, '127.0.0.1', args[2]) }
+        ;(server as unknown as { listen: unknown }).listen = (...args: unknown[]) => {
+          spied.listen = args
+          return listen(0, '127.0.0.1', args[2])
+        }
       }
       if (control.addressNull) (server as unknown as { address: unknown }).address = () => null
       return server
@@ -44,7 +51,9 @@ vi.mock('../src/core/room', async (importOriginal) => {
       ports.push(port as RoomPort<unknown>)
       cores.push(this.seen)
     }
-    override full(): boolean { return control.forceFull || super.full() }
+    override full(): boolean {
+      return control.forceFull || super.full()
+    }
     override open(ws: S, rh: string, roomId: string, now: number): void {
       this.seen.open.push([ws])
       super.open(ws, rh, roomId, now)
@@ -56,7 +65,13 @@ vi.mock('../src/core/room', async (importOriginal) => {
 vi.mock('../src/adapters/node-static', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/adapters/node-static')>()
   // The packaged site does not exist in the repository: remember where it was looked for and serve the fixture instead.
-  return { ...real, createAssets: (dir: string) => { assetDirs.push(dir); return real.createAssets(dir.endsWith(join('src', 'public')) ? fixtureDir() : dir) } }
+  return {
+    ...real,
+    createAssets: (dir: string) => {
+      assetDirs.push(dir)
+      return real.createAssets(dir.endsWith(join('src', 'public')) ? fixtureDir() : dir)
+    },
+  }
 })
 
 const { startServer } = await import('../src/adapters/node')
@@ -88,7 +103,14 @@ afterEach(async () => {
 })
 
 const serve = async (options: Partial<Parameters<typeof startServer>[0]> = {}) => {
-  const server = await startServer({ publicDir, port: 0, host: '127.0.0.1', settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0' }, drainMs: 100, ...options })
+  const server = await startServer({
+    publicDir,
+    port: 0,
+    host: '127.0.0.1',
+    settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0' },
+    drainMs: 100,
+    ...options,
+  })
   started.push(server)
   return { server, spied: servers.at(-1)!, base: `ws://127.0.0.1:${server.port}` }
 }
@@ -97,29 +119,62 @@ const ROOM = 'Ab3dEfGhIjKlMnOpQrStUv'
 const connect = (base: string, room = ROOM) => {
   const ws = new WebSocket(`${base}/ws2?room=${room}`, { headers: { Origin: base.replace('ws', 'http') } })
   clients.push(ws)
-  ws.on('error', () => { /* the close event carries the outcome */ })
+  ws.on('error', () => {
+    /* the close event carries the outcome */
+  })
   return ws
 }
 const until = async (test: () => boolean, ms = 3000) => {
   const end = Date.now() + ms
-  while (!test()) { if (Date.now() > end) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 10)) }
+  while (!test()) {
+    if (Date.now() > end) throw new Error('timeout')
+    await new Promise((r) => setTimeout(r, 10))
+  }
 }
 
 /** A request as the Node parser would never hand it over. */
-const fakeReq = (over: Record<string, unknown> = {}) => ({ headers: { host: 'retroboard.example' }, url: '/healthz', method: 'GET', socket: { remoteAddress: '203.0.113.7' }, resume: () => undefined, ...over })
+const fakeReq = (over: Record<string, unknown> = {}) => ({
+  headers: { host: 'retroboard.example' },
+  url: '/healthz',
+  method: 'GET',
+  socket: { remoteAddress: '203.0.113.7' },
+  resume: () => undefined,
+  ...over,
+})
 function fakeRes(opts: { writeHeadFails?: number; headersSent?: boolean; drains?: boolean } = {}) {
   let failures = opts.writeHeadFails ?? 0
-  const out = { status: 0, headers: {} as Record<string, string>, chunks: [] as unknown[], ended: false, headersSent: opts.headersSent ?? false, waited: 0 }
+  const out = {
+    status: 0,
+    headers: {} as Record<string, string>,
+    chunks: [] as unknown[],
+    ended: false,
+    headersSent: opts.headersSent ?? false,
+    waited: 0,
+  }
   const res = {
     ...out,
     writeHead(status: number, headers: Record<string, string> = {}) {
-      if (failures > 0) { failures--; throw new Error('socket gone') }
-      out.status = status; out.headers = headers
+      if (failures > 0) {
+        failures--
+        throw new Error('socket gone')
+      }
+      out.status = status
+      out.headers = headers
     },
-    write(chunk: unknown) { out.chunks.push(chunk); return !opts.drains },
-    once(_event: string, cb: () => void) { out.waited++; cb() },
-    end() { out.ended = true },
-    get headersSent() { return out.headersSent },
+    write(chunk: unknown) {
+      out.chunks.push(chunk)
+      return !opts.drains
+    },
+    once(_event: string, cb: () => void) {
+      out.waited++
+      cb()
+    },
+    end() {
+      out.ended = true
+    },
+    get headersSent() {
+      return out.headersSent
+    },
   }
   return { res, out }
 }
@@ -127,11 +182,24 @@ const flush = () => new Promise((r) => setTimeout(r, 20))
 
 describe('Node adapter: requests the parser never produces', () => {
   it('joins repeated header lines, skips an absent value, and defaults the host, the method and the path', async () => {
-    const { spied } = await serve({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '1', CLIENT_IP_HEADER: 'X-Forwarded-For', TRUSTED_PROXIES: '1' } })
-    const get = async (req: ReturnType<typeof fakeReq>) => { const { res, out } = fakeRes(); spied.listener(req, res); await until(() => out.ended); return out }
+    const { spied } = await serve({
+      settings: {
+        SELF_HOSTED: '1',
+        RATE_LIMIT_PER_MIN: '1',
+        CLIENT_IP_HEADER: 'X-Forwarded-For',
+        TRUSTED_PROXIES: '1',
+      },
+    })
+    const get = async (req: ReturnType<typeof fakeReq>) => {
+      const { res, out } = fakeRes()
+      spied.listener(req, res)
+      await until(() => out.ended)
+      return out
+    }
     const html = { accept: 'text/html' }
     // Two header lines: the client is the last hop. Same last hop, second page: limited. Another last hop: not.
-    const via = (hops: string[]) => fakeReq({ url: '/', headers: { host: 'retroboard.example', ...html, 'x-forwarded-for': hops } })
+    const via = (hops: string[]) =>
+      fakeReq({ url: '/', headers: { host: 'retroboard.example', ...html, 'x-forwarded-for': hops } })
     expect((await get(via(['6.6.6.6', '198.51.100.1']))).status).toBe(200)
     expect((await get(via(['7.7.7.7', '198.51.100.1']))).status).toBe(429)
     expect((await get(via(['6.6.6.6', '198.51.100.2']))).status).toBe(200)
@@ -172,7 +240,13 @@ describe('Node adapter: requests the parser never produces', () => {
   it('answers 426 to an upgrade request that reached the plain handler', async () => {
     const { spied, base } = await serve()
     const { res, out } = fakeRes()
-    spied.listener(fakeReq({ url: `/ws2?room=${ROOM}`, headers: { host: 'retroboard.example', upgrade: 'websocket', origin: 'http://retroboard.example' } }), res)
+    spied.listener(
+      fakeReq({
+        url: `/ws2?room=${ROOM}`,
+        headers: { host: 'retroboard.example', upgrade: 'websocket', origin: 'http://retroboard.example' },
+      }),
+      res,
+    )
     await flush()
     expect(out.status).toBe(426)
     expect(base).toContain('ws://')
@@ -181,7 +255,16 @@ describe('Node adapter: requests the parser never produces', () => {
 
 describe('Node adapter: upgrades the parser never produces', () => {
   const fakeSocket = () => {
-    const socket = Object.assign(new EventEmitter(), { destroyed: false, ended: '' as string, destroy() { socket.destroyed = true }, end(text: string) { socket.ended = text } })
+    const socket = Object.assign(new EventEmitter(), {
+      destroyed: false,
+      ended: '' as string,
+      destroy() {
+        socket.destroyed = true
+      },
+      end(text: string) {
+        socket.ended = text
+      },
+    })
     return socket
   }
 
@@ -198,7 +281,16 @@ describe('Node adapter: upgrades the parser never produces', () => {
   it('refuses an upgrade from an unknown address with the reason of the handler', async () => {
     const { spied } = await serve()
     const socket = fakeSocket()
-    spied.server.emit('upgrade', fakeReq({ socket: {}, url: `/ws2?room=${ROOM}`, headers: { host: 'retroboard.example', upgrade: 'websocket', origin: 'https://evil.example' } }), socket, Buffer.alloc(0))
+    spied.server.emit(
+      'upgrade',
+      fakeReq({
+        socket: {},
+        url: `/ws2?room=${ROOM}`,
+        headers: { host: 'retroboard.example', upgrade: 'websocket', origin: 'https://evil.example' },
+      }),
+      socket,
+      Buffer.alloc(0),
+    )
     await flush()
     expect(socket.ended).toContain('HTTP/1.1 403')
   })
@@ -220,7 +312,18 @@ describe('Node adapter: sockets', () => {
     const ws = connect(base)
     await until(() => ports.length > 0)
     const closes: unknown[][] = []
-    ports[0]!.send({ readyState: 1, OPEN: 1, bufferedAmount: 5 * 1024 * 1024, close: (...a: unknown[]) => closes.push(a), send: () => { throw new Error('queued') } } as never, 'x')
+    ports[0]!.send(
+      {
+        readyState: 1,
+        OPEN: 1,
+        bufferedAmount: 5 * 1024 * 1024,
+        close: (...a: unknown[]) => closes.push(a),
+        send: () => {
+          throw new Error('queued')
+        },
+      } as never,
+      'x',
+    )
     expect(closes).toEqual([[1008, 'Backpressure']])
     ws.close()
   })
@@ -265,7 +368,10 @@ describe('Node adapter: sockets', () => {
       return (real as (...a: unknown[]) => unknown)(fn, ms, ...rest)
     }) as never)
     const { base } = await serve({ idle: { pingMs: 40, idleMs: 100 } })
-    const ws = new WebSocket(`${base}/ws2?room=${ROOM}`, { headers: { Origin: base.replace('ws', 'http') }, autoPong: false })
+    const ws = new WebSocket(`${base}/ws2?room=${ROOM}`, {
+      headers: { Origin: base.replace('ws', 'http') },
+      autoPong: false,
+    })
     clients.push(ws)
     ws.on('error', () => undefined)
     await until(() => delays.length > 0)
@@ -300,7 +406,10 @@ describe('Node adapter: run as a program', () => {
       await import('../src/adapters/node')
     } finally {
       process.argv[1] = argv!
-      for (const key of Object.keys(env)) { if (saved[key] === undefined) Reflect.deleteProperty(process.env, key); else process.env[key] = saved[key] }
+      for (const key of Object.keys(env)) {
+        if (saved[key] === undefined) Reflect.deleteProperty(process.env, key)
+        else process.env[key] = saved[key]
+      }
     }
     const added = process.listeners('SIGTERM').filter((l) => !before.term.includes(l))
     expect(added).toHaveLength(1)
@@ -314,7 +423,14 @@ describe('Node adapter: run as a program', () => {
   }
 
   it('starts from the environment and stops once on a signal', async () => {
-    const exit = await run({ PUBLIC_DIR: publicDir, PORT: '0', HOST: '127.0.0.1', MAX_CONNECTIONS_PER_ADDRESS: '5', MAX_CONNECTS_PER_MINUTE: '', SELF_HOSTED: '1' })
+    const exit = await run({
+      PUBLIC_DIR: publicDir,
+      PORT: '0',
+      HOST: '127.0.0.1',
+      MAX_CONNECTIONS_PER_ADDRESS: '5',
+      MAX_CONNECTS_PER_MINUTE: '',
+      SELF_HOSTED: '1',
+    })
     expect(exit).toHaveBeenCalledTimes(1)
     expect(exit).toHaveBeenCalledWith(0)
   })

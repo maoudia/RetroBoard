@@ -31,7 +31,9 @@ export function useShortcuts() {
 
   const columns = () => [...document.querySelectorAll<HTMLElement>('section[data-anchor-kind="column"]')]
   const notesOf = (col: HTMLElement) => [...col.querySelectorAll<HTMLElement>('article.note[data-anchor-kind="note"]')]
-  const focusedNote = () => (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('article.note[data-anchor-kind="note"]') ?? null
+  const focusedNote = () =>
+    (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('article.note[data-anchor-kind="note"]') ??
+    null
   const activeColumn = () => {
     const cols = columns()
     const el = document.activeElement as HTMLElement | null
@@ -86,7 +88,10 @@ export function useShortcuts() {
     'note.next': () => moveNote(1),
     'column.prev': () => moveColumn(-1),
     'column.next': () => moveColumn(1),
-    'note.edit': () => { const id = focusedNoteId(); if (id) ui.editNoteId = id },
+    'note.edit': () => {
+      const id = focusedNoteId()
+      if (id) ui.editNoteId = id
+    },
     'focus.clear': () => (document.activeElement as HTMLElement | null)?.blur(),
     'note.new': () => {
       const col = columns()[Math.max(0, activeColumn())]
@@ -94,15 +99,41 @@ export function useShortcuts() {
       area?.focus()
       area?.scrollIntoView({ block: 'nearest' })
     },
-    'drafts.publish': () => { if (drafts.count) publish(drafts.drafts.map((d) => d.id)) },
-    'filter.open': () => { ui.filterOpen = true },
+    'drafts.publish': () => {
+      if (drafts.count) publish(drafts.drafts.map((d) => d.id))
+    },
+    'filter.open': () => {
+      ui.filterOpen = true
+    },
     // Up and down style: v gives an up, Shift+v takes my choice back.
-    'vote.add': () => { const id = focusedNoteId(); if (!id) return; if (board.settings?.voteStyle === 'updown') board.commands.setChoice('note', id, 'up'); else board.commands.addVote('note', id) },
-    'vote.remove': () => { const id = focusedNoteId(); if (!id) return; if (board.settings?.voteStyle === 'updown') board.commands.setChoice('note', id, null); else board.commands.removeVote('note', id) },
-    'note.zoom': () => { const id = focusedNoteId(); if (id) openZoom(id, focusedNote()?.closest<HTMLElement>('[data-testid^="cluster-inline-"]')?.dataset.sourceId ?? null) },
-    'note.color': () => { const id = focusedNoteId(); if (id) ui.openPalette(id) },
-    'presenter.toggle': () => { ui.presenter = !ui.presenter },
-    'writing.toggle': () => { const l = useLayoutStore(); l.setWritingHidden(!l.writingHidden) },
+    'vote.add': () => {
+      const id = focusedNoteId()
+      if (!id) return
+      if (board.settings?.voteStyle === 'updown') board.commands.setChoice('note', id, 'up')
+      else board.commands.addVote('note', id)
+    },
+    'vote.remove': () => {
+      const id = focusedNoteId()
+      if (!id) return
+      if (board.settings?.voteStyle === 'updown') board.commands.setChoice('note', id, null)
+      else board.commands.removeVote('note', id)
+    },
+    'note.zoom': () => {
+      const id = focusedNoteId()
+      if (id)
+        openZoom(id, focusedNote()?.closest<HTMLElement>('[data-testid^="cluster-inline-"]')?.dataset.sourceId ?? null)
+    },
+    'note.color': () => {
+      const id = focusedNoteId()
+      if (id) ui.openPalette(id)
+    },
+    'presenter.toggle': () => {
+      ui.presenter = !ui.presenter
+    },
+    'writing.toggle': () => {
+      const l = useLayoutStore()
+      l.setWritingHidden(!l.writingHidden)
+    },
     'zoom.in': () => zoomTo(stepZoom(layout.zoom, 1)),
     'zoom.out': () => zoomTo(stepZoom(layout.zoom, -1)),
     'zoom.reset': () => zoomTo(DEFAULT_ZOOM),
@@ -113,7 +144,8 @@ export function useShortcuts() {
     'timer.toggle': () => {
       const a = board.snapshot?.agenda
       if (a && a.current >= 0 && a.current < a.phases.length) {
-        if (a.pausedAt === null) board.commands.pauseAgenda(); else board.commands.startAgenda()
+        if (a.pausedAt === null) board.commands.pauseAgenda()
+        else board.commands.startAgenda()
       } else if (a && a.current < 0) board.commands.startAgenda()
       else if (board.timer?.running) board.commands.pauseTimer()
       else board.commands.startTimer()
@@ -126,15 +158,24 @@ export function useShortcuts() {
 
   function onKey(e: KeyboardEvent) {
     const owner = keyboardOwner(e.target)
-    const match = resolveShortcut({
-      key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey, isComposing: e.isComposing,
-      altGraph: e.getModifierState('AltGraph'),
-    }, {
-      enabled: settings.s.shortcuts,
-      ...owner,
-      dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'),
-      facilitator: board.access.canSteer,
-    })
+    const match = resolveShortcut(
+      {
+        key: e.key,
+        code: e.code,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        shiftKey: e.shiftKey,
+        isComposing: e.isComposing,
+        altGraph: e.getModifierState('AltGraph'),
+      },
+      {
+        enabled: settings.s.shortcuts,
+        ...owner,
+        dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'),
+        facilitator: board.access.canSteer,
+      },
+    )
     if (!match) return
     e.preventDefault()
     actions[match.id](match.digit)

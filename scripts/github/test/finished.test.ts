@@ -12,14 +12,21 @@ const put = (dir: string, rel: string, tasks: string) => {
 
 describe('finished issues', () => {
   it('reads groups and ignores sections without tasks', () => {
-    expect(groupsOf('# Tasks\n\n## 1. One\n- [x] a\n- [ ] b\n\n## Notes\n- [ ] not a group\n')).toEqual([{ n: '1', title: 'One', open: 1, done: 1 }])
+    expect(groupsOf('# Tasks\n\n## 1. One\n- [x] a\n- [ ] b\n\n## Notes\n- [ ] not a group\n')).toEqual([
+      { n: '1', title: 'One', open: 1, done: 1 },
+    ])
   })
 
   it('lists a finished group of a running change, and the epic only when every group is finished', () => {
     const dir = mkdtempSync(join(tmpdir(), 'fin-'))
     put(dir, 'half', '## 1. Done one\n- [x] a\n\n## 2. Open one\n- [ ] b\n')
     put(dir, 'all', '## 1. First\n- [x] a\n\n## 2. Second\n- [X] b\n')
-    expect(finishedTitles(dir).sort()).toEqual(['[all] 1. First', '[all] 2. Second', '[epic] all', '[half] 1. Done one'])
+    expect(finishedTitles(dir).sort()).toEqual([
+      '[all] 1. First',
+      '[all] 2. Second',
+      '[epic] all',
+      '[half] 1. Done one',
+    ])
   })
 
   it('treats an archived change as finished, whatever its boxes say', () => {

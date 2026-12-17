@@ -19,7 +19,10 @@ async function peerRow(page: import('@playwright/test').Page, name: string) {
 test.describe('move the team to a fresh link (facilitator-moderation)', () => {
   test.skip(({ isMobile }) => isMobile, 'facilitator menus are covered on desktop')
 
-  test('removes Carol and moves Alice and Bob to a new link with the same board; Carol is out and the old link holds nothing', async ({ page, browser }) => {
+  test('removes Carol and moves Alice and Bob to a new link with the same board; Carol is out and the old link holds nothing', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     const oldUrl = await shareUrl(page)
     const bob = await join(browser, oldUrl, 'Bob')
@@ -71,7 +74,9 @@ test.describe('move the team to a fresh link (facilitator-moderation)', () => {
     const lateTab = await late.newPage()
     await lateTab.goto(oldUrl)
     // Closed for anyone who sees the closing (the relay still holds it for a while), empty for a room it has forgotten.
-    await expect(lateTab.getByTestId('board-closed').or(lateTab.getByTestId('board-waiting'))).toBeVisible({ timeout: 20_000 })
+    await expect(lateTab.getByTestId('board-closed').or(lateTab.getByTestId('board-waiting'))).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(lateTab.getByTestId('board')).toHaveCount(0)
     await expect(lateTab.locator('article.note')).toHaveCount(0)
 

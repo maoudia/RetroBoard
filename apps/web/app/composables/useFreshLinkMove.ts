@@ -13,7 +13,11 @@ export function useFreshLinkMove() {
   const { $ports } = useNuxtApp()
 
   /** `next` makes the new ring from the current one; `before` runs once the new room is ready to be written (the removal). False when it failed. */
-  async function move(next: (current: KeyRing) => KeyRing, removing: string | null, before: () => boolean = () => true): Promise<boolean> {
+  async function move(
+    next: (current: KeyRing) => KeyRing,
+    removing: string | null,
+    before: () => boolean = () => true,
+  ): Promise<boolean> {
     const invite = inviteFromHash(route.hash)
     if (invite?.kind !== 'encrypted') return false
     ui.moving = true

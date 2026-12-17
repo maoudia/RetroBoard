@@ -1,14 +1,28 @@
 import { describe, expect, it, vi } from 'vitest'
 import { PLAIN_KEY, readPlain, writePlain } from '../app/poker/plain'
 
-vi.hoisted(() => { (globalThis as { ref?: unknown }).ref = (value: unknown) => ({ value }) })
+vi.hoisted(() => {
+  ;(globalThis as { ref?: unknown }).ref = (value: unknown) => ({ value })
+})
 
 /** "Plain cards" is a person's own, kept by the poker pages (change poker-deck-studio, task 1.4). */
 const memory = () => {
   const kept = new Map<string, string>()
-  return { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) } }
+  return {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      kept.set(k, v)
+    },
+  }
 }
-const broken = { getItem: () => { throw new Error('no storage') }, setItem: () => { throw new Error('no storage') } }
+const broken = {
+  getItem: () => {
+    throw new Error('no storage')
+  },
+  setItem: () => {
+    throw new Error('no storage')
+  },
+}
 
 describe('plain cards', () => {
   it('is off by default and survives a reload once on', () => {

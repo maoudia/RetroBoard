@@ -1,7 +1,29 @@
 import { isSolo } from '~/utils/solo'
-import { type ActionItem, allowedInPhase, countsHidden as hidesCounts, DEFAULT_NOTE_MAX_LENGTH, type CommandType, type ErrorCode, type KeyRing, PRIVILEGED_COMMANDS, roomWords, type Snapshot } from '@retroboard/domain'
+import {
+  type ActionItem,
+  allowedInPhase,
+  countsHidden as hidesCounts,
+  DEFAULT_NOTE_MAX_LENGTH,
+  type CommandType,
+  type ErrorCode,
+  type KeyRing,
+  PRIVILEGED_COMMANDS,
+  roomWords,
+  type Snapshot,
+} from '@retroboard/domain'
 import type { BoardTransport, ConnectionStatus, Identity, TransportFactory } from '~/transport'
-import { type AgentInviteRequest, type BoardNotice, buildColumnItems, createBoardCommands, everyoneKnowsUnpublish, phaseAvailability, type RecoveredDraft, type OwnCursor, type OwnFocus, type SortMode } from '@retroboard/application'
+import {
+  type AgentInviteRequest,
+  type BoardNotice,
+  buildColumnItems,
+  createBoardCommands,
+  everyoneKnowsUnpublish,
+  phaseAvailability,
+  type RecoveredDraft,
+  type OwnCursor,
+  type OwnFocus,
+  type SortMode,
+} from '@retroboard/application'
 
 /**
  * View model of a board: holds the latest snapshot and exposes the board use cases.
@@ -54,22 +76,40 @@ export const useBoardStore = defineStore('board', () => {
         snapshot.value = next
         for (const l of listeners) l(prev, next)
       },
-      onError: (code) => { lastError.value = { code, at: Date.now() } },
-      onStatus: (s) => { status.value = s },
-      onAccessDenied: () => { accessDenied.value = true },
-      onMoved: (m) => { moved.value = m },
+      onError: (code) => {
+        lastError.value = { code, at: Date.now() }
+      },
+      onStatus: (s) => {
+        status.value = s
+      },
+      onAccessDenied: () => {
+        accessDenied.value = true
+      },
+      onMoved: (m) => {
+        moved.value = m
+      },
       onNotice: (n) => {
         if (n.kind === 'newer-version') newerVersion.value = true
         else if (n.kind === 'poker-room') pokerRoom.value = true
         else lastNotice.value = { ...n, at: Date.now() }
       },
-      onCursor: (c, name) => { if (cursorsEnabled()) live.setCursor(c, name) },
+      onCursor: (c, name) => {
+        if (cursorsEnabled()) live.setCursor(c, name)
+      },
       onFocus: (f, name) => live.setFocus(f, name),
       onPeerLeft: (conn) => live.drop(conn),
-      onRoomFull: (full) => { roomFull.value = full },
-      onLinks: (s) => { links.value = s },
-      onReplica: (state) => { replicaFailing.value = state === 'failing' },
-      onLocalCopy: (n) => { localCopy.value = n },
+      onRoomFull: (full) => {
+        roomFull.value = full
+      },
+      onLinks: (s) => {
+        links.value = s
+      },
+      onReplica: (state) => {
+        replicaFailing.value = state === 'failing'
+      },
+      onLocalCopy: (n) => {
+        localCopy.value = n
+      },
     })
     transport.connect(identity)
   }
@@ -83,37 +123,70 @@ export const useBoardStore = defineStore('board', () => {
     status.value = 'closed'
   }
 
-  function updateIdentity(identity: Identity) { transport?.updateIdentity(identity) }
+  function updateIdentity(identity: Identity) {
+    transport?.updateIdentity(identity)
+  }
   /** Writes the pending local copy now (the page is going away). */
   const flush = () => transport?.flush?.() ?? Promise.resolve()
   /** Nobody holds this board and the facilitator chose to start a new one in this room. */
   const startBoard = () => transport?.startBoard?.()
   /** Encrypted boards: my access. Legacy boards have no roles: everybody may steer. */
-  const access = computed(() => snapshot.value?.access ?? { role: 'facilitator' as const, canSteer: true, bypassesPhase: true, canManageRoles: false, isLead: true })
+  const access = computed(
+    () =>
+      snapshot.value?.access ?? {
+        role: 'facilitator' as const,
+        canSteer: true,
+        bypassesPhase: true,
+        canManageRoles: false,
+        isLead: true,
+      },
+  )
   /** Phase rules: may I do this now? Facilitators always may. */
   // Open boards: steering commands are open to all, content commands still follow the phase.
   /** Phase cue for a command: open, closed (why, and when it opens) or open for me as facilitator. */
-  const availability = (command: CommandType) => phaseAvailability(snapshot.value?.agenda ?? null, command, access.value.bypassesPhase)
-  const allowed = (command: CommandType) => access.value.bypassesPhase || (access.value.canSteer && PRIVILEGED_COMMANDS.has(command)) || allowedInPhase(snapshot.value?.agenda ?? null, command)
+  const availability = (command: CommandType) =>
+    phaseAvailability(snapshot.value?.agenda ?? null, command, access.value.bypassesPhase)
+  const allowed = (command: CommandType) =>
+    access.value.bypassesPhase ||
+    (access.value.canSteer && PRIVILEGED_COMMANDS.has(command)) ||
+    allowedInPhase(snapshot.value?.agenda ?? null, command)
   /** Every person present announced `note.unpublish`: older clients would keep the idea on their board (rolling update, change note-edit-and-unpublish). */
   const unpublishKnown = computed(() => everyoneKnowsUnpublish(snapshot.value?.peers ?? []))
   /** My ideas an unpublish took off the board, from the signed log (memoised by the transport). */
   const recovered = (): RecoveredDraft[] => transport?.recovered?.() ?? []
-  const sendRole = (change: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.claim' | 'participant.hide' | 'participant.unhide' | 'participant.remove', key: string) => transport?.sendRole?.(change, key) ?? false
+  const sendRole = (
+    change:
+      | 'role.delegate'
+      | 'role.revoke'
+      | 'role.handover'
+      | 'role.claim'
+      | 'participant.hide'
+      | 'participant.unhide'
+      | 'participant.remove',
+    key: string,
+  ) => transport?.sendRole?.(change, key) ?? false
   const sendKind = (kind: 'human' | 'agent') => transport?.sendKind?.(kind) ?? false
   const inviteAgent = (invite: AgentInviteRequest) => transport?.inviteAgent?.(invite) ?? Promise.resolve(null)
-  const changeAgent = (key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }) => transport?.changeAgent?.(key, change) ?? false
+  const changeAgent = (key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }) =>
+    transport?.changeAgent?.(key, change) ?? false
   const sendRename = (key: string, name: string) => transport?.sendRename?.(key, name) ?? false
   /** Facilitator: freezes who a move to a fresh link would address and returns how many can be sent the new link. */
   const beginMove = (removing: string | null) => transport?.beginMove?.(removing) ?? 0
   const beginUpgrade = () => transport?.beginUpgrade?.() ?? Promise.resolve(0)
-  const moveToFreshLink = (removing: string | null, ring: KeyRing) => transport?.moveToFreshLink?.(removing, ring) ?? Promise.resolve(null)
+  const moveToFreshLink = (removing: string | null, ring: KeyRing) =>
+    transport?.moveToFreshLink?.(removing, ring) ?? Promise.resolve(null)
   /** Encrypted boards only: export and restore of the board file (.retro). */
   /** Three words everyone sees for this board (shared boards only), in the board's language. */
-  const roomCode = computed(() => (roomId.value && !isSolo(roomId.value) && snapshot.value ? roomWords(roomId.value, snapshot.value.settings.locale ?? 'fr').join(' · ') : null))
+  const roomCode = computed(() =>
+    roomId.value && !isSolo(roomId.value) && snapshot.value
+      ? roomWords(roomId.value, snapshot.value.settings.locale ?? 'fr').join(' · ')
+      : null,
+  )
   /** My actor id on this board (session key on encrypted boards): who I am in talk turns. */
   const myKey = computed(() => snapshot.value?.peers.find((p) => p.me)?.key ?? null)
-  const sendCursor = (c: OwnCursor) => { if (cursorsEnabled()) transport?.sendCursor?.(c) }
+  const sendCursor = (c: OwnCursor) => {
+    if (cursorsEnabled()) transport?.sendCursor?.(c)
+  }
   const sendFocus = (f: OwnFocus) => transport?.sendFocus?.(f)
   const canUseBoardFile = () => typeof transport?.exportBoardFile === 'function'
   const exportBoardFile = () => transport?.exportBoardFile?.() ?? Promise.resolve(null)
@@ -121,7 +194,14 @@ export const useBoardStore = defineStore('board', () => {
   /** How many of my reversible actions can still be undone (Ctrl+Z). */
   const undoDepth = ref(0)
   const redoDepth = ref(0)
-  const commands = createBoardCommands({ channel: () => transport, view: () => snapshot.value, onHistory: (n, r) => { undoDepth.value = n; redoDepth.value = r } })
+  const commands = createBoardCommands({
+    channel: () => transport,
+    view: () => snapshot.value,
+    onHistory: (n, r) => {
+      undoDepth.value = n
+      redoDepth.value = r
+    },
+  })
   /** Subscribe to snapshot transitions (animations need the previous one). */
   function onSnapshot(fn: (prev: Snapshot | null, next: Snapshot) => void) {
     listeners.add(fn)
@@ -162,9 +242,68 @@ export const useBoardStore = defineStore('board', () => {
   const groupById = (id: string) => snapshot.value?.groups.find((g) => g.id === id)
 
   return {
-    snapshot, status, lastError, lastNotice, roomId, skew, accessDenied, moved, replicaFailing, newerVersion, pokerRoom, localCopy, roomFull, roomCode, links, myKey,
-    connect, disconnect, updateIdentity, flush, startBoard, onSnapshot, commands, undoDepth, redoDepth, sendCursor, sendFocus, canUseBoardFile, exportBoardFile, importBoardFile, access, sendRole, sendKind, inviteAgent, changeAgent, sendRename, beginMove, moveToFreshLink, allowed, availability, unpublishKnown, recovered, beginUpgrade,
-    settings, noteLimit, columns, hiddenColumns, peers, actions, timer, votesLeft, ready, locked, secretVoting, votingEnabled, votingClosed, countsHidden, noteCount, openActions, actionsBySource,
-    itemsFor, noteById, groupById,
+    snapshot,
+    status,
+    lastError,
+    lastNotice,
+    roomId,
+    skew,
+    accessDenied,
+    moved,
+    replicaFailing,
+    newerVersion,
+    pokerRoom,
+    localCopy,
+    roomFull,
+    roomCode,
+    links,
+    myKey,
+    connect,
+    disconnect,
+    updateIdentity,
+    flush,
+    startBoard,
+    onSnapshot,
+    commands,
+    undoDepth,
+    redoDepth,
+    sendCursor,
+    sendFocus,
+    canUseBoardFile,
+    exportBoardFile,
+    importBoardFile,
+    access,
+    sendRole,
+    sendKind,
+    inviteAgent,
+    changeAgent,
+    sendRename,
+    beginMove,
+    moveToFreshLink,
+    allowed,
+    availability,
+    unpublishKnown,
+    recovered,
+    beginUpgrade,
+    settings,
+    noteLimit,
+    columns,
+    hiddenColumns,
+    peers,
+    actions,
+    timer,
+    votesLeft,
+    ready,
+    locked,
+    secretVoting,
+    votingEnabled,
+    votingClosed,
+    countsHidden,
+    noteCount,
+    openActions,
+    actionsBySource,
+    itemsFor,
+    noteById,
+    groupById,
   }
 })

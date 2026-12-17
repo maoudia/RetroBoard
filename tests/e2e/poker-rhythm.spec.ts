@@ -20,8 +20,14 @@ const stories = async (page: Page, list: string) => {
   await page.keyboard.press('Escape')
 }
 
-test('with auto-reveal and quick estimate, the last card reveals the round, a unanimous card is kept and the next story opens', async ({ browser }) => {
-  const { pages: [a, b], contexts, errors } = await room(browser, ['Ann', 'Bob'])
+test('with auto-reveal and quick estimate, the last card reveals the round, a unanimous card is kept and the next story opens', async ({
+  browser,
+}) => {
+  const {
+    pages: [a, b],
+    contexts,
+    errors,
+  } = await room(browser, ['Ann', 'Bob'])
   await stories(a!, 'Alpha\nBeta')
   await rhythm(a!, async (p) => {
     // A voter cannot change the rhythm: the roles button is the moderator's.
@@ -60,9 +66,19 @@ test('with auto-reveal and quick estimate, the last card reveals the round, a un
   await Promise.all(contexts.map((ctx) => ctx.close()))
 })
 
-test('a countdown shows the time left to everyone and reveals the cards already in when it is over', async ({ browser }) => {
-  const { pages: [a, b], contexts, errors } = await room(browser, ['Ann', 'Bob'], async (first) => { await first.clock.install() })
-  await rhythm(a!, async (p) => { await p.getByTestId('poker-countdown').selectOption('15') })
+test('a countdown shows the time left to everyone and reveals the cards already in when it is over', async ({
+  browser,
+}) => {
+  const {
+    pages: [a, b],
+    contexts,
+    errors,
+  } = await room(browser, ['Ann', 'Bob'], async (first) => {
+    await first.clock.install()
+  })
+  await rhythm(a!, async (p) => {
+    await p.getByTestId('poker-countdown').selectOption('15')
+  })
   // The setting is for the rounds to come: play the first one out and open the next.
   await a!.getByTestId('poker-card-2').check({ force: true })
   await a!.getByTestId('poker-reveal').click()

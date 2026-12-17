@@ -30,7 +30,9 @@ describe('exporters', () => {
     expect(csvCell('+33')).toBe('"\'+33"')
     expect(csvCell('say "hi"')).toBe('"say ""hi"""')
     const csv = toCsv(board(), labels)
-    expect(csv.split('\n')[0]).toBe('"export.csv.column","export.csv.group","export.csv.note","export.csv.votes","export.csv.author"')
+    expect(csv.split('\n')[0]).toBe(
+      '"export.csv.column","export.csv.group","export.csv.note","export.csv.votes","export.csv.author"',
+    )
     expect(csv).toContain('"\'=HYPERLINK(""x"")"')
   })
 
@@ -65,9 +67,13 @@ describe('exports respect hidden counts until voting closes', () => {
     h.run({ t: 'vote.down', kind: 'note', id }, { cid: 'bob---client-id-0002', name: 'Bob', showName: false })
     const snap = buildSnapshot(h.state, { cid: alice.cid }, [], h.now)
     const l: ExportLabels = (key, p) => (p ? `${key}:${p.n}:${p.up}:${p.down}` : key)
-    expect(toMarkdown(snap, { date: new Date('2026-10-24T10:00:00Z'), labels: l })).toContain('- Idea (export.score:0:1:1)')
+    expect(toMarkdown(snap, { date: new Date('2026-10-24T10:00:00Z'), labels: l })).toContain(
+      '- Idea (export.score:0:1:1)',
+    )
     const csv = toCsv(snap, l).split('\n')
-    expect(csv[0]).toBe('"export.csv.column","export.csv.group","export.csv.note","export.csv.votes","export.csv.ups","export.csv.downs","export.csv.author"')
+    expect(csv[0]).toBe(
+      '"export.csv.column","export.csv.group","export.csv.note","export.csv.votes","export.csv.ups","export.csv.downs","export.csv.author"',
+    )
     expect(csv[1]!.endsWith(',"","Idea","0","1","1","Alice"')).toBe(true)
     expect(toJson(snap)).not.toContain('myChoice')
   })
@@ -85,6 +91,11 @@ describe('exports respect hidden counts until voting closes', () => {
     const old = { ...snap, notes: snap.notes.map((n) => ({ ...n, votes: 2, ups: undefined, downs: undefined })) }
     expect(toCsv(old, labels).split('\n')[1]!).toContain('"2","","","Alice"')
     const partial = { ...snap, notes: snap.notes.map((n) => ({ ...n, votes: 1, ups: 1, downs: undefined })) }
-    expect(toMarkdown({ ...partial, settings: { ...partial.settings, secretVoting: false }, votesHidden: false } as never, { date: new Date(0), labels: (k, p) => (p ? `${k}:${p.up}:${p.down}` : k) })).toContain('export.score:1:0')
+    expect(
+      toMarkdown({ ...partial, settings: { ...partial.settings, secretVoting: false }, votesHidden: false } as never, {
+        date: new Date(0),
+        labels: (k, p) => (p ? `${k}:${p.up}:${p.down}` : k),
+      }),
+    ).toContain('export.score:1:0')
   })
 })

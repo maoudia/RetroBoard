@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const { t } = useT()
 const props = withDefaults(defineProps<{ open: boolean; title: string; width?: string; closable?: boolean }>(), {
-  width: '520px', closable: true,
+  width: '520px',
+  closable: true,
 })
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 const el = ref<HTMLDialogElement | null>(null)
@@ -12,7 +13,10 @@ function sync() {
   const d = el.value
   if (!d) return
   if (props.open && !d.open) d.showModal()
-  else if (!props.open && d.open) { closingFromProp = true; d.close() }
+  else if (!props.open && d.open) {
+    closingFromProp = true
+    d.close()
+  }
 }
 
 /**
@@ -20,14 +24,20 @@ function sync() {
  * in between (a second confirmation right after the first), reporting it would cancel the new one.
  */
 function onClose() {
-  if (closingFromProp) { closingFromProp = false; sync(); return }
+  if (closingFromProp) {
+    closingFromProp = false
+    sync()
+    return
+  }
   emit('update:open', false)
 }
 watch(() => props.open, sync, { flush: 'post' })
 onMounted(sync)
 // The width is bound once mounted: a closed dialog is part of the prerendered markup, which carries no style attribute (strict CSP).
 const mounted = ref(false)
-onMounted(() => { mounted.value = true })
+onMounted(() => {
+  mounted.value = true
+})
 const widthStyle = computed(() => (mounted.value ? { style: { '--dlg-w': props.width } } : {}))
 
 function onBackdrop(e: MouseEvent) {
@@ -37,8 +47,17 @@ function onBackdrop(e: MouseEvent) {
 
 <template>
   <dialog
-    ref="el" class="dlg" v-bind="widthStyle" :aria-label="title"
-    @close="onClose" @cancel="(e) => { if (!closable) e.preventDefault() }" @click="onBackdrop"
+    ref="el"
+    class="dlg"
+    v-bind="widthStyle"
+    :aria-label="title"
+    @close="onClose"
+    @cancel="
+      (e) => {
+        if (!closable) e.preventDefault()
+      }
+    "
+    @click="onBackdrop"
   >
     <template v-if="open">
       <header class="dlg-head">
@@ -55,8 +74,29 @@ function onBackdrop(e: MouseEvent) {
 </template>
 
 <style scoped>
-.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.25rem .6rem; }
-.dlg-head h2 { font-size: var(--fs-2xl); }
-.dlg-body { padding: .5rem 1.25rem 1.1rem; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.dlg-foot { display: flex; justify-content: flex-end; gap: .6rem; padding: .9rem 1.25rem; border-top: 1px solid var(--border); background: color-mix(in oklab, var(--bg) 40%, var(--surface)); }
+.dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 0.6rem;
+}
+.dlg-head h2 {
+  font-size: var(--fs-2xl);
+}
+.dlg-body {
+  padding: 0.5rem 1.25rem 1.1rem;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.dlg-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklab, var(--bg) 40%, var(--surface));
+}
 </style>

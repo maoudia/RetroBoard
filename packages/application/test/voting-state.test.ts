@@ -17,7 +17,15 @@ describe('voting state', () => {
 
   it('follows the agenda: closed by the phase, open in Vote, overridden by the facilitator until the next phase', () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'vote', minutes: 5 }, { kind: 'close', minutes: 5 }], rules: true })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 5 },
+        { kind: 'vote', minutes: 5 },
+        { kind: 'close', minutes: 5 },
+      ],
+      rules: true,
+    })
     h.run({ t: 'agenda.start' })
     expect(state(h)).toBe('phase-closed')
     h.run({ t: 'agenda.voteOpen', on: true })
@@ -30,7 +38,14 @@ describe('voting state', () => {
 
   it('a closed vote wins over the override', () => {
     const h = harness()
-    h.run({ t: 'agenda.set', phases: [{ kind: 'write', minutes: 5 }, { kind: 'close', minutes: 5 }], rules: true })
+    h.run({
+      t: 'agenda.set',
+      phases: [
+        { kind: 'write', minutes: 5 },
+        { kind: 'close', minutes: 5 },
+      ],
+      rules: true,
+    })
     h.run({ t: 'agenda.start' })
     h.run({ t: 'agenda.voteOpen', on: true })
     h.run({ t: 'vote.close' })

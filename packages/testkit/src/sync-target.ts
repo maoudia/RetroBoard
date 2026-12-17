@@ -4,8 +4,15 @@
  * (`CANARY-title-7f3a`) and assert that none of them reached a target, in any form.
  */
 import {
-  type ObjectInfo, type ObjectPath, type PutOptions, type SyncTargetPort, type TargetCapabilities,
-  TargetError, type TargetErrorCode, isObjectPath, isObjectPrefix,
+  type ObjectInfo,
+  type ObjectPath,
+  type PutOptions,
+  type SyncTargetPort,
+  type TargetCapabilities,
+  TargetError,
+  type TargetErrorCode,
+  isObjectPath,
+  isObjectPrefix,
 } from '@retroboard/application'
 
 export interface MemoryTargetOptions {
@@ -41,7 +48,7 @@ function base64(bytes: Uint8Array): string {
   let out = ''
   for (let i = 0; i < bytes.length; i += 3) {
     const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0)
-    out += B64[n >> 18 & 63]! + B64[n >> 12 & 63]! + B64[n >> 6 & 63]! + B64[n & 63]!
+    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]! + B64[(n >> 6) & 63]! + B64[n & 63]!
   }
   return out
 }
@@ -81,7 +88,11 @@ function needlesOf(canary: string): { form: string; bytes: Uint8Array }[] {
 function contains(haystack: Uint8Array, needle: Uint8Array): boolean {
   if (needle.length === 0 || needle.length > haystack.length) return false
   const head = needle[0]!
-  for (let at = haystack.indexOf(head); at !== -1 && at <= haystack.length - needle.length; at = haystack.indexOf(head, at + 1)) {
+  for (
+    let at = haystack.indexOf(head);
+    at !== -1 && at <= haystack.length - needle.length;
+    at = haystack.indexOf(head, at + 1)
+  ) {
     let i = 1
     while (i < needle.length && haystack[at + i] === needle[i]) i++
     if (i === needle.length) return true
@@ -92,17 +103,25 @@ function contains(haystack: Uint8Array, needle: Uint8Array): boolean {
 const lower = (b: Uint8Array): Uint8Array => b.map((x) => (x >= 65 && x <= 90 ? x + 32 : x))
 
 /** Names the first place a canary shows up, or null. Never echoes bytes beyond the canary the caller supplied. */
-export function findPlaintext(canaries: readonly string[], paths: readonly string[], bodies: readonly Uint8Array[]): string | null {
+export function findPlaintext(
+  canaries: readonly string[],
+  paths: readonly string[],
+  bodies: readonly Uint8Array[],
+): string | null {
   for (const canary of canaries) {
-    if (canary.length < MIN_CANARY) throw new Error(`canary "${canary}" is shorter than ${MIN_CANARY} characters: too short to prove anything`)
+    if (canary.length < MIN_CANARY)
+      throw new Error(`canary "${canary}" is shorter than ${MIN_CANARY} characters: too short to prove anything`)
     const needles = needlesOf(canary)
     for (const path of paths) {
       // Paths are lowercase on every target, so a canary is matched there without regard to case.
       const hay = lower(enc.encode(path))
-      for (const n of needles) if (contains(hay, lower(n.bytes))) return `${n.form} form of "${canary}" in the path "${path}"`
+      for (const n of needles)
+        if (contains(hay, lower(n.bytes))) return `${n.form} form of "${canary}" in the path "${path}"`
     }
     for (const [i, body] of bodies.entries()) {
-      for (const n of needles) if (contains(body, n.bytes)) return `${n.form} form of "${canary}" in the object body #${i} (${body.length} bytes)`
+      for (const n of needles)
+        if (contains(body, n.bytes))
+          return `${n.form} form of "${canary}" in the object body #${i} (${body.length} bytes)`
     }
   }
   return null
@@ -110,7 +129,11 @@ export function findPlaintext(canaries: readonly string[], paths: readonly strin
 
 export function createMemoryTarget(options: MemoryTargetOptions = {}): MemoryTarget {
   const capabilities: TargetCapabilities = {
-    conditionalPut: 'etag', atomicPut: true, listsModifiedTime: true, maxObjectBytes: 16 * 1024 * 1024, ...options.capabilities,
+    conditionalPut: 'etag',
+    atomicPut: true,
+    listsModifiedTime: true,
+    maxObjectBytes: 16 * 1024 * 1024,
+    ...options.capabilities,
   }
   const now = options.now ?? Date.now
   const store = new Map<ObjectPath, { bytes: Uint8Array; etag: string; modifiedAt: number }>()
@@ -122,18 +145,27 @@ export function createMemoryTarget(options: MemoryTargetOptions = {}): MemoryTar
   const enter = (path: string, prefix = false) => {
     seenPaths.push(path)
     const failure = failures.shift()
-    if (failure) throw new TargetError(failure.code, failure.retryAfterMs === undefined ? {} : { retryAfterMs: failure.retryAfterMs })
+    if (failure)
+      throw new TargetError(
+        failure.code,
+        failure.retryAfterMs === undefined ? {} : { retryAfterMs: failure.retryAfterMs },
+      )
     if (!(prefix ? isObjectPrefix(path) : isObjectPath(path))) throw new TargetError('unsupported')
   }
-  const info = (path: string, o: { bytes: Uint8Array; etag: string; modifiedAt: number }): ObjectInfo =>
-    ({ path, size: o.bytes.length, etag: o.etag, modifiedAt: o.modifiedAt })
+  const info = (path: string, o: { bytes: Uint8Array; etag: string; modifiedAt: number }): ObjectInfo => ({
+    path,
+    size: o.bytes.length,
+    etag: o.etag,
+    modifiedAt: o.modifiedAt,
+  })
 
   return {
     kind: 'idb',
     capabilities,
     async *list(prefix) {
       enter(prefix, true)
-      for (const [path, o] of [...store].sort(([a], [b]) => (a < b ? -1 : 1))) if (path.startsWith(prefix)) yield info(path, o)
+      for (const [path, o] of [...store].sort(([a], [b]) => (a < b ? -1 : 1)))
+        if (path.startsWith(prefix)) yield info(path, o)
     },
     async get(path) {
       enter(path)
@@ -145,7 +177,8 @@ export function createMemoryTarget(options: MemoryTargetOptions = {}): MemoryTar
       if (bytes.length > capabilities.maxObjectBytes) throw new TargetError('too-large')
       const current = store.get(path)
       if (opts.ifMatch !== undefined && capabilities.conditionalPut === 'etag') {
-        if (opts.ifMatch === 'absent' ? current : current?.etag !== opts.ifMatch) throw new TargetError('precondition-failed')
+        if (opts.ifMatch === 'absent' ? current : current?.etag !== opts.ifMatch)
+          throw new TargetError('precondition-failed')
       }
       const etag = `e${++version}`
       const copy = bytes.slice()
@@ -162,7 +195,9 @@ export function createMemoryTarget(options: MemoryTargetOptions = {}): MemoryTar
       const o = store.get(path)
       return o ? info(path, o) : null
     },
-    failNext(code, retryAfterMs) { failures.push(retryAfterMs === undefined ? { code } : { code, retryAfterMs }) },
+    failNext(code, retryAfterMs) {
+      failures.push(retryAfterMs === undefined ? { code } : { code, retryAfterMs })
+    },
     objects: () => new Map([...store].map(([p, o]) => [p, o.bytes.slice()])),
     seenPaths,
     seenBodies,

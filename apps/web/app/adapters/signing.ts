@@ -3,16 +3,53 @@
  * kept in sessionStorage so a reload keeps authorship of your notes, gone when the tab closes.
  */
 import type { SignerPort, VerifierPort } from '@retroboard/application'
-import { agreementKeyPair, ballotKeyPair, deriveFacilitatorSeed, fromBase64Url, hkdf, hkdf384, hybridKeyPair, hybridSigningKeys, isHybridId, proofBytes, proveHybrid, signClassicHalf, verifyHybrid, type KeyPair, openFrom, openHybrid, sign, signingKeyPair, toBase64Url, utf8, verify } from '@retroboard/crypto'
+import {
+  agreementKeyPair,
+  ballotKeyPair,
+  deriveFacilitatorSeed,
+  fromBase64Url,
+  hkdf,
+  hkdf384,
+  hybridKeyPair,
+  hybridSigningKeys,
+  isHybridId,
+  proofBytes,
+  proveHybrid,
+  signClassicHalf,
+  verifyHybrid,
+  type KeyPair,
+  openFrom,
+  openHybrid,
+  sign,
+  signingKeyPair,
+  toBase64Url,
+  utf8,
+  verify,
+} from '@retroboard/crypto'
 import type { SessionAgreement } from '~/transport/room-move'
 
 const SESSION_KEY = 'retroboard:session-signing-key'
 
-export interface SeedStore { get(): string | null; set(seed: string): void }
+export interface SeedStore {
+  get(): string | null
+  set(seed: string): void
+}
 
 const sessionSeedStore: SeedStore = {
-  get: () => { try { return sessionStorage.getItem(SESSION_KEY) } catch { return null } },
-  set: (seed) => { try { sessionStorage.setItem(SESSION_KEY, seed) } catch { /* private mode: memory only */ } },
+  get: () => {
+    try {
+      return sessionStorage.getItem(SESSION_KEY)
+    } catch {
+      return null
+    }
+  },
+  set: (seed) => {
+    try {
+      sessionStorage.setItem(SESSION_KEY, seed)
+    } catch {
+      /* private mode: memory only */
+    }
+  },
 }
 
 export async function createSessionSigner(store: SeedStore = sessionSeedStore): Promise<SignerPort> {
@@ -28,7 +65,10 @@ export async function createSessionSigner(store: SeedStore = sessionSeedStore): 
  * seed as the signing key (HKDF, its own label), so a reload keeps it and no second secret is stored. Call after
  * `createSessionSigner`: it creates the seed.
  */
-export async function createSessionAgreement(store: SeedStore = sessionSeedStore, pq = false): Promise<SessionAgreement> {
+export async function createSessionAgreement(
+  store: SeedStore = sessionSeedStore,
+  pq = false,
+): Promise<SessionAgreement> {
   const saved = store.get()
   const seed = saved ? fromBase64Url(saved) : null
   const root = seed?.length === 32 ? seed : (await signingKeyPair()).privateKey
@@ -37,12 +77,24 @@ export async function createSessionAgreement(store: SeedStore = sessionSeedStore
   // post-quantum board, and only when the facilitator asks on an older one (an upgrade), so an older board loads no post-quantum code until then.
   let hybrid: SessionAgreement['hybrid']
   let making: Promise<void> | null = null
-  const ensureHybrid = () => (making ??= (async () => {
-    const keys = await hybridKeyPair(await hkdf384(root, new Uint8Array(), utf8('rb/session-hybrid/v1'), 32))
-    hybrid = { keyId: keys.keyId, bundle: toBase64Url(keys.bundle), open: (sealed, aad, purpose) => openHybrid(keys, sealed, aad, purpose) }
-  })())
+  const ensureHybrid = () =>
+    (making ??= (async () => {
+      const keys = await hybridKeyPair(await hkdf384(root, new Uint8Array(), utf8('rb/session-hybrid/v1'), 32))
+      hybrid = {
+        keyId: keys.keyId,
+        bundle: toBase64Url(keys.bundle),
+        open: (sealed, aad, purpose) => openHybrid(keys, sealed, aad, purpose),
+      }
+    })())
   if (pq) await ensureHybrid()
-  return { publicKey: toBase64Url(pair.publicKey), open: (sealed, aad) => openFrom(pair, sealed, aad), ensureHybrid, get hybrid() { return hybrid } }
+  return {
+    publicKey: toBase64Url(pair.publicKey),
+    open: (sealed, aad) => openFrom(pair, sealed, aad),
+    ensureHybrid,
+    get hybrid() {
+      return hybrid
+    },
+  }
 }
 
 /** Ed25519 seed of a facilitator secret from the link: a 32-byte seed (older boards) or a 16-byte secret expanded to one. */

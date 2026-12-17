@@ -5,7 +5,11 @@ test.beforeEach(async ({ context, browserName }) => {
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 })
 
-test('export by destination: docs as rich HTML, Slack summary, sheets, AI bundle, actions only', async ({ page, browserName, isMobile }) => {
+test('export by destination: docs as rich HTML, Slack summary, sheets, AI bundle, actions only', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 42' })
   await publishNote(page, 0, 'Slow <CI>')
   await page.getByTestId('btn-actions').click()
@@ -63,9 +67,12 @@ test('export by destination: docs as rich HTML, Slack summary, sheets, AI bundle
 })
 
 const bytesOf = (b: Buffer) => (b.length < 1000 ? `${b.length} B` : `${(b.length / 1000).toFixed(1)} kB`)
-const readDownload = async (d: import('@playwright/test').Download) => Buffer.concat(await (await d.createReadStream()).toArray())
+const readDownload = async (d: import('@playwright/test').Download) =>
+  Buffer.concat(await (await d.createReadStream()).toArray())
 
-test('file preview before saving: every format is shown as the user will see it, with its name and size, and Save writes that very file (export-hub 2.3)', async ({ page }) => {
+test('file preview before saving: every format is shown as the user will see it, with its name and size, and Save writes that very file (export-hub 2.3)', async ({
+  page,
+}) => {
   const problems = await collectProblems(page)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 42' })
   await publishNote(page, 0, 'Slow <CI>')
@@ -161,7 +168,9 @@ test('file preview before saving: every format is shown as the user will see it,
   expect(problems).toEqual([])
 })
 
-test('the preview frame is sandboxed, keeps the strict CSP and shows the report with its own stylesheet (export-hub 2.3)', async ({ page }) => {
+test('the preview frame is sandboxed, keeps the strict CSP and shows the report with its own stylesheet (export-hub 2.3)', async ({
+  page,
+}) => {
   const problems = await collectProblems(page)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 42' })
   await publishNote(page, 0, '<img src=x onerror=alert(1)>')
@@ -176,34 +185,61 @@ test('the preview frame is sandboxed, keeps the strict CSP and shows the report 
   expect(await frame.locator('img').count()).toBe(0)
   // The report stylesheet is allowed by hash: the frame looks like the saved file.
   // On the TV screen the dialog is zoomed 1.5x (fix-tv-dialog-scale), so the 1px border computes to 1/1.5 px there.
-  const border = await frame.locator('h2').first().evaluate((h) => getComputedStyle(h).borderBottomWidth)
-  if (await page.locator('html').getAttribute('data-screen') === 'tv') expect(parseFloat(border)).toBeCloseTo(1 / 1.5, 4)
+  const border = await frame
+    .locator('h2')
+    .first()
+    .evaluate((h) => getComputedStyle(h).borderBottomWidth)
+  if ((await page.locator('html').getAttribute('data-screen')) === 'tv')
+    expect(parseFloat(border)).toBeCloseTo(1 / 1.5, 4)
   else expect(border).toBe('1px')
-  expect(await frame.locator('.kpi').first().evaluate((k) => getComputedStyle(k).borderRadius)).toBe('10px')
+  expect(
+    await frame
+      .locator('.kpi')
+      .first()
+      .evaluate((k) => getComputedStyle(k).borderRadius),
+  ).toBe('10px')
   // The page itself still forbids inline styles and scripts, and every other origin.
   const csp = await page.evaluate(async () => (await fetch(location.href)).headers.get('content-security-policy'))
   expect(csp).toContain("default-src 'none'")
   expect(csp).not.toContain('unsafe-')
 
   await settle(page)
-  const violations = (await axe(page).exclude('[data-testid="file-preview-frame"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations
+  const violations = (
+    await axe(page)
+      .exclude('[data-testid="file-preview-frame"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+  ).violations
   expect(violations.map((v) => v.id)).toEqual([])
   expect(problems).toEqual([])
 })
 
-test('Slack webhook: posted straight from the browser, kept on this device, never sent to the relay (export-hub 3.1)', async ({ page, baseURL }) => {
+test('Slack webhook: posted straight from the browser, kept on this device, never sent to the relay (export-hub 3.1)', async ({
+  page,
+  baseURL,
+}) => {
   const problems = await collectProblems(page)
   const hook = 'https://hooks.slack.com/services/T0123ABCD/B0456EFGH/s3cretT0ken123'
-  const seen: { method: string, type: string | undefined, body: string | null }[] = []
+  const seen: { method: string; type: string | undefined; body: string | null }[] = []
   await page.route('https://hooks.slack.com/**', async (route) => {
     const r = route.request()
     seen.push({ method: r.method(), type: await r.headerValue('content-type'), body: r.postData() })
-    await route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'ok' })
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain',
+      headers: { 'access-control-allow-origin': '*' },
+      body: 'ok',
+    })
   })
   // Everything the relay (this origin) could receive: requests and WebSocket frames, both ways.
   const toRelay: string[] = []
-  page.on('request', (r) => { if (r.url().startsWith(baseURL!)) toRelay.push(`${r.method()} ${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`) })
-  page.on('websocket', (ws) => { ws.on('framesent', (f) => toRelay.push(String(f.payload))) })
+  page.on('request', (r) => {
+    if (r.url().startsWith(baseURL!))
+      toRelay.push(`${r.method()} ${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`)
+  })
+  page.on('websocket', (ws) => {
+    ws.on('framesent', (f) => toRelay.push(String(f.payload)))
+  })
 
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 42' })
   await publishNote(page, 0, 'Slow CI')
@@ -220,7 +256,12 @@ test('Slack webhook: posted straight from the browser, kept on this device, neve
   await page.getByTestId('slack-webhook').fill(hook)
   await expect(post).toBeEnabled()
   await settle(page)
-  const violations = (await axe(page).exclude('[data-testid="file-preview-frame"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations
+  const violations = (
+    await axe(page)
+      .exclude('[data-testid="file-preview-frame"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+  ).violations
   expect(violations.map((v) => v.id)).toEqual([])
   await post.click()
   await expect(page.getByText('Posté sur Slack')).toBeVisible()
@@ -244,7 +285,9 @@ test('Slack webhook: posted straight from the browser, kept on this device, neve
   expect(problems).toEqual([])
 })
 
-test('the filter, the new destinations and the passphrase: actions only everywhere, SQLite, repository and backup files (change export-destinations-v2)', async ({ page }) => {
+test('the filter, the new destinations and the passphrase: actions only everywhere, SQLite, repository and backup files (change export-destinations-v2)', async ({
+  page,
+}) => {
   const problems = await collectProblems(page)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 42' })
   await publishNote(page, 0, 'Slow CI')
@@ -259,7 +302,9 @@ test('the filter, the new destinations and the passphrase: actions only everywhe
   }
   const violations = async () => {
     await settle(page)
-    return (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    return (
+      await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    ).violations.map((v) => v.id)
   }
 
   const database = await save('export-sqlite')
@@ -286,7 +331,9 @@ test('the filter, the new destinations and the passphrase: actions only everywhe
   await expect(snippet).toContainText(/git add -- sprint-42-\d{4}-\d{2}-\d{2}\.md/)
   await page.getByTestId('repo-format-json').click()
   await expect(snippet).toContainText('.json')
-  expect(JSON.parse((await save('export-repo')).body.toString('utf8'))).toMatchObject({ settings: { title: 'Sprint 42' } })
+  expect(JSON.parse((await save('export-repo')).body.toString('utf8'))).toMatchObject({
+    settings: { title: 'Sprint 42' },
+  })
   expect(await violations()).toEqual([])
 
   // A short passphrase saves nothing; a long one seals the file, and the commands name the sealed file.

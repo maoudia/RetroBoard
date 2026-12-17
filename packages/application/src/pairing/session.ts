@@ -46,7 +46,10 @@ export function parsePairingMessage(v: unknown): PairingMessage | null {
   if (m.t === 'hello') return isStr(m.sid) && isStr(m.share) ? { t: 'hello', sid: m.sid, share: m.share } : null
   if (m.t === 'share') return isStr(m.share) && isStr(m.tag) ? { t: 'share', share: m.share, tag: m.tag } : null
   if (m.t === 'confirm') return isStr(m.tag) ? { t: 'confirm', tag: m.tag } : null
-  if (m.t === 'sealed') return Number.isSafeInteger(m.seq) && (m.seq as number) >= 0 && isStr(m.box, PAIRING_BOX_CHARS) ? { t: 'sealed', seq: m.seq as number, box: m.box } : null
+  if (m.t === 'sealed')
+    return Number.isSafeInteger(m.seq) && (m.seq as number) >= 0 && isStr(m.box, PAIRING_BOX_CHARS)
+      ? { t: 'sealed', seq: m.seq as number, box: m.box }
+      : null
   return m.t === 'fail' ? { t: 'fail' } : null
 }
 
@@ -118,7 +121,11 @@ export function createPairingSession(options: PairingSessionOptions): PairingSes
     if (text === null) return
     received = message.seq
     let data: unknown
-    try { data = JSON.parse(text) } catch { return }
+    try {
+      data = JSON.parse(text)
+    } catch {
+      return
+    }
     onData(data)
   }
 

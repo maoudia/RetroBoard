@@ -5,7 +5,17 @@
  * applies in one step. Credentials go to the origin they were entered for and nowhere else: every URL is built from it.
  */
 import { type ObjectInfo, type ObjectPath, type SyncTargetPort, TargetError } from '@retroboard/application'
-import { type RemoteDeps, bytesOf, checkPath, checkPrefix, createSender, refusal, serverUrl, xmlBlocks, xmlText } from './shared'
+import {
+  type RemoteDeps,
+  bytesOf,
+  checkPath,
+  checkPrefix,
+  createSender,
+  refusal,
+  serverUrl,
+  xmlBlocks,
+  xmlText,
+} from './shared'
 
 export interface WebdavSettings {
   /** The folder the vault lives in, such as `https://cloud.example/remote.php/dav/files/ann/RetroBoard`. */
@@ -16,11 +26,18 @@ export interface WebdavSettings {
   readonly conditional?: boolean
 }
 
-const PROPFIND = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>'
+const PROPFIND =
+  '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>'
 
-const basic = (user: string, password: string): string => `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`${user}:${password}`)))}`
+const basic = (user: string, password: string): string =>
+  `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`${user}:${password}`)))}`
 
-interface Entry { readonly path: string; readonly folder: boolean; readonly size: number; readonly etag: string }
+interface Entry {
+  readonly path: string
+  readonly folder: boolean
+  readonly size: number
+  readonly etag: string
+}
 
 export type CheckedTarget = SyncTargetPort & {
   check(): Promise<void>
@@ -36,11 +53,16 @@ export function createWebdavTarget(settings: WebdavSettings, deps: RemoteDeps): 
   const auth = { Authorization: basic(settings.username, settings.password) }
   const random = deps.random ?? Math.random
   const root = decodeURIComponent(new URL(base).pathname).replace(/\/+$/, '')
-  const urlOf = (path: string): string => (path === '' ? base : `${base}/${path.split('/').map(encodeURIComponent).join('/')}`)
+  const urlOf = (path: string): string =>
+    path === '' ? base : `${base}/${path.split('/').map(encodeURIComponent).join('/')}`
 
   /** The entries of one folder (itself excluded), or null when it is not there. */
   async function children(folder: string): Promise<Entry[] | null> {
-    const res = await send(`${urlOf(folder)}/`, { method: 'PROPFIND', headers: { ...auth, Depth: '1', 'Content-Type': 'application/xml' }, body: PROPFIND })
+    const res = await send(`${urlOf(folder)}/`, {
+      method: 'PROPFIND',
+      headers: { ...auth, Depth: '1', 'Content-Type': 'application/xml' },
+      body: PROPFIND,
+    })
     if (res.status === 404) return null
     if (res.status !== 207) throw refusal(res.status)
     return parse(await res.text()).filter((e) => e.path !== folder)
@@ -54,13 +76,24 @@ export function createWebdavTarget(settings: WebdavSettings, deps: RemoteDeps): 
       const full = decodeURIComponent(new URL(href, base).pathname).replace(/\/+$/, '')
       if (full !== root && !full.startsWith(`${root}/`)) return []
       const path = full.slice(root.length + 1)
-      return [{ path, folder: /<(?:[\w-]+:)?collection\b/.test(block), size: Number(xmlText(block, 'getcontentlength') ?? 0), etag: xmlText(block, 'getetag') ?? '' }]
+      return [
+        {
+          path,
+          folder: /<(?:[\w-]+:)?collection\b/.test(block),
+          size: Number(xmlText(block, 'getcontentlength') ?? 0),
+          etag: xmlText(block, 'getetag') ?? '',
+        },
+      ]
     })
   }
 
   async function stat(path: ObjectPath): Promise<ObjectInfo | null> {
     checkPath(path)
-    const res = await send(urlOf(path), { method: 'PROPFIND', headers: { ...auth, Depth: '0', 'Content-Type': 'application/xml' }, body: PROPFIND })
+    const res = await send(urlOf(path), {
+      method: 'PROPFIND',
+      headers: { ...auth, Depth: '0', 'Content-Type': 'application/xml' },
+      body: PROPFIND,
+    })
     if (res.status === 404) return null
     if (res.status !== 207) throw refusal(res.status)
     const [entry] = parse(await res.text())
@@ -76,11 +109,16 @@ export function createWebdavTarget(settings: WebdavSettings, deps: RemoteDeps): 
     }
   }
 
-  const etagOf = async (res: Response, path: string): Promise<string> => res.headers.get('ETag') ?? (await stat(path))?.etag ?? ''
+  const etagOf = async (res: Response, path: string): Promise<string> =>
+    res.headers.get('ETag') ?? (await stat(path))?.etag ?? ''
 
   /** A `PUT` that creates the folders it needs when the server says they are missing. */
   async function putAt(path: string, bytes: Uint8Array, headers: Record<string, string>): Promise<Response> {
-    const request = { method: 'PUT', headers: { ...auth, 'Content-Type': 'application/octet-stream', ...headers }, body: bytes as BodyInit }
+    const request = {
+      method: 'PUT',
+      headers: { ...auth, 'Content-Type': 'application/octet-stream', ...headers },
+      body: bytes as BodyInit,
+    }
     let res = await send(urlOf(path), request)
     if (res.status === 409 || res.status === 404) {
       await makeFolders(path)
@@ -91,15 +129,22 @@ export function createWebdavTarget(settings: WebdavSettings, deps: RemoteDeps): 
 
   return {
     kind: 'webdav',
-    capabilities: { conditionalPut: settings.conditional === false ? 'none' : 'etag', atomicPut: true, listsModifiedTime: false, maxObjectBytes: 64 * 1024 * 1024 },
+    capabilities: {
+      conditionalPut: settings.conditional === false ? 'none' : 'etag',
+      atomicPut: true,
+      listsModifiedTime: false,
+      maxObjectBytes: 64 * 1024 * 1024,
+    },
     async *list(prefix) {
       checkPrefix(prefix)
       const folders = [prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/')) : '']
       while (folders.length) {
         const folder = folders.shift()!
         for (const e of (await children(folder)) ?? []) {
-          if (e.folder) { if (`${e.path}/`.startsWith(prefix) || prefix.startsWith(`${e.path}/`)) folders.push(e.path) }
-          else if (e.path.startsWith(prefix) && !e.path.startsWith('tmp/')) yield { path: e.path, size: e.size, etag: e.etag }
+          if (e.folder) {
+            if (`${e.path}/`.startsWith(prefix) || prefix.startsWith(`${e.path}/`)) folders.push(e.path)
+          } else if (e.path.startsWith(prefix) && !e.path.startsWith('tmp/'))
+            yield { path: e.path, size: e.size, etag: e.etag }
         }
       }
     },
@@ -115,18 +160,31 @@ export function createWebdavTarget(settings: WebdavSettings, deps: RemoteDeps): 
       checkPath(path)
       if (opts?.ifMatch !== undefined && opts.ifMatch !== 'absent') {
         // Replacing a version: the object must be there with it, which `If-Match` says for the server.
-        const res = await send(urlOf(path), { method: 'PUT', headers: { ...auth, 'Content-Type': 'application/octet-stream', 'If-Match': opts.ifMatch }, body: bytes as BodyInit })
+        const res = await send(urlOf(path), {
+          method: 'PUT',
+          headers: { ...auth, 'Content-Type': 'application/octet-stream', 'If-Match': opts.ifMatch },
+          body: bytes as BodyInit,
+        })
         if (res.status === 404 || res.status === 409) throw new TargetError('precondition-failed')
         if (!res.ok) throw refusal(res.status)
         return { etag: await etagOf(res, path) }
       }
-      const temp = `tmp/${Math.floor(random() * 0xffffffff).toString(16).padStart(8, '0')}.part`
+      const temp = `tmp/${Math.floor(random() * 0xffffffff)
+        .toString(16)
+        .padStart(8, '0')}.part`
       const staged = await putAt(temp, bytes, {})
       if (!staged.ok) throw refusal(staged.status)
-      const move = () => send(urlOf(temp), { method: 'MOVE', headers: { ...auth, Destination: urlOf(path), Overwrite: opts?.ifMatch === 'absent' ? 'F' : 'T' } })
+      const move = () =>
+        send(urlOf(temp), {
+          method: 'MOVE',
+          headers: { ...auth, Destination: urlOf(path), Overwrite: opts?.ifMatch === 'absent' ? 'F' : 'T' },
+        })
       let res = await move()
       // A missing folder is 409 to the standard and 403 or 404 to some servers.
-      if (res.status === 409 || res.status === 404 || res.status === 403) { await makeFolders(path); res = await move() }
+      if (res.status === 409 || res.status === 404 || res.status === 403) {
+        await makeFolders(path)
+        res = await move()
+      }
       if (!res.ok) {
         await send(urlOf(temp), { method: 'DELETE', headers: auth }).catch(() => undefined)
         throw refusal(res.status)

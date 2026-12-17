@@ -11,17 +11,29 @@ const stories: EstimatedStory[] = [
 
 describe('Jira site and links', () => {
   it('keeps the origin of an https site and drops path, query and fragment', () => {
-    expect(parseJiraSite(' https://demo.atlassian.net/jira/software/projects/DEMO/boards/7?x=1#y ')).toBe('https://demo.atlassian.net')
+    expect(parseJiraSite(' https://demo.atlassian.net/jira/software/projects/DEMO/boards/7?x=1#y ')).toBe(
+      'https://demo.atlassian.net',
+    )
     expect(parseJiraSite('https://jira.example.org:8443/')).toBe('https://jira.example.org:8443')
   })
 
-  it.each(['http://demo.atlassian.net', 'javascript:alert(1)', 'https://user:pw@demo.atlassian.net', 'https://localhost', 'demo.atlassian.net', '', 'ftp://demo.atlassian.net'])('refuses %s as a site', (input) => {
+  it.each([
+    'http://demo.atlassian.net',
+    'javascript:alert(1)',
+    'https://user:pw@demo.atlassian.net',
+    'https://localhost',
+    'demo.atlassian.net',
+    '',
+    'ftp://demo.atlassian.net',
+  ])('refuses %s as a site', (input) => {
     expect(parseJiraSite(input)).toBeNull()
   })
 
   it('builds the link of an issue on the site and nothing else', () => {
     expect(issueLink('https://demo.atlassian.net', 'DEMO-12')).toBe('https://demo.atlassian.net/browse/DEMO-12')
-    expect(issueLink('https://demo.atlassian.net/some/path', 'DEMO-12')).toBe('https://demo.atlassian.net/browse/DEMO-12')
+    expect(issueLink('https://demo.atlassian.net/some/path', 'DEMO-12')).toBe(
+      'https://demo.atlassian.net/browse/DEMO-12',
+    )
     expect(issueLink('', 'DEMO-12')).toBeNull()
     expect(issueLink('http://demo.atlassian.net', 'DEMO-12')).toBeNull()
     expect(issueLink('https://demo.atlassian.net', 'demo-12')).toBeNull()
@@ -60,13 +72,21 @@ describe('Copy for Jira', () => {
 
   it('writes the table as escaped HTML and as tab-separated text', () => {
     const { html, text } = toJiraTable(stories, 'Story Points')
-    expect(html).toBe('<table><tr><th>Issue key</th><th>Summary</th><th>Story Points</th></tr><tr><td>DEMO-1</td><td>Add a coffee card</td><td>3</td></tr><tr><td>DEMO-2</td><td>Say &quot;hello&quot;, then &lt;b&gt;go&lt;/b&gt;</td><td>½</td></tr><tr><td>DEMO-3</td><td>=SUM(A1)</td><td>13</td></tr><tr><td>DEMO-4</td><td>-starts with a dash</td><td>5</td></tr></table>')
-    expect(text).toBe('Issue key\tSummary\tStory Points\nDEMO-1\tAdd a coffee card\t3\nDEMO-2\tSay "hello", then <b>go</b>\t½\nDEMO-3\t=SUM(A1)\t13\nDEMO-4\t-starts with a dash\t5\n')
+    expect(html).toBe(
+      '<table><tr><th>Issue key</th><th>Summary</th><th>Story Points</th></tr><tr><td>DEMO-1</td><td>Add a coffee card</td><td>3</td></tr><tr><td>DEMO-2</td><td>Say &quot;hello&quot;, then &lt;b&gt;go&lt;/b&gt;</td><td>½</td></tr><tr><td>DEMO-3</td><td>=SUM(A1)</td><td>13</td></tr><tr><td>DEMO-4</td><td>-starts with a dash</td><td>5</td></tr></table>',
+    )
+    expect(text).toBe(
+      'Issue key\tSummary\tStory Points\nDEMO-1\tAdd a coffee card\t3\nDEMO-2\tSay "hello", then <b>go</b>\t½\nDEMO-3\t=SUM(A1)\t13\nDEMO-4\t-starts with a dash\t5\n',
+    )
   })
 
   it('trims a title and folds each run of breaks into one space in the text', () => {
-    expect(toJiraTable([{ key: 'DEMO-9', title: ' pad \n', estimate: '1' }], 'SP').text).toBe('Issue key\tSummary\tSP\nDEMO-9\tpad\t1\n')
-    expect(toJiraTable([{ key: 'DEMO-9', title: 'a\n\r\tb', estimate: '1' }], 'SP').text).toBe('Issue key\tSummary\tSP\nDEMO-9\ta b\t1\n')
+    expect(toJiraTable([{ key: 'DEMO-9', title: ' pad \n', estimate: '1' }], 'SP').text).toBe(
+      'Issue key\tSummary\tSP\nDEMO-9\tpad\t1\n',
+    )
+    expect(toJiraTable([{ key: 'DEMO-9', title: 'a\n\r\tb', estimate: '1' }], 'SP').text).toBe(
+      'Issue key\tSummary\tSP\nDEMO-9\ta b\t1\n',
+    )
   })
 
   it('escapes ampersands and keeps a tab or line break in a title from breaking the row', () => {
