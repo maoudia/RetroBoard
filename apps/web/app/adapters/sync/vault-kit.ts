@@ -15,6 +15,8 @@ import type {
 import {
   type Bytes,
   type VaultInfo as CryptoInfo,
+  OBJECT_VERSION,
+  OBJECT_VERSION_2,
   acceptablePassword,
   addRecoveryWrap,
   createVaultInfo,
@@ -51,7 +53,11 @@ const view = (k: { text: string; qr: string }): RecoveryKeyView => ({ text: k.te
 
 export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
   async function open(info: CryptoInfo, master: Bytes): Promise<UnlockedVault> {
-    const sealer = createVaultSealer(await deriveVaultKeys(master, info.vaultId), info.activeKeyId.value)
+    const sealer = createVaultSealer(
+      await deriveVaultKeys(master, info.vaultId),
+      info.activeKeyId.value,
+      info.version >= 2 ? OBJECT_VERSION_2 : OBJECT_VERSION,
+    )
     const engine = createVaultEngine({
       target: ctx.target,
       crypto: sealer,

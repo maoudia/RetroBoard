@@ -313,7 +313,7 @@ async function postSlack() {
               data-testid="export-passphrase"
             />
             <button type="button" class="btn" data-testid="export-passphrase-generate" @click="generate">
-              {{ t('exportHub.passphrase.generate') }}
+              <Icon name="lucide:key-round" /> {{ t('exportHub.passphrase.generate') }}
             </button>
             <p id="export-pass-hint" class="muted small">
               {{ t('exportHub.passphrase.hint', { n: MIN_PASSWORD_LENGTH }) }}

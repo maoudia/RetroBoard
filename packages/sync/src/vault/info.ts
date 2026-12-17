@@ -22,7 +22,7 @@ export interface InfoDoc {
 }
 
 /** The newest format of `info.json` this build reads: a vault asking for a newer reader is refused, not guessed at. */
-export const READER_VERSION = 1
+export const READER_VERSION = 2
 
 const isTimed = (v: unknown): v is Timed<unknown> =>
   typeof v === 'object' && v !== null && Number.isFinite((v as Timed<unknown>).updatedTime) && 'value' in v
