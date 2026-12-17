@@ -8,7 +8,11 @@ const agenda = (current: number, startedAt = 0): AgendaState => ({
     { id: 'b', kind: 'write', plannedMs: 20 * MIN },
     { id: 'c', kind: 'vote', plannedMs: 30 * MIN },
   ],
-  current, startedAt, pausedAt: null, rules: true, autoPublish: true,
+  current,
+  startedAt,
+  pausedAt: null,
+  rules: true,
+  autoPublish: true,
 })
 
 describe('phaseStepper', () => {
@@ -43,7 +47,10 @@ describe('phaseStepper', () => {
 
 describe('phase stepper: real time spent (agenda-clock-v2)', () => {
   it('finished phases carry their recorded time, a skipped one is flagged, the current one runs, the next has none', () => {
-    const a: AgendaState = { ...agenda(2, 0), phases: agenda(2, 0).phases.map((p, i) => (i === 0 ? { ...p, actualMs: 4 * MIN } : p)) }
+    const a: AgendaState = {
+      ...agenda(2, 0),
+      phases: agenda(2, 0).phases.map((p, i) => (i === 0 ? { ...p, actualMs: 4 * MIN } : p)),
+    }
     const s = phaseStepper(a, 90_000)
     expect(s.steps.map((x) => x.spentMs)).toEqual([4 * MIN, 0, 90_000])
     expect(s.steps.map((x) => x.skipped)).toEqual([false, true, false])

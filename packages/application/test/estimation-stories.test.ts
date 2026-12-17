@@ -4,7 +4,12 @@ import { parseStoryList, storyBatches } from '../src'
 
 describe('the story list parser', () => {
   it('reads one story per line, in order, and skips blank lines', () => {
-    expect(parseStoryList('Pay by card\n\n  \nLog in\r\nReset password\rExport')).toEqual([{ title: 'Pay by card' }, { title: 'Log in' }, { title: 'Reset password' }, { title: 'Export' }])
+    expect(parseStoryList('Pay by card\n\n  \nLog in\r\nReset password\rExport')).toEqual([
+      { title: 'Pay by card' },
+      { title: 'Log in' },
+      { title: 'Reset password' },
+      { title: 'Export' },
+    ])
   })
 
   it('is empty for nothing', () => {
@@ -28,14 +33,28 @@ describe('the story list parser', () => {
   })
 
   it('does not take a lookalike for a key', () => {
-    for (const line of ['pay-123 lower case', 'PAY123 no dash', 'PAY-abc letters', 'P-1 one letter', 'ABCDEFGHIJK-1 too long', 'PAY-12345678 too many digits', 'Fix PAY-1 later']) {
+    for (const line of [
+      'pay-123 lower case',
+      'PAY123 no dash',
+      'PAY-abc letters',
+      'P-1 one letter',
+      'ABCDEFGHIJK-1 too long',
+      'PAY-12345678 too many digits',
+      'Fix PAY-1 later',
+    ]) {
       expect(parseStoryList(line)).toEqual([{ title: line }])
     }
   })
 
   it('drops a bullet or a number before the story', () => {
     expect(parseStoryList('- one\n* two\n+ three\n• four\n1. five\n12) six\n- PAY-1: seven')).toEqual([
-      { title: 'one' }, { title: 'two' }, { title: 'three' }, { title: 'four' }, { title: 'five' }, { title: 'six' }, { key: 'PAY-1', title: 'seven' },
+      { title: 'one' },
+      { title: 'two' },
+      { title: 'three' },
+      { title: 'four' },
+      { title: 'five' },
+      { title: 'six' },
+      { key: 'PAY-1', title: 'seven' },
     ])
   })
 
@@ -62,19 +81,38 @@ describe('the story list parser, edges', () => {
   it('reads a bullet and a key after leading spaces, and a bullet needs its space', () => {
     expect(parseStoryList('   - one')).toStrictEqual([{ title: 'one' }])
     expect(parseStoryList('  \t PAY-1: x')).toStrictEqual([{ key: 'PAY-1', title: 'x' }])
-    expect(parseStoryList('123. a\n1.no space\n-x\n+1')).toStrictEqual([{ title: 'a' }, { title: '1.no space' }, { title: '-x' }, { title: '+1' }])
+    expect(parseStoryList('123. a\n1.no space\n-x\n+1')).toStrictEqual([
+      { title: 'a' },
+      { title: '1.no space' },
+      { title: '-x' },
+      { title: '+1' },
+    ])
     expect(parseStoryList('a - b\nsee 1. x')).toStrictEqual([{ title: 'a - b' }, { title: 'see 1. x' }])
   })
 
   it('takes any spacing around the separator of a key, and no separator inside a word', () => {
-    expect(parseStoryList('PAY-1 : x\nPAY-1:x\nPAY-1 -x\nPAY-1- x')).toStrictEqual([{ key: 'PAY-1', title: 'x' }, { key: 'PAY-1', title: 'x' }, { key: 'PAY-1', title: 'x' }, { key: 'PAY-1', title: 'x' }])
-    expect(parseStoryList('PAY-1abc\nPAY-1.5 x\nPAY-1_x')).toStrictEqual([{ title: 'PAY-1abc' }, { title: 'PAY-1.5 x' }, { title: 'PAY-1_x' }])
-    expect(parseStoryList('A12345678-1234567 x\nAB-1')).toStrictEqual([{ key: 'A12345678-1234567', title: 'x' }, { key: 'AB-1', title: 'AB-1' }])
+    expect(parseStoryList('PAY-1 : x\nPAY-1:x\nPAY-1 -x\nPAY-1- x')).toStrictEqual([
+      { key: 'PAY-1', title: 'x' },
+      { key: 'PAY-1', title: 'x' },
+      { key: 'PAY-1', title: 'x' },
+      { key: 'PAY-1', title: 'x' },
+    ])
+    expect(parseStoryList('PAY-1abc\nPAY-1.5 x\nPAY-1_x')).toStrictEqual([
+      { title: 'PAY-1abc' },
+      { title: 'PAY-1.5 x' },
+      { title: 'PAY-1_x' },
+    ])
+    expect(parseStoryList('A12345678-1234567 x\nAB-1')).toStrictEqual([
+      { key: 'A12345678-1234567', title: 'x' },
+      { key: 'AB-1', title: 'AB-1' },
+    ])
   })
 
   it('leaves a story without a key as a title alone, and ends a cut title on a letter', () => {
     expect(parseStoryList('just words')).toStrictEqual([{ title: 'just words' }])
-    expect(parseStoryList(`${'x'.repeat(STORY_TITLE_MAX - 1)} y`)).toStrictEqual([{ title: 'x'.repeat(STORY_TITLE_MAX - 1) }])
+    expect(parseStoryList(`${'x'.repeat(STORY_TITLE_MAX - 1)} y`)).toStrictEqual([
+      { title: 'x'.repeat(STORY_TITLE_MAX - 1) },
+    ])
   })
 })
 
@@ -95,7 +133,10 @@ describe('story batches', () => {
   it('cuts under 16 KiB of JSON whatever the count', () => {
     const batches = storyBatches(Array.from({ length: 80 }, (_, i) => story(i, 200)))
     expect(batches.length).toBeGreaterThan(1)
-    for (const b of batches) { expect(JSON.stringify(b).length).toBeLessThanOrEqual(STORY_BATCH_BYTES); expect(b.length).toBeLessThanOrEqual(STORY_BATCH_MAX) }
+    for (const b of batches) {
+      expect(JSON.stringify(b).length).toBeLessThanOrEqual(STORY_BATCH_BYTES)
+      expect(b.length).toBeLessThanOrEqual(STORY_BATCH_MAX)
+    }
     expect(batches.flat()).toHaveLength(80)
   })
 

@@ -41,7 +41,13 @@ export async function sealCard(roundPublic: string, room: string, voter: string,
 }
 
 /** The deck index inside a ballot, or null when the key is not the round's, or the ballot is another voter's or another round's. */
-export async function openCard(roundPrivate: string, roundPublic: string, room: string, voter: string, sealed: string): Promise<number | null> {
+export async function openCard(
+  roundPrivate: string,
+  roundPublic: string,
+  room: string,
+  voter: string,
+  sealed: string,
+): Promise<number | null> {
   const secret = fromBase64Url(roundPrivate)
   const bytes = fromBase64Url(sealed)
   if (!secret || secret.length !== 32 || !bytes) return null
@@ -65,11 +71,18 @@ const aadPq = (room: string, voter: string, roundKeyId: string) => utf8(`rb/poke
 export async function sealCardPq(roundBundle: string, room: string, voter: string, index: number): Promise<string> {
   const bundle = fromBase64Url(roundBundle)
   if (!bundle) throw new Error('invalid card')
-  return toBase64Url(await sealHybrid(bundle, cardRecord(index), aadPq(room, voter, await keyIdOf(bundle)), 'rb/poker/card'))
+  return toBase64Url(
+    await sealHybrid(bundle, cardRecord(index), aadPq(room, voter, await keyIdOf(bundle)), 'rb/poker/card'),
+  )
 }
 
 /** The deck index inside a ballot, or null when the seed is not the round's, or the ballot is another voter's or another round's. */
-export async function openCardPq(roundSeed: string, room: string, voter: string, sealed: string): Promise<number | null> {
+export async function openCardPq(
+  roundSeed: string,
+  room: string,
+  voter: string,
+  sealed: string,
+): Promise<number | null> {
   const seed = fromBase64Url(roundSeed)
   const bytes = fromBase64Url(sealed)
   if (!seed || seed.length !== 32 || !bytes) return null

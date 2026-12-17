@@ -1,6 +1,13 @@
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
-import { COLUMN_ICONS, LIMITS , localizeTemplate, suggestTemplates, suggestThemeForDate , TEMPLATES  } from '@retroboard/domain'
+import {
+  COLUMN_ICONS,
+  LIMITS,
+  localizeTemplate,
+  suggestTemplates,
+  suggestThemeForDate,
+  TEMPLATES,
+} from '@retroboard/domain'
 
 const lucide = createRequire(import.meta.url)('@iconify-json/lucide/icons.json') as {
   icons: Record<string, unknown>
@@ -68,7 +75,11 @@ describe('suggestThemeForDate', () => {
 
 describe('votable columns by template (change column-voting-scope)', () => {
   it('every format keeps at least one votable column and marks only celebration columns as not votable', () => {
-    for (const t of TEMPLATES) expect(t.columns.some((c) => c.votable !== false), t.id).toBe(true)
+    for (const t of TEMPLATES)
+      expect(
+        t.columns.some((c) => c.votable !== false),
+        t.id,
+      ).toBe(true)
     const ssc = TEMPLATES.find((t) => t.id === 'start-stop-continue')!
     expect(ssc.columns.map((c) => c.votable !== false)).toEqual([true, true, false])
   })
@@ -111,7 +122,10 @@ describe('genre formats (change themes-pop-culture)', () => {
   it('lets the celebration and thanks columns stay out of the vote', () => {
     for (const id of GENRE) {
       const t = TEMPLATES.find((x) => x.id === id)!
-      expect(t.columns.map((c) => c.votable !== false), id).toEqual([false, true, true, false])
+      expect(
+        t.columns.map((c) => c.votable !== false),
+        id,
+      ).toEqual([false, true, true, false])
     }
   })
 })

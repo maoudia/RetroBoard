@@ -11,7 +11,10 @@ export default defineNitroPlugin((nitroApp) => {
       const inline = / style="[^"]+"/.exec(html[part].join(''))
       if (!inline) continue
       const message = `[prerender] ${event.path}: inline style attribute in the ${part} (${inline[0].trim()}). Move it to a stylesheet or bind it after mount.`
-      if (!import.meta.prerender) { console.warn(message); continue }
+      if (!import.meta.prerender) {
+        console.warn(message)
+        continue
+      }
       console.error(message)
       throw createError({ statusCode: 500, statusMessage: 'Inline style attribute in prerendered markup' })
     }

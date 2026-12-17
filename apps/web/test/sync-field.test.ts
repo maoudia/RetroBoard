@@ -87,8 +87,15 @@ describe('field failures', { timeout: 60_000 }, () => {
     await world.run(5_000)
     // Nobody holds the board yet: the phone waits, it never invents one.
     expect(phone.snapshot).toBeNull()
-    const back = await world.join('alice', { facilitator: true, creator: true, replica: alice.replica, seed: alice.opts.seed })
-    expect(await world.until(() => phone.notes.includes('original') && back.notes.includes('original'), 20_000)).toBe(true)
+    const back = await world.join('alice', {
+      facilitator: true,
+      creator: true,
+      replica: alice.replica,
+      seed: alice.opts.seed,
+    })
+    expect(await world.until(() => phone.notes.includes('original') && back.notes.includes('original'), 20_000)).toBe(
+      true,
+    )
   })
 
   // 6. A device whose clock is more than a minute behind. HybridClock.receive caps what it learns at

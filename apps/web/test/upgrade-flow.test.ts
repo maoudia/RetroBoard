@@ -15,7 +15,8 @@ async function team() {
   await createBoardAs(world, alice)
   const bob = await world.join('bob')
   expect(await world.until(() => bob.status === 'open' && bob.snapshot?.peers.length === 2)).toBe(true)
-  alice.note('by alice'); bob.note('by bob')
+  alice.note('by alice')
+  bob.note('by bob')
   expect(await world.until(() => world.converged() && alice.notes.length === 2)).toBe(true)
   return { alice, bob }
 }
@@ -25,7 +26,8 @@ const ask = async (peer: Peer) => {
   return count
 }
 const oldRing = () => ({ roomId: world.roomId, roomKey: world.roomKey, facilitatorSecret: world.facilitatorSecret })
-const next = () => upgradedRing(oldRing(), { roomId: 'UpgradedRoomUpgradedRo', roomKey: toBase64Url(new Uint8Array(32).fill(9)) })
+const next = () =>
+  upgradedRing(oldRing(), { roomId: 'UpgradedRoomUpgradedRo', roomKey: toBase64Url(new Uint8Array(32).fill(9)) })
 
 describe('upgrading an old board', () => {
   it('asks for hybrid keys, moves the team to a q link and keeps notes and authors', async () => {
@@ -45,13 +47,18 @@ describe('upgrading an old board', () => {
     // The new room holds the whole board under the SHA-384 content key of the new 256-bit room key.
     const key = await deriveContentKeyPq(fromBase64Url(ring.roomKey)!, ring.roomId)
     for (const p of [alice, bob]) {
-      const rows = [...(p.replica.rows.get(ring.roomId)?.values() ?? [])].map((d) => JSON.parse(d) as { v: number; room: string; id: string; hlc: number; ct: string })
+      const rows = [...(p.replica.rows.get(ring.roomId)?.values() ?? [])].map(
+        (d) => JSON.parse(d) as { v: number; room: string; id: string; hlc: number; ct: string },
+      )
       expect(rows.length).toBeGreaterThan(3)
       for (const env of rows) expect(await open(key, fromBase64Url(env.ct)!, utf8(envelopeAad(env)))).not.toBeNull()
     }
     // The facilitator link of the upgraded board keeps the secret it had and parses as a post-quantum link.
     const link = formatInvite(ring, 'facilitator')
-    expect(parseInvite(link)).toMatchObject({ kind: 'encrypted', ring: { pq: true, facilitatorSecret: world.facilitatorSecret } })
+    expect(parseInvite(link)).toMatchObject({
+      kind: 'encrypted',
+      ring: { pq: true, facilitatorSecret: world.facilitatorSecret },
+    })
   })
 
   it('does not make a participant of an old board load the hybrid key until the facilitator asks', async () => {

@@ -39,7 +39,11 @@ export function usePublish() {
     const all = prev ? [...prev.items, ...items] : items
     const from = prev ? prev.since : since
     if (prev) dismiss(prev.toastId)
-    const toastId = push(t('publish.done', { n: all.length }), 'ok', UNDO_WINDOW_MS, { label: t('publish.undo'), testid: 'undo-publish', run: () => undo(all, from) })
+    const toastId = push(t('publish.done', { n: all.length }), 'ok', UNDO_WINDOW_MS, {
+      label: t('publish.undo'),
+      testid: 'undo-publish',
+      run: () => undo(all, from),
+    })
     lastBatch = { toastId, items: all, since: from }
     return { ok: true }
   }
@@ -50,11 +54,14 @@ export function usePublish() {
    */
   function keepIfRefused(slice: { columnId: string; text: string; color: number }[]) {
     const sentAt = Date.now()
-    const stop = watch(() => board.lastError, (e) => {
-      if (!e || e.at < sentAt || (e.code !== 'phase' && e.code !== 'locked')) return
-      stop()
-      drafts.restore(slice.map((d) => ({ columnId: d.columnId, text: d.text, color: d.color })))
-    })
+    const stop = watch(
+      () => board.lastError,
+      (e) => {
+        if (!e || e.at < sentAt || (e.code !== 'phase' && e.code !== 'locked')) return
+        stop()
+        drafts.restore(slice.map((d) => ({ columnId: d.columnId, text: d.text, color: d.color })))
+      },
+    )
     setTimeout(stop, 3000)
   }
 

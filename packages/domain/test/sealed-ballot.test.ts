@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { alice, bob, harness } from '@retroboard/testkit'
-import { buildSnapshot, type Command, countsHidden, emptyLedger, type EventBody, foldAll, foldEvent, MAX_REVEAL_ITEMS, type OpenedBallot, SEALED_VOTER, tallyBallots, type VerifiedEvent, votesUsedBy } from '../src'
+import {
+  buildSnapshot,
+  type Command,
+  countsHidden,
+  emptyLedger,
+  type EventBody,
+  foldAll,
+  foldEvent,
+  MAX_REVEAL_ITEMS,
+  type OpenedBallot,
+  SEALED_VOTER,
+  tallyBallots,
+  type VerifiedEvent,
+  votesUsedBy,
+} from '../src'
 
 const carol = { cid: 'carol-client-id-0003', name: 'Carol', showName: false }
 const KEY = 'k'.repeat(43)
@@ -11,8 +25,12 @@ function sealedBoard(over: Record<string, unknown> = {}) {
   const h = harness()
   h.run({ t: 'note.add', columnId: h.col(0), text: 'a' })
   h.run({ t: 'note.add', columnId: h.col(0), text: 'b' })
-  const [a, b] = Object.values(h.state.notes).sort((x, y) => x.text.localeCompare(y.text)).map((n) => n.id) as [string, string]
-  expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: KEY, voteLimit: 3, maxVotesPerItem: 2, ...over }).ok).toBe(true)
+  const [a, b] = Object.values(h.state.notes)
+    .sort((x, y) => x.text.localeCompare(y.text))
+    .map((n) => n.id) as [string, string]
+  expect(
+    h.run({ t: 'settings.update', sealedBallot: true, ballotKey: KEY, voteLimit: 3, maxVotesPerItem: 2, ...over }).ok,
+  ).toBe(true)
   return { h, a, b }
 }
 const snap = (h: ReturnType<typeof harness>, cid = alice.cid) => buildSnapshot(h.state, { cid }, [], h.now)
@@ -23,7 +41,10 @@ describe('sealed ballot mode', () => {
     const h = harness()
     expect(h.state.settings.sealedBallot).toBeUndefined()
     expect(h.run({ t: 'settings.update', sealedBallot: true })).toEqual({ ok: false, error: 'invalid' })
-    expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: 'short' })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: 'short' })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     // A key alone does not switch the mode on.
     expect(h.run({ t: 'settings.update', ballotKey: KEY }).ok).toBe(true)
     expect(h.state.settings.sealedBallot).toBeUndefined()
@@ -53,7 +74,10 @@ describe('sealed ballot mode', () => {
     h.run({ t: 'note.add', columnId: h.col(0), text: 'a' })
     const id = Object.keys(h.state.notes)[0]!
     h.run({ t: 'vote.add', kind: 'note', id })
-    expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: KEY })).toEqual({ ok: false, error: 'not-empty' })
+    expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: KEY })).toEqual({
+      ok: false,
+      error: 'not-empty',
+    })
   })
 
   it('refuses plain votes, so no choice travels in clear', () => {
@@ -70,7 +94,10 @@ describe('casting and withdrawing', () => {
     const { h } = sealedBoard()
     expect(h.run({ t: 'vote.seal', sealed: sealedValue(1) }).ok).toBe(true)
     expect(h.run({ t: 'vote.seal', sealed: sealedValue(2) }, bob).ok).toBe(true)
-    expect(h.state.sealed).toEqual([{ cid: alice.cid, sealed: sealedValue(1) }, { cid: bob.cid, sealed: sealedValue(2) }])
+    expect(h.state.sealed).toEqual([
+      { cid: alice.cid, sealed: sealedValue(1) },
+      { cid: bob.cid, sealed: sealedValue(2) },
+    ])
     expect(votesUsedBy(h.state, alice.cid)).toBe(1)
     expect(snap(h).votesLeft).toBe(2)
   })
@@ -110,7 +137,7 @@ describe('casting and withdrawing', () => {
     expect(h.run({ t: 'vote.seal', sealed: sealedValue(1) })).toEqual({ ok: false, error: 'voting-closed' })
   })
 
-  it('lets a voter withdraw their own ballot and nobody else\'s', () => {
+  it("lets a voter withdraw their own ballot and nobody else's", () => {
     const { h } = sealedBoard()
     h.run({ t: 'vote.seal', sealed: sealedValue(1) })
     h.run({ t: 'vote.seal', sealed: sealedValue(2) }, bob)
@@ -142,28 +169,61 @@ describe('what a participant replica shows', () => {
 describe('tally', () => {
   it('counts per item and carries no voter', () => {
     const { h, a, b } = sealedBoard()
-    const counts = tallyBallots(h.state, [open(alice.cid, 'note', a), open(bob.cid, 'note', a), open(carol.cid, 'note', b)])
-    expect(counts).toEqual([{ kind: 'note', id: a, votes: 2 }, { kind: 'note', id: b, votes: 1 }].sort((x, y) => (x.id < y.id ? -1 : 1)))
+    const counts = tallyBallots(h.state, [
+      open(alice.cid, 'note', a),
+      open(bob.cid, 'note', a),
+      open(carol.cid, 'note', b),
+    ])
+    expect(counts).toEqual(
+      [
+        { kind: 'note', id: a, votes: 2 },
+        { kind: 'note', id: b, votes: 1 },
+      ].sort((x, y) => (x.id < y.id ? -1 : 1)),
+    )
     expect(JSON.stringify(counts)).not.toMatch(/client-id/)
   })
 
   it('drops what a ballot cannot be: unopened, unknown, unvotable, over the per-item cap or the budget', () => {
     const { h, a, b } = sealedBoard()
-    expect(tallyBallots(h.state, [{ cid: alice.cid, choice: null }, open(alice.cid, 'note', 'ghost-id'), open(alice.cid, 'cluster', a)])).toEqual([])
+    expect(
+      tallyBallots(h.state, [
+        { cid: alice.cid, choice: null },
+        open(alice.cid, 'note', 'ghost-id'),
+        open(alice.cid, 'cluster', a),
+      ]),
+    ).toEqual([])
     // maxVotesPerItem 2, voteLimit 3: a, a, (a refused), b, then the budget is spent.
-    const over = tallyBallots(h.state, [open(alice.cid, 'note', a), open(alice.cid, 'note', a), open(alice.cid, 'note', a), open(alice.cid, 'note', b), open(alice.cid, 'note', b)])
-    expect(over).toEqual([{ kind: 'note', id: a, votes: 2 }, { kind: 'note', id: b, votes: 1 }].sort((x, y) => (x.id < y.id ? -1 : 1)))
+    const over = tallyBallots(h.state, [
+      open(alice.cid, 'note', a),
+      open(alice.cid, 'note', a),
+      open(alice.cid, 'note', a),
+      open(alice.cid, 'note', b),
+      open(alice.cid, 'note', b),
+    ])
+    expect(over).toEqual(
+      [
+        { kind: 'note', id: a, votes: 2 },
+        { kind: 'note', id: b, votes: 1 },
+      ].sort((x, y) => (x.id < y.id ? -1 : 1)),
+    )
     // The cap and the budget are per voter: Bob still has all of his.
-    expect(tallyBallots(h.state, [...Array(3).fill(open(alice.cid, 'note', a)), open(bob.cid, 'note', a)])).toEqual([{ kind: 'note', id: a, votes: 3 }])
+    expect(tallyBallots(h.state, [...Array(3).fill(open(alice.cid, 'note', a)), open(bob.cid, 'note', a)])).toEqual([
+      { kind: 'note', id: a, votes: 3 },
+    ])
   })
 
   it('orders items by kind then id, whatever the order of the ballots', () => {
     const { h } = sealedBoard()
     h.run({ t: 'note.add', columnId: h.col(0), text: 'c' })
-    const [n1, n2, n3] = Object.values(h.state.notes).sort((x, y) => x.text.localeCompare(y.text)).map((n) => n.id) as [string, string, string]
+    const [n1, n2, n3] = Object.values(h.state.notes)
+      .sort((x, y) => x.text.localeCompare(y.text))
+      .map((n) => n.id) as [string, string, string]
     h.run({ t: 'note.group', id: n1, ontoId: n2 })
     const g = Object.keys(h.state.groups)[0]!
-    const expected = [{ kind: 'cluster', id: g, votes: 1 }, { kind: 'note', id: n3, votes: 1 }]
+    const expected = [
+      { kind: 'cluster', id: g, votes: 1 },
+      { kind: 'note', id: n3, votes: 1 },
+    ]
     expect(tallyBallots(h.state, [open(alice.cid, 'note', n3), open(bob.cid, 'cluster', g)])).toEqual(expected)
     expect(tallyBallots(h.state, [open(bob.cid, 'cluster', g), open(alice.cid, 'note', n3)])).toEqual(expected)
   })
@@ -172,13 +232,25 @@ describe('tally', () => {
 describe('reveal', () => {
   function voted() {
     const { h, a, b } = sealedBoard()
-    for (const [n, who] of [[1, alice], [2, alice], [3, bob], [4, carol]] as const) h.run({ t: 'vote.seal', sealed: sealedValue(n) }, who)
+    for (const [n, who] of [
+      [1, alice],
+      [2, alice],
+      [3, bob],
+      [4, carol],
+    ] as const)
+      h.run({ t: 'vote.seal', sealed: sealedValue(n) }, who)
     return { h, a, b }
   }
 
   it('turns the counts into anonymous votes, closes voting and works with ranking unchanged', () => {
     const { h, a, b } = voted()
-    const out = h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 3 }, { kind: 'note', id: b, votes: 1 }] })
+    const out = h.run({
+      t: 'vote.reveal',
+      counts: [
+        { kind: 'note', id: a, votes: 3 },
+        { kind: 'note', id: b, votes: 1 },
+      ],
+    })
     expect(out.ok).toBe(true)
     expect(h.state.notes[a]!.voters).toEqual([SEALED_VOTER, SEALED_VOTER, SEALED_VOTER])
     expect(h.state.settings).toMatchObject({ votingClosed: true, sealedRevealed: true })
@@ -196,9 +268,21 @@ describe('reveal', () => {
   })
 
   it.each([
-    ['more votes than ballots', (a: string) => [{ kind: 'note' as const, id: a, votes: 3 }, { kind: 'note' as const, id: 'ghost-note', votes: 2 }]],
+    [
+      'more votes than ballots',
+      (a: string) => [
+        { kind: 'note' as const, id: a, votes: 3 },
+        { kind: 'note' as const, id: 'ghost-note', votes: 2 },
+      ],
+    ],
     ['more on one item than the voters could give', (a: string) => [{ kind: 'note' as const, id: a, votes: 5 }]],
-    ['the same item twice', (a: string) => [{ kind: 'note' as const, id: a, votes: 1 }, { kind: 'note' as const, id: a, votes: 1 }]],
+    [
+      'the same item twice',
+      (a: string) => [
+        { kind: 'note' as const, id: a, votes: 1 },
+        { kind: 'note' as const, id: a, votes: 1 },
+      ],
+    ],
     ['an item that does not exist', () => [{ kind: 'note' as const, id: 'ghost-note', votes: 1 }]],
   ])('ignores a reveal with %s', (_, make) => {
     const { h, a } = voted()
@@ -218,14 +302,20 @@ describe('reveal', () => {
   it('refuses an item that cannot be voted', () => {
     const { h, a } = voted()
     h.run({ t: 'settings.update', votable: 'clusters' })
-    expect(h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 1 }] })).toEqual({ ok: false, error: 'not-votable' })
+    expect(h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 1 }] })).toEqual({
+      ok: false,
+      error: 'not-votable',
+    })
     expect(h.state.settings.sealedRevealed).toBeUndefined()
   })
 
   it('happens once, only in the mode, and the result is final', () => {
     const { h, a } = voted()
     expect(h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 1 }] }).ok).toBe(true)
-    expect(h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 2 }] })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 2 }] })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
     expect(h.run({ t: 'vote.reopen' })).toEqual({ ok: false, error: 'forbidden' })
     expect(h.state.notes[a]!.voters).toHaveLength(1)
     const plain = harness()
@@ -234,29 +324,43 @@ describe('reveal', () => {
 
   it('refuses a reveal larger than the message budget', () => {
     const { h } = voted()
-    const counts = Array.from({ length: MAX_REVEAL_ITEMS + 1 }, (_, i) => ({ kind: 'note' as const, id: `note${String(i).padStart(4, '0')}`, votes: 1 }))
+    const counts = Array.from({ length: MAX_REVEAL_ITEMS + 1 }, (_, i) => ({
+      kind: 'note' as const,
+      id: `note${String(i).padStart(4, '0')}`,
+      votes: 1,
+    }))
     expect(h.run({ t: 'vote.reveal', counts })).toEqual({ ok: false, error: 'invalid' })
   })
 
-  it.each(['vote.reset', 'board.reset'] as const)('starts a new round with %s: ballots and reveal are gone, the mode and key stay', (t) => {
-    const { h, a } = voted()
-    h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 1 }] })
-    expect(h.run({ t }).ok).toBe(true)
-    expect(h.state.sealed).toBeUndefined()
-    expect(h.state.settings).toMatchObject({ sealedBallot: true, ballotKey: KEY })
-    expect(h.state.settings.sealedRevealed).toBeUndefined()
-    // board.reset leaves voting as it was (closed); the facilitator reopens it, which the reveal no longer forbids.
-    expect(h.run({ t: 'vote.reopen' }).ok).toBe(true)
-    expect(h.run({ t: 'vote.seal', sealed: sealedValue(1) }).ok).toBe(true)
-  })
+  it.each(['vote.reset', 'board.reset'] as const)(
+    'starts a new round with %s: ballots and reveal are gone, the mode and key stay',
+    (t) => {
+      const { h, a } = voted()
+      h.run({ t: 'vote.reveal', counts: [{ kind: 'note', id: a, votes: 1 }] })
+      expect(h.run({ t }).ok).toBe(true)
+      expect(h.state.sealed).toBeUndefined()
+      expect(h.state.settings).toMatchObject({ sealedBallot: true, ballotKey: KEY })
+      expect(h.state.settings.sealedRevealed).toBeUndefined()
+      // board.reset leaves voting as it was (closed); the facilitator reopens it, which the reveal no longer forbids.
+      expect(h.run({ t: 'vote.reopen' }).ok).toBe(true)
+      expect(h.run({ t: 'vote.seal', sealed: sealedValue(1) }).ok).toBe(true)
+    },
+  )
 })
 
 describe('in the replicated ledger', () => {
   const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
   const key = (c: string) => c.repeat(42) + 'A'
-  const FAC = key('f'); const ALICE = key('a'); const BOB = key('b')
+  const FAC = key('f')
+  const ALICE = key('a')
+  const BOB = key('b')
   let seq = 0
-  const ev = (author: string, body: EventBody): VerifiedEvent => ({ id: `01J${String(++seq).padStart(23, '0')}`, at: 1_000 + seq * 100, author, body })
+  const ev = (author: string, body: EventBody): VerifiedEvent => ({
+    id: `01J${String(++seq).padStart(23, '0')}`,
+    at: 1_000 + seq * 100,
+    author,
+    body,
+  })
   const cmd = (author: string, c: Command) => ev(author, { t: 'cmd', cmd: c, name: null, showName: false })
   const noteId = (l: ReturnType<typeof emptyLedger>) => Object.keys(l.board.notes)[0]!
 
@@ -276,7 +380,8 @@ describe('in the replicated ledger', () => {
       const l = round(open)
       expect(l.board.sealed).toHaveLength(2)
       const reveal: Command = { t: 'vote.reveal', counts: [{ kind: 'note', id: noteId(l), votes: 2 }] }
-      for (const who of [ALICE, BOB]) expect(foldEvent(l, cmd(who, reveal))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+      for (const who of [ALICE, BOB])
+        expect(foldEvent(l, cmd(who, reveal))).toMatchObject({ ok: false, reason: 'not-facilitator' })
       const revealed = foldEvent(l, cmd(FAC, reveal))
       expect(revealed.ok).toBe(true)
       expect(revealed.ledger.board.settings.sealedRevealed).toBe(true)
@@ -284,9 +389,15 @@ describe('in the replicated ledger', () => {
   })
 
   it('lets only the facilitator turn the mode on or choose its key, even when everyone facilitates', () => {
-    const l = foldAll(emptyLedger(roomId), [ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC }), cmd(FAC, { t: 'settings.update', openFacilitation: true })])
+    const l = foldAll(emptyLedger(roomId), [
+      ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC }),
+      cmd(FAC, { t: 'settings.update', openFacilitation: true }),
+    ])
     for (const patch of [{ sealedBallot: true, ballotKey: KEY }, { ballotKey: KEY }, { sealedBallot: false }]) {
-      expect(foldEvent(l, cmd(ALICE, { t: 'settings.update', ...patch }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+      expect(foldEvent(l, cmd(ALICE, { t: 'settings.update', ...patch }))).toMatchObject({
+        ok: false,
+        reason: 'not-facilitator',
+      })
     }
     expect(foldEvent(l, cmd(FAC, { t: 'settings.update', sealedBallot: true, ballotKey: KEY })).ok).toBe(true)
   })

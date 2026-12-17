@@ -18,7 +18,10 @@ test.describe('voting v2', () => {
   test('several votes per idea, my vote dots and undo', async ({ page }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     await publishNote(page, 0, 'Pairing')
-    await options(page, async () => { await page.getByTestId('opt-per-item-more').click(); await expect(page.getByTestId('opt-per-item')).toHaveText('2') })
+    await options(page, async () => {
+      await page.getByTestId('opt-per-item-more').click()
+      await expect(page.getByTestId('opt-per-item')).toHaveText('2')
+    })
 
     await voteBtn(page, 'Pairing').click()
     await voteBtn(page, 'Pairing').click()
@@ -33,7 +36,10 @@ test.describe('voting v2', () => {
     await expect(noteByText(page, 'Pairing').locator('.vote .n')).toHaveText('1')
   })
 
-  test('hidden counts appear for everyone at the same time when the facilitator closes voting', async ({ page, browser }) => {
+  test('hidden counts appear for everyone at the same time when the facilitator closes voting', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
     await publishNote(page, 0, 'Flaky tests')
     const bob = await join(browser, await shareLink(page), 'Bob')
@@ -74,7 +80,10 @@ test.describe('voting v2', () => {
     await createBoard(page, { template: 'start-stop-continue' })
     for (const t of ['Alpha', 'Beta', 'Gamma', 'Delta']) await publishNote(page, 0, t)
     await options(page, async () => {
-      await page.getByRole('button', { name: /Plus de votes|more/i }).first().click()
+      await page
+        .getByRole('button', { name: /Plus de votes|more/i })
+        .first()
+        .click()
       await page.getByTestId('opt-per-item-more').click()
       await page.getByTestId('opt-per-item-more').click()
     })
@@ -112,7 +121,10 @@ test.describe('voting v2', () => {
   })
 })
 
-test('the facilitator groups secret voting and reveal all in one menu; participants do not see it', async ({ page, browser }) => {
+test('the facilitator groups secret voting and reveal all in one menu; participants do not see it', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()

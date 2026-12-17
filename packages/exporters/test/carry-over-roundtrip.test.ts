@@ -25,7 +25,8 @@ describe('exports read back by the carry-over import', () => {
     h.run({ t: 'action.add', text: 'Done thing', owner: '' })
     h.run({ t: 'action.toggle', id: Object.keys(h.state.actions)[1]!, done: true })
     const json = toJson(buildSnapshot(h.state, { cid: 'x' }, [], h.now))
-    expect(actionsFromJson(json, { openOnly: true })).toEqual([{ text: 'Cache deps', owner: 'Bob', status: 'todo', due: '2026-11-07', from: 'Sprint 42' }])
+    expect(actionsFromJson(json, { openOnly: true })).toEqual([
+      { text: 'Cache deps', owner: 'Bob', status: 'todo', due: '2026-11-07', from: 'Sprint 42' },
+    ])
   })
-
 })

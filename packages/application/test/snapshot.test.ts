@@ -1,12 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { LEDGER_VERSION, type VerifiedEvent } from '@retroboard/domain'
-import { CHECKPOINT_EVERY, EventLog, SNAPSHOT_MAX_IDS, type SignedEvent, type SignedSnapshot, signEvent, signSnapshot, type SignerPort, snapshotMessage, verifySnapshot, type VerifierPort } from '../src'
+import {
+  CHECKPOINT_EVERY,
+  EventLog,
+  SNAPSHOT_MAX_IDS,
+  type SignedEvent,
+  type SignedSnapshot,
+  signEvent,
+  signSnapshot,
+  type SignerPort,
+  snapshotMessage,
+  verifySnapshot,
+  type VerifierPort,
+} from '../src'
 
 // Fake signature scheme: sig = "<key>:" + checksum of the message. Enough to test the plumbing; the crypto is tested in packages/crypto.
 const sum = (m: string) => [...m].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
 const signer = (publicKey: string): SignerPort => ({ publicKey, sign: async (m) => `${publicKey}:${sum(m)}` })
 let checks = 0
-const verifier: VerifierPort = { verify: async (k, s, m) => { checks++; return s === `${k}:${sum(m)}` } }
+const verifier: VerifierPort = {
+  verify: async (k, s, m) => {
+    checks++
+    return s === `${k}:${sum(m)}`
+  },
+}
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const otherRoom = 'Zz3dEfGhIjKlMnOpQrStUv'
@@ -20,8 +37,17 @@ const CUT = 3_000
 const EVENTS = CUT + 4
 /** Genesis then chat lines of one author, 250 ms apart (the fold rate limit would ignore a burst). */
 async function longLog(): Promise<{ log: EventLog<SignedEvent>; events: SignedEvent[] }> {
-  const events: SignedEvent[] = [await signEvent(signer(FAC), roomId, { id: id(1), at: 10, body: { t: 'genesis', roomId, facilitatorKey: FAC } })]
-  for (let i = 1; i < EVENTS; i++) events.push(await signEvent(signer(ALICE), roomId, { id: id(i + 1), at: 10 + i * 250, body: { t: 'cmd', cmd: { t: 'chat.post', text: `line ${i}` }, name: null, showName: false } }))
+  const events: SignedEvent[] = [
+    await signEvent(signer(FAC), roomId, { id: id(1), at: 10, body: { t: 'genesis', roomId, facilitatorKey: FAC } }),
+  ]
+  for (let i = 1; i < EVENTS; i++)
+    events.push(
+      await signEvent(signer(ALICE), roomId, {
+        id: id(i + 1),
+        at: 10 + i * 250,
+        body: { t: 'cmd', cmd: { t: 'chat.post', text: `line ${i}` }, name: null, showName: false },
+      }),
+    )
   const log = new EventLog<SignedEvent>(roomId)
   for (const e of events) log.insert(e)
   return { log, events }
@@ -54,7 +80,12 @@ describe('snapshot of a board of 3,000 events', () => {
     expect(joiner.knownIds().sort()).toEqual(events.map((e) => e.id).sort())
 
     // Later events fold like on the full log.
-    const next: VerifiedEvent = { id: id(EVENTS + 5), at: 10 + EVENTS * 250, author: ALICE, body: { t: 'cmd', cmd: { t: 'chat.post', text: 'after' }, name: null, showName: false } }
+    const next: VerifiedEvent = {
+      id: id(EVENTS + 5),
+      at: 10 + EVENTS * 250,
+      author: ALICE,
+      body: { t: 'cmd', cmd: { t: 'chat.post', text: 'after' }, name: null, showName: false },
+    }
     log.insert(next as SignedEvent)
     joiner.insert(next as SignedEvent)
     expect(joiner.ledger).toEqual(log.ledger)
@@ -82,7 +113,12 @@ describe('snapshot of a board of 3,000 events', () => {
   })
 
   it('nothing is cut without a genesis, with a base however long the tail, or before a first checkpoint', async () => {
-    const chat = (n: number) => signEvent(signer(ALICE), roomId, { id: id(n), at: 10 + n * 250, body: { t: 'cmd', cmd: { t: 'chat.post', text: `l${n}` }, name: null, showName: false } })
+    const chat = (n: number) =>
+      signEvent(signer(ALICE), roomId, {
+        id: id(n),
+        at: 10 + n * 250,
+        body: { t: 'cmd', cmd: { t: 'chat.post', text: `l${n}` }, name: null, showName: false },
+      })
     const noGenesis = new EventLog<SignedEvent>(roomId)
     for (let n = 1; n <= 250; n++) noGenesis.insert(await chat(n))
     expect(noGenesis.checkpointBefore(Number.MAX_SAFE_INTEGER, 0, 1)).toBeNull()
@@ -127,16 +163,21 @@ describe('a snapshot that does not hold is refused, the event log is what is lef
 
   it('refuses a snapshot signed by anyone but the key of the genesis, even with a valid signature of their own', async () => {
     expect(await refusal((s) => ({ ...s, author: MALLORY }), MALLORY)).toBe('signer')
-    expect(await refusal((s) => ({ ...s, author: ALICE, ledger: { ...s.ledger, lead: ALICE, facilitators: [FAC, ALICE] } }), ALICE)).toBe('signer')
+    expect(
+      await refusal(
+        (s) => ({ ...s, author: ALICE, ledger: { ...s.ledger, lead: ALICE, facilitators: [FAC, ALICE] } }),
+        ALICE,
+      ),
+    ).toBe('signer')
   })
 
   it('refuses a genesis that is not signed by the key it announces, or another room', async () => {
     const { log, events } = await longLog()
     const snap = await snapshotOf(log, events)
     const forgedGenesis = { ...snap, genesis: { ...snap.genesis, at: snap.genesis.at + 1 } }
-    expect((await verifySnapshot(verifier, roomId, forgedGenesis))).toEqual({ ok: false, reason: 'genesis' })
+    expect(await verifySnapshot(verifier, roomId, forgedGenesis)).toEqual({ ok: false, reason: 'genesis' })
     const notGenesis = { ...snap, genesis: events[1]! }
-    expect((await verifySnapshot(verifier, roomId, notGenesis))).toEqual({ ok: false, reason: 'genesis' })
+    expect(await verifySnapshot(verifier, roomId, notGenesis)).toEqual({ ok: false, reason: 'genesis' })
     expect(await refusal((s) => s, undefined, otherRoom)).toBe('room')
   })
 
@@ -150,12 +191,14 @@ describe('a snapshot that does not hold is refused, the event log is what is lef
   })
 })
 
-
 describe('each check of a snapshot stands on its own', () => {
   const resigned = async (edit: (s: SignedSnapshot) => SignedSnapshot, key = FAC) => {
     const { log, events } = await longLog()
     const { sig: _old, ...rest } = edit(await snapshotOf(log, events))
-    const verdict = await verifySnapshot(verifier, roomId, { ...rest, sig: await signer(key).sign(snapshotMessage(rest)) })
+    const verdict = await verifySnapshot(verifier, roomId, {
+      ...rest,
+      sig: await signer(key).sign(snapshotMessage(rest)),
+    })
     return verdict.ok ? 'accepted' : verdict.reason
   }
 
@@ -166,26 +209,50 @@ describe('each check of a snapshot stands on its own', () => {
   })
 
   it('a genesis for another room, or signed by someone other than the key it announces', async () => {
-    const other = await signEvent(signer(FAC), roomId, { id: id(1), at: 10, body: { t: 'genesis', roomId: otherRoom, facilitatorKey: FAC } })
+    const other = await signEvent(signer(FAC), roomId, {
+      id: id(1),
+      at: 10,
+      body: { t: 'genesis', roomId: otherRoom, facilitatorKey: FAC },
+    })
     expect(await resigned((s) => ({ ...s, genesis: other }))).toBe('genesis')
-    const notBySelf = await signEvent(signer(ALICE), roomId, { id: id(1), at: 10, body: { t: 'genesis', roomId, facilitatorKey: FAC } })
+    const notBySelf = await signEvent(signer(ALICE), roomId, {
+      id: id(1),
+      at: 10,
+      body: { t: 'genesis', roomId, facilitatorKey: FAC },
+    })
     expect(await resigned((s) => ({ ...s, genesis: notBySelf }))).toBe('genesis')
   })
 
   it('a first event that is not a genesis, even one dressed like it', async () => {
-    const dressed = await signEvent(signer(FAC), roomId, { id: id(1), at: 10, body: { t: 'role.claim', key: FAC, roomId, facilitatorKey: FAC } as never })
+    const dressed = await signEvent(signer(FAC), roomId, {
+      id: id(1),
+      at: 10,
+      body: { t: 'role.claim', key: FAC, roomId, facilitatorKey: FAC } as never,
+    })
     expect(await resigned((s) => ({ ...s, genesis: dressed }))).toBe('genesis')
   })
 
   it('the key of the ledger, and a key that is not a key', async () => {
     expect(await resigned((s) => ({ ...s, ledger: { ...s.ledger, facilitatorKey: ALICE } }))).toBe('signer')
     const odd = 'short'
-    const genesis = await signEvent(signer(odd), roomId, { id: id(1), at: 10, body: { t: 'genesis', roomId, facilitatorKey: odd } })
-    expect(await resigned((s) => ({ ...s, author: odd, genesis, ledger: { ...s.ledger, facilitatorKey: odd } }), odd)).toBe('signer')
+    const genesis = await signEvent(signer(odd), roomId, {
+      id: id(1),
+      at: 10,
+      body: { t: 'genesis', roomId, facilitatorKey: odd },
+    })
+    expect(
+      await resigned((s) => ({ ...s, author: odd, genesis, ledger: { ...s.ledger, facilitatorKey: odd } }), odd),
+    ).toBe('signer')
   })
 
   it('as many covered ids as a board file allows, not one more', async () => {
-    const fill = (n: number) => (s: SignedSnapshot) => ({ ...s, ids: [...s.ids, ...Array.from({ length: n - s.ids.length }, (_, i) => `${'0'.repeat(20)}${String(i).padStart(6, '0')}`)] })
+    const fill = (n: number) => (s: SignedSnapshot) => ({
+      ...s,
+      ids: [
+        ...s.ids,
+        ...Array.from({ length: n - s.ids.length }, (_, i) => `${'0'.repeat(20)}${String(i).padStart(6, '0')}`),
+      ],
+    })
     expect(await resigned(fill(SNAPSHOT_MAX_IDS))).toBe('accepted')
     expect(await resigned(fill(SNAPSHOT_MAX_IDS + 1))).toBe('ids')
   })
@@ -202,7 +269,11 @@ describe('events before the cut that the snapshot does not cover', () => {
     if (!verdict.ok) throw new Error(verdict.reason)
     const joiner = new EventLog<SignedEvent>(roomId, verdict.base)
     const before = joiner.ledger
-    const late = await signEvent(signer(MALLORY), roomId, { id: id(777_777), at: 10 + 100 * 250 + 1, body: { t: 'cmd', cmd: { t: 'chat.post', text: 'offline' }, name: null, showName: false } })
+    const late = await signEvent(signer(MALLORY), roomId, {
+      id: id(777_777),
+      at: 10 + 100 * 250 + 1,
+      body: { t: 'cmd', cmd: { t: 'chat.post', text: 'offline' }, name: null, showName: false },
+    })
     expect(joiner.insert(late)).toBe(false)
     expect(joiner.insert(late)).toBe(false)
     expect(joiner.horizonMisses).toEqual([late])
@@ -218,10 +289,16 @@ describe('events before the cut that the snapshot does not cover', () => {
     const verdict = await verifySnapshot(verifier, roomId, await snapshotOf(log, events))
     if (!verdict.ok) throw new Error(verdict.reason)
     const joiner = new EventLog<SignedEvent>(roomId, verdict.base)
-    const chat = (eventId: string, at: number) => signEvent(signer(MALLORY), roomId, { id: eventId, at, body: { t: 'cmd', cmd: { t: 'chat.post', text: eventId }, name: null, showName: false } })
+    const chat = (eventId: string, at: number) =>
+      signEvent(signer(MALLORY), roomId, {
+        id: eventId,
+        at,
+        body: { t: 'cmd', cmd: { t: 'chat.post', text: eventId }, name: null, showName: false },
+      })
     const a = await chat(id(777_001), 20)
     const b = await chat(id(777_002), 30)
-    joiner.insert(a); joiner.insert(b)
+    joiner.insert(a)
+    joiner.insert(b)
     expect(joiner.horizonMisses.map((e) => e.id)).toEqual([a.id, b.id])
     // At the very clock of the cut: before it in the order when its id is smaller, after it when it is larger.
     const { cut } = verdict.base

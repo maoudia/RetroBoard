@@ -1,5 +1,15 @@
-export interface ToastAction { label: string; run: () => void; testid?: string }
-export interface Toast { id: number; text: string; tone: 'info' | 'warn' | 'ok'; ms: number; action?: ToastAction }
+export interface ToastAction {
+  label: string
+  run: () => void
+  testid?: string
+}
+export interface Toast {
+  id: number
+  text: string
+  tone: 'info' | 'warn' | 'ok'
+  ms: number
+  action?: ToastAction
+}
 
 const toasts = ref<Toast[]>([])
 const timers = new Map<number, { left: number; started: number; handle: ReturnType<typeof setTimeout> | null }>()
@@ -26,7 +36,10 @@ export function useToasts() {
     tm.handle = null
     tm.left = Math.max(1200, tm.left - (Date.now() - tm.started))
   }
-  function resume(id: number) { const tm = timers.get(id); if (tm && !tm.handle) arm(id) }
+  function resume(id: number) {
+    const tm = timers.get(id)
+    if (tm && !tm.handle) arm(id)
+  }
   /** `action`: one button (e.g. Undo); the toast goes away when it is used or when it expires. */
   function push(text: string, tone: Toast['tone'] = 'info', ms = 3600, action?: ToastAction) {
     const id = ++seq

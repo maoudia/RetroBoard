@@ -17,7 +17,10 @@ export interface Ring {
   plannedMs: number
 }
 
-export interface PhaseRing extends Ring { phaseId: string; kind: PhaseKind }
+export interface PhaseRing extends Ring {
+  phaseId: string
+  kind: PhaseKind
+}
 
 export interface RingProgress {
   outer: Ring
@@ -40,7 +43,11 @@ export function ringProgress(agenda: AgendaState, now: number): RingProgress {
   const ended = agenda.current >= agenda.phases.length
   const cur = clock.phase
   const nextPhase = agenda.phases[agenda.current + 1] ?? null
-  const mk = (p: { id: string; kind: PhaseKind; plannedMs: number }, elapsed: number): PhaseRing => ({ ...ring(elapsed, p.plannedMs), phaseId: p.id, kind: p.kind })
+  const mk = (p: { id: string; kind: PhaseKind; plannedMs: number }, elapsed: number): PhaseRing => ({
+    ...ring(elapsed, p.plannedMs),
+    phaseId: p.id,
+    kind: p.kind,
+  })
   return {
     outer,
     current: cur ? mk(cur, clock.elapsedMs) : null,

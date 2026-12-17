@@ -21,17 +21,25 @@ export const SHIPPED: ReadonlySet<SyncPathId> = new Set<SyncPathId>(['folder', '
 
 /** Features of a scope (the window), by what exists on it. */
 export function detectFeatures(scope: object, onedrive: boolean): SyncFeatures {
-  const w = scope as { showDirectoryPicker?: unknown; matchMedia?: (q: string) => { matches: boolean }; navigator?: { standalone?: boolean } }
+  const w = scope as {
+    showDirectoryPicker?: unknown
+    matchMedia?: (q: string) => { matches: boolean }
+    navigator?: { standalone?: boolean }
+  }
   return {
     folderPicker: 'showDirectoryPicker' in scope,
     onedrive,
-    standalone: w.navigator?.standalone === true || (typeof w.matchMedia === 'function' && w.matchMedia('(display-mode: standalone)').matches),
+    standalone:
+      w.navigator?.standalone === true ||
+      (typeof w.matchMedia === 'function' && w.matchMedia('(display-mode: standalone)').matches),
   }
 }
 
 /** The paths to offer, best first. */
 export function syncPaths(features: SyncFeatures, shipped: ReadonlySet<SyncPathId> = SHIPPED): SyncPathId[] {
-  const order: SyncPathId[] = features.folderPicker ? ['folder', 'device', 'file', 'onedrive'] : ['device', 'file', 'onedrive']
+  const order: SyncPathId[] = features.folderPicker
+    ? ['folder', 'device', 'file', 'onedrive']
+    : ['device', 'file', 'onedrive']
   return order.filter((p) => shipped.has(p) && (p !== 'onedrive' || features.onedrive))
 }
 

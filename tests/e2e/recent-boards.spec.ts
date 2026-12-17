@@ -59,7 +59,10 @@ test('the creation page suggests the next sprint number from the last board (cha
 })
 
 test('the boards menu ends with a New board entry (change boards-menu-new)', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'the boards switcher is hidden on phones, the title opens the options instead')
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'the boards switcher is hidden on phones, the title opens the options instead',
+  )
   await createBoard(page, { title: 'Menu' })
   await page.getByTestId('btn-boards').click()
   await page.getByTestId('boards-new').click()

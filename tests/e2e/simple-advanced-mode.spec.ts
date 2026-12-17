@@ -4,7 +4,9 @@ import { axe, createBoard, enterName, narrow, setMode, settle, goStep } from './
 // Change simple-advanced-mode: the product starts simple, the whole suite otherwise runs advanced.
 test.use({ storageState: { cookies: [], origins: [] } })
 
-test('creation: simple shows title and format only, advanced shows every option, choice is remembered', async ({ page }) => {
+test('creation: simple shows title and format only, advanced shows every option, choice is remembered', async ({
+  page,
+}) => {
   await page.goto('/new')
   await expect(page.getByTestId('mode-advanced')).toBeVisible()
   await expect(page.getByTestId('mode-simple')).toHaveCount(0)
@@ -21,7 +23,9 @@ test('creation: simple shows title and format only, advanced shows every option,
   await settle(page)
   // On a phone the create button is stuck to the bottom of the screen and covers what is at the fold; at the end of the page it rests in the flow, which is where the audit looks.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  expect(
+    (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
+  ).toEqual([])
   await page.evaluate(() => window.scrollTo(0, 0))
 
   await setMode(page, 'advanced')
@@ -63,7 +67,9 @@ test('the create button sits in the right half of the form (change creation-poli
   else expect(btn!.x + btn!.width / 2).toBeGreaterThan(form!.x + form!.width / 2)
 })
 
-test('board options: simple hides the expert settings, advanced shows them (change options-simple-mode)', async ({ page }) => {
+test('board options: simple hides the expert settings, advanced shows them (change options-simple-mode)', async ({
+  page,
+}) => {
   await page.goto('/new')
   await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Options')
@@ -84,7 +90,10 @@ test('board options: simple hides the expert settings, advanced shows them (chan
   await expect(page.getByTestId('opt-arrivals')).toBeVisible()
 })
 
-test('landing: pasting a board link joins it, a wrong text says so (change join-by-link)', async ({ page, browser }) => {
+test('landing: pasting a board link joins it, a wrong text says so (change join-by-link)', async ({
+  page,
+  browser,
+}) => {
   await page.goto('/new')
   await goStep(page, 'team')
   await page.getByTestId('setup-title').fill('Join me')
@@ -115,14 +124,32 @@ test('landing: pasting a board link joins it, a wrong text says so (change join-
   await ctx.close()
 })
 
-test('profile: simple hides the expert settings, advanced shows them (change profile-simple-mode)', async ({ page }) => {
+test('profile: simple hides the expert settings, advanced shows them (change profile-simple-mode)', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByTestId('btn-profile').click()
   // Simple: seven rows (name, avatar, language, light or dark, sound, retention summary, mode), nothing else.
   await expect(page.getByTestId('retention-summary')).toBeVisible()
   await expect(page.getByTestId('retention-current')).toHaveText('Pour toujours')
   await expect(page.getByTestId('retention-30')).toHaveCount(0)
-  for (const id of ['density-compact', 'motion-reduced', 'set-share-cursor', 'set-present-groups', 'set-link-columns', 'set-collapse-buttons', 'set-chat-status', 'chat-button-setting', 'set-ambient', 'wipe-local', 'sync-card', 'team-section', 'settings-export', 'recents']) await expect(page.getByTestId(id)).toHaveCount(0)
+  for (const id of [
+    'density-compact',
+    'motion-reduced',
+    'set-share-cursor',
+    'set-present-groups',
+    'set-link-columns',
+    'set-collapse-buttons',
+    'set-chat-status',
+    'chat-button-setting',
+    'set-ambient',
+    'wipe-local',
+    'sync-card',
+    'team-section',
+    'settings-export',
+    'recents',
+  ])
+    await expect(page.getByTestId(id)).toHaveCount(0)
   await expect(page.getByTestId('profile-name')).toBeVisible()
   await expect(page.getByTestId('set-sound')).toBeVisible()
   await expect(page.getByTestId('variant-dark')).toBeVisible()
@@ -135,7 +162,15 @@ test('profile: simple hides the expert settings, advanced shows them (change pro
   await setMode(page, 'advanced')
   await expect(page.getByTestId('density-compact')).toBeVisible()
   await expect(page.getByTestId('motion-reduced')).toBeVisible()
-  for (const id of ['set-present-groups', 'set-chat-status', 'wipe-local', 'sync-card', 'settings-export', 'retention-30']) await expect(page.getByTestId(id)).toBeVisible()
+  for (const id of [
+    'set-present-groups',
+    'set-chat-status',
+    'wipe-local',
+    'sync-card',
+    'settings-export',
+    'retention-30',
+  ])
+    await expect(page.getByTestId(id)).toBeVisible()
   // The three advanced groups are named, and a value set in advanced survives a trip back to simple (hidden is not reset).
   await expect(page.getByTestId('profile-look')).toBeVisible()
   await expect(page.getByTestId('profile-notifications')).toBeVisible()
@@ -148,7 +183,9 @@ test('profile: simple hides the expert settings, advanced shows them (change pro
   expect(stored.retentionDays).toBe(30)
 })
 
-test('advanced creation: votes per person and sealed ballot start the board (change creation-voting)', async ({ page }) => {
+test('advanced creation: votes per person and sealed ballot start the board (change creation-voting)', async ({
+  page,
+}) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
   await goStep(page, 'team')
@@ -169,9 +206,13 @@ test('advanced creation: votes per person and sealed ballot start the board (cha
   await expect(page.getByTestId('opt-secret')).toBeChecked()
 })
 
-test('the set-up page of a new board has the mode switch and every voting column in advanced (change mode-parity)', async ({ page }) => {
+test('the set-up page of a new board has the mode switch and every voting column in advanced (change mode-parity)', async ({
+  page,
+}) => {
   // A facilitator link without the creator hand-off: nobody holds the board, so starting one opens the set-up page.
-  const id = 'AbCdEfGhIjKlMnOpQrStUv', key = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCde', fac = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210-_ZyXwV'
+  const id = 'AbCdEfGhIjKlMnOpQrStUv',
+    key = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCde',
+    fac = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210-_ZyXwV'
   await page.goto(`/board#r=${id}&k=${key}&f=${fac}`)
   await page.getByTestId('name-input').fill('Alice')
   await page.getByTestId('name-save').click()
@@ -196,7 +237,9 @@ test('advanced options list every column with its voting switch', async ({ page 
   await first.check()
 })
 
-test('voting can be turned off at creation: no voting bar, no vote buttons, and the options bring it back (change toast-notifications-v2)', async ({ page }) => {
+test('voting can be turned off at creation: no voting bar, no vote buttons, and the options bring it back (change toast-notifications-v2)', async ({
+  page,
+}) => {
   await page.goto('/new')
   await setMode(page, 'advanced')
   await goStep(page, 'team')

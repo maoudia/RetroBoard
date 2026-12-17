@@ -41,7 +41,8 @@ runSyncTargetContract('onedrive (through the worker message channel)', async () 
   const config = { clientId: fake.clientId, authority: fake.authority, graph: fake.graph, redirectUri: REDIRECT }
   let drop = false
   const page = fake.fetchFrom(PAGE)
-  const fetchImpl = ((url: string, init?: RequestInit) => (drop ? (drop = false, Promise.reject(new TypeError('Failed to fetch'))) : page(url, init))) as typeof fetch
+  const fetchImpl = ((url: string, init?: RequestInit) =>
+    drop ? ((drop = false), Promise.reject(new TypeError('Failed to fetch'))) : page(url, init)) as typeof fetch
   const client = createOnedriveClient(config, () => loopbackWorker(fetchImpl))
   await client.exchange(code, verifier)
   return {

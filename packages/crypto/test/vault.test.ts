@@ -1,8 +1,24 @@
 import { createCipheriv, createHash, createHmac, hkdfSync } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
-  CHUNK_PLAINTEXT, HEADER_BYTES, MAX_OBJECT_BYTES, MIN_OBJECT_BYTES, type ObjectBinding, concat, deriveVaultKeys, fromBase32, fromHex, openObject, paddedSize,
-  randomBytes, randomKey, readObjectHeader, sealObject, toBase32, toHex, utf8,
+  CHUNK_PLAINTEXT,
+  HEADER_BYTES,
+  MAX_OBJECT_BYTES,
+  MIN_OBJECT_BYTES,
+  type ObjectBinding,
+  concat,
+  deriveVaultKeys,
+  fromBase32,
+  fromHex,
+  openObject,
+  paddedSize,
+  randomBytes,
+  randomKey,
+  readObjectHeader,
+  sealObject,
+  toBase32,
+  toHex,
+  utf8,
 } from '../src'
 
 const KEY_ID = '0011223344556677'
@@ -10,7 +26,13 @@ const seg: ObjectBinding = { pathClass: 'seg', stream: 'abcdefghijklmnopqrstuvwx
 const filled = (n: number, v = 0x5a) => new Uint8Array(n).fill(v)
 
 /** An independent implementation of the object format on node:crypto: the library must match it byte for byte. */
-function referenceSeal(streamKey: Uint8Array, binding: ObjectBinding, salt: Uint8Array, data: Uint8Array, claimedLength = data.length): Buffer {
+function referenceSeal(
+  streamKey: Uint8Array,
+  binding: ObjectBinding,
+  salt: Uint8Array,
+  data: Uint8Array,
+  claimedLength = data.length,
+): Buffer {
   const capacity = (size: number) => size - 34 - 16 * Math.ceil((size - 34) / 65_536)
   let size = 1024
   while (capacity(size) < data.length + 4) size *= 2
@@ -18,19 +40,38 @@ function referenceSeal(streamKey: Uint8Array, binding: ObjectBinding, salt: Uint
   const plain = Buffer.alloc(capacity(size))
   plain.writeUInt32BE(claimedLength, 0)
   Buffer.from(data).copy(plain, 4)
-  const head = Buffer.concat([Buffer.from('RBOB'), Buffer.from([1, 1]), Buffer.from(KEY_ID, 'hex'), Buffer.from(salt), Buffer.from([0, 0, 0xff, 0xf0])])
+  const head = Buffer.concat([
+    Buffer.from('RBOB'),
+    Buffer.from([1, 1]),
+    Buffer.from(KEY_ID, 'hex'),
+    Buffer.from(salt),
+    Buffer.from([0, 0, 0xff, 0xf0]),
+  ])
   const objKey = Buffer.from(hkdfSync('sha256', streamKey, salt, 'rb/object/v1', 32))
   const parts: Buffer[] = [head]
   for (let i = 0; i < count; i++) {
     const final = i === count - 1
-    const index = Buffer.alloc(4); index.writeUInt32BE(i)
-    const iv = Buffer.alloc(12); iv.writeUInt32BE(i, 8)
+    const index = Buffer.alloc(4)
+    index.writeUInt32BE(i)
+    const iv = Buffer.alloc(12)
+    iv.writeUInt32BE(i, 8)
     const cipher = createCipheriv('aes-256-gcm', objKey, iv)
-    cipher.setAAD(Buffer.concat([
-      Buffer.from('rb/object-aad/v1'), createHash('sha256').update(head).digest(), index, Buffer.from([final ? 1 : 0, binding.pathClass.length]),
-      Buffer.from(binding.pathClass), Buffer.from([binding.stream.length]), Buffer.from(binding.stream),
-    ]))
-    parts.push(cipher.update(plain.subarray(i * 65_520, final ? plain.length : (i + 1) * 65_520)), cipher.final(), cipher.getAuthTag())
+    cipher.setAAD(
+      Buffer.concat([
+        Buffer.from('rb/object-aad/v1'),
+        createHash('sha256').update(head).digest(),
+        index,
+        Buffer.from([final ? 1 : 0, binding.pathClass.length]),
+        Buffer.from(binding.pathClass),
+        Buffer.from([binding.stream.length]),
+        Buffer.from(binding.stream),
+      ]),
+    )
+    parts.push(
+      cipher.update(plain.subarray(i * 65_520, final ? plain.length : (i + 1) * 65_520)),
+      cipher.final(),
+      cipher.getAuthTag(),
+    )
   }
   return Buffer.concat(parts)
 }
@@ -44,7 +85,10 @@ describe('base32', () => {
     expect(new TextDecoder().decode(fromBase32('MZXW6YTBOI')!)).toBe('foobar')
   })
   it('round-trips every length and refuses what is not base32', () => {
-    for (let n = 0; n < 12; n++) { const b = randomBytes(n); expect(fromBase32(toBase32(b))).toEqual(b) }
+    for (let n = 0; n < 12; n++) {
+      const b = randomBytes(n)
+      expect(fromBase32(toBase32(b))).toEqual(b)
+    }
     expect(fromBase32('mzx1')).toBeNull()
     expect(fromBase32('mzxr')).toBeNull() // leftover bits are not zero
     expect(fromBase32('')).toEqual(new Uint8Array(0))
@@ -99,11 +143,21 @@ describe('sealed object', () => {
     const salt = fromHex('a0a1a2a3a4a5a6a7a8a9aaabacadaeaf')
     const sealed = await sealObject(streamKey, KEY_ID, seg, utf8('hello'), salt)
 
-    const head = Buffer.concat([Buffer.from('RBOB'), Buffer.from([1, 1]), Buffer.from(KEY_ID, 'hex'), Buffer.from(salt), Buffer.from([0, 0, 0xff, 0xf0])])
+    const head = Buffer.concat([
+      Buffer.from('RBOB'),
+      Buffer.from([1, 1]),
+      Buffer.from(KEY_ID, 'hex'),
+      Buffer.from(salt),
+      Buffer.from([0, 0, 0xff, 0xf0]),
+    ])
     const objKey = Buffer.from(hkdfSync('sha256', streamKey, salt, 'rb/object/v1', 32))
     const aad = Buffer.concat([
-      Buffer.from('rb/object-aad/v1'), createHash('sha256').update(head).digest(), Buffer.from([0, 0, 0, 0, 1, 3]), Buffer.from('seg'),
-      Buffer.from([26]), Buffer.from(seg.stream),
+      Buffer.from('rb/object-aad/v1'),
+      createHash('sha256').update(head).digest(),
+      Buffer.from([0, 0, 0, 0, 1, 3]),
+      Buffer.from('seg'),
+      Buffer.from([26]),
+      Buffer.from(seg.stream),
     ])
     const cipher = createCipheriv('aes-256-gcm', objKey, Buffer.from(new Uint8Array(12)))
     cipher.setAAD(aad)
@@ -143,17 +197,23 @@ describe('sealed object', () => {
     expect(await openObject(key, seg, concat(sealed, new Uint8Array(1)))).toBeNull()
     expect(await openObject(key, seg, sealed.slice(0, 1023))).toBeNull()
     expect(readObjectHeader(sealed.slice(0, 33))).toBeNull()
-    const futureVersion = sealed.slice(); futureVersion[4] = 2
+    const futureVersion = sealed.slice()
+    futureVersion[4] = 2
     expect(readObjectHeader(futureVersion)).toBeNull()
-    const otherCipher = sealed.slice(); otherCipher[5] = 9
+    const otherCipher = sealed.slice()
+    otherCipher[5] = 9
     expect(readObjectHeader(otherCipher)).toBeNull()
-    const otherChunks = sealed.slice(); otherChunks[33] = 1
+    const otherChunks = sealed.slice()
+    otherChunks[33] = 1
     expect(readObjectHeader(otherChunks)).toBeNull()
-    const notMagic = sealed.slice(); notMagic[0] = 0
+    const notMagic = sealed.slice()
+    notMagic[0] = 0
     expect(readObjectHeader(notMagic)).toBeNull()
     await expect(sealObject(key, 'aabb', seg, data)).rejects.toThrow('bad key id')
     await expect(sealObject(key, KEY_ID, seg, data, new Uint8Array(3))).rejects.toThrow('bad key id')
-    await expect(sealObject(key, KEY_ID, { pathClass: 'seg', stream: 'x'.repeat(256) }, data)).rejects.toThrow('stream id too long')
+    await expect(sealObject(key, KEY_ID, { pathClass: 'seg', stream: 'x'.repeat(256) }, data)).rejects.toThrow(
+      'stream id too long',
+    )
   })
 
   it('detects truncation, also at a chunk boundary, and reordered chunks', async () => {
@@ -166,9 +226,21 @@ describe('sealed object', () => {
     expect(await openObject(key, seg, sealed.slice(0, 131_072))).toBeNull()
     expect(await openObject(key, seg, sealed.slice(0, 200_000))).toBeNull()
     const chunk = (i: number) => sealed.slice(HEADER_BYTES + i * 65_536, HEADER_BYTES + (i + 1) * 65_536)
-    const swapped = concat(sealed.slice(0, HEADER_BYTES), chunk(1), chunk(0), chunk(2), sealed.slice(HEADER_BYTES + 3 * 65_536))
+    const swapped = concat(
+      sealed.slice(0, HEADER_BYTES),
+      chunk(1),
+      chunk(0),
+      chunk(2),
+      sealed.slice(HEADER_BYTES + 3 * 65_536),
+    )
     expect(await openObject(key, seg, swapped)).toBeNull()
-    const dropped = concat(sealed.slice(0, HEADER_BYTES), chunk(0), chunk(2), chunk(2), sealed.slice(HEADER_BYTES + 3 * 65_536))
+    const dropped = concat(
+      sealed.slice(0, HEADER_BYTES),
+      chunk(0),
+      chunk(2),
+      chunk(2),
+      sealed.slice(HEADER_BYTES + 3 * 65_536),
+    )
     expect(await openObject(key, seg, dropped)).toBeNull()
   })
 })
@@ -187,11 +259,17 @@ describe('sealed object, byte for byte', () => {
   })
 
   it('binds the path class and the stream into every chunk, as the reference does', async () => {
-    for (const binding of [{ pathClass: 'chk', stream: seg.stream }, { pathClass: 'man', stream: '' }, { pathClass: 'seg', stream: 'x'.repeat(255) }] as const) {
+    for (const binding of [
+      { pathClass: 'chk', stream: seg.stream },
+      { pathClass: 'man', stream: '' },
+      { pathClass: 'seg', stream: 'x'.repeat(255) },
+    ] as const) {
       const sealed = await sealObject(streamKey, KEY_ID, binding, data(100), salt)
       expect(toHex(sealed)).toBe(referenceSeal(streamKey, binding, salt, data(100)).toString('hex'))
     }
-    expect(await sealObject(streamKey, KEY_ID, { pathClass: 'seg', stream: 'x'.repeat(255) }, data(1), salt)).toHaveLength(1024)
+    expect(
+      await sealObject(streamKey, KEY_ID, { pathClass: 'seg', stream: 'x'.repeat(255) }, data(1), salt),
+    ).toHaveLength(1024)
   })
 
   it('refuses an authentic object whose inner length claims more than it holds, and reads the largest honest one', async () => {
@@ -200,7 +278,9 @@ describe('sealed object, byte for byte', () => {
     expect(await openObject(streamKey, seg, honest)).toEqual(data(capacity))
     const tooLong = referenceSeal(streamKey, seg, salt, data(10), capacity + 1)
     expect(await openObject(streamKey, seg, tooLong)).toBeNull()
-    expect(await openObject(streamKey, seg, referenceSeal(streamKey, seg, salt, data(10), capacity))).toHaveLength(capacity)
+    expect(await openObject(streamKey, seg, referenceSeal(streamKey, seg, salt, data(10), capacity))).toHaveLength(
+      capacity,
+    )
   })
 
   it('reads a header of exactly 34 bytes as a header', async () => {
@@ -210,7 +290,9 @@ describe('sealed object, byte for byte', () => {
   })
 
   it('refuses a stream id of 256 characters and accepts 255', async () => {
-    await expect(sealObject(streamKey, KEY_ID, { pathClass: 'seg', stream: 'x'.repeat(256) }, data(1), salt)).rejects.toThrow('stream id too long')
+    await expect(
+      sealObject(streamKey, KEY_ID, { pathClass: 'seg', stream: 'x'.repeat(256) }, data(1), salt),
+    ).rejects.toThrow('stream id too long')
   })
 })
 
@@ -242,7 +324,9 @@ describe('key schedule', () => {
     expect(toHex(await keys.manifest())).toBe(hk('rb/vault/manifest/v1'))
     expect(toHex(await keys.stream('abc'))).toBe(hk('rb/vault/stream/v1/abc'))
     const nameKey = Buffer.from(hkdfSync('sha256', master, 'vault-1', 'rb/vault/name/v1', 32))
-    expect(await keys.streamId('board:room-123')).toBe(toBase32(createHmac('sha256', nameKey).update('board:room-123').digest().subarray(0, 16)))
+    expect(await keys.streamId('board:room-123')).toBe(
+      toBase32(createHmac('sha256', nameKey).update('board:room-123').digest().subarray(0, 16)),
+    )
   })
   it('refuses a master key that is not 32 bytes', async () => {
     await expect(deriveVaultKeys(new Uint8Array(16), 'v')).rejects.toThrow('32 bytes')
@@ -280,13 +364,41 @@ describe('vault sealer (what the engine seals and opens with)', () => {
     const other = await sealer.streamId('settings')
     const text = async (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : null)
     const manifest: ObjectBinding = { pathClass: 'man', stream: '' }
-    expect(await text(await openObject(await keys.manifest(), manifest, await sealer.seal('man', other, 'm1')))).toBe('m1')
-    expect(await sealer.open('man', other, await sealObject(await keys.manifest(), KEY_ID, manifest, utf8('m2')))).toBe('m2')
+    expect(await text(await openObject(await keys.manifest(), manifest, await sealer.seal('man', other, 'm1')))).toBe(
+      'm1',
+    )
+    expect(await sealer.open('man', other, await sealObject(await keys.manifest(), KEY_ID, manifest, utf8('m2')))).toBe(
+      'm2',
+    )
     for (const pathClass of ['seg', 'chk'] as const) {
-      expect(await text(await openObject(await keys.library(), { pathClass, stream: lib }, await sealer.seal(pathClass, lib, 'l1')))).toBe('l1')
-      expect(await sealer.open(pathClass, lib, await sealObject(await keys.library(), KEY_ID, { pathClass, stream: lib }, utf8('l2')))).toBe('l2')
-      expect(await text(await openObject(await keys.stream(other), { pathClass, stream: other }, await sealer.seal(pathClass, other, 's1')))).toBe('s1')
-      expect(await sealer.open(pathClass, other, await sealObject(await keys.stream(other), KEY_ID, { pathClass, stream: other }, utf8('s2')))).toBe('s2')
+      expect(
+        await text(
+          await openObject(await keys.library(), { pathClass, stream: lib }, await sealer.seal(pathClass, lib, 'l1')),
+        ),
+      ).toBe('l1')
+      expect(
+        await sealer.open(
+          pathClass,
+          lib,
+          await sealObject(await keys.library(), KEY_ID, { pathClass, stream: lib }, utf8('l2')),
+        ),
+      ).toBe('l2')
+      expect(
+        await text(
+          await openObject(
+            await keys.stream(other),
+            { pathClass, stream: other },
+            await sealer.seal(pathClass, other, 's1'),
+          ),
+        ),
+      ).toBe('s1')
+      expect(
+        await sealer.open(
+          pathClass,
+          other,
+          await sealObject(await keys.stream(other), KEY_ID, { pathClass, stream: other }, utf8('s2')),
+        ),
+      ).toBe('s2')
     }
   })
 
@@ -295,7 +407,12 @@ describe('vault sealer (what the engine seals and opens with)', () => {
     const keys = await deriveVaultKeys(randomKey(), 'v')
     const sealer = createVaultSealer(keys, '0011223344556677')
     const sid = await sealer.streamId('s')
-    const bad = await sealObject(await keys.stream(sid), '0011223344556677', { pathClass: 'seg', stream: sid }, new Uint8Array([0xff, 0xfe]))
+    const bad = await sealObject(
+      await keys.stream(sid),
+      '0011223344556677',
+      { pathClass: 'seg', stream: sid },
+      new Uint8Array([0xff, 0xfe]),
+    )
     expect(await sealer.open('seg', sid, bad)).toBeNull()
   })
 })

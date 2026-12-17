@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { columnId, createBoard, join, noteByText, publishNote } from './helpers'
 
-test('the facilitator edits a participant note; everyone sees the new text marked edited (change edit-published-notes)', async ({ page, browser }) => {
+test('the facilitator edits a participant note; everyone sees the new text marked edited (change edit-published-notes)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()

@@ -6,6 +6,9 @@ import base from './vitest.config'
 // threads) stay in the unit run and out of this one. The same goes for every script test (scripts/*/test): they test the
 // tooling, not the mutated packages, and many read repository files (docs, launch posts, gates) outside the sources Stryker
 // copies to its sandbox, which fails its dry run. A glob, so a new script test never breaks the mutation run again.
-export default mergeConfig(base, defineConfig({
-  test: { exclude: [...configDefaults.exclude, '**/*.capacity.test.ts', 'scripts/*/test/**'] },
-}))
+export default mergeConfig(
+  base,
+  defineConfig({
+    test: { exclude: [...configDefaults.exclude, '**/*.capacity.test.ts', 'scripts/*/test/**'] },
+  }),
+)

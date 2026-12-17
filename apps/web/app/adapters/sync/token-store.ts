@@ -23,7 +23,10 @@ export const REFRESH_LIFETIME_MS = 24 * 60 * 60 * 1000
 const MARGIN_MS = 5 * 60_000
 const KEY = 'onedrive-token'
 
-interface Stored { sealed: string; signedAt: number }
+interface Stored {
+  sealed: string
+  signedAt: number
+}
 
 export interface TokenStore {
   /** A new sign-in: the 24 hours start now. */
@@ -34,10 +37,13 @@ export interface TokenStore {
   clear(): Promise<void>
 }
 
-export const stillValid = (token: StoredToken, now: number): boolean => now - token.signedAt < REFRESH_LIFETIME_MS - MARGIN_MS
+export const stillValid = (token: StoredToken, now: number): boolean =>
+  now - token.signedAt < REFRESH_LIFETIME_MS - MARGIN_MS
 
 export function createTokenStore(state: SyncStateStore, sealer: Sealer): TokenStore {
-  const write = async (refreshToken: string, signedAt: number) => { await state.set(KEY, { sealed: await sealer.seal(refreshToken), signedAt } satisfies Stored) }
+  const write = async (refreshToken: string, signedAt: number) => {
+    await state.set(KEY, { sealed: await sealer.seal(refreshToken), signedAt } satisfies Stored)
+  }
   return {
     signedIn: (refreshToken, now) => write(refreshToken, now),
     async rotated(refreshToken) {

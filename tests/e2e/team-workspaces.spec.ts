@@ -73,7 +73,9 @@ test('a team starts its next board like its last one: format, theme, agenda and 
   await expect(page.getByTestId('carry-none')).toBeVisible()
 })
 
-test('the team switcher narrows the recent boards on the home page and in the profile, and passes axe', async ({ page }) => {
+test('the team switcher narrows the recent boards on the home page and in the profile, and passes axe', async ({
+  page,
+}) => {
   // The landing hero loops an animation: contrast is audited with reduced motion, as in the other audits.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await createBoard(page, { template: 'start-stop-continue', title: 'Alpha retro', name: 'Alice' })
@@ -97,7 +99,9 @@ test('the team switcher narrows the recent boards on the home page and in the pr
   await sw.getByRole('button', { name: /Beta|Béta/ }).click()
   await expect(page.getByTestId('landing-recents-list')).toContainText('Beta retro')
   await expect(page.getByTestId('landing-recents-list')).not.toContainText('Alpha retro')
-  expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  expect(
+    (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
+  ).toEqual([])
   // The chosen team is also the team of the next board.
   await page.goto('/new')
   await setMode(page, 'advanced')
@@ -106,14 +110,22 @@ test('the team switcher narrows the recent boards on the home page and in the pr
   await page.goto('/')
   await page.getByTestId('btn-profile').click()
   await expect(page.getByTestId('recents')).toContainText('Alpha retro')
-  await page.getByRole('dialog').getByRole('button', { name: /Beta|Béta/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Beta|Béta/ })
+    .click()
   await expect(page.getByTestId('recents')).not.toContainText('Alpha retro')
   await page.getByRole('dialog').getByTestId('team-switch-all').click()
   await expect(page.getByTestId('recents')).toContainText('Alpha retro')
-  expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  expect(
+    (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
+  ).toEqual([])
 })
 
-test('a team travels by encrypted link and by .retroteam file, without any board content', async ({ browser, page }) => {
+test('a team travels by encrypted link and by .retroteam file, without any board content', async ({
+  browser,
+  page,
+}) => {
   // Alice: a Search team with a board and a saved action whose text must never leave her device.
   await page.goto('/new')
   await setMode(page, 'advanced')
@@ -177,20 +189,29 @@ test('a team travels by encrypted link and by .retroteam file, without any board
   const cp = await carol.newPage()
   await cp.goto('/')
   await cp.getByTestId('btn-profile').click()
-  await cp.getByTestId('team-file-input').setInputFiles({ name: 'x.retroteam', mimeType: 'application/json', buffer: Buffer.from('{"format":"nope"}') })
+  await cp
+    .getByTestId('team-file-input')
+    .setInputFiles({ name: 'x.retroteam', mimeType: 'application/json', buffer: Buffer.from('{"format":"nope"}') })
   await expect(cp.getByTestId('team-names')).toHaveCount(0)
   await cp.getByTestId('team-file-input').setInputFiles(path)
   await expect(cp.getByTestId('team-names')).toContainText('Search')
   await carol.close()
 })
 
-test('the team and project row comes first on /new in advanced mode and is left out of simple mode (change simple-mode-ux-pass)', async ({ page }) => {
+test('the team and project row comes first on /new in advanced mode and is left out of simple mode (change simple-mode-ux-pass)', async ({
+  page,
+}) => {
   await page.goto('/new')
   await setMode(page, 'simple')
-  const above = (a: string, b: string) => page.evaluate(([x, y]) => {
-    const ea = document.querySelector(`[data-testid="${x}"]`), eb = document.querySelector(`[data-testid="${y}"]`)
-    return !!ea && !!eb && !!(ea.compareDocumentPosition(eb) & Node.DOCUMENT_POSITION_FOLLOWING)
-  }, [a, b])
+  const above = (a: string, b: string) =>
+    page.evaluate(
+      ([x, y]) => {
+        const ea = document.querySelector(`[data-testid="${x}"]`),
+          eb = document.querySelector(`[data-testid="${y}"]`)
+        return !!ea && !!eb && !!(ea.compareDocumentPosition(eb) & Node.DOCUMENT_POSITION_FOLLOWING)
+      },
+      [a, b],
+    )
   // Simple mode: the last team is reused silently, the row is not shown.
   await expect(page.getByTestId('team-card')).toHaveCount(0)
   await axe(page)

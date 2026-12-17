@@ -3,12 +3,49 @@ import { formatPath, isFormatPath, isPrivatePath, parseIndexing, PRIVATE_PREFIXE
 
 describe('private routes', () => {
   it('covers boards, poker rooms, join links, the check, the offline shell, the dev pages and the storage callback', () => {
-    for (const p of ['/boards', '/boards/', '/board', '/poker/room', '/poker/room/', '/check', '/offline', '/dev/service-pages', '/boards.html', '/storage/callback']) expect(isPrivatePath(p), p).toBe(true)
-    expect([...PRIVATE_PREFIXES]).toEqual(['/boards', '/board', '/poker/room', '/check', '/offline', '/dev', '/storage'])
+    for (const p of [
+      '/boards',
+      '/boards/',
+      '/board',
+      '/poker/room',
+      '/poker/room/',
+      '/check',
+      '/offline',
+      '/dev/service-pages',
+      '/boards.html',
+      '/storage/callback',
+    ])
+      expect(isPrivatePath(p), p).toBe(true)
+    expect([...PRIVATE_PREFIXES]).toEqual([
+      '/boards',
+      '/board',
+      '/poker/room',
+      '/check',
+      '/offline',
+      '/dev',
+      '/storage',
+    ])
   })
 
   it('leaves the public pages alone, including look-alikes', () => {
-    for (const p of ['/', '/new', '/privacy', '/formats/', '/en/formats/starfish/', '/guide/en/', '/poker', '/poker/', '/poker/roomy', '/boardroom', '/checklist', '/devices', '/boardsxhtml', '/boards.html/x', '/boards.htmlx']) expect(isPrivatePath(p), p).toBe(false)
+    for (const p of [
+      '/',
+      '/new',
+      '/privacy',
+      '/formats/',
+      '/en/formats/starfish/',
+      '/guide/en/',
+      '/poker',
+      '/poker/',
+      '/poker/roomy',
+      '/boardroom',
+      '/checklist',
+      '/devices',
+      '/boardsxhtml',
+      '/boards.html/x',
+      '/boards.htmlx',
+    ])
+      expect(isPrivatePath(p), p).toBe(false)
   })
 })
 
@@ -28,7 +65,8 @@ describe('format paths', () => {
   })
 
   it('recognises them', () => {
-    for (const p of ['/formats', '/formats/', '/formats/daki/', '/en/formats/', '/en/formats/daki/']) expect(isFormatPath(p), p).toBe(true)
+    for (const p of ['/formats', '/formats/', '/formats/daki/', '/en/formats/', '/en/formats/daki/'])
+      expect(isFormatPath(p), p).toBe(true)
     for (const p of ['/', '/format', '/formatsx', '/en', '/fr/formats/']) expect(isFormatPath(p), p).toBe(false)
   })
 })

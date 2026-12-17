@@ -36,7 +36,12 @@ export function sampleAgenda(agenda: AgendaState | null, now: number): TimerSamp
   if (!agenda) return null
   const clock = phaseClock(agenda, now)
   if (!clock.phase) return null
-  return { key: `agenda:${clock.phase.id}:${agenda.current}`, remainingMs: clock.remainingMs, paused: clock.paused, totalMs: clock.phase.plannedMs }
+  return {
+    key: `agenda:${clock.phase.id}:${agenda.current}`,
+    remainingMs: clock.remainingMs,
+    paused: clock.paused,
+    totalMs: clock.phase.plannedMs,
+  }
 }
 
 /** Sample of the shared countdown; null when it is idle (nothing running and nothing paused). */

@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 // Hashed files are served by the asset layer without the Worker (change prod-guardrails, ADR-0034).
-test('a hashed file carries its security headers, a missing one is an uncacheable 404, HTML keeps its CSP', async ({ page, request }) => {
+test('a hashed file carries its security headers, a missing one is an uncacheable 404, HTML keeps its CSP', async ({
+  page,
+  request,
+}) => {
   const landing = await request.get('/')
   expect(landing.headers()['content-security-policy']).toContain("default-src 'none'")
 

@@ -1,23 +1,82 @@
 import { watch } from 'vue'
 import type { Ref } from 'vue'
 import {
-  type AttentionReason, type DirectoryHandleLike, type Library, type RecoveryKeyView, type StampedMap, type SyncOutcome, type SyncTargetPort, type UnlockSecret, type UnlockedVault, type VaultDevice, type VaultStatus,
-  type ReplicaStorePort, type WorkspaceDoc, createVault, disconnectAndForget, libraryCodec, stampedCodec, syncVault, unlockVault, workspaceCodec,
+  type AttentionReason,
+  type DirectoryHandleLike,
+  type Library,
+  type RecoveryKeyView,
+  type StampedMap,
+  type SyncOutcome,
+  type SyncTargetPort,
+  type UnlockSecret,
+  type UnlockedVault,
+  type VaultDevice,
+  type VaultStatus,
+  type ReplicaStorePort,
+  type WorkspaceDoc,
+  createVault,
+  disconnectAndForget,
+  libraryCodec,
+  stampedCodec,
+  syncVault,
+  unlockVault,
+  workspaceCodec,
 } from '@retroboard/application'
-import { type BoardEvent, type EngineMemory, type InfoDoc, type StreamCodec, type VaultFileErrorCode, type VaultLocal, VaultFileError, boardCodec, boardStream, isBoardStream, mergeEvents, parseInfo, readVaultFile } from '@retroboard/sync'
-import { type FolderAccess, SUGGESTED_SUBFOLDER, folderAccess, openVaultFolder, pickFolder, requestFolderAccess } from '~/adapters/sync/folder-handle'
+import {
+  type BoardEvent,
+  type EngineMemory,
+  type InfoDoc,
+  type StreamCodec,
+  type VaultFileErrorCode,
+  type VaultLocal,
+  VaultFileError,
+  boardCodec,
+  boardStream,
+  isBoardStream,
+  mergeEvents,
+  parseInfo,
+  readVaultFile,
+} from '@retroboard/sync'
+import {
+  type FolderAccess,
+  SUGGESTED_SUBFOLDER,
+  folderAccess,
+  openVaultFolder,
+  pickFolder,
+  requestFolderAccess,
+} from '~/adapters/sync/folder-handle'
 import { classifyFolder, copyVault, inspectFolder } from '~/adapters/sync/folder-choice'
 import { createFolderTarget } from '~/adapters/sync/folder-target'
-import { type SaveOutcome, buildVaultFile, downloadBytes, lastBackupAt, openVaultFile, rememberBackup, saveVaultFile, vaultFileName } from '~/adapters/sync/vault-file'
+import {
+  type SaveOutcome,
+  buildVaultFile,
+  downloadBytes,
+  lastBackupAt,
+  openVaultFile,
+  rememberBackup,
+  saveVaultFile,
+  vaultFileName,
+} from '~/adapters/sync/vault-file'
 import { fromBase64Url, toBase64Url } from '@retroboard/crypto'
 import { createKdfWorker, installKdfWorker } from '~/adapters/sync/kdf-client'
 import { createLocalSealer } from '~/adapters/device-key'
 import { ONEDRIVE_FOLDER } from '~/adapters/sync/onedrive-config'
 import type { OnedriveConfig } from '~/adapters/sync/onedrive-protocol'
 import type { OnedriveSession, SignInOutcome } from '~/adapters/sync/onedrive-session'
-import { type Connection, type ProviderKind, type SyncStateStore, createSyncStateStore } from '~/adapters/sync/sync-state'
+import {
+  type Connection,
+  type ProviderKind,
+  type SyncStateStore,
+  createSyncStateStore,
+} from '~/adapters/sync/sync-state'
 import { type RemoteConnection, isRemoteKind } from '~/adapters/sync/remote/protocol'
-import { type OauthProvider, type RemoteSession, type RemoteSignIn, REMOTE_STATE, createRemoteSession } from '~/adapters/sync/remote/session'
+import {
+  type OauthProvider,
+  type RemoteSession,
+  type RemoteSignIn,
+  REMOTE_STATE,
+  createRemoteSession,
+} from '~/adapters/sync/remote/session'
 import { remoteLabel } from '~/adapters/sync/remote/providers'
 import { createVaultKit } from '~/adapters/sync/vault-kit'
 import { type SyncReason, createVaultScheduler, type VaultScheduler } from '~/utils/vault-scheduler'
@@ -28,23 +87,52 @@ import { safeStorage } from '~/utils/storage'
 
 /** The vault key kept on this device, when the person turned "stay unlocked" on. */
 const STAY_KEY = 'stay-unlocked'
-interface StoredKey { readonly vaultId: string; readonly sealed: string }
+interface StoredKey {
+  readonly vaultId: string
+  readonly sealed: string
+}
 
 export type SetupStep = 'idle' | 'create' | 'unlock' | 'recovery' | 'ready'
 /** A picked folder that needs the person's word before anything moves: it holds another vault, or nothing at all (change sync-ux, group 2). */
-export interface FolderChoice { readonly kind: 'other' | 'empty'; readonly folder: string }
+export interface FolderChoice {
+  readonly kind: 'other' | 'empty'
+  readonly folder: string
+}
 /** The i18n key of what went wrong in the last action, or null. */
-export type SetupError = 'sync.error.public' | 'sync.error.server' | 'sync.error.signin' | 'sync.error.signin.lost' | 'sync.error.wrong' | 'sync.error.key' | 'sync.error.wrongKey' | 'sync.error.exists' | 'sync.error.otherVault' | 'sync.error.none' | 'sync.error.unreadable' | 'sync.error.newer' | 'sync.error.target' | 'sync.error.refused' | FileError | null
+export type SetupError =
+  | 'sync.error.public'
+  | 'sync.error.server'
+  | 'sync.error.signin'
+  | 'sync.error.signin.lost'
+  | 'sync.error.wrong'
+  | 'sync.error.key'
+  | 'sync.error.wrongKey'
+  | 'sync.error.exists'
+  | 'sync.error.otherVault'
+  | 'sync.error.none'
+  | 'sync.error.unreadable'
+  | 'sync.error.newer'
+  | 'sync.error.target'
+  | 'sync.error.refused'
+  | FileError
+  | null
 /** What went wrong with a vault file: not one of ours or damaged, from a newer version, too large for this device, or of another vault. */
-export type FileError = 'sync.error.file.damaged' | 'sync.error.file.newer' | 'sync.error.file.large' | 'sync.error.file.foreign'
+export type FileError =
+  'sync.error.file.damaged' | 'sync.error.file.newer' | 'sync.error.file.large' | 'sync.error.file.foreign'
 
 /** The i18n key a refused vault file is told with. */
 export const fileErrorOf = (code: VaultFileErrorCode): FileError =>
-  code === 'newer-version' ? 'sync.error.file.newer' : code === 'too-large' ? 'sync.error.file.large' : code === 'wrong-vault' ? 'sync.error.file.foreign' : 'sync.error.file.damaged'
-
+  code === 'newer-version'
+    ? 'sync.error.file.newer'
+    : code === 'too-large'
+      ? 'sync.error.file.large'
+      : code === 'wrong-vault'
+        ? 'sync.error.file.foreign'
+        : 'sync.error.file.damaged'
 
 const deviceName = (): string => {
-  const platform = (navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? ''
+  const platform =
+    (navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? ''
   return platform.slice(0, 40) || 'Browser'
 }
 
@@ -98,7 +186,27 @@ export interface VaultRuntimeContext {
  */
 export function createVaultRuntime(ctx: VaultRuntimeContext) {
   const { library, settings, identity, team } = ctx
-  const { connection, status, reason, lastSyncAt, devices, step, recoveryKey, recoveryMode, error, busy, pendingFolder, unlocked, onedrive, pendingKind, choice, fileReady, lastBackup, fileDone, stayUnlocked } = ctx.state
+  const {
+    connection,
+    status,
+    reason,
+    lastSyncAt,
+    devices,
+    step,
+    recoveryKey,
+    recoveryMode,
+    error,
+    busy,
+    pendingFolder,
+    unlocked,
+    onedrive,
+    pendingKind,
+    choice,
+    fileReady,
+    lastBackup,
+    fileDone,
+    stayUnlocked,
+  } = ctx.state
 
   let state: SyncStateStore | null = null
   let handle: DirectoryHandleLike | null = null
@@ -119,8 +227,17 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   const replica = ctx.replica
   const local: VaultLocal = {
-    codec: (stream) => (isBoardStream(stream) ? boardCodec : stream === 'library' ? libraryCodec : stream === 'workspace' ? workspaceCodec : stampedCodec) as unknown as StreamCodec,
-    async eager() { return ['library', 'settings', 'identity', 'workspace', ...keptOffline(await library.read()).map(boardStream)] },
+    codec: (stream) =>
+      (isBoardStream(stream)
+        ? boardCodec
+        : stream === 'library'
+          ? libraryCodec
+          : stream === 'workspace'
+            ? workspaceCodec
+            : stampedCodec) as unknown as StreamCodec,
+    async eager() {
+      return ['library', 'settings', 'identity', 'workspace', ...keptOffline(await library.read()).map(boardStream)]
+    },
     async read(stream) {
       synced ??= useSyncedSettings(ensureState()!)
       if (isBoardStream(stream)) return (await replica()?.load(stream.slice(6))) ?? []
@@ -144,7 +261,9 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   const memory = () => ({
     load: async () => (await ensureState()?.get<EngineMemory>('engine')) ?? null,
-    save: async (m: EngineMemory) => { await ensureState()?.set('engine', m) },
+    save: async (m: EngineMemory) => {
+      await ensureState()?.set('engine', m)
+    },
   })
 
   /** The provider of the connection, or of the setup in progress. */
@@ -155,7 +274,11 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   function ensureRemote(): RemoteSession | null {
     const store = ensureState()
     if (!store) return null
-    return (remote ??= createRemoteSession({ state: store, sealer: createLocalSealer(), navigate: (url) => window.location.assign(url) }))
+    return (remote ??= createRemoteSession({
+      state: store,
+      sealer: createLocalSealer(),
+      navigate: (url) => window.location.assign(url),
+    }))
   }
 
   /** The OneDrive connection of this browser, made once its configuration is known. */
@@ -166,7 +289,12 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     if (!config || !store) return null
     // A chunk of its own: nothing of the sign-in or the worker proxy is fetched unless OneDrive is used.
     const { createOnedriveSession } = await import('~/adapters/sync/onedrive-session')
-    return (session ??= createOnedriveSession({ config, state: store, sealer: createLocalSealer(), navigate: (url) => window.location.assign(url) }))
+    return (session ??= createOnedriveSession({
+      config,
+      state: store,
+      sealer: createLocalSealer(),
+      navigate: (url) => window.location.assign(url),
+    }))
   }
 
   async function targetFor(root: DirectoryHandleLike | null, create: boolean): Promise<SyncTargetPort | null> {
@@ -179,14 +307,24 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   async function kitFor(root: DirectoryHandleLike | null, create: boolean) {
     const target = await targetFor(root, create)
     if (!target) throw new Error('no target')
-    return { target, crypto: createVaultKit({ target, local, memory: memory(), device, deviceName: deviceName(), now: Date.now }), clock: { now: Date.now } }
+    return {
+      target,
+      crypto: createVaultKit({ target, local, memory: memory(), device, deviceName: deviceName(), now: Date.now }),
+      clock: { now: Date.now },
+    }
   }
 
   // ---- connection ----
 
   /** The small database of this connection, opened only once someone connects (or has connected before). */
   function ensureState(): SyncStateStore | null {
-    if (!state) { try { state = createSyncStateStore() } catch { state = null } }
+    if (!state) {
+      try {
+        state = createSyncStateStore()
+      } catch {
+        state = null
+      }
+    }
     return state
   }
 
@@ -196,17 +334,31 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     try {
       connection.value = (await store?.get<Connection>('connection')) ?? null
       handle = (await store?.get<DirectoryHandleLike>('handle')) ?? null
-    } catch { return }
-    if (connection.value?.kind === 'onedrive') { await initOnedrive(); return }
-    if (isRemoteKind(connection.value?.kind)) { await initRemote(); return }
-    if (!connection.value || !handle) { status.value = ctx.supported() ? 'off' : 'unsupported'; return }
+    } catch {
+      return
+    }
+    if (connection.value?.kind === 'onedrive') {
+      await initOnedrive()
+      return
+    }
+    if (isRemoteKind(connection.value?.kind)) {
+      await initRemote()
+      return
+    }
+    if (!connection.value || !handle) {
+      status.value = ctx.supported() ? 'off' : 'unsupported'
+      return
+    }
     await refreshAccess()
   }
 
   /** A browser that connected OneDrive before: its sign-in is back in the worker, or it must be done again (24 hours at most). */
   async function initOnedrive() {
     const current = await ensureSession()
-    if (!current) { status.value = 'off'; return }
+    if (!current) {
+      status.value = 'off'
+      return
+    }
     step.value = 'unlock'
     const back = await current.restore().catch(() => 'sign-in-again' as const)
     status.value = back === 'ready' ? 'locked' : 'sign-in-again'
@@ -216,7 +368,10 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   /** A browser that connected a server or a service before: its sealed settings come back, then the vault asks to be opened. */
   async function initRemote() {
     step.value = 'unlock'
-    const back = (await ensureRemote()?.restore().catch(() => 'missing' as const)) ?? 'missing'
+    const back =
+      (await ensureRemote()
+        ?.restore()
+        .catch(() => 'missing' as const)) ?? 'missing'
     status.value = back === 'ready' ? 'locked' : back === 'sign-in-again' ? 'sign-in-again' : 'off'
     if (back === 'ready') await resumeUnlocked()
   }
@@ -229,12 +384,18 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   async function refreshAccess(): Promise<FolderAccess> {
     const access = handle ? await folderAccess(handle) : 'missing'
-    if (access === 'granted') { if (!unlocked.value) { status.value = 'locked'; step.value = 'unlock'; await resumeUnlocked() } }
-    else status.value = access === 'prompt' ? 'allow-folder' : 'folder-not-found'
+    if (access === 'granted') {
+      if (!unlocked.value) {
+        status.value = 'locked'
+        step.value = 'unlock'
+        await resumeUnlocked()
+      }
+    } else status.value = access === 'prompt' ? 'allow-folder' : 'folder-not-found'
     return access
   }
 
-  const vaultIdOf = (bytes: Uint8Array): string | null => parseInfo<InfoDoc>(new TextDecoder().decode(bytes))?.vaultId ?? null
+  const vaultIdOf = (bytes: Uint8Array): string | null =>
+    parseInfo<InfoDoc>(new TextDecoder().decode(bytes))?.vaultId ?? null
 
   /** A folder of a vault that is not connected yet: its password, or a new vault in it. */
   async function startSetupIn(dir: DirectoryHandleLike, label: string) {
@@ -252,7 +413,8 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     await remember()
     scheduler?.resume()
     status.value = unlocked.value ? 'syncing' : 'locked'
-    if (unlocked.value) void scheduler?.trigger('manual'); else step.value = 'unlock'
+    if (unlocked.value) void scheduler?.trigger('manual')
+    else step.value = 'unlock'
   }
 
   async function chooseFolder() {
@@ -260,16 +422,30 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     choice.value = null
     const pick = await pickFolder()
     if (pick.kind === 'unavailable') return
-    if (pick.kind === 'refused') { error.value = 'sync.error.refused'; return }
+    if (pick.kind === 'refused') {
+      error.value = 'sync.error.refused'
+      return
+    }
     const picked = pick.handle
     busy.value = true
     try {
       const content = await inspectFolder(picked, vaultIdOf)
       const move = classifyFolder(content, connection.value?.vaultId ?? null)
-      if (move === 'same') { await repoint(picked); return }
-      if (move === 'other' || move === 'empty') { pending = picked; choice.value = { kind: move, folder: picked.name }; return }
+      if (move === 'same') {
+        await repoint(picked)
+        return
+      }
+      if (move === 'other' || move === 'empty') {
+        pending = picked
+        choice.value = { kind: move, folder: picked.name }
+        return
+      }
       await startSetupIn(picked, picked.name)
-    } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
   /** "Use this vault": this browser leaves the vault it had and opens the one in the folder. Its password is asked next; nothing is merged without it. */
@@ -277,7 +453,15 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     const picked = pending
     if (!picked || choice.value?.kind !== 'other') return
     busy.value = true
-    try { choice.value = null; await clearLocal(); await startSetupIn(picked, picked.name) } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    try {
+      choice.value = null
+      await clearLocal()
+      await startSetupIn(picked, picked.name)
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
   /** "Create a new one here": a new vault in a subfolder of the picked folder, so the one that is there is left untouched. */
@@ -290,7 +474,11 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       choice.value = null
       await clearLocal()
       await startSetupIn(sub, `${picked.name}/${SUGGESTED_SUBFOLDER}`)
-    } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
   /** "Copy the vault here": the sealed files of the connected vault are copied into the empty folder, which then carries it. */
@@ -299,25 +487,41 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     if (!picked || choice.value?.kind !== 'empty' || !handle) return
     busy.value = true
     try {
-      await copyVault(createFolderTarget(await openVaultFolder(handle, false)), createFolderTarget(await openVaultFolder(picked, true)))
+      await copyVault(
+        createFolderTarget(await openVaultFolder(handle, false)),
+        createFolderTarget(await openVaultFolder(picked, true)),
+      )
       choice.value = null
       await repoint(picked)
-    } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
-  function cancelChoice() { choice.value = null; if (connection.value) pending = null }
+  function cancelChoice() {
+    choice.value = null
+    if (connection.value) pending = null
+  }
 
   async function requestAccess() {
     if (!handle) return
     const access = await requestFolderAccess(handle)
     if (access === 'granted') {
       scheduler?.resume()
-      if (unlocked.value) void scheduler?.trigger('manual'); else { status.value = 'locked'; step.value = 'unlock'; await resumeUnlocked() }
+      if (unlocked.value) void scheduler?.trigger('manual')
+      else {
+        status.value = 'locked'
+        step.value = 'unlock'
+        await resumeUnlocked()
+      }
     } else status.value = access === 'prompt' ? 'allow-folder' : 'folder-not-found'
   }
 
   /** The name of the place, where a folder name is shown. */
-  const placeName = (kind: ProviderKind): string => (kind === 'folder' ? (pending?.name ?? '') : kind === 'onedrive' ? ONEDRIVE_FOLDER : pendingFolder.value)
+  const placeName = (kind: ProviderKind): string =>
+    kind === 'folder' ? (pending?.name ?? '') : kind === 'onedrive' ? ONEDRIVE_FOLDER : pendingFolder.value
 
   async function create(password: string) {
     const kind = providerNow()
@@ -328,19 +532,43 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       installWorker()
       const deps = await kitFor(pending, true)
       const result = await createVault(deps, password)
-      if (!result.ok) { error.value = result.error === 'vault-exists' ? 'sync.error.exists' : 'sync.error.target'; return }
+      if (!result.ok) {
+        error.value = result.error === 'vault-exists' ? 'sync.error.exists' : 'sync.error.target'
+        return
+      }
       vault = result.vault
       unlocked.value = true
       recoveryKey.value = result.recoveryKey
       recoveryMode.value = 'first'
       if (kind === 'folder') handle = pending
-      connection.value = { kind, vaultId: vault.info.vaultId, folderName: placeName(kind), acknowledged: false, connectedAt: Date.now() }
+      connection.value = {
+        kind,
+        vaultId: vault.info.vaultId,
+        folderName: placeName(kind),
+        acknowledged: false,
+        connectedAt: Date.now(),
+      }
       await remember()
       step.value = 'recovery'
-    } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
-  const unlockError = (e: string): SetupError => (e === 'wrong-secret' ? 'sync.error.wrong' : e === 'malformed-key' ? 'sync.error.key' : e === 'no-vault' ? 'sync.error.none' : e === 'unreadable' ? 'sync.error.unreadable' : e === 'newer-reader' ? 'sync.error.newer' : 'sync.error.target')
+  const unlockError = (e: string): SetupError =>
+    e === 'wrong-secret'
+      ? 'sync.error.wrong'
+      : e === 'malformed-key'
+        ? 'sync.error.key'
+        : e === 'no-vault'
+          ? 'sync.error.none'
+          : e === 'unreadable'
+            ? 'sync.error.unreadable'
+            : e === 'newer-reader'
+              ? 'sync.error.newer'
+              : 'sync.error.target'
 
   /** Opens the vault with the password or the recovery key. Used by the unlock form and by the actions that ask for the password again. */
   async function open(secret: UnlockSecret): Promise<UnlockedVault | null> {
@@ -349,7 +577,8 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     installWorker()
     const result = await unlockVault(await kitFor(root, false), secret)
     if (!result.ok) {
-      error.value = result.error === 'wrong-secret' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : unlockError(result.error)
+      error.value =
+        result.error === 'wrong-secret' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : unlockError(result.error)
       return null
     }
     return result.vault
@@ -361,13 +590,22 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     try {
       const opened = await open(secret)
       if (!opened) return
-      if (connection.value && opened.info.vaultId !== connection.value.vaultId) { error.value = 'sync.error.otherVault'; return }
+      if (connection.value && opened.info.vaultId !== connection.value.vaultId) {
+        error.value = 'sync.error.otherVault'
+        return
+      }
       vault = opened
       unlocked.value = true
       if (!connection.value) {
         const kind = providerNow() ?? 'folder'
         if (kind === 'folder') handle = pending
-        connection.value = { kind, vaultId: opened.info.vaultId, folderName: placeName(kind), acknowledged: true, connectedAt: Date.now() }
+        connection.value = {
+          kind,
+          vaultId: opened.info.vaultId,
+          folderName: placeName(kind),
+          acknowledged: true,
+          connectedAt: Date.now(),
+        }
         await remember()
         activate()
       } else if (!connection.value.acknowledged) {
@@ -376,14 +614,25 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
         recoveryMode.value = 'first'
         step.value = 'recovery'
       } else activate()
-    } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
   /** Both acknowledgement boxes are ticked: the first sync may run. */
   async function acknowledge() {
     recoveryKey.value = null
-    if (recoveryMode.value === 'again') { step.value = 'ready'; void scheduler?.trigger('manual'); return }
-    if (connection.value) { connection.value = { ...connection.value, acknowledged: true }; await remember() }
+    if (recoveryMode.value === 'again') {
+      step.value = 'ready'
+      void scheduler?.trigger('manual')
+      return
+    }
+    if (connection.value) {
+      connection.value = { ...connection.value, acknowledged: true }
+      await remember()
+    }
     activate()
   }
 
@@ -398,7 +647,11 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       recoveryMode.value = 'again'
       step.value = 'recovery'
       void scheduler?.trigger('manual')
-    } catch { error.value = 'sync.error.target' } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+    } finally {
+      busy.value = false
+    }
   }
 
   // ---- stay unlocked on this device (change sync-ux, group 6) ----
@@ -410,9 +663,16 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   async function setStayUnlocked(on: boolean) {
     const store = ensureState()
     if (!store) return
-    if (!on) { await store.delete(STAY_KEY); stayUnlocked.value = false; return }
+    if (!on) {
+      await store.delete(STAY_KEY)
+      stayUnlocked.value = false
+      return
+    }
     if (!vault?.exportKey) return
-    await store.set(STAY_KEY, { vaultId: vault.info.vaultId, sealed: await createLocalSealer().seal(toBase64Url(vault.exportKey())) } satisfies StoredKey)
+    await store.set(STAY_KEY, {
+      vaultId: vault.info.vaultId,
+      sealed: await createLocalSealer().seal(toBase64Url(vault.exportKey())),
+    } satisfies StoredKey)
     stayUnlocked.value = true
   }
 
@@ -433,14 +693,20 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       vault = await kit.adopt!(info, key)
       unlocked.value = true
       if (connection.value.acknowledged) activate()
-    } catch { /* still locked: the password opens it */ }
+    } catch {
+      /* still locked: the password opens it */
+    }
   }
 
   // ---- sync ----
 
   function installWorker() {
     if (stopKdf || typeof Worker === 'undefined') return
-    try { stopKdf = installKdfWorker(createKdfWorker) } catch { /* no worker: the derivation runs in the page */ }
+    try {
+      stopKdf = installKdfWorker(createKdfWorker)
+    } catch {
+      /* no worker: the derivation runs in the page */
+    }
   }
 
   async function run(): Promise<SyncOutcome> {
@@ -460,7 +726,10 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     const lockName = `retroboard-vault-${connection.value?.vaultId ?? 'x'}`
     scheduler = createVaultScheduler({
       run,
-      locks: typeof navigator !== 'undefined' ? (navigator.locks as unknown as Parameters<typeof createVaultScheduler>[0]['locks']) : undefined,
+      locks:
+        typeof navigator !== 'undefined'
+          ? (navigator.locks as unknown as Parameters<typeof createVaultScheduler>[0]['locks'])
+          : undefined,
       lockName,
       now: Date.now,
       setTimer: (fn, ms) => window.setTimeout(fn, ms),
@@ -474,16 +743,38 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
         if (s.status === 'allow-folder' || s.status === 'folder-not-found') void refreshAccess()
       },
     })
-    const trigger = (r: SyncReason) => () => { void scheduler?.trigger(r) }
-    const onVisibility = () => { void scheduler?.trigger(document.visibilityState === 'visible' ? 'visible' : 'hidden') }
+    const trigger = (r: SyncReason) => () => {
+      void scheduler?.trigger(r)
+    }
+    const onVisibility = () => {
+      void scheduler?.trigger(document.visibilityState === 'visible' ? 'visible' : 'hidden')
+    }
     const onFocus = trigger('focus')
     const onOnline = trigger('online')
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', onFocus)
     window.addEventListener('online', onOnline)
-    removeListeners = () => { document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('focus', onFocus); window.removeEventListener('online', onOnline) }
+    removeListeners = () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', onOnline)
+    }
     // Local edits, debounced by the scheduler: preferences, identity, workspace and the library.
-    stopWatch = watch([() => settings.s, () => identity.name, () => identity.showName, () => identity.named, () => identity.chosenLook, () => team.ws, () => library.records], () => { void scheduler?.trigger('edit') }, { deep: true })
+    stopWatch = watch(
+      [
+        () => settings.s,
+        () => identity.name,
+        () => identity.showName,
+        () => identity.named,
+        () => identity.chosenLook,
+        () => team.ws,
+        () => library.records,
+      ],
+      () => {
+        void scheduler?.trigger('edit')
+      },
+      { deep: true },
+    )
     scheduler.start()
   }
 
@@ -498,25 +789,53 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
 
   /** "Forget" with the board's copies deleted: its stream goes from the target too. */
   async function forgetBoardStream(boardId: string): Promise<void> {
-    try { await vault?.engine.deleteStream(boardStream(boardId)) } catch { /* the next pass tells the status */ }
+    try {
+      await vault?.engine.deleteStream(boardStream(boardId))
+    } catch {
+      /* the next pass tells the status */
+    }
   }
 
   async function clearLocal() {
-    stopWatch?.(); removeListeners?.(); scheduler?.stop(); stopKdf?.()
+    stopWatch?.()
+    removeListeners?.()
+    scheduler?.stop()
+    stopKdf?.()
     stopWatch = removeListeners = scheduler = stopKdf = null
-    vault = null; handle = null; pending = null; synced = null
+    vault = null
+    handle = null
+    pending = null
+    synced = null
     safeStorage.remove(SYNC_FLAG)
     // The tokens and the worker that holds the access token go first: nothing here can act on the account any more.
-    try { await session?.forget() } catch { /* the worker is already gone */ }
+    try {
+      await session?.forget()
+    } catch {
+      /* the worker is already gone */
+    }
     session = null
-    try { await remote?.forget() } catch { /* nothing kept */ }
+    try {
+      await remote?.forget()
+    } catch {
+      /* nothing kept */
+    }
     remote = null
-    try { await state?.clear() } catch { /* the browser refused: nothing more to forget */ }
+    try {
+      await state?.clear()
+    } catch {
+      /* the browser refused: nothing more to forget */
+    }
     connection.value = null
     unlocked.value = false
     stayUnlocked.value = false
     status.value = ctx.supported() ? 'off' : 'unsupported'
-    reason.value = null; lastSyncAt.value = null; devices.value = []; step.value = 'idle'; recoveryKey.value = null; pendingFolder.value = ''; pendingKind.value = null
+    reason.value = null
+    lastSyncAt.value = null
+    devices.value = []
+    step.value = 'idle'
+    recoveryKey.value = null
+    pendingFolder.value = ''
+    pendingKind.value = null
   }
 
   /** Stops sync and forgets the connection; with `deleteFiles`, the vault files go first (the password is asked again). */
@@ -528,9 +847,14 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       if (opts.deleteFiles && opts.password !== undefined) opened = await open({ password: opts.password })
       if (opts.deleteFiles && !opened) return false
       const result = await disconnectAndForget(opened, { deleteFiles: opts.deleteFiles, clearLocal })
-      if (!result.ok) { error.value = 'sync.error.target'; return false }
+      if (!result.ok) {
+        error.value = 'sync.error.target'
+        return false
+      }
       return true
-    } finally { busy.value = false }
+    } finally {
+      busy.value = false
+    }
   }
 
   /** "Erase my local data": the connection goes with the rest, the folder and its files are left alone. */
@@ -539,11 +863,20 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   /** Back to the start of the setup, for the person who closed the dialog half way. */
   function cancelSetup() {
     if (connection.value) return
-    if (pendingKind.value === 'onedrive') { void session?.forget().catch(() => undefined); session = null }
-    if (isRemoteKind(pendingKind.value)) { void remote?.forget().catch(() => undefined); remote = null }
-    pending = null; pendingFolder.value = ''; pendingKind.value = null; error.value = null; step.value = 'idle'
+    if (pendingKind.value === 'onedrive') {
+      void session?.forget().catch(() => undefined)
+      session = null
+    }
+    if (isRemoteKind(pendingKind.value)) {
+      void remote?.forget().catch(() => undefined)
+      remote = null
+    }
+    pending = null
+    pendingFolder.value = ''
+    pendingKind.value = null
+    error.value = null
+    step.value = 'idle'
   }
-
 
   // ---- the sealed vault file (change sync-ux, group 4) ----
 
@@ -555,13 +888,22 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     busy.value = true
     try {
       const bytes = await buildVaultFile((await targetFor(handle, false))!)
-      const outcome = await saveVaultFile(bytes, vaultFileName(new Date()), { nav: navigator as never, download: downloadBytes })
-      if (outcome !== 'cancelled') { rememberBackup(Date.now()); lastBackup.value = lastBackupAt(); fileDone.value = 'saved' }
+      const outcome = await saveVaultFile(bytes, vaultFileName(new Date()), {
+        nav: navigator as never,
+        download: downloadBytes,
+      })
+      if (outcome !== 'cancelled') {
+        rememberBackup(Date.now())
+        lastBackup.value = lastBackupAt()
+        fileDone.value = 'saved'
+      }
       return outcome
     } catch (e) {
       error.value = e instanceof VaultFileError ? fileErrorOf(e.code) : 'sync.error.target'
       return null
-    } finally { busy.value = false }
+    } finally {
+      busy.value = false
+    }
   }
 
   /** A file the person picked: checked now (and against the connected vault), then its password is asked. */
@@ -579,16 +921,39 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     return true
   }
 
-  function cancelFile() { pendingFile = null; fileReady.value = false; error.value = null }
+  function cancelFile() {
+    pendingFile = null
+    fileReady.value = false
+    error.value = null
+  }
 
   /**
    * Merges another copy of the vault into the local data with the engine's own pass: what it holds is united with what is here, with no
    * rule of its own, and what this device has is written into it. The boards of the library are pulled too, so they open at once.
    * The local copy is unchanged when anything fails. Returns the error, or null.
    */
-  async function mergeFrom(target: SyncTargetPort, unlockIt: (deps: Parameters<typeof unlockVault>[0]) => ReturnType<typeof unlockVault>): Promise<SetupError> {
+  async function mergeFrom(
+    target: SyncTargetPort,
+    unlockIt: (deps: Parameters<typeof unlockVault>[0]) => ReturnType<typeof unlockVault>,
+  ): Promise<SetupError> {
     let mem: EngineMemory | null = null
-    const deps = { target, crypto: createVaultKit({ target, local, memory: { load: async () => mem, save: async (m) => { mem = m } }, device, deviceName: deviceName(), now: Date.now }), clock: { now: Date.now } }
+    const deps = {
+      target,
+      crypto: createVaultKit({
+        target,
+        local,
+        memory: {
+          load: async () => mem,
+          save: async (m) => {
+            mem = m
+          },
+        },
+        device,
+        deviceName: deviceName(),
+        now: Date.now,
+      }),
+      clock: { now: Date.now },
+    }
     installWorker()
     const result = await unlockIt(deps)
     if (!result.ok) return unlockError(result.error)
@@ -609,7 +974,10 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     try {
       const { target } = await openVaultFile(bytes, connection.value?.vaultId)
       const failed = await mergeFrom(target, (deps) => unlockVault(deps, secret))
-      if (failed) { error.value = failed === 'sync.error.wrong' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : failed; return false }
+      if (failed) {
+        error.value = failed === 'sync.error.wrong' && 'recoveryKey' in secret ? 'sync.error.wrongKey' : failed
+        return false
+      }
       pendingFile = null
       fileReady.value = false
       fileDone.value = 'opened'
@@ -617,7 +985,9 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     } catch (e) {
       error.value = e instanceof VaultFileError ? fileErrorOf(e.code) : 'sync.error.target'
       return false
-    } finally { busy.value = false }
+    } finally {
+      busy.value = false
+    }
   }
 
   // ---- device pairing (change sync-ux, group 5) ----
@@ -629,15 +999,25 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     if (!target) return null
     return {
       target,
-      grant: { vaultId: vault.info.vaultId, key: toBase64Url(vault.exportKey()), kind: connection.value.kind, name: connection.value.folderName },
+      grant: {
+        vaultId: vault.info.vaultId,
+        key: toBase64Url(vault.exportKey()),
+        kind: connection.value.kind,
+        name: connection.value.folderName,
+      },
       /** The paired device wrote its own objects into the target: take them in. */
-      merged: () => { void scheduler?.trigger('manual') },
+      merged: () => {
+        void scheduler?.trigger('manual')
+      },
     }
   }
 
   /** The copy a paired device received, opened with the key that came with it and merged like any other copy. */
   async function adoptPaired(target: SyncTargetPort, key: string, vaultId: string): Promise<boolean> {
-    if (connection.value && connection.value.vaultId !== vaultId) { error.value = 'sync.error.otherVault'; return false }
+    if (connection.value && connection.value.vaultId !== vaultId) {
+      error.value = 'sync.error.otherVault'
+      return false
+    }
     error.value = null
     const raw = fromBase64Url(key)
     if (!raw) return false
@@ -650,7 +1030,10 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
       })
       error.value = failed
       return failed === null
-    } catch { error.value = 'sync.error.target'; return false }
+    } catch {
+      error.value = 'sync.error.target'
+      return false
+    }
   }
 
   // ---- OneDrive ----
@@ -659,9 +1042,17 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   async function connectOnedrive(returnTo: string) {
     error.value = null
     const current = await ensureSession()
-    if (!current) { error.value = 'sync.error.target'; return }
+    if (!current) {
+      error.value = 'sync.error.target'
+      return
+    }
     busy.value = true
-    try { await current.start(returnTo, 'connect', 'select_account') } catch { error.value = 'sync.error.signin'; busy.value = false }
+    try {
+      await current.start(returnTo, 'connect', 'select_account')
+    } catch {
+      error.value = 'sync.error.signin'
+      busy.value = false
+    }
   }
 
   /** A vault is looked for in the place just connected: its password, or a new one in it. */
@@ -677,29 +1068,46 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     busy.value = true
     try {
       const current = ensureRemote()
-      if (!current) { error.value = 'sync.error.target'; return false }
+      if (!current) {
+        error.value = 'sync.error.target'
+        return false
+      }
       await current.connect(next)
       await setupIn(next.kind, remoteLabel(next), current.target)
       return true
     } catch (e) {
       const failure = e as { code?: string; cause?: unknown }
       // A refused preflight and an unreachable server look the same to a browser: the message names both.
-      error.value = failure.cause === 'public' ? 'sync.error.public' : failure.code === 'auth-expired' || failure.code === 'forbidden' ? 'sync.error.signin' : 'sync.error.server'
+      error.value =
+        failure.cause === 'public'
+          ? 'sync.error.public'
+          : failure.code === 'auth-expired' || failure.code === 'forbidden'
+            ? 'sync.error.signin'
+            : 'sync.error.server'
       return false
-    } finally { busy.value = false }
+    } finally {
+      busy.value = false
+    }
   }
 
   /** "Sign in with Dropbox" or "with Google": the window leaves and comes back to `/storage/callback`. */
   async function signInRemote(provider: OauthProvider, returnTo: string) {
     error.value = null
     busy.value = true
-    try { await ensureRemote()!.startSignIn(provider, returnTo) } catch { error.value = 'sync.error.signin'; busy.value = false }
+    try {
+      await ensureRemote()!.startSignIn(provider, returnTo)
+    } catch {
+      error.value = 'sync.error.signin'
+      busy.value = false
+    }
   }
 
   async function completeRemoteSignIn(search: string, hash: string): Promise<SignInOutcome> {
     await init()
     const current = ensureRemote()
-    const outcome: RemoteSignIn = current ? await current.complete(search, hash) : { kind: 'failed', returnTo: '/boards' }
+    const outcome: RemoteSignIn = current
+      ? await current.complete(search, hash)
+      : { kind: 'failed', returnTo: '/boards' }
     if (outcome.kind === 'failed') {
       error.value = outcome.lost ? 'sync.error.signin.lost' : 'sync.error.signin'
       return outcome
@@ -713,7 +1121,13 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
         scheduler?.resume()
         if (unlocked.value) void scheduler?.trigger('manual')
       } else await setupIn(outcome.connection.kind, remoteLabel(outcome.connection), current!.target)
-    } catch { error.value = 'sync.error.target'; step.value = 'idle'; pendingKind.value = null } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+      step.value = 'idle'
+      pendingKind.value = null
+    } finally {
+      busy.value = false
+    }
     return { kind: 'signed-in', returnTo: outcome.returnTo, intent: 'connect' }
   }
 
@@ -723,7 +1137,12 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
     const current = await ensureSession()
     if (!current) return
     busy.value = true
-    try { await current.start(returnTo, 'renew', 'none') } catch { error.value = 'sync.error.signin'; busy.value = false }
+    try {
+      await current.start(returnTo, 'renew', 'none')
+    } catch {
+      error.value = 'sync.error.signin'
+      busy.value = false
+    }
   }
 
   /** The page of `/storage/callback` hands over what Microsoft brought back; the setup or the renewal goes on from here. */
@@ -750,13 +1169,46 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
         pendingFolder.value = ONEDRIVE_FOLDER
         step.value = (await current.target.get('info.json')) ? 'unlock' : 'create'
       }
-    } catch { error.value = 'sync.error.target'; step.value = 'idle'; pendingKind.value = null } finally { busy.value = false }
+    } catch {
+      error.value = 'sync.error.target'
+      step.value = 'idle'
+      pendingKind.value = null
+    } finally {
+      busy.value = false
+    }
     return outcome
   }
 
   return {
-    init, chooseFolder, useFolderVault, createVaultHere, copyVaultHere, cancelChoice, requestAccess, create, unlock, acknowledge, reissueRecoveryKey, syncNow, fetchBoard, forgetBoardStream, disconnect, forgetConnection, cancelSetup,
-    connectOnedrive, signInAgain, completeSignIn, connectRemote, signInRemote, exportFile, chooseFile, openFile, cancelFile, pairingHost, adoptPaired, setStayUnlocked,
+    init,
+    chooseFolder,
+    useFolderVault,
+    createVaultHere,
+    copyVaultHere,
+    cancelChoice,
+    requestAccess,
+    create,
+    unlock,
+    acknowledge,
+    reissueRecoveryKey,
+    syncNow,
+    fetchBoard,
+    forgetBoardStream,
+    disconnect,
+    forgetConnection,
+    cancelSetup,
+    connectOnedrive,
+    signInAgain,
+    completeSignIn,
+    connectRemote,
+    signInRemote,
+    exportFile,
+    chooseFile,
+    openFile,
+    cancelFile,
+    pairingHost,
+    adoptPaired,
+    setStayUnlocked,
   }
 }
 

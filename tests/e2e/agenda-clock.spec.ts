@@ -3,9 +3,28 @@ import { axe, createBoard } from './helpers'
 
 async function start(page: Page) {
   await page.evaluate(() => {
-    const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }> } } } } }).__vue_app__
+    const app = (
+      document.getElementById('__nuxt') as unknown as {
+        __vue_app__: {
+          config: {
+            globalProperties: {
+              $pinia: {
+                _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }>
+              }
+            }
+          }
+        }
+      }
+    ).__vue_app__
     const board = app.config.globalProperties.$pinia._s.get('board')!
-    board.commands.setAgenda([{ kind: 'write', minutes: 10 }, { kind: 'group', minutes: 15 }, { kind: 'vote', minutes: 35 }], { rules: false, autoPublish: false })
+    board.commands.setAgenda(
+      [
+        { kind: 'write', minutes: 10 },
+        { kind: 'group', minutes: 15 },
+        { kind: 'vote', minutes: 35 },
+      ],
+      { rules: false, autoPublish: false },
+    )
     board.commands.startAgenda()
   })
 }

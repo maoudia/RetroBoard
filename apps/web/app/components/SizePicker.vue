@@ -18,9 +18,19 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 <template>
   <span class="pick-seg seg-rects size-pick" role="group" :aria-label="label">
     <button
-      v-for="o in options" :key="o" type="button" :role="menu ? 'menuitemradio' : undefined" :class="{ on: modelValue === o }"
-      :aria-pressed="menu ? undefined : modelValue === o" :aria-checked="menu ? modelValue === o : undefined"
-      :aria-label="optionLabel(o)" :title="optionLabel(o)" :data-testid="testid(o)" @click="emit('update:modelValue', o)"
-    ><i class="rect" :class="o" aria-hidden="true" /></button>
+      v-for="o in options"
+      :key="o"
+      type="button"
+      :role="menu ? 'menuitemradio' : undefined"
+      :class="{ on: modelValue === o }"
+      :aria-pressed="menu ? undefined : modelValue === o"
+      :aria-checked="menu ? modelValue === o : undefined"
+      :aria-label="optionLabel(o)"
+      :title="optionLabel(o)"
+      :data-testid="testid(o)"
+      @click="emit('update:modelValue', o)"
+    >
+      <i class="rect" :class="o" aria-hidden="true" />
+    </button>
   </span>
 </template>

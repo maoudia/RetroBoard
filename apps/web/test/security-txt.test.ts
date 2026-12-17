@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { securityTxt } from '../scripts/security-txt.mjs'
 
 const parse = (body: string) =>
-  Object.fromEntries(body.trim().split('\n').map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 2)]))
+  Object.fromEntries(
+    body
+      .trim()
+      .split('\n')
+      .map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 2)]),
+  )
 
 describe('security.txt (RFC 9116)', () => {
   it('has the required fields and expires one year ahead', () => {

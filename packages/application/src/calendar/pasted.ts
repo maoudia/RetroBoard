@@ -12,7 +12,24 @@ export type PastedResult =
   | { ok: true; meeting: MeetingInfo; confidence: Partial<Record<PastedField, Confidence>> }
   | { ok: false; error: CalendarError }
 
-const MONTHS: Record<string, number> = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, avr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, aou: 8, sep: 9, oct: 10, nov: 11, dec: 12 }
+const MONTHS: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  fev: 2,
+  mar: 3,
+  apr: 4,
+  avr: 4,
+  may: 5,
+  mai: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  aou: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+}
 
 /** Month number of an English or French month name or abbreviation ("Nov", "novembre", "janv.", "juin"), or null. */
 function monthOf(word: string): number | null {
@@ -20,7 +37,11 @@ function monthOf(word: string): number | null {
   return MONTHS[w === 'juin' ? 'jun' : w.startsWith('juil') ? 'jul' : w.slice(0, 3)] ?? null
 }
 
-interface Day { y: number | null; mo: number; d: number }
+interface Day {
+  y: number | null
+  mo: number
+  d: number
+}
 
 /** "3 Nov 2026", "mar. 3 nov. 2026", "Tuesday, November 3, 2026" - day first wins over month first. */
 function findDay(text: string): Day | null {
@@ -35,20 +56,27 @@ function findDay(text: string): Day | null {
   return null
 }
 
-interface Clock { h: number; mi: number }
+interface Clock {
+  h: number
+  mi: number
+}
 
 /** One side of a range: "14:00", "2pm", "2:45 pm", "14h", "14h45". `fallback` is the meridiem the other side said, for "11 - 12:30pm". */
 function clock(h: string, sep: string | undefined, ap: string | undefined, fallback: string | undefined): Clock {
   const hour = Number(h)
   const suffix = (ap ?? fallback)?.toLowerCase()
-  return { h: suffix === 'pm' && hour < 12 ? hour + 12 : suffix === 'am' && hour === 12 ? 0 : hour, mi: Number(sep?.slice(1) || 0) }
+  return {
+    h: suffix === 'pm' && hour < 12 ? hour + 12 : suffix === 'am' && hour === 12 ? 0 : hour,
+    mi: Number(sep?.slice(1) || 0),
+  }
 }
 
 const minutesOf = (c: Clock) => c.h * 60 + c.mi
 
 /** "14:00 - 14:45", "2pm - 2:45pm", "14h - 14h45", "11 - 12:30pm". Needs a colon, an h or am/pm on a side: "3 - 4 Nov" is a date. */
 function findRange(text: string): { start: Clock; end: Clock } | null {
-  const re = /(?<![\d:])(\d{1,2})([:h]\d{0,2})?\s*(am|pm)?\s*(?:-|–|—|to|à)\s*(\d{1,2})([:h]\d{0,2})?\s*(am|pm)?(?![\d:])/gi
+  const re =
+    /(?<![\d:])(\d{1,2})([:h]\d{0,2})?\s*(am|pm)?\s*(?:-|–|—|to|à)\s*(\d{1,2})([:h]\d{0,2})?\s*(am|pm)?(?![\d:])/gi
   for (const m of text.matchAll(re)) {
     if (!m[2] && !m[3] && !m[5] && !m[6]) continue
     const end = clock(m[4]!, m[5], m[6], m[3])
@@ -61,7 +89,19 @@ function findRange(text: string): { start: Clock; end: Clock } | null {
 
 type Zone = { name: string } | { offset: number }
 
-const ABBREVIATIONS: Record<string, number> = { UTC: 0, GMT: 0, BST: 60, CET: 60, CEST: 120, EST: -300, EDT: -240, CST: -360, CDT: -300, PST: -480, PDT: -420 }
+const ABBREVIATIONS: Record<string, number> = {
+  UTC: 0,
+  GMT: 0,
+  BST: 60,
+  CET: 60,
+  CEST: 120,
+  EST: -300,
+  EDT: -240,
+  CST: -360,
+  CDT: -300,
+  PST: -480,
+  PDT: -420,
+}
 
 /** "Europe/Paris", "(UTC+01:00) Amsterdam", "(GMT+1)", "(CET)". */
 function findZone(text: string): Zone | null {
@@ -78,8 +118,10 @@ const WORD_NUMBERS: Record<string, number> = { other: 2, deux: 2, two: 2, trois:
 
 /** "Every 2 weeks", "every other week", "weekly", "toutes les 2 semaines", "chaque semaine". */
 function findRecurrence(text: string): Recurrence | null {
-  const m = /(?:every|toutes les|tous les|all)\s+(\d{1,2}|other|two|three|deux|trois)?\s*(?:weeks?|semaines?)/i.exec(text)
-  if (m) return { freq: 'WEEKLY', interval: m[1] ? WORD_NUMBERS[m[1].toLowerCase()] ?? Number(m[1]) : 1 }
+  const m = /(?:every|toutes les|tous les|all)\s+(\d{1,2}|other|two|three|deux|trois)?\s*(?:weeks?|semaines?)/i.exec(
+    text,
+  )
+  if (m) return { freq: 'WEEKLY', interval: m[1] ? (WORD_NUMBERS[m[1].toLowerCase()] ?? Number(m[1])) : 1 }
   return /\b(?:weekly|hebdomadaire|chaque semaine)\b/i.test(text) ? { freq: 'WEEKLY', interval: 1 } : null
 }
 
@@ -94,7 +136,9 @@ function findTitle(lines: string[]): { value: string; confidence: Confidence } |
     // Stryker disable next-line MethodExpression: the lines are trimmed already, so the capture has no outer spaces
     if (hit) return { value: hit[1]!.trim(), confidence: 'high' }
   }
-  const first = lines.find((l) => l.length <= 120 && !findRange(l) && !/^(?:invitation from|when|quand|date)\b/i.test(l))
+  const first = lines.find(
+    (l) => l.length <= 120 && !findRange(l) && !/^(?:invitation from|when|quand|date)\b/i.test(l),
+  )
   return first ? { value: first, confidence: 'medium' } : null
 }
 
@@ -110,7 +154,10 @@ function startOf(day: Day, at: Clock, zone: Zone | null, now: number): number {
 
 export function parsePastedInvitation(text: string, now: number = Date.now()): PastedResult {
   if (text.length > MAX_ICS_CHARS) return { ok: false, error: 'too-large' }
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
   const title = findTitle(lines)
   const day = findDay(text)
   const range = findRange(text)
@@ -127,7 +174,15 @@ export function parsePastedInvitation(text: string, now: number = Date.now()): P
   if (recurrence) confidence.recurrence = 'medium'
   return {
     ok: true,
-    meeting: { title: title?.value.slice(0, LIMITS.boardTitle) ?? null, start, durationMs: span > 0 ? span * 60_000 : null, timeZone: zone && 'name' in zone ? zone.name : null, organizer: null, attendees: 0, recurrence },
+    meeting: {
+      title: title?.value.slice(0, LIMITS.boardTitle) ?? null,
+      start,
+      durationMs: span > 0 ? span * 60_000 : null,
+      timeZone: zone && 'name' in zone ? zone.name : null,
+      organizer: null,
+      attendees: 0,
+      recurrence,
+    },
     confidence,
   }
 }

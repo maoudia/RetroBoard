@@ -34,7 +34,9 @@ export function createLocalSealer(db: Promise<IDBDatabase> = openReplicaDb()) {
   return {
     async seal(text: string): Promise<string> {
       const iv = randomBytes(12)
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD }, await key(), utf8(text)))
+      const ct = new Uint8Array(
+        await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD }, await key(), utf8(text)),
+      )
       return `${toBase64Url(iv)}.${toBase64Url(ct)}`
     },
     /**
@@ -43,18 +45,30 @@ export function createLocalSealer(db: Promise<IDBDatabase> = openReplicaDb()) {
      * used for nothing else, so it is never reused with different data (`seal` draws a random one).
      */
     async derive(label: string): Promise<Bytes> {
-      const out = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: DERIVE_IV, additionalData: utf8(label) }, await key(), new Uint8Array(32)))
+      const out = new Uint8Array(
+        await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: DERIVE_IV, additionalData: utf8(label) },
+          await key(),
+          new Uint8Array(32),
+        ),
+      )
       return hkdf(out, new Uint8Array(), utf8(`rb/derive/${label}`))
     },
     async open(sealed: string): Promise<string | null> {
       const [iv, ct] = sealed.split('.').map(fromBase64Url)
       if (!iv || !ct) return null
       try {
-        return fromUtf8(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: AAD }, await key(), ct)))
-      } catch { return null }
+        return fromUtf8(
+          new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: AAD }, await key(), ct)),
+        )
+      } catch {
+        return null
+      }
     },
   }
 }
 
 /** Test seam: forget the cached key (another fake IndexedDB). */
-export const resetDeviceKeyCache = () => { cached = null }
+export const resetDeviceKeyCache = () => {
+  cached = null
+}

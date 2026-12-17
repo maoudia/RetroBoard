@@ -6,9 +6,23 @@ import { createLibraryStore, createLocalVault } from '../app/adapters/sync/local
 
 /** Change user-drive-storage: nothing a person typed reaches a target, whatever the target (here the in-memory fake with the guard). */
 const CANARIES = [
-  'CANARY-title-7f3a', 'CANARY-note-91bc', 'CANARY-name-c04e', 'CANARY-team-5d21', 'CANARY-setting-a8f6', 'CANARY-fragment-2e8d', 'CANARY-board-id-b7a9',
+  'CANARY-title-7f3a',
+  'CANARY-note-91bc',
+  'CANARY-name-c04e',
+  'CANARY-team-5d21',
+  'CANARY-setting-a8f6',
+  'CANARY-fragment-2e8d',
+  'CANARY-board-id-b7a9',
 ]
-const [TITLE, NOTE, NAME, TEAM, SETTING, FRAGMENT, BOARD] = CANARIES as [string, string, string, string, string, string, string]
+const [TITLE, NOTE, NAME, TEAM, SETTING, FRAGMENT, BOARD] = CANARIES as [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+]
 
 describe('plaintext canary on the fake target', () => {
   async function seeded() {
@@ -16,15 +30,42 @@ describe('plaintext canary on the fake target', () => {
     const key = randomKey()
     const vault = createLocalVault(target, async () => key)
     const library = createLibraryStore(vault)
-    await library.update((l) => saveEntry(l, { boardId: BOARD, title: TITLE, teamId: TEAM, role: 'facilitator', origin: 'created', fragment: `#c=${FRAGMENT}`, hasPasscode: true }, 1000, 'dev'))
+    await library.update((l) =>
+      saveEntry(
+        l,
+        {
+          boardId: BOARD,
+          title: TITLE,
+          teamId: TEAM,
+          role: 'facilitator',
+          origin: 'created',
+          fragment: `#c=${FRAGMENT}`,
+          hasPasscode: true,
+        },
+        1000,
+        'dev',
+      ),
+    )
     // The streams of the next group, written through the same sealing: settings, identity, workspace (team names, saved actions).
     await vault.update('settings', () => ({ locale: 'fr', defaultTheme: SETTING, shortcuts: false }))
     await vault.update('identity', () => ({ name: NAME, showName: true }))
-    await vault.update('workspace', () => ({ teams: { t1: { value: { id: 't1', name: TEAM }, stamp: { at: 1, device: 'dev' } } }, retros: [{ boardId: BOARD, title: TITLE, actions: [{ text: NOTE }] }], owners: [NAME] }))
+    await vault.update('workspace', () => ({
+      teams: { t1: { value: { id: 't1', name: TEAM }, stamp: { at: 1, device: 'dev' } } },
+      retros: [{ boardId: BOARD, title: TITLE, actions: [{ text: NOTE }] }],
+      owners: [NAME],
+    }))
     // A board stream: the notes of a board in a segment, sealed with a stream key as the engine will.
     const keys = await deriveVaultKeys(key, 'local')
     const stream = await keys.streamId(`board:${BOARD}`)
-    await target.put(`s/${stream}/dev-1-abcdefgh.rbs`, await sealObject(await keys.stream(stream), '6c6f63616c000001', { pathClass: 'seg', stream }, utf8(JSON.stringify([{ note: NOTE, author: NAME }]))))
+    await target.put(
+      `s/${stream}/dev-1-abcdefgh.rbs`,
+      await sealObject(
+        await keys.stream(stream),
+        '6c6f63616c000001',
+        { pathClass: 'seg', stream },
+        utf8(JSON.stringify([{ note: NOTE, author: NAME }])),
+      ),
+    )
     return { target, library }
   }
 
@@ -32,7 +73,8 @@ describe('plaintext canary on the fake target', () => {
     const { target } = await seeded()
     expect(target.seenBodies.length).toBeGreaterThanOrEqual(5)
     expect(() => target.assertNoPlaintext(CANARIES)).not.toThrow()
-    for (const path of target.objects().keys()) expect(path).toMatch(/^s\/[a-z2-7]{26}\/(local\.rbs|dev-1-abcdefgh\.rbs)$/)
+    for (const path of target.objects().keys())
+      expect(path).toMatch(/^s\/[a-z2-7]{26}\/(local\.rbs|dev-1-abcdefgh\.rbs)$/)
   })
 
   it('lists a poker room like a board: its kind, its phase and the title of a story reach the target only sealed (change scrum-poker, task 6.2)', async () => {

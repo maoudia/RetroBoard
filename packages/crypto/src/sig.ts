@@ -38,7 +38,8 @@ export function useMlDsa(backend: MlDsa | null): void {
 }
 
 // The public key of the seed 0..31, as OpenSSL (an independent implementation) derives it.
-const KAT_PUBLIC_KEY_SHA384 = '57a8bdb8699c4db011830200874c10c134673783ba0a2b166bd32f1e780328162b7a84e6dcb43709b1851efbf9fd34ea'
+const KAT_PUBLIC_KEY_SHA384 =
+  '57a8bdb8699c4db011830200874c10c134673783ba0a2b166bd32f1e780328162b7a84e6dcb43709b1851efbf9fd34ea'
 const hex = (u: Uint8Array) => [...u].map((v) => v.toString(16).padStart(2, '0')).join('')
 
 /** Known-answer and sign-then-verify test of the ML-DSA backend; never throws. */
@@ -50,16 +51,21 @@ export async function mlDsaSelfTest(): Promise<boolean> {
     // Stryker disable next-line StringLiteral: any message does for a sign-then-verify round trip
     const message = utf8('rb/self-test')
     const signature = backend.sign(message, secretKey, { context })
-    return hex(await sha384(publicKey)) === KAT_PUBLIC_KEY_SHA384
-      && backend.verify(signature, message, publicKey, { context })
+    return (
+      hex(await sha384(publicKey)) === KAT_PUBLIC_KEY_SHA384 &&
+      backend.verify(signature, message, publicKey, { context }) &&
       // Stryker disable next-line StringLiteral,ObjectLiteral: any other message, or another context, fails to verify the same way
-      && !backend.verify(signature, utf8('rb/self-tesT'), publicKey, { context })
+      !backend.verify(signature, utf8('rb/self-tesT'), publicKey, { context })
+    )
   } catch {
     return false
   }
 }
 
-const ensure = (): Promise<void> => (verified ??= mlDsaSelfTest().then((ok) => { if (!ok) throw new Error('post-quantum self-test failed') }))
+const ensure = (): Promise<void> =>
+  (verified ??= mlDsaSelfTest().then((ok) => {
+    if (!ok) throw new Error('post-quantum self-test failed')
+  }))
 
 const messageOf = (message: Uint8Array): Bytes => concat(utf8(`${SIG_CONTEXT}\n`), message)
 const idOf = async (edPublic: Uint8Array, dsaPublic: Uint8Array): Promise<string> =>
@@ -82,13 +88,23 @@ export async function hybridSigningKeys(edSeed: Uint8Array): Promise<HybridSigni
   await ensure()
   const keys = (await dsa()).keygen(await hkdf384(edSeed, new Uint8Array(), utf8('rb/sig/pq1/mldsa87'), 32))
   const dsaPublic = new Uint8Array(keys.publicKey) as Bytes
-  return { id: await idOf(ed.publicKey, dsaPublic), edPrivate: ed.privateKey, edPublic: ed.publicKey, dsaPublic, dsaSecret: new Uint8Array(keys.secretKey) as Bytes }
+  return {
+    id: await idOf(ed.publicKey, dsaPublic),
+    edPrivate: ed.privateKey,
+    edPublic: ed.publicKey,
+    dsaPublic,
+    dsaSecret: new Uint8Array(keys.secretKey) as Bytes,
+  }
 }
 
-export interface HybridSignature { readonly signature: Bytes; readonly proof: Bytes }
+export interface HybridSignature {
+  readonly signature: Bytes
+  readonly proof: Bytes
+}
 
 /** The Ed25519 half: what goes where a classical signature goes. */
-export const signClassicHalf = (keys: HybridSigningKeys, message: Uint8Array): Promise<Bytes> => sign(keys.edPrivate, messageOf(message))
+export const signClassicHalf = (keys: HybridSigningKeys, message: Uint8Array): Promise<Bytes> =>
+  sign(keys.edPrivate, messageOf(message))
 
 /** The post-quantum half: both public keys and the ML-DSA-87 signature over the same message. */
 export async function proveHybrid(keys: HybridSigningKeys, message: Uint8Array): Promise<Bytes> {
@@ -98,11 +114,18 @@ export async function proveHybrid(keys: HybridSigningKeys, message: Uint8Array):
 }
 
 /** Both halves over one message. They are independent signatures, so a caller may make them one at a time. */
-export const signHybrid = async (keys: HybridSigningKeys, message: Uint8Array): Promise<HybridSignature> =>
-  ({ signature: await signClassicHalf(keys, message), proof: await proveHybrid(keys, message) })
+export const signHybrid = async (keys: HybridSigningKeys, message: Uint8Array): Promise<HybridSignature> => ({
+  signature: await signClassicHalf(keys, message),
+  proof: await proveHybrid(keys, message),
+})
 
 /** True only when the identity matches the keys of the proof and BOTH signatures cover the message. Never throws. */
-export async function verifyHybrid(id: string, signature: Uint8Array, proof: Uint8Array, message: Uint8Array): Promise<boolean> {
+export async function verifyHybrid(
+  id: string,
+  signature: Uint8Array,
+  proof: Uint8Array,
+  message: Uint8Array,
+): Promise<boolean> {
   try {
     // Stryker disable next-line ConditionalExpression: an early exit only, a proof of another length fails the identity check or the library and returns false the same way
     if (proof.length !== PROOF_BYTES) return false

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { type PairingCode, formatPairingCode, parsePairingCode, PAIRING_HASH } from '@retroboard/application'
 import { pairingChannelOpener } from '~/adapters/pairing/pairing-channel'
-import { type PairingGrant, type PairingHandle, type PairingProgress, joinPairing } from '~/adapters/pairing/pairing-flow'
+import {
+  type PairingGrant,
+  type PairingHandle,
+  type PairingProgress,
+  joinPairing,
+} from '~/adapters/pairing/pairing-flow'
 import { createMemoryVaultTarget } from '~/adapters/sync/vault-file'
 
 /**
@@ -26,7 +31,9 @@ const state = computed(() => {
   if (p.stage === 'transfer' && p.total) return t('sync.pair.state.progress', { done: p.done ?? 0, total: p.total })
   return t(`sync.pair.state.${p.stage}` as never)
 })
-const busy = computed(() => progress.value !== null && progress.value.stage !== 'done' && progress.value.stage !== 'failed')
+const busy = computed(
+  () => progress.value !== null && progress.value.stage !== 'done' && progress.value.stage !== 'failed',
+)
 /** A scanned QR holds a link whose fragment is the code. */
 const fromScan = (value: string): string | null => {
   const at = value.indexOf(PAIRING_HASH)
@@ -40,14 +47,22 @@ function connect() {
   if (!code || busy.value) return
   handle?.close()
   grant.value = null
-  const iceServers = String(config.public.iceServers ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((urls) => ({ urls }))
+  const iceServers = String(config.public.iceServers ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((urls) => ({ urls }))
   handle = joinPairing({
     code,
     open: pairingChannelOpener({ wsUrl: String(config.public.wsUrl ?? ''), location: window.location, iceServers }),
     staging: createMemoryVaultTarget(),
     adopt: (g, copy) => vault.adoptPaired(copy, g.key, g.vaultId),
-    onGrant: (g) => { grant.value = g },
-    onProgress: (p) => { progress.value = p },
+    onGrant: (g) => {
+      grant.value = g
+    },
+    onProgress: (p) => {
+      progress.value = p
+    },
   })
 }
 function scanned(value: string) {
@@ -67,24 +82,75 @@ onBeforeUnmount(() => handle?.close())
 <template>
   <form class="join" data-testid="pair-join" @submit.prevent="connect">
     <p class="muted small">{{ t('sync.pair.join.lead') }}</p>
-    <label class="lbl">{{ t('sync.pair.input') }}
-      <input v-model="text" class="field" type="text" autocomplete="off" autocapitalize="none" :spellcheck="false" :aria-invalid="invalid" data-testid="pair-input" @input="invalid = false">
+    <label class="lbl"
+      >{{ t('sync.pair.input') }}
+      <input
+        v-model="text"
+        class="field"
+        type="text"
+        autocomplete="off"
+        autocapitalize="none"
+        :spellcheck="false"
+        :aria-invalid="invalid"
+        data-testid="pair-input"
+        @input="invalid = false"
+      />
     </label>
     <p v-if="invalid" class="warn small" role="alert" data-testid="pair-invalid">{{ t('sync.pair.invalid') }}</p>
     <div class="row">
-      <button class="btn btn-primary" type="submit" :disabled="busy || !text.trim()" data-testid="pair-connect"><Icon name="lucide:link" /> {{ t('sync.pair.connect') }}</button>
-      <JoinScanner button-class="btn" :parse="fromScan" :label="t('sync.pair.scan')" :hint="t('sync.pair.scan.hint')" :other="t('sync.pair.scan.wrong')" @found="scanned" />
+      <button class="btn btn-primary" type="submit" :disabled="busy || !text.trim()" data-testid="pair-connect">
+        <Icon name="lucide:link" /> {{ t('sync.pair.connect') }}
+      </button>
+      <JoinScanner
+        button-class="btn"
+        :parse="fromScan"
+        :label="t('sync.pair.scan')"
+        :hint="t('sync.pair.scan.hint')"
+        :other="t('sync.pair.scan.wrong')"
+        @found="scanned"
+      />
     </div>
-    <p class="state" role="status" aria-live="polite" data-testid="pair-state" :data-stage="progress?.stage">{{ state }}</p>
-    <p v-if="progress?.stage === 'done' && grant" class="muted small" data-testid="pair-carry">{{ t(grant.kind === 'folder' ? 'sync.pair.carry.folder' : grant.kind === 'onedrive' ? 'sync.pair.carry.onedrive' : 'sync.pair.carry.place', { name: grant.name }) }}</p>
+    <p class="state" role="status" aria-live="polite" data-testid="pair-state" :data-stage="progress?.stage">
+      {{ state }}
+    </p>
+    <p v-if="progress?.stage === 'done' && grant" class="muted small" data-testid="pair-carry">
+      {{
+        t(
+          grant.kind === 'folder'
+            ? 'sync.pair.carry.folder'
+            : grant.kind === 'onedrive'
+              ? 'sync.pair.carry.onedrive'
+              : 'sync.pair.carry.place',
+          { name: grant.name },
+        )
+      }}
+    </p>
   </form>
 </template>
 
 <style scoped>
-.join { display: grid; gap: var(--sp-2); }
-.row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
-.small { font-size: var(--fs-sm); margin: 0; }
-.warn { color: var(--danger); }
-.state { margin: 0; font-weight: 600; }
-.state:empty { display: none; }
+.join {
+  display: grid;
+  gap: var(--sp-2);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.small {
+  font-size: var(--fs-sm);
+  margin: 0;
+}
+.warn {
+  color: var(--danger);
+}
+.state {
+  margin: 0;
+  font-weight: 600;
+}
+.state:empty {
+  display: none;
+}
 </style>

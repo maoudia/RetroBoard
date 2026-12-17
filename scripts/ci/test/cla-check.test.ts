@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
 import { decide, isSignature, message, SIGN_SENTENCE } from '../cla-check.mjs'
 
-const d = (authors: (string | null)[], signatures: { name: string }[] = []) => decide({ authors, signatures }) as { missing: string[]; signed: string[] }
+const d = (authors: (string | null)[], signatures: { name: string }[] = []) =>
+  decide({ authors, signatures }) as { missing: string[]; signed: string[] }
 
 describe('the CLA check', () => {
   it('lets members and bots through without a signature', () => {
-    expect(d(['aoudiamoncef', 'Claude', 'dependabot[bot]', 'release-please[bot]', 'github-actions[bot]', 'renovate[bot]']).missing).toEqual([])
+    expect(
+      d(['aoudiamoncef', 'Claude', 'dependabot[bot]', 'release-please[bot]', 'github-actions[bot]', 'renovate[bot]'])
+        .missing,
+    ).toEqual([])
   })
 
   it('asks an external contributor once, and not again after the signature (case-insensitive)', () => {
@@ -20,7 +24,11 @@ describe('the CLA check', () => {
   })
 
   it('does not allowlist a look-alike login', () => {
-    expect(d(['aoudiamoncef-evil', 'claudette', 'my-dependabot']).missing).toEqual(['aoudiamoncef-evil', 'claudette', 'my-dependabot'])
+    expect(d(['aoudiamoncef-evil', 'claudette', 'my-dependabot']).missing).toEqual([
+      'aoudiamoncef-evil',
+      'claudette',
+      'my-dependabot',
+    ])
   })
 
   it('accepts the signature sentence only, alone in the comment', () => {

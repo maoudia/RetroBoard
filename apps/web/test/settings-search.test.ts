@@ -23,20 +23,32 @@ describe('settings search matcher (change simple-mode-ux-pass, 3.2)', () => {
   })
 
   it('keeps the matching rows, counts them and lists the groups that still have a row', () => {
-    const rows = [{ text: 'Density', group: 0 }, { text: 'Zoom', group: 0 }, { text: 'Sound', group: 1 }, { text: 'Cursor', group: 2 }]
+    const rows = [
+      { text: 'Density', group: 0 },
+      { text: 'Zoom', group: 0 },
+      { text: 'Sound', group: 1 },
+      { text: 'Cursor', group: 2 },
+    ]
     expect(searchRows('zoom', rows)).toEqual({ rows: [false, true, false, false], groups: [0], count: 1 })
     expect(searchRows('o', rows)).toEqual({ rows: [false, true, true, true], groups: [0, 1, 2], count: 3 })
     expect(searchRows('nothing here', rows)).toEqual({ rows: [false, false, false, false], groups: [], count: 0 })
   })
 
   it('shows every row for a blank query, even a row with no text', () => {
-    const rows = [{ text: '', group: 0 }, { text: 'Sound', group: 1 }]
+    const rows = [
+      { text: '', group: 0 },
+      { text: 'Sound', group: 1 },
+    ]
     expect(searchRows('', rows)).toEqual({ rows: [true, true], groups: [0, 1], count: 2 })
     expect(searchRows('  ', rows).count).toBe(2)
   })
 
   it('keeps every row of a group whose heading matches', () => {
-    const rows = [{ text: 'Sound', group: 0 }, { text: 'Cursor', group: 1 }, { text: 'Share', group: 1 }]
+    const rows = [
+      { text: 'Sound', group: 0 },
+      { text: 'Cursor', group: 1 },
+      { text: 'Share', group: 1 },
+    ]
     const v = searchRows('privacy', rows, ['Appearance', 'Privacy'])
     expect(v).toEqual({ rows: [false, true, true], groups: [1], count: 2 })
     expect(searchRows('privacy', rows, ['Appearance']).count).toBe(0)
@@ -50,7 +62,17 @@ describe('settings search matcher (change simple-mode-ux-pass, 3.2)', () => {
   })
 
   it('finds every catalogue setting by its own label, in both languages (nothing lost)', () => {
-    const lost = SETTINGS_CATALOGUE.flatMap((e) => (['fr', 'en'] as const).filter((l) => !matchesQuery(((l === 'fr' ? fr : en) as Record<string, string>)[e.label]!, ((l === 'fr' ? fr : en) as Record<string, string>)[e.label]!)).map((l) => `${e.id} (${l})`))
+    const lost = SETTINGS_CATALOGUE.flatMap((e) =>
+      (['fr', 'en'] as const)
+        .filter(
+          (l) =>
+            !matchesQuery(
+              ((l === 'fr' ? fr : en) as Record<string, string>)[e.label]!,
+              ((l === 'fr' ? fr : en) as Record<string, string>)[e.label]!,
+            ),
+        )
+        .map((l) => `${e.id} (${l})`),
+    )
     expect(lost).toEqual([])
   })
 })

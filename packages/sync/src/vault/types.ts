@@ -105,7 +105,11 @@ export interface StreamMemory {
   applied: string[]
 }
 
-export interface WaitingFile { since: number; tries: number; nextAt: number }
+export interface WaitingFile {
+  since: number
+  tries: number
+  nextAt: number
+}
 
 /** What the engine remembers between passes. JSON; the app stores it next to the vault in the browser. */
 export interface EngineMemory {
@@ -127,8 +131,16 @@ export interface EngineMemory {
 }
 
 export const emptyMemory = (): EngineMemory => ({
-  v: 1, highestInfoTime: 0, seq: 0, own: { segments: [], checkpoints: [], manifestSeq: 0, dirty: false },
-  pending: [], known: {}, streams: {}, manifests: {}, opened: [], waiting: {},
+  v: 1,
+  highestInfoTime: 0,
+  seq: 0,
+  own: { segments: [], checkpoints: [], manifestSeq: 0, dirty: false },
+  pending: [],
+  known: {},
+  streams: {},
+  manifests: {},
+  opened: [],
+  waiting: {},
 })
 
 export interface MemoryPort {

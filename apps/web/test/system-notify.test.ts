@@ -6,19 +6,40 @@ class FakeNotification {
   static made: FakeNotification[] = []
   onclick: (() => void) | null = null
   closed = false
-  constructor(public title: string, public opts: NotificationOptions) { FakeNotification.made.push(this) }
-  close() { this.closed = true }
+  constructor(
+    public title: string,
+    public opts: NotificationOptions,
+  ) {
+    FakeNotification.made.push(this)
+  }
+  close() {
+    this.closed = true
+  }
 }
-const notice = (over = {}) => ({ tag: 'retroboard-voting', title: 'Voting is open', body: '', sound: false, onClick: vi.fn(), ...over })
+const notice = (over = {}) => ({
+  tag: 'retroboard-voting',
+  title: 'Voting is open',
+  body: '',
+  sound: false,
+  onClick: vi.fn(),
+  ...over,
+})
 
-afterEach(() => { vi.unstubAllGlobals(); FakeNotification.made = []; FakeNotification.permission = 'granted' })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  FakeNotification.made = []
+  FakeNotification.permission = 'granted'
+})
 
 describe('showAttentionNotice', () => {
   it('uses one tag per category and is silent unless the sound is on', () => {
     vi.stubGlobal('Notification', FakeNotification)
     expect(showAttentionNotice(notice())).toBe(true)
     expect(showAttentionNotice(notice({ sound: true }))).toBe(true)
-    expect(FakeNotification.made.map((n) => [n.opts.tag, n.opts.silent])).toEqual([['retroboard-voting', true], ['retroboard-voting', false]])
+    expect(FakeNotification.made.map((n) => [n.opts.tag, n.opts.silent])).toEqual([
+      ['retroboard-voting', true],
+      ['retroboard-voting', false],
+    ])
   })
   it('click runs the handler then closes the notification', () => {
     vi.stubGlobal('Notification', FakeNotification)
@@ -40,7 +61,15 @@ describe('showAttentionNotice', () => {
     expect(FakeNotification.made).toHaveLength(0)
   })
   it('swallows a constructor that throws', () => {
-    vi.stubGlobal('Notification', Object.assign(function () { throw new Error('blocked') }, { permission: 'granted' }))
+    vi.stubGlobal(
+      'Notification',
+      Object.assign(
+        function () {
+          throw new Error('blocked')
+        },
+        { permission: 'granted' },
+      ),
+    )
     expect(showAttentionNotice(notice())).toBe(false)
   })
 })

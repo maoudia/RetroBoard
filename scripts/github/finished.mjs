@@ -10,8 +10,15 @@ export function groupsOf(tasks) {
   let cur = null
   for (const line of tasks.split('\n')) {
     const h = line.match(/^## (\d+)\. (.+)$/)
-    if (h) { cur = { n: h[1], title: h[2].trim(), open: 0, done: 0 }; groups.push(cur); continue }
-    if (line.startsWith('## ')) { cur = null; continue }
+    if (h) {
+      cur = { n: h[1], title: h[2].trim(), open: 0, done: 0 }
+      groups.push(cur)
+      continue
+    }
+    if (line.startsWith('## ')) {
+      cur = null
+      continue
+    }
     if (!cur) continue
     if (/^- \[ \] /.test(line)) cur.open++
     else if (/^- \[[xX]\] /.test(line)) cur.done++

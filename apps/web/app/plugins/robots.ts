@@ -10,5 +10,7 @@ const INDEXABLE = parseIndexing(site.indexing) === 'public' ? 'index, follow' : 
 
 export default defineNuxtPlugin(() => {
   const route = useRoute()
-  useHead({ meta: [{ name: 'robots', content: computed(() => (isPrivatePath(route.path) ? 'noindex, nofollow' : INDEXABLE)) }] })
+  useHead({
+    meta: [{ name: 'robots', content: computed(() => (isPrivatePath(route.path) ? 'noindex, nofollow' : INDEXABLE)) }],
+  })
 })

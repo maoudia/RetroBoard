@@ -35,14 +35,28 @@ describe('proposeDeck', () => {
   })
 
   it('sorts a size deck by size and numbers by value, not as text', () => {
-    expect(proposeDeck(['XS', 'XXL', 'S', 'L', 'M', 'XL', 'XXS'])?.cards).toEqual(['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '?'])
+    expect(proposeDeck(['XS', 'XXL', 'S', 'L', 'M', 'XL', 'XXS'])?.cards).toEqual([
+      'XXS',
+      'XS',
+      'S',
+      'M',
+      'L',
+      'XL',
+      'XXL',
+      '?',
+    ])
     expect(proposeDeck(['100', '9', '30'])?.cards).toEqual(['9', '30', '100', '?'])
   })
 
   it('always proposes a deck the room accepts, or none', () => {
     const many = Array.from({ length: 30 }, (_, i) => String(i + 100))
     expect(proposeDeck(many)).toBeNull()
-    for (const sample of [['3', '7'], ['S', 'M'], ['0.5', '3.5']]) expect(isValidDeck(proposeDeck(sample)!.cards)).toBe(true)
+    for (const sample of [
+      ['3', '7'],
+      ['S', 'M'],
+      ['0.5', '3.5'],
+    ])
+      expect(isValidDeck(proposeDeck(sample)!.cards)).toBe(true)
     expect(proposeDeck(['1234567'])).toBeNull()
   })
 })

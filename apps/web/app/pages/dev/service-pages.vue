@@ -15,11 +15,17 @@ const entries = [
     <h1>Service pages</h1>
     <p>Development only. Toggle light/dark and the locale from the landing page, then open each page.</p>
     <ul data-testid="service-catalogue">
-      <li v-for="e in entries" :key="e.path"><NuxtLink :to="e.path">{{ e.label }}</NuxtLink> <code>{{ e.path }}</code></li>
+      <li v-for="e in entries" :key="e.path">
+        <NuxtLink :to="e.path">{{ e.label }}</NuxtLink> <code>{{ e.path }}</code>
+      </li>
     </ul>
   </main>
 </template>
 
 <style scoped>
-.cat { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+.cat {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
 </style>

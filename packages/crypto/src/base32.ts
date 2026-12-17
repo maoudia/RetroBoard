@@ -28,7 +28,11 @@ export function fromBase32(text: string): Bytes | null {
     if (v === undefined) return null
     acc = (acc << 5) | v
     bits += 5
-    if (bits >= 8) { out.push((acc >> (bits - 8)) & 255); bits -= 8; acc &= (1 << bits) - 1 }
+    if (bits >= 8) {
+      out.push((acc >> (bits - 8)) & 255)
+      bits -= 8
+      acc &= (1 << bits) - 1
+    }
   }
   return acc === 0 ? new Uint8Array(out) : null
 }

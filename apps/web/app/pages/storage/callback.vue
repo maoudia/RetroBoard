@@ -24,11 +24,20 @@ onMounted(async () => {
 </script>
 
 <template>
-  <ServicePage icon="lucide:refresh-cw" :title="t('sync.callback.title')" :lead="t('sync.callback.title')" testid="storage-callback">
+  <ServicePage
+    icon="lucide:refresh-cw"
+    :title="t('sync.callback.title')"
+    :lead="t('sync.callback.title')"
+    testid="storage-callback"
+  >
     <p v-if="failed" class="fail" role="alert">{{ failed }}</p>
   </ServicePage>
 </template>
 
 <style scoped>
-.fail { margin: 0; color: var(--danger); font-weight: 600; }
+.fail {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
 </style>

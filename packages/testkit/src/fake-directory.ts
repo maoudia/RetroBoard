@@ -4,12 +4,27 @@
  * file on `close()`, a missing entry is a `NotFoundError`, and a removed folder fails every operation. Tests also use it as
  * the sync client: they put files in, rename them, add conflict copies and take the folder away.
  */
-import type { DirectoryHandleLike, FileHandleLike, FileLike, PermissionStateLike, WritableLike } from '@retroboard/application'
+import type {
+  DirectoryHandleLike,
+  FileHandleLike,
+  FileLike,
+  PermissionStateLike,
+  WritableLike,
+} from '@retroboard/application'
 
-const fail = (name: string, message = name): never => { throw new DOMException(message, name) }
+const fail = (name: string, message = name): never => {
+  throw new DOMException(message, name)
+}
 
-interface FileNode { kind: 'file'; bytes: Uint8Array; lastModified: number }
-interface DirNode { kind: 'directory'; entries: Map<string, FileNode | DirNode> }
+interface FileNode {
+  kind: 'file'
+  bytes: Uint8Array
+  lastModified: number
+}
+interface DirNode {
+  kind: 'directory'
+  entries: Map<string, FileNode | DirNode>
+}
 
 export interface FakeDirectory extends DirectoryHandleLike {
   /** What `queryPermission` and `requestPermission` answer (default 'granted'). */
@@ -21,7 +36,9 @@ export interface FakeDirectory extends DirectoryHandleLike {
   /** Replaces the clock the files' `lastModified` come from. */
   clock: () => number
   /** The next write (`createWritable`, `write` or `close`) throws a DOMException of this name. */
-  failNextWrite(name: 'QuotaExceededError' | 'NotAllowedError' | 'NoModificationAllowedError' | 'InvalidStateError'): void
+  failNextWrite(
+    name: 'QuotaExceededError' | 'NotAllowedError' | 'NoModificationAllowedError' | 'InvalidStateError',
+  ): void
   /** Writes, as a sync client would: no swap, the file appears whole. `path` may name sub folders (`s/abc/x.rbs`). */
   drop(path: string, bytes: Uint8Array, lastModified?: number): void
   /** Writes half a file: what a client that is still downloading leaves behind. */
@@ -39,11 +56,20 @@ export interface FakeDirectory extends DirectoryHandleLike {
 export function createFakeDirectory(name = 'RetroBoard'): FakeDirectory {
   const root: DirNode = { kind: 'directory', entries: new Map() }
   const state = {
-    permission: 'granted' as PermissionStateLike, grantOnRequest: 'granted' as PermissionStateLike, removed: false,
-    clock: () => Date.now(), write: null as string | null, calls: { getFile: 0, createWritable: 0 },
+    permission: 'granted' as PermissionStateLike,
+    grantOnRequest: 'granted' as PermissionStateLike,
+    removed: false,
+    clock: () => Date.now(),
+    write: null as string | null,
+    calls: { getFile: 0, createWritable: 0 },
   }
-  const alive = () => { if (state.removed) fail('NotFoundError', 'folder removed') }
-  const access = () => { alive(); if (state.permission !== 'granted') fail('NotAllowedError', 'permission') }
+  const alive = () => {
+    if (state.removed) fail('NotFoundError', 'folder removed')
+  }
+  const access = () => {
+    alive()
+    if (state.permission !== 'granted') fail('NotAllowedError', 'permission')
+  }
   let lastStamp = 0
   /** Strictly increasing, so a rewrite always changes `lastModified`. */
   const now = () => (lastStamp = Math.max(state.clock(), lastStamp + 1))
@@ -56,7 +82,11 @@ export function createFakeDirectory(name = 'RetroBoard'): FakeDirectory {
         access()
         state.calls.getFile++
         const bytes = node.bytes.slice()
-        return { size: bytes.length, lastModified: node.lastModified, arrayBuffer: async () => bytes.buffer as ArrayBuffer }
+        return {
+          size: bytes.length,
+          lastModified: node.lastModified,
+          arrayBuffer: async () => bytes.buffer as ArrayBuffer,
+        }
       },
       async createWritable(): Promise<WritableLike> {
         access()
@@ -66,9 +96,17 @@ export function createFakeDirectory(name = 'RetroBoard'): FakeDirectory {
         if (pending) fail(pending)
         let swap: Uint8Array = new Uint8Array(0)
         return {
-          async write(data) { swap = new Uint8Array([...swap, ...data]) },
-          async close() { access(); node.bytes = swap; node.lastModified = now() },
-          async abort() { swap = new Uint8Array(0) },
+          async write(data) {
+            swap = new Uint8Array([...swap, ...data])
+          },
+          async close() {
+            access()
+            node.bytes = swap
+            node.lastModified = now()
+          },
+          async abort() {
+            swap = new Uint8Array(0)
+          },
         }
       },
     }
@@ -104,12 +142,14 @@ export function createFakeDirectory(name = 'RetroBoard'): FakeDirectory {
         access()
         const found = node.entries.get(child)
         if (!found) fail('NotFoundError')
-        if (found!.kind === 'directory' && (found as DirNode).entries.size > 0 && !options?.recursive) fail('InvalidModificationError')
+        if (found!.kind === 'directory' && (found as DirNode).entries.size > 0 && !options?.recursive)
+          fail('InvalidModificationError')
         node.entries.delete(child)
       },
       async *entries() {
         access()
-        for (const [child, entry] of [...node.entries].sort(([a], [b]) => (a < b ? -1 : 1))) yield [child, entry.kind === 'file' ? fileOf(entry, child) : dirOf(entry, child)]
+        for (const [child, entry] of [...node.entries].sort(([a], [b]) => (a < b ? -1 : 1)))
+          yield [child, entry.kind === 'file' ? fileOf(entry, child) : dirOf(entry, child)]
       },
     }
   }
@@ -128,56 +168,88 @@ export function createFakeDirectory(name = 'RetroBoard'): FakeDirectory {
   }
 
   const handle = dirOf(root, name)
-  const fake: FakeDirectory = Object.defineProperties(handle, Object.getOwnPropertyDescriptors({
-    get permission() { return state.permission },
-    set permission(p: PermissionStateLike) { state.permission = p },
-    get grantOnRequest() { return state.grantOnRequest },
-    set grantOnRequest(p: PermissionStateLike) { state.grantOnRequest = p },
-    get clock() { return state.clock },
-    set clock(c: () => number) { state.clock = c },
-    calls: state.calls,
-    async queryPermission() { alive(); return state.permission },
-    async requestPermission() { alive(); if (state.permission === 'prompt') state.permission = state.grantOnRequest; return state.permission },
-    remove() { state.removed = true },
-    failNextWrite(n: string) { state.write = n },
-    drop(path: string, bytes: Uint8Array, lastModified = now()) {
-      const { dir, file } = walk(path, true)
-      dir.entries.set(file, { kind: 'file', bytes: bytes.slice(), lastModified })
-    },
-    dropHalf(path: string, bytes: Uint8Array) { fake.drop(path, bytes.slice(0, Math.max(0, Math.floor(bytes.length / 2)))) },
-    read(path: string) {
-      try {
-        const { dir, file } = walk(path, false)
-        const found = dir.entries.get(file)
-        return found?.kind === 'file' ? found.bytes.slice() : null
-      } catch { return null }
-    },
-    modified(path: string) {
-      try {
-        const { dir, file } = walk(path, false)
-        const found = dir.entries.get(file)
-        return found?.kind === 'file' ? found.lastModified : null
-      } catch { return null }
-    },
-    rename(from: string, to: string) {
-      const a = walk(from, false)
-      const node = a.dir.entries.get(a.file)
-      if (!node) fail('NotFoundError')
-      a.dir.entries.delete(a.file)
-      const b = walk(to, true)
-      b.dir.entries.set(b.file, node!)
-    },
-    files() {
-      const out: string[] = []
-      const visit = (dir: DirNode, prefix: string) => {
-        for (const [child, node] of dir.entries) {
-          if (node.kind === 'file') out.push(`${prefix}${child}`)
-          else visit(node, `${prefix}${child}/`)
+  const fake: FakeDirectory = Object.defineProperties(
+    handle,
+    Object.getOwnPropertyDescriptors({
+      get permission() {
+        return state.permission
+      },
+      set permission(p: PermissionStateLike) {
+        state.permission = p
+      },
+      get grantOnRequest() {
+        return state.grantOnRequest
+      },
+      set grantOnRequest(p: PermissionStateLike) {
+        state.grantOnRequest = p
+      },
+      get clock() {
+        return state.clock
+      },
+      set clock(c: () => number) {
+        state.clock = c
+      },
+      calls: state.calls,
+      async queryPermission() {
+        alive()
+        return state.permission
+      },
+      async requestPermission() {
+        alive()
+        if (state.permission === 'prompt') state.permission = state.grantOnRequest
+        return state.permission
+      },
+      remove() {
+        state.removed = true
+      },
+      failNextWrite(n: string) {
+        state.write = n
+      },
+      drop(path: string, bytes: Uint8Array, lastModified = now()) {
+        const { dir, file } = walk(path, true)
+        dir.entries.set(file, { kind: 'file', bytes: bytes.slice(), lastModified })
+      },
+      dropHalf(path: string, bytes: Uint8Array) {
+        fake.drop(path, bytes.slice(0, Math.max(0, Math.floor(bytes.length / 2))))
+      },
+      read(path: string) {
+        try {
+          const { dir, file } = walk(path, false)
+          const found = dir.entries.get(file)
+          return found?.kind === 'file' ? found.bytes.slice() : null
+        } catch {
+          return null
         }
-      }
-      visit(root, '')
-      return out.sort()
-    },
-  })) as unknown as FakeDirectory
+      },
+      modified(path: string) {
+        try {
+          const { dir, file } = walk(path, false)
+          const found = dir.entries.get(file)
+          return found?.kind === 'file' ? found.lastModified : null
+        } catch {
+          return null
+        }
+      },
+      rename(from: string, to: string) {
+        const a = walk(from, false)
+        const node = a.dir.entries.get(a.file)
+        if (!node) fail('NotFoundError')
+        a.dir.entries.delete(a.file)
+        const b = walk(to, true)
+        b.dir.entries.set(b.file, node!)
+      },
+      files() {
+        const out: string[] = []
+        const visit = (dir: DirNode, prefix: string) => {
+          for (const [child, node] of dir.entries) {
+            if (node.kind === 'file') out.push(`${prefix}${child}`)
+            else visit(node, `${prefix}${child}/`)
+          }
+        }
+        visit(root, '')
+        return out.sort()
+      },
+    }),
+  ) as unknown as FakeDirectory
   return fake
 }

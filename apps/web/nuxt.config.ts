@@ -4,11 +4,17 @@ import { formatPath, parseIndexing } from '@retroboard/protocol'
 import { parseChangelog } from './app/utils/changelog'
 import { PERSONA_ICONS } from './app/utils/avatar'
 
-const appVersion = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version
+const appVersion = (
+  JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
+).version
 
 /** The latest releases of CHANGELOG.md, read once at build time for the What's new page (nothing is fetched at runtime); no file, no notes. */
 const releaseNotes = (() => {
-  try { return parseChangelog(readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8')) } catch { return [] }
+  try {
+    return parseChangelog(readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8'))
+  } catch {
+    return []
+  }
 })()
 
 /** Every page is a prerendered file (ADR-0034): the Worker never has to serve a shell for an app route. */
@@ -17,7 +23,10 @@ const pageRoutes = () => [
     .filter((f) => f.endsWith('.vue') && !f.includes('[') && !/(^|\/)formats\//.test(f)) // the format pages are listed below, with their trailing slash
     .map((f) => `/${f.replace(/\.vue$/, '').replace(/(^|\/)index$/, '')}`),
   // One page per retro format and language, from the catalogue (change public-launch): a new format needs no page.
-  ...(['fr', 'en'] as const).flatMap((lang) => [formatPath(null, lang), ...TEMPLATES.map((x) => formatPath(x.id, lang))]),
+  ...(['fr', 'en'] as const).flatMap((lang) => [
+    formatPath(null, lang),
+    ...TEMPLATES.map((x) => formatPath(x.id, lang)),
+  ]),
 ]
 
 /** `none` keeps every page out of the index (before the launch, self-hosting); `public` indexes the public pages only, private routes add noindex themselves (plugins/robots.ts). */
@@ -26,13 +35,75 @@ const robots = parseIndexing(site.indexing) === 'public' ? 'index, follow' : 'no
 
 // Icons that are picked at runtime (columns, templates) cannot be found by the static scan.
 const dynamicIcons = [
-  ...COLUMN_ICONS, ...PERSONA_ICONS,
-  'users', 'list-checks', 'download', 'share-2', 'settings', 'timer', 'rotate-ccw', 'play', 'pause', 'lock',
-  'lock-open', 'eye', 'eye-off', 'ellipsis-vertical', 'arrow-up-down', 'x', 'check', 'trash', 'pencil',
-  'palette', 'wand-sparkles', 'sparkles', 'layers', 'ungroup', 'copy', 'link', 'file-text',
-  'file-spreadsheet', 'file-json', 'send', 'user-round', 'chevron-down', 'moon',
-  'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'plus', 'wifi-off', 'loader',
-  'columns-3', 'list-plus', 'circle-check', 'triangle-alert', 'compass', 'monitor-x', 'pencil-off', 'chevrons-down', 'chevrons-up', 'octagon-x', 'scan-line', 'chevron-left', 'chevron-right', 'lock-open', 'chevron-up', 'minimize-2', 'unplug', 'refresh-cw', 'folder', 'square', 'maximize-2', 'move-horizontal', 'bug', 'lightbulb', 'message-circle', 'link-2-off', 'log-in',
+  ...COLUMN_ICONS,
+  ...PERSONA_ICONS,
+  'users',
+  'list-checks',
+  'download',
+  'share-2',
+  'settings',
+  'timer',
+  'rotate-ccw',
+  'play',
+  'pause',
+  'lock',
+  'lock-open',
+  'eye',
+  'eye-off',
+  'ellipsis-vertical',
+  'arrow-up-down',
+  'x',
+  'check',
+  'trash',
+  'pencil',
+  'palette',
+  'wand-sparkles',
+  'sparkles',
+  'layers',
+  'ungroup',
+  'copy',
+  'link',
+  'file-text',
+  'file-spreadsheet',
+  'file-json',
+  'send',
+  'user-round',
+  'chevron-down',
+  'moon',
+  'arrow-left',
+  'arrow-right',
+  'arrow-up',
+  'arrow-down',
+  'plus',
+  'wifi-off',
+  'loader',
+  'columns-3',
+  'list-plus',
+  'circle-check',
+  'triangle-alert',
+  'compass',
+  'monitor-x',
+  'pencil-off',
+  'chevrons-down',
+  'chevrons-up',
+  'octagon-x',
+  'scan-line',
+  'chevron-left',
+  'chevron-right',
+  'lock-open',
+  'chevron-up',
+  'minimize-2',
+  'unplug',
+  'refresh-cw',
+  'folder',
+  'square',
+  'maximize-2',
+  'move-horizontal',
+  'bug',
+  'lightbulb',
+  'message-circle',
+  'link-2-off',
+  'log-in',
 ].map((n) => `lucide:${n}`)
 
 export default defineNuxtConfig({
@@ -44,7 +115,13 @@ export default defineNuxtConfig({
   routeRules: { '/**': { ssr: false }, '/': { ssr: true }, '/formats/**': { ssr: true }, '/en/formats/**': { ssr: true }, '/whats-new': { ssr: true }, '/en/whats-new': { ssr: true }, '/security': { ssr: true }, '/en/security': { ssr: true }, '/scrum-poker': { ssr: true }, '/en/scrum-poker': { ssr: true } },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@nuxt/icon', '@nuxt/eslint'],
-  css: ['@retroboard/ui/tokens.css', '~/assets/css/base.css', '~/assets/css/motion.css', '~/assets/css/celebration.css', '~/assets/css/textures.css'],
+  css: [
+    '@retroboard/ui/tokens.css',
+    '~/assets/css/base.css',
+    '~/assets/css/motion.css',
+    '~/assets/css/celebration.css',
+    '~/assets/css/textures.css',
+  ],
   app: {
     head: {
       htmlAttrs: { lang: 'fr' },
@@ -114,7 +191,10 @@ export default defineNuxtConfig({
   // client-shell route rule it came out as HTML).
   // NuxtLink prefetches the component chunks of the pages a link points to as soon as the link is visible: on the public pages that is the whole
   // board setup and poker bundles (and their CSS) fetched before the visitor asked for them. Prefetch on interaction (hover, focus) only.
-  experimental: { payloadExtraction: false, defaults: { nuxtLink: { prefetch: true, prefetchOn: { visibility: false, interaction: true } } } },
+  experimental: {
+    payloadExtraction: false,
+    defaults: { nuxtLink: { prefetch: true, prefetchOn: { visibility: false, interaction: true } } },
+  },
   typescript: { strict: true },
   vite: { build: { sourcemap: false }, define: { __RELEASE_NOTES__: JSON.stringify(releaseNotes) } },
 })

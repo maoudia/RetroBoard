@@ -19,14 +19,24 @@ onMounted(async () => {
   slot.take(ID)
   await nextTick()
   const el = document.activeElement as HTMLElement | null
-  if (!(el && el.matches('input, textarea, select, [contenteditable="true"]'))) primary.value?.focus({ preventScroll: true })
+  if (!(el && el.matches('input, textarea, select, [contenteditable="true"]')))
+    primary.value?.focus({ preventScroll: true })
 })
 onBeforeUnmount(() => slot.release(ID))
-function report() { ui.openExport('report'); emit('close') }
+function report() {
+  ui.openExport('report')
+  emit('close')
+}
 </script>
 
 <template>
-  <aside class="wrap" role="alertdialog" aria-labelledby="wrap-up-title" data-testid="wrap-up" @keydown.esc="emit('close')">
+  <aside
+    class="wrap"
+    role="alertdialog"
+    aria-labelledby="wrap-up-title"
+    data-testid="wrap-up"
+    @keydown.esc="emit('close')"
+  >
     <Icon name="lucide:list-checks" class="mega" aria-hidden="true" />
     <p id="wrap-up-title" class="title">{{ t('wrapUp.title') }}</p>
     <ul class="list">
@@ -37,20 +47,77 @@ function report() { ui.openExport('report'); emit('close') }
       </li>
     </ul>
     <div class="row">
-      <button ref="primary" class="btn btn-sm btn-primary" type="button" data-testid="wrap-up-report" @click="report"><Icon name="lucide:file-text" /> {{ t('wrapUp.report') }}</button>
-      <button class="btn btn-sm" type="button" data-testid="wrap-up-later" @click="emit('close')"><Icon name="lucide:clock" /> {{ t('wrapUp.later') }}</button>
+      <button ref="primary" class="btn btn-sm btn-primary" type="button" data-testid="wrap-up-report" @click="report">
+        <Icon name="lucide:file-text" /> {{ t('wrapUp.report') }}
+      </button>
+      <button class="btn btn-sm" type="button" data-testid="wrap-up-later" @click="emit('close')">
+        <Icon name="lucide:clock" /> {{ t('wrapUp.later') }}
+      </button>
     </div>
   </aside>
 </template>
 
 <style scoped>
-.wrap.wrap { position: fixed; z-index: 75; left: 50%; top: 84px; translate: -50% 0; width: min(30rem, calc(100vw - 32px)); display: grid; grid-template-columns: auto 1fr; gap: .4rem .8rem; align-items: center; padding: .9rem 1rem; max-height: calc(100dvh - 100px); overflow: auto; border-radius: var(--r-card, 12px); background: var(--surface2); color: var(--text); border: 2px solid var(--accent); box-shadow: var(--shadow-2); }
-.mega { font-size: var(--fs-2xl); color: var(--accent); }
-.title { margin: 0; font-weight: 700; }
-.list { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; display: grid; gap: .3rem; }
-.list li { display: flex; gap: .5rem; align-items: center; }
-.list li[data-done='true'] { color: var(--muted); }
-.row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
-@media (prefers-reduced-motion: no-preference) { .wrap.wrap { animation: drop .25s ease-out; } }
-@keyframes drop { from { opacity: 0; translate: -50% -12px; } }
+.wrap.wrap {
+  position: fixed;
+  z-index: 75;
+  left: 50%;
+  top: 84px;
+  translate: -50% 0;
+  width: min(30rem, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  border-radius: var(--r-card, 12px);
+  background: var(--surface2);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-2);
+}
+.mega {
+  font-size: var(--fs-2xl);
+  color: var(--accent);
+}
+.title {
+  margin: 0;
+  font-weight: 700;
+}
+.list {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+}
+.list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.list li[data-done='true'] {
+  color: var(--muted);
+}
+.row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wrap.wrap {
+    animation: drop 0.25s ease-out;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: -50% -12px;
+  }
+}
 </style>

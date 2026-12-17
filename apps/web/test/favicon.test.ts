@@ -5,8 +5,13 @@ const host = () => {
   const calls: (string | null)[] = []
   const rendered: string[] = []
   const h: FaviconHost = {
-    render: async (label) => { rendered.push(label); return label === 'bad' ? null : `data:${label}` },
-    setHref: (href) => { calls.push(href) },
+    render: async (label) => {
+      rendered.push(label)
+      return label === 'bad' ? null : `data:${label}`
+    },
+    setHref: (href) => {
+      calls.push(href)
+    },
   }
   return { h, calls, rendered }
 }

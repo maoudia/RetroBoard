@@ -20,15 +20,24 @@ async function joinAs(browser: Browser, url: string, name: string, opts: { noWeb
   const net = { down: false, close: () => {} }
   if (opts.flaky) {
     await ctx.routeWebSocket(/\/ws2/, (ws) => {
-      if (net.down) { void ws.close(); return }
+      if (net.down) {
+        void ws.close()
+        return
+      }
       const server = ws.connectToServer()
       ws.onMessage((m) => server.send(m))
       server.onMessage((m) => ws.send(m))
-      net.close = () => { void ws.close(); void server.close() }
+      net.close = () => {
+        void ws.close()
+        void server.close()
+      }
     })
   }
   // A browser without WebRTC (privacy extension, locked-down network): no direct link at all.
-  if (opts.noWebRtc) await ctx.addInitScript(() => { delete (window as { RTCPeerConnection?: unknown }).RTCPeerConnection })
+  if (opts.noWebRtc)
+    await ctx.addInitScript(() => {
+      delete (window as { RTCPeerConnection?: unknown }).RTCPeerConnection
+    })
   const page = await ctx.newPage()
   await page.goto(url)
   await enterName(page, name)
@@ -103,7 +112,9 @@ test('three browsers, one without WebRTC, converge on the same board', async ({ 
   await carol.ctx.close()
 })
 
-test('history: back to the creation page and forward again reopens the board from this browser (#222)', async ({ page }) => {
+test('history: back to the creation page and forward again reopens the board from this browser (#222)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Still here')
   const board = page.url()

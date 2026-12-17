@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { type GroupRights, groupActions } from '../app/utils/group-actions'
 
-const base: GroupRights = { locked: false, frozen: false, pinned: false, canSteer: false, actionAllowed: true, mergeTargets: 2, otherColumns: 2 }
+const base: GroupRights = {
+  locked: false,
+  frozen: false,
+  pinned: false,
+  canSteer: false,
+  actionAllowed: true,
+  mergeTargets: 2,
+  otherColumns: 2,
+}
 const ids = (r: Partial<GroupRights>) => groupActions({ ...base, ...r }).map((e) => e.id)
 
 describe('group actions', () => {
@@ -9,7 +17,17 @@ describe('group actions', () => {
     expect(ids({})).toEqual(['open', 'rename', 'recolor', 'toAction', 'moveTo', 'mergeInto', 'dissolve'])
   })
   it('offers a facilitator pin and freeze too', () => {
-    expect(ids({ canSteer: true })).toEqual(['open', 'rename', 'recolor', 'toAction', 'pin', 'freeze', 'moveTo', 'mergeInto', 'dissolve'])
+    expect(ids({ canSteer: true })).toEqual([
+      'open',
+      'rename',
+      'recolor',
+      'toAction',
+      'pin',
+      'freeze',
+      'moveTo',
+      'mergeInto',
+      'dissolve',
+    ])
   })
   it('keeps only what does not change the group on a locked board', () => {
     expect(ids({ locked: true })).toEqual(['open', 'toAction'])
@@ -28,7 +46,9 @@ describe('group actions', () => {
     expect(groupActions({ ...base, actionAllowed: false }).find((e) => e.id === 'toAction')?.disabled).toBe(true)
   })
   it('marks open and rename as menu only, so the footer and the menu agree on the rest', () => {
-    const footer = groupActions({ ...base, canSteer: true }).filter((e) => !e.menuOnly).map((e) => e.id)
+    const footer = groupActions({ ...base, canSteer: true })
+      .filter((e) => !e.menuOnly)
+      .map((e) => e.id)
     expect(footer).toEqual(['recolor', 'toAction', 'pin', 'freeze', 'moveTo', 'mergeInto', 'dissolve'])
   })
 })

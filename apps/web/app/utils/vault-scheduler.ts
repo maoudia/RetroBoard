@@ -56,12 +56,18 @@ export function createVaultScheduler(deps: SchedulerDeps): VaultScheduler {
   let debounce: unknown = null
   let timer: unknown = null
 
-  const clear = (h: unknown) => { if (h !== null) deps.clearTimer(h) }
+  const clear = (h: unknown) => {
+    if (h !== null) deps.clearTimer(h)
+  }
   const interval = () => (deps.boardOpen() ? BOARD_TIMER_MS : TIMER_MS)
 
   function schedule() {
     clear(timer)
-    timer = started ? deps.setTimer(() => { void trigger('timer') }, interval()) : null
+    timer = started
+      ? deps.setTimer(() => {
+          void trigger('timer')
+        }, interval())
+      : null
   }
 
   async function pass(reason: SyncReason): Promise<void> {
@@ -71,8 +77,10 @@ export function createVaultScheduler(deps: SchedulerDeps): VaultScheduler {
       : deps.run(reason))
     // Another tab holds the lock and syncs for everyone: this tab has nothing to report.
     if (!outcome) return
-    if (outcome.status === 'synced' || outcome.status === 'waiting-for-file') { failures = 0; notBefore = 0 }
-    else if (FAILING.includes(outcome.status)) {
+    if (outcome.status === 'synced' || outcome.status === 'waiting-for-file') {
+      failures = 0
+      notBefore = 0
+    } else if (FAILING.includes(outcome.status)) {
       failures += 1
       notBefore = deps.now() + (outcome.retryAfterMs ?? Math.min(BACKOFF_BASE_MS * 2 ** (failures - 1), BACKOFF_MAX_MS))
     }
@@ -84,7 +92,10 @@ export function createVaultScheduler(deps: SchedulerDeps): VaultScheduler {
     if (!started) return Promise.resolve()
     if (reason === 'edit') {
       clear(debounce)
-      debounce = deps.setTimer(() => { debounce = null; void go('edit') }, EDIT_DEBOUNCE_MS)
+      debounce = deps.setTimer(() => {
+        debounce = null
+        void go('edit')
+      }, EDIT_DEBOUNCE_MS)
       return Promise.resolve()
     }
     return go(reason)
@@ -92,23 +103,49 @@ export function createVaultScheduler(deps: SchedulerDeps): VaultScheduler {
 
   function go(reason: SyncReason): Promise<void> {
     if (!started) return Promise.resolve()
-    if (reason === 'manual') { paused = false; notBefore = 0 }
-    else if (paused || deps.now() < notBefore || (reason === 'timer' && !deps.visible())) return Promise.resolve()
-    if (running) { queued = reason; return running }
+    if (reason === 'manual') {
+      paused = false
+      notBefore = 0
+    } else if (paused || deps.now() < notBefore || (reason === 'timer' && !deps.visible())) return Promise.resolve()
+    if (running) {
+      queued = reason
+      return running
+    }
     running = (async () => {
       try {
         let next: SyncReason | null = reason
-        while (next) { queued = null; await pass(next); next = queued }
-      } finally { running = null; schedule() }
+        while (next) {
+          queued = null
+          await pass(next)
+          next = queued
+        }
+      } finally {
+        running = null
+        schedule()
+      }
     })()
     return running
   }
 
   return {
-    start() { started = true; void trigger('open') },
-    stop() { started = false; clear(timer); clear(debounce); timer = debounce = null },
+    start() {
+      started = true
+      void trigger('open')
+    },
+    stop() {
+      started = false
+      clear(timer)
+      clear(debounce)
+      timer = debounce = null
+    },
     trigger,
-    resume() { paused = false; failures = 0; notBefore = 0 },
-    get paused() { return paused },
+    resume() {
+      paused = false
+      failures = 0
+      notBefore = 0
+    },
+    get paused() {
+      return paused
+    },
   }
 }

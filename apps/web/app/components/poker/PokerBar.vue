@@ -18,13 +18,37 @@ const emit = defineEmits<{ invite: [event: Event]; roles: [event: Event]; storie
       </div>
       <p v-else class="name" data-testid="poker-name-of-page">{{ title }}</p>
     </template>
-    <button v-if="invite" type="button" class="icon-btn" :aria-label="pt('poker.invite')" :title="pt('poker.invite')" data-testid="poker-invite" @click="emit('invite', $event)">
+    <button
+      v-if="invite"
+      type="button"
+      class="icon-btn"
+      :aria-label="pt('poker.invite')"
+      :title="pt('poker.invite')"
+      data-testid="poker-invite"
+      @click="emit('invite', $event)"
+    >
       <Icon name="lucide:user-plus" class="ico" /><span class="label">{{ pt('poker.invite') }}</span>
     </button>
-    <button v-if="stories" type="button" class="icon-btn" :aria-label="pt('poker.stories.open')" :title="pt('poker.stories.open')" data-testid="poker-stories-open" @click="emit('stories', $event)">
+    <button
+      v-if="stories"
+      type="button"
+      class="icon-btn"
+      :aria-label="pt('poker.stories.open')"
+      :title="pt('poker.stories.open')"
+      data-testid="poker-stories-open"
+      @click="emit('stories', $event)"
+    >
       <Icon name="lucide:list-checks" class="ico" /><span class="label">{{ pt('poker.stories.open') }}</span>
     </button>
-    <button v-if="summary" type="button" class="icon-btn" :aria-label="pt('poker.summary.open')" :title="pt('poker.summary.open')" data-testid="poker-summary-open" @click="emit('summary', $event)">
+    <button
+      v-if="summary"
+      type="button"
+      class="icon-btn"
+      :aria-label="pt('poker.summary.open')"
+      :title="pt('poker.summary.open')"
+      data-testid="poker-summary-open"
+      @click="emit('summary', $event)"
+    >
       <Icon name="lucide:sigma" class="ico" /><span class="label">{{ pt('poker.summary.open') }}</span>
     </button>
     <button v-if="$props.export" type="button" class="icon-btn wide-only" :aria-label="pt('poker.export.open')" :title="pt('poker.export.open')" data-testid="poker-export-open" @click="emit('export', $event)">

@@ -13,7 +13,10 @@ const DEFAULT_TITLE_MAX = 40
 /** Named title, else the shortest idea cut to 40 characters on a word boundary (read model only, nothing stored). */
 export const groupTitle = (g: Pick<SnapshotGroup, 'title'>, notes: SnapshotNote[]): string => {
   if (g.title) return g.title
-  const shortest = notes.map((n) => n.text.trim()).filter(Boolean).sort((a, b) => a.length - b.length)[0]
+  const shortest = notes
+    .map((n) => n.text.trim())
+    .filter(Boolean)
+    .sort((a, b) => a.length - b.length)[0]
   return shortest ? cutOnWord(shortest, DEFAULT_TITLE_MAX) : ''
 }
 
@@ -21,7 +24,11 @@ export const groupTitle = (g: Pick<SnapshotGroup, 'title'>, notes: SnapshotNote[
  * Turns a snapshot into what a column renders: loose notes and stacks.
  * Stable: ties keep creation order so lists do not jitter between snapshots.
  */
-export function buildColumnItems(s: Pick<Snapshot, 'notes' | 'groups'>, columnId: string, sort: SortMode): ColumnItem[] {
+export function buildColumnItems(
+  s: Pick<Snapshot, 'notes' | 'groups'>,
+  columnId: string,
+  sort: SortMode,
+): ColumnItem[] {
   const byGroup = new Map<string, SnapshotNote[]>()
   const items: ColumnItem[] = []
   for (const n of s.notes) {
@@ -61,6 +68,8 @@ export function buildColumnItems(s: Pick<Snapshot, 'notes' | 'groups'>, columnId
   }
   // Pinned items come first whatever the sort, in pin order; the personal sort applies below them (change note-pin).
   const pin = (i: ColumnItem) => (i.kind === 'note' ? i.note.pinned : i.group.pinned) ?? 0
-  items.sort((a, b) => (pin(a) && pin(b) ? pin(a) - pin(b) : pin(a) ? -1 : pin(b) ? 1 : 0) || by[sort](a, b) || pos(a) - pos(b))
+  items.sort(
+    (a, b) => (pin(a) && pin(b) ? pin(a) - pin(b) : pin(a) ? -1 : pin(b) ? 1 : 0) || by[sort](a, b) || pos(a) - pos(b),
+  )
   return items
 }

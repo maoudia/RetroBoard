@@ -24,7 +24,25 @@ import type { ThemeDefinition, ThemeTokens } from './types'
  * To add a theme: create `packages/themes/src/<id>.ts` exporting a ThemeDefinition and add it here.
  * The contrast test (packages/themes/test/themes.test.ts) tells you if the palette is readable.
  */
-export const THEMES: readonly ThemeDefinition[] = [studio, corporate, slate, paper, minimal, halloween, noel, cyber, sakura, galactic, buccaneer, spellbook, nightrace, critters, studiolamp, kingdoms, neoncity]
+export const THEMES: readonly ThemeDefinition[] = [
+  studio,
+  corporate,
+  slate,
+  paper,
+  minimal,
+  halloween,
+  noel,
+  cyber,
+  sakura,
+  galactic,
+  buccaneer,
+  spellbook,
+  nightrace,
+  critters,
+  studiolamp,
+  kingdoms,
+  neoncity,
+]
 export const DEFAULT_THEME_ID = 'studio'
 
 export const THEME_GROUPS = [
@@ -38,7 +56,17 @@ export function getTheme(id: string | null | undefined): ThemeDefinition {
 
 export type * from './types'
 export { CELEBRATION_IDS } from './types'
-export { CONTROL_CONTRAST, contrast, controlColor, derivedPairs, type DerivedPair, luminance, mix, ringColors, type RingColors } from './color'
+export {
+  CONTROL_CONTRAST,
+  contrast,
+  controlColor,
+  derivedPairs,
+  type DerivedPair,
+  luminance,
+  mix,
+  ringColors,
+  type RingColors,
+} from './color'
 export { BREAKPOINTS, SCREEN_IDS, type ScreenId, TYPE_SCALE, screenOf, screenTokens } from './screens'
 export { STICKY_COLORS, STICKY_INK, stickyColor, type StickyColor } from './sticky'
 export { THEMES_EN, type ThemeText } from './texts.en'
@@ -53,4 +81,5 @@ export function themeText(theme: ThemeDefinition, locale: 'fr' | 'en'): import('
 export type ThemeVariant = 'light' | 'dark'
 
 /** Tokens of a theme for a variant: its native tokens, or the authored alternate ones. */
-export const tokensFor = (theme: ThemeDefinition, variant: ThemeVariant): ThemeTokens => (variant === theme.scheme ? theme.tokens : theme.alt)
+export const tokensFor = (theme: ThemeDefinition, variant: ThemeVariant): ThemeTokens =>
+  variant === theme.scheme ? theme.tokens : theme.alt

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { APPEARANCES, appearanceAfterShowName, defaultAppearance, parseAppearance, presenceLook, seenAs, sharesIcon, sharesName } from '../src'
+import {
+  APPEARANCES,
+  appearanceAfterShowName,
+  defaultAppearance,
+  parseAppearance,
+  presenceLook,
+  seenAs,
+  sharesIcon,
+  sharesName,
+} from '../src'
 
 describe('how others see me (change profile-avatars-and-team-space, 3.3)', () => {
   it('knows the four modes and ignores anything else', () => {
@@ -30,7 +39,12 @@ describe('how others see me (change profile-avatars-and-team-space, 3.3)', () =>
   })
 
   it('sends only what the mode allows in the presence', () => {
-    expect(presenceLook('icon-name', ' Ana ', 175)).toStrictEqual({ name: 'Ana', showName: true, hue: 175, look: 'icon-name' })
+    expect(presenceLook('icon-name', ' Ana ', 175)).toStrictEqual({
+      name: 'Ana',
+      showName: true,
+      hue: 175,
+      look: 'icon-name',
+    })
     expect(presenceLook('name', 'Ana', 175)).toStrictEqual({ name: 'Ana', showName: true, hue: 175, look: 'name' })
     expect(presenceLook('icon', 'Ana', 175)).toStrictEqual({ name: null, showName: false, hue: 175, look: 'icon' })
     expect(presenceLook('anonymous', 'Ana', 175)).toStrictEqual({ name: null, showName: false, look: 'anonymous' })
@@ -44,7 +58,11 @@ describe('how others see me (change profile-avatars-and-team-space, 3.3)', () =>
     expect('persona' in presenceLook('icon-name', 'Ana', 175)).toBe(false)
   })
   it('shares no name when none was typed, and no hue when none exists', () => {
-    expect(presenceLook('icon-name', '   ', undefined)).toStrictEqual({ name: null, showName: false, look: 'icon-name' })
+    expect(presenceLook('icon-name', '   ', undefined)).toStrictEqual({
+      name: null,
+      showName: false,
+      look: 'icon-name',
+    })
     expect(presenceLook('icon', 'Ana', undefined)).toStrictEqual({ name: null, showName: false, look: 'icon' })
   })
 

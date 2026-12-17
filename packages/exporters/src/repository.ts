@@ -9,11 +9,13 @@ export function toRepoSnippet(file: string): string {
   // Branch and message only ever hold letters, digits, dots, underscores and dashes.
   const name = file.replace(/[^\w.-]+/g, '-')
   const branch = `retro/${name.split('.')[0]}`
-  return [
-    `git switch -c ${branch}`,
-    `git add -- ${shellArg(file)}`,
-    `git commit -m "Add ${name}"`,
-    `git push -u origin ${branch}`,
-    'gh pr create --fill',
-  ].join('\n') + '\n'
+  return (
+    [
+      `git switch -c ${branch}`,
+      `git add -- ${shellArg(file)}`,
+      `git commit -m "Add ${name}"`,
+      `git push -u origin ${branch}`,
+      'gh pr create --fill',
+    ].join('\n') + '\n'
+  )
 }

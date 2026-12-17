@@ -44,12 +44,17 @@ export function candidates(pathname: string): string[] {
 /** Segments are decoded once; a malformed escape, a NUL byte or a backslash is never a file. */
 export function safePath(pathname: string): string | null {
   let decoded: string
-  try { decoded = decodeURIComponent(pathname) } catch { return null }
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    return null
+  }
   if (decoded.includes('\0') || decoded.includes('\\') || !decoded.startsWith('/')) return null
   return decoded.split('/').includes('..') ? null : decoded
 }
 
-const notFound = () => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+const notFound = () =>
+  new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
 
 /**
  * The static site read from a directory, held to the rules of the hosted asset layer (the assets port contract):
@@ -69,7 +74,9 @@ export function createAssets(root: string): AssetsPort {
         if (real !== rootReal && !real.startsWith(rootReal + sep)) continue
         const info = await stat(real)
         if (info.isFile()) return { real, info }
-      } catch { /* not there */ }
+      } catch {
+        /* not there */
+      }
     }
     return null
   }
@@ -88,10 +95,14 @@ export function createAssets(root: string): AssetsPort {
         ETag: etag,
       })
       const match = request.headers.get('If-None-Match')
-      if (match && match.split(',').some((t) => t.trim() === etag || t.trim() === '*')) return new Response(null, { status: 304, headers })
+      if (match && match.split(',').some((t) => t.trim() === etag || t.trim() === '*'))
+        return new Response(null, { status: 304, headers })
       headers.set('Content-Length', String(hit.info.size))
       if (method === 'HEAD') return new Response(null, { status: 200, headers })
-      return new Response(Readable.toWeb(createReadStream(hit.real)) as unknown as ReadableStream, { status: 200, headers })
+      return new Response(Readable.toWeb(createReadStream(hit.real)) as unknown as ReadableStream, {
+        status: 200,
+        headers,
+      })
     },
   }
 }

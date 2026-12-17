@@ -8,14 +8,30 @@ for (const variant of ['light', 'dark'] as const) {
   for (const { id: theme } of THEMES) {
     test(`contrast, ${theme}, ${variant} (#225)`, async ({ page, browser }) => {
       await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: variant })
-      await page.addInitScript((v) => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ variant: v })) } catch { /* ignore */ } }, variant)
+      await page.addInitScript((v) => {
+        try {
+          localStorage.setItem('retroboard:settings', JSON.stringify({ variant: v }))
+        } catch {
+          /* ignore */
+        }
+      }, variant)
       await createBoard(page, { theme, template: 'start-stop-continue' })
       await (await composeField(page, 0)).fill('x'.repeat(150)) // the counter shows from 80% of the limit
       await settle(page)
       expect(await lowContrast(page)).toEqual([])
       // The locked board shows the lock pill and the vote bar controls in their disabled and pressed states.
       await page.evaluate(() => {
-        const store = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { updateSettings: (p: unknown) => void } }> } } } } }).__vue_app__.config.globalProperties.$pinia._s.get('board')!
+        const store = (
+          document.getElementById('__nuxt') as unknown as {
+            __vue_app__: {
+              config: {
+                globalProperties: {
+                  $pinia: { _s: Map<string, { commands: { updateSettings: (p: unknown) => void } }> }
+                }
+              }
+            }
+          }
+        ).__vue_app__.config.globalProperties.$pinia._s.get('board')!
         store.commands.updateSettings({ locked: true, secretVoting: true })
       })
       await settle(page)

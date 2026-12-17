@@ -1,17 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import {
-  COUNTDOWN_MAX, DEFAULT_DECK, emptyLedger, ESTIMATE_FIELD_MAX, isJiraSite, STORY_TYPE_MAX, emptyPoker, type EventBody, foldAll, foldEvent, isPrivileged, isValidDeck, type Ledger, MAX_ROUNDS, MAX_SEATS,
-  MAX_STORIES, type PokerCommand, type PokerState, reducePoker, STORY_BATCH_BYTES, STORY_BATCH_MAX, STORY_TITLE_MAX, VOTER_CAP, type VerifiedEvent,
+  COUNTDOWN_MAX,
+  DEFAULT_DECK,
+  emptyLedger,
+  ESTIMATE_FIELD_MAX,
+  isJiraSite,
+  STORY_TYPE_MAX,
+  emptyPoker,
+  type EventBody,
+  foldAll,
+  foldEvent,
+  isPrivileged,
+  isValidDeck,
+  type Ledger,
+  MAX_ROUNDS,
+  MAX_SEATS,
+  MAX_STORIES,
+  type PokerCommand,
+  type PokerState,
+  reducePoker,
+  STORY_BATCH_BYTES,
+  STORY_BATCH_MAX,
+  STORY_TITLE_MAX,
+  VOTER_CAP,
+  type VerifiedEvent,
 } from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const key = (c: string, n = 43) => c.repeat(n).slice(0, n)
-const FAC = key('f'); const ALICE = key('a'); const BOB = key('b')
-const PUB = key('p'); const REVEAL = key('k')
+const FAC = key('f')
+const ALICE = key('a')
+const BOB = key('b')
+const PUB = key('p')
+const REVEAL = key('k')
 const sealed = (c = 's') => key(c, 134)
 
 let seq = 0
-const ev = (author: string, body: EventBody): VerifiedEvent => ({ id: `01J${String(++seq).padStart(23, '0')}`, at: 1_000 + seq * 1_000, author, body })
+const ev = (author: string, body: EventBody): VerifiedEvent => ({
+  id: `01J${String(++seq).padStart(23, '0')}`,
+  at: 1_000 + seq * 1_000,
+  author,
+  body,
+})
 const poker = (author: string, cmd: PokerCommand) => ev(author, { t: 'poker', cmd })
 const genesis = (kind?: 'poker') => ev(FAC, { t: 'genesis', roomId, facilitatorKey: FAC, ...(kind ? { kind } : {}) })
 const room = (): Ledger => foldAll(emptyLedger(roomId), [genesis('poker')])
@@ -43,7 +73,12 @@ describe('a poker room (ledger)', () => {
 
   it('ignores an event of the other kind: a board command in a poker room, a poker command on a board', () => {
     const column = emptyLedger(roomId).board.columns[0]!.id
-    const note = ev(ALICE, { t: 'cmd', cmd: { t: 'note.add', columnId: column, text: 'hi' }, name: null, showName: false })
+    const note = ev(ALICE, {
+      t: 'cmd',
+      cmd: { t: 'note.add', columnId: column, text: 'hi' },
+      name: null,
+      showName: false,
+    })
     expect(foldEvent(room(), note)).toMatchObject({ ok: false, reason: 'forbidden' })
     const board = foldAll(emptyLedger(roomId), [genesis()])
     const out = foldEvent(board, join(ALICE))
@@ -69,9 +104,19 @@ describe('a poker room (ledger)', () => {
     const l = play([join(ALICE, 'Ann')])
     expect(foldEvent(l, start('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     // The reducer says no by itself, whoever calls it.
-    for (const cmd of [{ t: 'round.start', round: 'r1', pub: PUB }, { t: 'settings.update', autoReveal: true }, { t: 'round.reveal', round: 'r1', key: REVEAL }] as const) expect(reducePoker(emptyPoker(), cmd, { key: ALICE, moderator: false, at: 0 })).toEqual({ ok: false })
-    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 'Ann' }, { key: ALICE, moderator: false, at: 0 }).ok).toBe(true)
-    expect(foldEvent(l, poker(ALICE, { t: 'settings.update', autoReveal: true }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    for (const cmd of [
+      { t: 'round.start', round: 'r1', pub: PUB },
+      { t: 'settings.update', autoReveal: true },
+      { t: 'round.reveal', round: 'r1', key: REVEAL },
+    ] as const)
+      expect(reducePoker(emptyPoker(), cmd, { key: ALICE, moderator: false, at: 0 })).toEqual({ ok: false })
+    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 'Ann' }, { key: ALICE, moderator: false, at: 0 }).ok).toBe(
+      true,
+    )
+    expect(foldEvent(l, poker(ALICE, { t: 'settings.update', autoReveal: true }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
     const open = play([start(), vote(ALICE)], l)
     expect(foldEvent(open, reveal('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
   })
@@ -80,7 +125,10 @@ describe('a poker room (ledger)', () => {
 describe('seats', () => {
   it('seat in log order; a name is trimmed and cut, a second join renames', () => {
     const l = play([join(ALICE, '  Ann  '), join(BOB, 'B'.repeat(60)), join(ALICE, 'Anna')])
-    expect(state(l).seats).toEqual([{ key: ALICE, name: 'Anna', voter: true }, { key: BOB, name: 'B'.repeat(24), voter: true }])
+    expect(state(l).seats).toEqual([
+      { key: ALICE, name: 'Anna', voter: true },
+      { key: BOB, name: 'B'.repeat(24), voter: true },
+    ])
   })
 
   it('says why a command is ignored', () => {
@@ -90,13 +138,20 @@ describe('seats', () => {
 
   it('ignores an empty name', () => {
     expect(foldEvent(room(), join(ALICE, '   '))).toMatchObject({ ok: false })
-    expect(reducePoker(emptyPoker(), { t: 'seat.join', name: 3 as unknown as string }, { key: ALICE, moderator: false, at: 0 })).toEqual({ ok: false })
+    expect(
+      reducePoker(
+        emptyPoker(),
+        { t: 'seat.join', name: 3 as unknown as string },
+        { key: ALICE, moderator: false, at: 0 },
+      ),
+    ).toEqual({ ok: false })
   })
 
   it('the first 20 seats vote, later ones watch, and the seats stop at the connection cap', () => {
     const keys = Array.from({ length: MAX_SEATS + 1 }, (_, i) => key(String.fromCharCode(65 + i), 43))
     let l = room()
-    for (const [i, k] of keys.entries()) l = foldEvent(l, ev(k, { t: 'poker', cmd: { t: 'seat.join', name: `P${i}` } })).ledger
+    for (const [i, k] of keys.entries())
+      l = foldEvent(l, ev(k, { t: 'poker', cmd: { t: 'seat.join', name: `P${i}` } })).ledger
     const seats = state(l).seats
     expect(seats).toHaveLength(MAX_SEATS)
     expect(seats.filter((s) => s.voter)).toHaveLength(VOTER_CAP)
@@ -121,47 +176,87 @@ describe('settings and decks', () => {
     expect(isValidDeck(DEFAULT_DECK)).toBe(true)
     expect(isValidDeck(['S', 'M'])).toBe(true)
     expect(isValidDeck(['☕', 'XXL', '123456'])).toBe(true)
-    for (const bad of [[], ['1'], ['1', '1'], ['1', ''], ['1', ' 2'], ['1', '1234567'], ['1', 'a,b'], ['1', 'a\nb'], ['1', 2], 'x', null, Array.from({ length: 25 }, (_, i) => `c${i}`)]) {
+    for (const bad of [
+      [],
+      ['1'],
+      ['1', '1'],
+      ['1', ''],
+      ['1', ' 2'],
+      ['1', '1234567'],
+      ['1', 'a,b'],
+      ['1', 'a\nb'],
+      ['1', 2],
+      'x',
+      null,
+      Array.from({ length: 25 }, (_, i) => `c${i}`),
+    ]) {
       expect(isValidDeck(bad)).toBe(false)
     }
     expect(isValidDeck(Array.from({ length: 24 }, (_, i) => `c${i}`))).toBe(true)
   })
 
   it('the moderator sets the deck and the next round freezes it; a bad deck or flag is ignored', () => {
-    const l = play([poker(FAC, { t: 'settings.update', deck: ['S', 'M', 'L'] }), start('r1'), poker(FAC, { t: 'settings.update', deck: ['1', '2'], autoReveal: true }), start('r2')])
+    const l = play([
+      poker(FAC, { t: 'settings.update', deck: ['S', 'M', 'L'] }),
+      start('r1'),
+      poker(FAC, { t: 'settings.update', deck: ['1', '2'], autoReveal: true }),
+      start('r2'),
+    ])
     // Nobody voted in r1, so it follows the deck chosen after it opened; a round with a card in it keeps its own.
-    expect(state(l).rounds.map((r) => r.deck)).toEqual([['1', '2'], ['1', '2']])
-    const voted = play([join(FAC), poker(FAC, { t: 'settings.update', deck: ['S', 'M', 'L'] }), start('r1'), vote(FAC), poker(FAC, { t: 'settings.update', deck: ['1', '2'] }), start('r2')])
-    expect(state(voted).rounds.map((r) => r.deck)).toEqual([['S', 'M', 'L'], ['1', '2']])
+    expect(state(l).rounds.map((r) => r.deck)).toEqual([
+      ['1', '2'],
+      ['1', '2'],
+    ])
+    const voted = play([
+      join(FAC),
+      poker(FAC, { t: 'settings.update', deck: ['S', 'M', 'L'] }),
+      start('r1'),
+      vote(FAC),
+      poker(FAC, { t: 'settings.update', deck: ['1', '2'] }),
+      start('r2'),
+    ])
+    expect(state(voted).rounds.map((r) => r.deck)).toEqual([
+      ['S', 'M', 'L'],
+      ['1', '2'],
+    ])
     expect(state(voted).deck).toEqual(['1', '2'])
     // A settings update without a deck leaves the round's deck alone; so does one with no round yet.
-    expect(state(play([start('r1'), poker(FAC, { t: 'settings.update', autoReveal: true })])).rounds[0]!.deck).toEqual(DEFAULT_DECK)
+    expect(state(play([start('r1'), poker(FAC, { t: 'settings.update', autoReveal: true })])).rounds[0]!.deck).toEqual(
+      DEFAULT_DECK,
+    )
     expect(state(play([poker(FAC, { t: 'settings.update', deck: ['1', '2'] })])).rounds).toEqual([])
     expect(state(l).autoReveal).toBe(true)
     expect(foldEvent(room(), poker(FAC, { t: 'settings.update', deck: ['1', '1'] })).ok).toBe(false)
-    expect(foldEvent(room(), poker(FAC, { t: 'settings.update', autoReveal: 'yes' as unknown as boolean })).ok).toBe(false)
+    expect(foldEvent(room(), poker(FAC, { t: 'settings.update', autoReveal: 'yes' as unknown as boolean })).ok).toBe(
+      false,
+    )
     expect(state(foldEvent(room(), poker(FAC, { t: 'settings.update' })).ledger).deck).toEqual(DEFAULT_DECK)
   })
 })
 
 describe('countdown and quick-estimate settings (task 3.3)', () => {
-  const settings = (cmd: Partial<Extract<PokerCommand, { t: 'settings.update' }>>) => poker(FAC, { t: 'settings.update', ...cmd })
+  const settings = (cmd: Partial<Extract<PokerCommand, { t: 'settings.update' }>>) =>
+    poker(FAC, { t: 'settings.update', ...cmd })
 
-  it('start off, are the moderator\'s alone and take whole seconds from 0 to the ceiling', () => {
+  it("start off, are the moderator's alone and take whole seconds from 0 to the ceiling", () => {
     expect(emptyPoker()).toMatchObject({ countdown: 0, quick: false })
     expect(isPrivileged(settings({ countdown: 30 }).body)).toBe(true)
     expect(state(play([settings({ countdown: 30, quick: true })]))).toMatchObject({ countdown: 30, quick: true })
     expect(state(play([settings({ countdown: 30 }), settings({ countdown: 0 })])).countdown).toBe(0)
     expect(state(play([settings({ countdown: COUNTDOWN_MAX })])).countdown).toBe(COUNTDOWN_MAX)
     expect(foldEvent(room(), poker(ALICE, { t: 'settings.update', countdown: 30 })).ok).toBe(false)
-    for (const bad of [-1, COUNTDOWN_MAX + 1, 1.5, Number.NaN, '30' as unknown as number]) expect(foldEvent(room(), settings({ countdown: bad })).ok).toBe(false)
+    for (const bad of [-1, COUNTDOWN_MAX + 1, 1.5, Number.NaN, '30' as unknown as number])
+      expect(foldEvent(room(), settings({ countdown: bad })).ok).toBe(false)
     expect(foldEvent(room(), settings({ quick: 'yes' as unknown as boolean })).ok).toBe(false)
   })
 
   it('a setting left out keeps the other', () => {
     const l = play([settings({ countdown: 30, quick: true }), settings({ autoReveal: true })])
     expect(state(l)).toMatchObject({ countdown: 30, quick: true, autoReveal: true })
-    expect(state(play([settings({ countdown: 30, quick: true }), settings({ quick: false })]))).toMatchObject({ countdown: 30, quick: false })
+    expect(state(play([settings({ countdown: 30, quick: true }), settings({ quick: false })]))).toMatchObject({
+      countdown: 30,
+      quick: false,
+    })
   })
 
   it('a round freezes its countdown and the time of the event that opened it', () => {
@@ -172,7 +267,13 @@ describe('countdown and quick-estimate settings (task 3.3)', () => {
   })
 
   it('with auto-reveal and a countdown the reveal is allowed before everyone voted: the end of the countdown is the other way to reveal', () => {
-    const l = play([settings({ autoReveal: true, countdown: 30 }), join(ALICE, 'Ann'), join(BOB, 'Bob'), start(), vote(ALICE)])
+    const l = play([
+      settings({ autoReveal: true, countdown: 30 }),
+      join(ALICE, 'Ann'),
+      join(BOB, 'Bob'),
+      start(),
+      vote(ALICE),
+    ])
     expect(foldEvent(l, reveal()).ok).toBe(true)
     const none = play([settings({ autoReveal: true }), join(ALICE, 'Ann'), join(BOB, 'Bob'), start(), vote(ALICE)])
     expect(foldEvent(none, reveal()).ok).toBe(false)
@@ -182,11 +283,21 @@ describe('countdown and quick-estimate settings (task 3.3)', () => {
 describe('rounds', () => {
   it('opens a round with its key and deck, once per id, up to the cap', () => {
     const l = play([start('r1'), start('r1'), start('r2')])
-    expect(state(l).rounds.map((r) => [r.id, r.opener, r.pub, r.revealKey, r.revote])).toEqual([['r1', FAC, PUB, null, false], ['r2', FAC, PUB, null, false]])
+    expect(state(l).rounds.map((r) => [r.id, r.opener, r.pub, r.revealKey, r.revote])).toEqual([
+      ['r1', FAC, PUB, null, false],
+      ['r2', FAC, PUB, null, false],
+    ])
     // A re-vote says so, except for the first round, which has nothing to vote again on.
-    const again = play([poker(FAC, { t: 'round.start', round: 'r1', pub: PUB, revote: true }), poker(FAC, { t: 'round.start', round: 'r2', pub: PUB, revote: true }), poker(FAC, { t: 'round.start', round: 'r3', pub: PUB, revote: false })])
+    const again = play([
+      poker(FAC, { t: 'round.start', round: 'r1', pub: PUB, revote: true }),
+      poker(FAC, { t: 'round.start', round: 'r2', pub: PUB, revote: true }),
+      poker(FAC, { t: 'round.start', round: 'r3', pub: PUB, revote: false }),
+    ])
     expect(state(again).rounds.map((r) => r.revote)).toEqual([false, true, false])
-    expect(foldEvent(room(), poker(FAC, { t: 'round.start', round: 'r1', pub: PUB, revote: 'yes' as unknown as boolean })).ok).toBe(false)
+    expect(
+      foldEvent(room(), poker(FAC, { t: 'round.start', round: 'r1', pub: PUB, revote: 'yes' as unknown as boolean }))
+        .ok,
+    ).toBe(false)
     expect(foldEvent(room(), start('bad id')).ok).toBe(false)
     expect(foldEvent(room(), poker(FAC, { t: 'round.start', round: 'r1', pub: 'short' })).ok).toBe(false)
     let many = room()
@@ -195,7 +306,14 @@ describe('rounds', () => {
   })
 
   it('one card per voter: the last card replaces the earlier one, only in the current round, only from a voter', () => {
-    const l = play([join(ALICE, 'Ann'), join(BOB, 'Bob'), start('r1'), vote(ALICE, 'r1', sealed('a')), vote(ALICE, 'r1', sealed('b')), vote(BOB, 'r1', sealed('c'))])
+    const l = play([
+      join(ALICE, 'Ann'),
+      join(BOB, 'Bob'),
+      start('r1'),
+      vote(ALICE, 'r1', sealed('a')),
+      vote(ALICE, 'r1', sealed('b')),
+      vote(BOB, 'r1', sealed('c')),
+    ])
     expect(state(l).rounds[0]!.ballots).toEqual({ [ALICE]: sealed('b'), [BOB]: sealed('c') })
     expect(foldEvent(l, vote(ALICE, 'r0')).ok).toBe(false)
     expect(foldEvent(l, vote(key('z'), 'r1')).ok).toBe(false)
@@ -226,7 +344,11 @@ describe('rounds', () => {
 
   it('with auto-reveal on, refuses the reveal until every voter has a card; observers are not waited for', () => {
     const keys = Array.from({ length: VOTER_CAP + 1 }, (_, i) => key(String.fromCharCode(65 + i), 43))
-    let l = foldAll(room(), [poker(FAC, { t: 'settings.update', autoReveal: true }), ...keys.map((k) => join(k)), start()])
+    let l = foldAll(room(), [
+      poker(FAC, { t: 'settings.update', autoReveal: true }),
+      ...keys.map((k) => join(k)),
+      start(),
+    ])
     for (const k of keys.slice(0, VOTER_CAP - 1)) l = foldEvent(l, vote(k)).ledger
     expect(foldEvent(l, reveal()).ok).toBe(false)
     l = foldEvent(l, vote(keys[VOTER_CAP - 1]!)).ledger
@@ -234,7 +356,17 @@ describe('rounds', () => {
   })
 
   it('replays to the same state on two replicas, whatever the cut', () => {
-    const events = [join(ALICE, 'Ann'), join(BOB, 'Bob'), start(), vote(ALICE, 'r1', sealed('a')), vote(BOB, 'r1', sealed('b')), vote(BOB, 'r1', sealed('c')), reveal(), start('r2'), vote(ALICE, 'r2')]
+    const events = [
+      join(ALICE, 'Ann'),
+      join(BOB, 'Bob'),
+      start(),
+      vote(ALICE, 'r1', sealed('a')),
+      vote(BOB, 'r1', sealed('b')),
+      vote(BOB, 'r1', sealed('c')),
+      reveal(),
+      start('r2'),
+      vote(ALICE, 'r2'),
+    ]
     const all = [genesis('poker'), ...events]
     const a = foldAll(emptyLedger(roomId), all)
     const b = all.reduce((l, e) => foldEvent(l, e).ledger, emptyLedger(roomId))
@@ -251,14 +383,17 @@ describe('the estimate of a round (poker-design-v2)', () => {
   const revealed = () => play([join(ALICE, 'Ann'), join(BOB, 'Bob'), start(), vote(ALICE), reveal()])
   const decidedOf = (l: Ledger) => state(l).rounds.map((r) => r.decided)
 
-  it('is the moderator\'s alone: a voter\'s decision is ignored by every replica', () => {
+  it("is the moderator's alone: a voter's decision is ignored by every replica", () => {
     const l = revealed()
     expect(isPrivileged({ t: 'poker', cmd: { t: 'estimate.decide', round: 'r1', card: '5' } })).toBe(true)
     expect(foldEvent(l, decide('5', 'r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(foldEvent(l, decide('5', 'r1', BOB)).ok).toBe(false)
     expect(foldEvent(l, decide('5', 'r1', key('z'))).ok).toBe(false)
     expect(decidedOf(l)).toEqual([null])
-    expect(reducePoker(state(l), { t: 'estimate.decide', round: 'r1', card: '5' }, { key: ALICE, moderator: false, at: 0 }).ok).toBe(false)
+    expect(
+      reducePoker(state(l), { t: 'estimate.decide', round: 'r1', card: '5' }, { key: ALICE, moderator: false, at: 0 })
+        .ok,
+    ).toBe(false)
   })
 
   it('keeps one card of the deck for a revealed round, once', () => {
@@ -279,8 +414,15 @@ describe('the estimate of a round (poker-design-v2)', () => {
     for (const card of DEFAULT_DECK) expect(foldEvent(l, decide(card)).ok, card).toBe(true)
   })
 
-  it('uses the deck the round froze, not the room\'s current one', () => {
-    const l = play([join(ALICE, 'Ann'), poker(FAC, { t: 'settings.update', deck: ['S', 'M'] }), start('r1'), vote(ALICE), reveal(), poker(FAC, { t: 'settings.update', deck: ['1', '2'] })])
+  it("uses the deck the round froze, not the room's current one", () => {
+    const l = play([
+      join(ALICE, 'Ann'),
+      poker(FAC, { t: 'settings.update', deck: ['S', 'M'] }),
+      start('r1'),
+      vote(ALICE),
+      reveal(),
+      poker(FAC, { t: 'settings.update', deck: ['1', '2'] }),
+    ])
     expect(foldEvent(l, decide('S')).ok).toBe(true)
     expect(foldEvent(l, decide('1')).ok).toBe(false)
   })
@@ -304,7 +446,16 @@ describe('the estimate of a round (poker-design-v2)', () => {
   })
 
   it('replays to the same state on two replicas, in any cut, and junk in between leaves no trace', () => {
-    const events = [join(ALICE, 'Ann'), start(), vote(ALICE), reveal(), decide('8'), decide('5'), decide('3', 'r1', ALICE), start('r2')]
+    const events = [
+      join(ALICE, 'Ann'),
+      start(),
+      vote(ALICE),
+      reveal(),
+      decide('8'),
+      decide('5'),
+      decide('3', 'r1', ALICE),
+      start('r2'),
+    ]
     const all = [genesis('poker'), ...events]
     const a = foldAll(emptyLedger(roomId), all)
     const b = all.reduce((l, e) => foldEvent(l, e).ledger, emptyLedger(roomId))
@@ -316,9 +467,14 @@ describe('the estimate of a round (poker-design-v2)', () => {
   })
 })
 
-describe('an older client\'s card colour (poker-design-v2)', () => {
+describe("an older client's card colour (poker-design-v2)", () => {
   it('is ignored: the deck and the flag of the same event count, the room has no colour of its own, and a bad value breaks nothing', () => {
-    const events = [poker(FAC, { t: 'settings.update', deck: ['S', 'M'], hue: 140 }), poker(FAC, { t: 'settings.update', autoReveal: true, hue: 9 as number }), join(ALICE, 'Ann'), start()]
+    const events = [
+      poker(FAC, { t: 'settings.update', deck: ['S', 'M'], hue: 140 }),
+      poker(FAC, { t: 'settings.update', autoReveal: true, hue: 9 as number }),
+      join(ALICE, 'Ann'),
+      start(),
+    ]
     const l = foldAll(room(), events)
     expect(state(l)).toMatchObject({ deck: ['S', 'M'], autoReveal: true })
     expect('hue' in state(l)).toBe(false)
@@ -327,7 +483,8 @@ describe('an older client\'s card colour (poker-design-v2)', () => {
 })
 
 describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', () => {
-  const settings = (author: string, everyone: boolean | undefined) => poker(author, { t: 'settings.update', ...(everyone === undefined ? {} : { everyone }) })
+  const settings = (author: string, everyone: boolean | undefined) =>
+    poker(author, { t: 'settings.update', ...(everyone === undefined ? {} : { everyone }) })
   const role = (author: string, t: 'role.handover' | 'role.revoke', k: string) => ev(author, { t, key: k })
 
   it('is off by default and refused when not a boolean', () => {
@@ -339,12 +496,24 @@ describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', (
   })
 
   it('lets any seat open a round, reveal its own and decide, but never change the settings or the roles', () => {
-    const l = play([settings(FAC, true), join(ALICE, 'Ann'), join(BOB, 'Bob'), start('r1', ALICE), vote(BOB), poker(ALICE, { t: 'round.reveal', round: 'r1', key: REVEAL })])
+    const l = play([
+      settings(FAC, true),
+      join(ALICE, 'Ann'),
+      join(BOB, 'Bob'),
+      start('r1', ALICE),
+      vote(BOB),
+      poker(ALICE, { t: 'round.reveal', round: 'r1', key: REVEAL }),
+    ])
     expect(state(l).rounds[0]).toMatchObject({ opener: ALICE })
     expect(state(l).rounds[0]!.revealKey).toBe(REVEAL)
-    expect(state(foldEvent(l, poker(BOB, { t: 'estimate.decide', round: 'r1', card: '5' })).ledger).rounds[0]!.decided).toBe('5')
+    expect(
+      state(foldEvent(l, poker(BOB, { t: 'estimate.decide', round: 'r1', card: '5' })).ledger).rounds[0]!.decided,
+    ).toBe('5')
     expect(foldEvent(l, settings(BOB, false))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(foldEvent(l, poker(BOB, { t: 'settings.update', deck: ['1', '2'] }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, poker(BOB, { t: 'settings.update', deck: ['1', '2'] }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
     expect(foldEvent(l, role(BOB, 'role.handover', BOB))).toMatchObject({ ok: false, reason: 'not-facilitator' })
   })
 
@@ -371,21 +540,31 @@ describe('everyone moderates, and the moderator role moves (scrum-poker 2.2)', (
     expect(foldEvent(back, start('r1', ALICE)).ok).toBe(false)
     expect(foldEvent(back, start('r1', FAC)).ok).toBe(true)
     // A moderator that is not the creator is a voter again after the handover.
-    const third = play([join(ALICE, 'Ann'), join(BOB, 'Bob'), role(FAC, 'role.handover', ALICE), role(ALICE, 'role.handover', BOB)])
+    const third = play([
+      join(ALICE, 'Ann'),
+      join(BOB, 'Bob'),
+      role(FAC, 'role.handover', ALICE),
+      role(ALICE, 'role.handover', BOB),
+    ])
     expect(third.lead).toBe(BOB)
     expect(foldEvent(third, start('r1', ALICE))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(foldEvent(third, start('r1', BOB)).ok).toBe(true)
   })
 
   it('keeps every earlier lead as a facilitator on a board: only a poker room moves the role', () => {
-    const b = foldAll(emptyLedger(roomId), [genesis(), role(FAC, 'role.handover', ALICE), role(ALICE, 'role.handover', BOB)])
+    const b = foldAll(emptyLedger(roomId), [
+      genesis(),
+      role(FAC, 'role.handover', ALICE),
+      role(ALICE, 'role.handover', BOB),
+    ])
     expect(b.lead).toBe(BOB)
     expect(b.facilitators).toEqual([FAC, ALICE, BOB])
   })
 })
 
 describe('the story list of a poker room', () => {
-  const add = (id: string, title = `Story ${id}`, author = FAC, extra: { key?: string } = {}) => poker(author, { t: 'story.add', id, title, ...extra })
+  const add = (id: string, title = `Story ${id}`, author = FAC, extra: { key?: string } = {}) =>
+    poker(author, { t: 'story.add', id, title, ...extra })
   const ids = (l: Ledger) => state(l).stories.map((x) => x.id)
 
   it('keeps the stories in the order they were added, and selects the first one', () => {
@@ -419,9 +598,26 @@ describe('the story list of a poker room', () => {
   it('ignores an id or a key that is not text, and takes a key at the edges of the pattern', () => {
     expect(ids(play([poker(FAC, { t: 'story.add', id: 5 as unknown as string, title: 'T' })]))).toEqual([])
     expect(ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: null as unknown as string })]))).toEqual([])
-    expect(ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: ['PAY-1'] as unknown as string })]))).toEqual([])
-    for (const good of ['AB-1', 'P1-1', 'ABCDEFGHIJKLMNOPQRST-1', 'PAY-123456789', 'A0-0', 'MY_APP-12', 'A_-1']) expect(ids(play([add('a', 'T', FAC, { key: good })])), good).toEqual(['a'])
-    for (const bad of ['P-1', 'PAY-1234567890', 'PAY-1x', 'xPAY-1', 'aPAY-1', '1PAY-1', 'PAY--1', '_PAY-1', 'PAY-', '-1', 'pAY-1', 'PAY.X-1']) expect(ids(play([add('a', 'T', FAC, { key: bad })])), bad).toEqual([])
+    expect(
+      ids(play([poker(FAC, { t: 'story.add', id: 'a', title: 'T', key: ['PAY-1'] as unknown as string })])),
+    ).toEqual([])
+    for (const good of ['AB-1', 'P1-1', 'ABCDEFGHIJKLMNOPQRST-1', 'PAY-123456789', 'A0-0', 'MY_APP-12', 'A_-1'])
+      expect(ids(play([add('a', 'T', FAC, { key: good })])), good).toEqual(['a'])
+    for (const bad of [
+      'P-1',
+      'PAY-1234567890',
+      'PAY-1x',
+      'xPAY-1',
+      'aPAY-1',
+      '1PAY-1',
+      'PAY--1',
+      '_PAY-1',
+      'PAY-',
+      '-1',
+      'pAY-1',
+      'PAY.X-1',
+    ])
+      expect(ids(play([add('a', 'T', FAC, { key: bad })])), bad).toEqual([])
   })
 
   it('ignores a second story with the same id', () => {
@@ -438,10 +634,15 @@ describe('the story list of a poker room', () => {
   it('leaves the list to the moderator: a participant adds, edits, selects, removes and moves nothing', () => {
     const l = play([join(ALICE), add('a'), add('b')])
     const cmds: PokerCommand[] = [
-      { t: 'story.add', id: 'x', title: 'X' }, { t: 'story.import', stories: [{ id: 'y', title: 'Y' }] }, { t: 'story.select', id: 'b' },
-      { t: 'story.edit', id: 'a', title: 'Changed' }, { t: 'story.remove', id: 'a' }, { t: 'story.move', id: 'b', to: 0 },
+      { t: 'story.add', id: 'x', title: 'X' },
+      { t: 'story.import', stories: [{ id: 'y', title: 'Y' }] },
+      { t: 'story.select', id: 'b' },
+      { t: 'story.edit', id: 'a', title: 'Changed' },
+      { t: 'story.remove', id: 'a' },
+      { t: 'story.move', id: 'b', to: 0 },
     ]
-    for (const cmd of cmds) expect(foldEvent(l, poker(ALICE, cmd))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    for (const cmd of cmds)
+      expect(foldEvent(l, poker(ALICE, cmd))).toMatchObject({ ok: false, reason: 'not-facilitator' })
     expect(isPrivileged({ t: 'poker', cmd: { t: 'story.move', id: 'b', to: 0 } })).toBe(true)
   })
 
@@ -451,7 +652,8 @@ describe('the story list of a poker room', () => {
   })
 
   describe('a pasted list', () => {
-    const list = (n: number, offset = 0) => Array.from({ length: n }, (_, i) => ({ id: `p${offset + i}`, title: `Story ${offset + i}` }))
+    const list = (n: number, offset = 0) =>
+      Array.from({ length: n }, (_, i) => ({ id: `p${offset + i}`, title: `Story ${offset + i}` }))
     const imp = (stories: unknown, author = FAC) => poker(author, { t: 'story.import', stories: stories as never })
 
     it('adds the stories in order, in one event', () => {
@@ -474,7 +676,8 @@ describe('the story list of a poker room', () => {
     })
 
     it('ignores a batch above 16 KiB of JSON and takes one just under it', () => {
-      const big = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `b${i}`, title: 'x'.repeat(STORY_TITLE_MAX), key: `PAY-${i + 1}` }))
+      const big = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({ id: `b${i}`, title: 'x'.repeat(STORY_TITLE_MAX), key: `PAY-${i + 1}` }))
       const fits = big(50).filter((_, i) => i < 50)
       const size = JSON.stringify(fits).length
       expect(size).toBeLessThanOrEqual(STORY_BATCH_BYTES)
@@ -491,7 +694,8 @@ describe('the story list of a poker room', () => {
     })
 
     it('takes a batch of exactly 16 KiB of JSON and ignores one byte more', () => {
-      const batch = (pad: number) => Array.from({ length: 3 }, (_, i) => ({ id: `e${i}`, title: 'T', pad: i === 0 ? 'z'.repeat(pad) : '' }))
+      const batch = (pad: number) =>
+        Array.from({ length: 3 }, (_, i) => ({ id: `e${i}`, title: 'T', pad: i === 0 ? 'z'.repeat(pad) : '' }))
       const pad = STORY_BATCH_BYTES - JSON.stringify(batch(0)).length
       expect(JSON.stringify(batch(pad)).length).toBe(STORY_BATCH_BYTES)
       expect(ids(play([imp(batch(pad))]))).toHaveLength(3)
@@ -541,7 +745,11 @@ describe('the story list of a poker room', () => {
 
     it('edits the title and the key of a story, and ignores an unknown one or an empty title', () => {
       const l = play([poker(FAC, { t: 'story.edit', id: 'b', title: ' New ', key: 'PAY-9' })], three())
-      expect(state(l).stories).toEqual([{ id: 'a', title: 'Story a', key: null, type: null, prior: null }, { id: 'b', title: 'New', key: 'PAY-9', type: null, prior: null }, { id: 'c', title: 'Story c', key: null, type: null, prior: null }])
+      expect(state(l).stories).toEqual([
+        { id: 'a', title: 'Story a', key: null, type: null, prior: null },
+        { id: 'b', title: 'New', key: 'PAY-9', type: null, prior: null },
+        { id: 'c', title: 'Story c', key: null, type: null, prior: null },
+      ])
       const cleared = play([poker(FAC, { t: 'story.edit', id: 'b', title: 'Plain' })], l)
       expect(state(cleared).stories[1]).toEqual({ id: 'b', title: 'Plain', key: null, type: null, prior: null })
       expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'zz', title: 'T' }))).toMatchObject({ ok: false })
@@ -568,12 +776,18 @@ describe('the story list of a poker room', () => {
       expect(ids(play([poker(FAC, { t: 'story.move', id: 'c', to: 0 })], three()))).toEqual(['c', 'a', 'b'])
       expect(ids(play([poker(FAC, { t: 'story.move', id: 'a', to: 2 })], three()))).toEqual(['b', 'c', 'a'])
       expect(ids(play([poker(FAC, { t: 'story.move', id: 'b', to: 1 })], three()))).toEqual(['a', 'b', 'c'])
-      for (const to of [-1, 3, 1.5, Number.NaN]) expect(foldEvent(three(), poker(FAC, { t: 'story.move', id: 'a', to }))).toMatchObject({ ok: false })
+      for (const to of [-1, 3, 1.5, Number.NaN])
+        expect(foldEvent(three(), poker(FAC, { t: 'story.move', id: 'a', to }))).toMatchObject({ ok: false })
       expect(foldEvent(three(), poker(FAC, { t: 'story.move', id: 'zz', to: 0 }))).toMatchObject({ ok: false })
     })
 
     it('is the same on two replicas', () => {
-      const events = [add('a'), add('b'), poker(FAC, { t: 'story.move', id: 'b', to: 0 }), poker(FAC, { t: 'story.remove', id: 'a' })]
+      const events = [
+        add('a'),
+        add('b'),
+        poker(FAC, { t: 'story.move', id: 'b', to: 0 }),
+        poker(FAC, { t: 'story.remove', id: 'a' }),
+      ]
       expect(state(play(events))).toEqual(state(play([...events].reverse().reverse())))
     })
   })
@@ -593,15 +807,21 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
   })
 
   it('cuts a type at 30 characters, drops one with a control character, and refuses a story with a bad estimate', () => {
-    expect(state(play([imp([one('a', 'PAY-1', 'T', { type: 'x'.repeat(40) })])])).stories[0]!.type).toBe('x'.repeat(STORY_TYPE_MAX))
+    expect(state(play([imp([one('a', 'PAY-1', 'T', { type: 'x'.repeat(40) })])])).stories[0]!.type).toBe(
+      'x'.repeat(STORY_TYPE_MAX),
+    )
     expect(state(play([imp([one('a', 'PAY-1', 'T', { type: 'Bu\u0000g' })])])).stories[0]!.type).toBeNull()
     expect(state(play([imp([one('a', 'PAY-1', 'T', { type: '   ' })])])).stories[0]!.type).toBeNull()
-    for (const prior of ['1234567', '', ' 5', 'a,b', 5, null]) expect(foldEvent(room(), imp([one('a', 'PAY-1', 'T', { prior })])).ok).toBe(false)
+    for (const prior of ['1234567', '', ' 5', 'a,b', 5, null])
+      expect(foldEvent(room(), imp([one('a', 'PAY-1', 'T', { prior })])).ok).toBe(false)
     expect(foldEvent(room(), imp([one('a', 'PAY-1', 'T', { type: 5 })])).ok).toBe(false)
   })
 
   it('updates the story that holds the key instead of adding a second one, keeping its id and place', () => {
-    const l = play([imp([one('a', 'PAY-1', 'Old'), one('b', 'PAY-2')]), imp([one('x', 'PAY-1', 'New title', { type: 'Story', prior: '8' }), one('y', 'PAY-3')])])
+    const l = play([
+      imp([one('a', 'PAY-1', 'Old'), one('b', 'PAY-2')]),
+      imp([one('x', 'PAY-1', 'New title', { type: 'Story', prior: '8' }), one('y', 'PAY-3')]),
+    ])
     expect(ids(l)).toEqual(['a', 'b', 'y'])
     expect(state(l).stories[0]).toEqual({ id: 'a', title: 'New title', key: 'PAY-1', type: 'Story', prior: '8' })
   })
@@ -612,11 +832,24 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
   })
 
   it('does not match stories that have no key, and counts only new stories against the cap', () => {
-    expect(ids(play([imp([{ id: 'a', title: 'Same' }, { id: 'b', title: 'Same' }])]))).toEqual(['a', 'b'])
-    const full = Array.from({ length: 4 }, (_, i) => Array.from({ length: 50 }, (_, j) => one(`s${i}-${j}`, `PAY-${i * 50 + j + 1}`)))
+    expect(
+      ids(
+        play([
+          imp([
+            { id: 'a', title: 'Same' },
+            { id: 'b', title: 'Same' },
+          ]),
+        ]),
+      ),
+    ).toEqual(['a', 'b'])
+    const full = Array.from({ length: 4 }, (_, i) =>
+      Array.from({ length: 50 }, (_, j) => one(`s${i}-${j}`, `PAY-${i * 50 + j + 1}`)),
+    )
     const l = play(full.map((batch) => imp(batch)))
     expect(state(l).stories).toHaveLength(200)
-    expect(state(play([imp([one('n1', 'PAY-1', 'Again'), one('n2', 'PAY-200', 'Again')])], l)).stories).toHaveLength(200)
+    expect(state(play([imp([one('n1', 'PAY-1', 'Again'), one('n2', 'PAY-200', 'Again')])], l)).stories).toHaveLength(
+      200,
+    )
     expect(foldEvent(l, imp([one('n3', 'PAY-999')])).ok).toBe(false)
   })
 
@@ -638,18 +871,44 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
     expect(foldEvent(l, poker(FAC, { t: 'story.edit', id: 'a', title: 'A', key: 'PAY-2' })).ok).toBe(false)
     const keyless = play([poker(FAC, { t: 'story.edit', id: 'a', title: 'A3' })], l)
     expect(state(keyless).stories[0]!.key).toBeNull()
-    const two = play([imp([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }])])
+    const two = play([
+      imp([
+        { id: 'a', title: 'A' },
+        { id: 'b', title: 'B' },
+      ]),
+    ])
     expect(state(play([poker(FAC, { t: 'story.edit', id: 'a', title: 'A2' })], two)).stories[0]!.title).toBe('A2')
   })
 
-  it.each(['https://acme.atlassian.net', 'https://jira.example.co.uk', 'https://jira.acme.com:8443', 'https://a-b.example.com'])('accepts the Jira site %s', (site) => {
+  it.each([
+    'https://acme.atlassian.net',
+    'https://jira.example.co.uk',
+    'https://jira.acme.com:8443',
+    'https://a-b.example.com',
+  ])('accepts the Jira site %s', (site) => {
     expect(isJiraSite(site)).toBe(true)
     expect(state(play([poker(FAC, { t: 'settings.update', jiraSite: site })])).jiraSite).toBe(site)
   })
 
-  it.each(['http://acme.atlassian.net', 'https://acme.atlassian.net/', 'https://acme.atlassian.net/browse', 'https://user:pw@acme.atlassian.net', 'https://localhost', 'https://ACME.atlassian.net', 'https://acme.atlassian.net:99999x', 'javascript:alert(1)', '', 'acme.atlassian.net', 'https://-a.example.com', `https://${'a'.repeat(64)}.com`, 5, null])('refuses the Jira site %s', (site) => {
+  it.each([
+    'http://acme.atlassian.net',
+    'https://acme.atlassian.net/',
+    'https://acme.atlassian.net/browse',
+    'https://user:pw@acme.atlassian.net',
+    'https://localhost',
+    'https://ACME.atlassian.net',
+    'https://acme.atlassian.net:99999x',
+    'javascript:alert(1)',
+    '',
+    'acme.atlassian.net',
+    'https://-a.example.com',
+    `https://${'a'.repeat(64)}.com`,
+    5,
+    null,
+  ])('refuses the Jira site %s', (site) => {
     expect(isJiraSite(site)).toBe(false)
-    if (site !== null) expect(foldEvent(room(), poker(FAC, { t: 'settings.update', jiraSite: site as string })).ok).toBe(false)
+    if (site !== null)
+      expect(foldEvent(room(), poker(FAC, { t: 'settings.update', jiraSite: site as string })).ok).toBe(false)
   })
 
   it('takes the edges of the site pattern: a 63 character label, a 24 letter ending, a 5 digit port and 200 characters in all', () => {
@@ -678,19 +937,39 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
   it('keeps the selected story when an import adds more or only updates, and leaves an empty selection empty on an update', () => {
     const l = play([imp([one('a', 'PAY-1')])])
     expect(state(play([imp([one('b', 'PAY-2')])], l)).story).toBe('a')
-    const cleared = play([poker(FAC, { t: 'story.remove', id: 'a' }), imp([one('c', 'PAY-3')]), poker(FAC, { t: 'story.remove', id: 'c' })], l)
+    const cleared = play(
+      [
+        poker(FAC, { t: 'story.remove', id: 'a' }),
+        imp([one('c', 'PAY-3')]),
+        poker(FAC, { t: 'story.remove', id: 'c' }),
+      ],
+      l,
+    )
     expect(state(cleared).story).toBeNull()
     expect(state(play([imp([one('d', 'PAY-9')])], cleared)).story).toBe('d')
-    const none = play([imp([one('a', 'PAY-1')]), poker(FAC, { t: 'story.remove', id: 'a' }), imp([one('x', 'PAY-1')]), poker(FAC, { t: 'story.remove', id: 'x' })])
+    const none = play([
+      imp([one('a', 'PAY-1')]),
+      poker(FAC, { t: 'story.remove', id: 'a' }),
+      imp([one('x', 'PAY-1')]),
+      poker(FAC, { t: 'story.remove', id: 'x' }),
+    ])
     expect(state(none).story).toBeNull()
   })
 
   it('refuses a Jira site longer than 200 characters', () => {
-    expect(isJiraSite(`https://${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(30)}.com`)).toBe(false)
+    expect(isJiraSite(`https://${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(30)}.com`)).toBe(
+      false,
+    )
   })
 
   it('keeps and clears the site and the estimate field, and leaves them alone when the update does not mention them', () => {
-    const set = play([poker(FAC, { t: 'settings.update', jiraSite: 'https://acme.atlassian.net', estimateField: '  Story point\n estimate ' })])
+    const set = play([
+      poker(FAC, {
+        t: 'settings.update',
+        jiraSite: 'https://acme.atlassian.net',
+        estimateField: '  Story point\n estimate ',
+      }),
+    ])
     expect(state(set).jiraSite).toBe('https://acme.atlassian.net')
     expect(state(set).estimateField).toBe('Story point estimate')
     const other = play([poker(FAC, { t: 'settings.update', autoReveal: true })], set)
@@ -704,17 +983,23 @@ describe('importing the same issue twice and the Jira settings (change jira-esti
   })
 
   it('refuses an empty or hostile estimate field and cuts a long one at 60 characters', () => {
-    for (const estimateField of ['', '   ', 'Story\u0000points', 5 as unknown as string]) expect(foldEvent(room(), poker(FAC, { t: 'settings.update', estimateField })).ok).toBe(false)
-    expect(state(play([poker(FAC, { t: 'settings.update', estimateField: 'x'.repeat(80) })])).estimateField).toBe('x'.repeat(ESTIMATE_FIELD_MAX))
+    for (const estimateField of ['', '   ', 'Story\u0000points', 5 as unknown as string])
+      expect(foldEvent(room(), poker(FAC, { t: 'settings.update', estimateField })).ok).toBe(false)
+    expect(state(play([poker(FAC, { t: 'settings.update', estimateField: 'x'.repeat(80) })])).estimateField).toBe(
+      'x'.repeat(ESTIMATE_FIELD_MAX),
+    )
   })
 
   it('only the moderator changes the Jira settings', () => {
-    expect(foldEvent(play([join(BOB)]), poker(BOB, { t: 'settings.update', jiraSite: 'https://acme.atlassian.net' })).ok).toBe(false)
+    expect(
+      foldEvent(play([join(BOB)]), poker(BOB, { t: 'settings.update', jiraSite: 'https://acme.atlassian.net' })).ok,
+    ).toBe(false)
   })
 })
 
 describe('the look of a deck (change poker-deck-studio, S10)', () => {
-  const style = (author: string, cmd: { look: string; name?: unknown }) => poker(author, { t: 'deck.style', ...cmd } as PokerCommand)
+  const style = (author: string, cmd: { look: string; name?: unknown }) =>
+    poker(author, { t: 'deck.style', ...cmd } as PokerCommand)
 
   it('is plain with no name until the moderator says otherwise', () => {
     expect(emptyPoker()).toMatchObject({ look: 'plain', deckName: null })
@@ -722,7 +1007,12 @@ describe('the look of a deck (change poker-deck-studio, S10)', () => {
   })
 
   it('applies from the next round and is frozen in each round, the same on every replica', () => {
-    const events = [style(FAC, { look: 'spiral', name: '  Backend\n sizes ' }), start('r1'), style(FAC, { look: 'tee' }), start('r2')]
+    const events = [
+      style(FAC, { look: 'spiral', name: '  Backend\n sizes ' }),
+      start('r1'),
+      style(FAC, { look: 'tee' }),
+      start('r2'),
+    ]
     const l = play(events)
     expect(state(l)).toMatchObject({ look: 'tee', deckName: null })
     expect(state(l).rounds.map((r) => r.look)).toEqual(['spiral', 'tee'])
@@ -730,13 +1020,20 @@ describe('the look of a deck (change poker-deck-studio, S10)', () => {
     expect(play(events)).toEqual(l)
   })
 
-  it('is the moderator\'s alone, even when everyone moderates', () => {
+  it("is the moderator's alone, even when everyone moderates", () => {
     const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
     expect(foldEvent(l, style(ALICE, { look: 'tee' }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
   })
 
   it('refuses an unknown look and a name that is not a short line', () => {
-    for (const cmd of [{ look: 'stars' }, { look: 'tee', name: '' }, { look: 'tee', name: 'x'.repeat(25) }, { look: 'tee', name: 'a\u0000b' }, { look: 'tee', name: 5 }]) expect(foldEvent(room(), style(FAC, cmd)).ok, JSON.stringify(cmd)).toBe(false)
+    for (const cmd of [
+      { look: 'stars' },
+      { look: 'tee', name: '' },
+      { look: 'tee', name: 'x'.repeat(25) },
+      { look: 'tee', name: 'a\u0000b' },
+      { look: 'tee', name: 5 },
+    ])
+      expect(foldEvent(room(), style(FAC, cmd)).ok, JSON.stringify(cmd)).toBe(false)
     expect(state(play([style(FAC, { look: 'tee', name: 'x'.repeat(24) })])).deckName).toHaveLength(24)
   })
 })
@@ -751,14 +1048,17 @@ describe('the theme of a room (change poker-in-retroboard, S2)', () => {
     expect(play(events)).toEqual(play(events))
   })
 
-  it('is the moderator\'s alone, even when everyone moderates', () => {
+  it("is the moderator's alone, even when everyone moderates", () => {
     const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
     expect(foldEvent(l, theme(ALICE, 'noel'))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(state(play([ev(FAC, { t: 'role.delegate', key: ALICE }), join(ALICE), theme(ALICE, 'noel')])).themeId).toBe('noel')
+    expect(state(play([ev(FAC, { t: 'role.delegate', key: ALICE }), join(ALICE), theme(ALICE, 'noel')])).themeId).toBe(
+      'noel',
+    )
   })
 
   it('refuses what is no theme slug; an unknown slug is kept (the page falls back to the default theme)', () => {
-    for (const id of ['', 5, 'Noel', 'a b', 'x'.repeat(33)]) expect(foldEvent(room(), theme(FAC, id)).ok, String(id)).toBe(false)
+    for (const id of ['', 5, 'Noel', 'a b', 'x'.repeat(33)])
+      expect(foldEvent(room(), theme(FAC, id)).ok, String(id)).toBe(false)
     expect(state(play([theme(FAC, 'not-a-theme')])).themeId).toBe('not-a-theme')
   })
 

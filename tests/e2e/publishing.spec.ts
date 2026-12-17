@@ -45,14 +45,21 @@ test('leaving with unpublished drafts asks first', async ({ page, isMobile }) =>
   test.skip(isMobile, 'mobile browsers do not show the beforeunload prompt')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await addDraft(page, 0, 'Not published')
-  const dialog = new Promise<string>((resolve) => page.once('dialog', (d) => { resolve(d.type()); void d.dismiss() }))
+  const dialog = new Promise<string>((resolve) =>
+    page.once('dialog', (d) => {
+      resolve(d.type())
+      void d.dismiss()
+    }),
+  )
   // A user gesture is needed before browsers show the leave prompt.
   await page.getByTestId('board').click({ position: { x: 5, y: 5 } })
   await page.close({ runBeforeUnload: true })
   expect(await dialog).toBe('beforeunload')
 })
 
-test('the publish toast floats under the header, never over a writing area, on a phone (change toast-notifications-v2)', async ({ page }) => {
+test('the publish toast floats under the header, never over a writing area, on a phone (change toast-notifications-v2)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Floating')
@@ -74,7 +81,9 @@ test('the publish toast floats under the header, never over a writing area, on a
   await expect(toast).toHaveCount(0)
 })
 
-test('on a phone the field keeps focus after Add; Publish sends the whole stack of the column and closes the keyboard (change toast-notifications-v2)', async ({ page }) => {
+test('on a phone the field keeps focus after Add; Publish sends the whole stack of the column and closes the keyboard (change toast-notifications-v2)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('compose-open').click()

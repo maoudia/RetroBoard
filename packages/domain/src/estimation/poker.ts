@@ -40,7 +40,8 @@ export const ESTIMATE_FIELD_MAX = 60
 
 /** The Jira site of a room: an `https` origin in lower case (`https://acme.atlassian.net`): a dotted host, an optional port, no login, no path. The room only links the keys of its stories to it. */
 export const JIRA_SITE_RE = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::[0-9]{1,5})?$/
-export const isJiraSite = (site: unknown): site is string => typeof site === 'string' && site.length <= 200 && JIRA_SITE_RE.test(site)
+export const isJiraSite = (site: unknown): site is string =>
+  typeof site === 'string' && site.length <= 200 && JIRA_SITE_RE.test(site)
 
 /** How the scale of a deck is drawn on the cards (change poker-deck-studio, S1). `plain` is the label alone. */
 export const DECK_LOOKS = ['plain', 'spiral', 'cairn', 'doubles', 'tee', 'peaks', 'hourglass', 'focus'] as const
@@ -53,11 +54,24 @@ export const THEME_ID_RE = /^[a-z0-9-]{1,32}$/
 export const DEFAULT_DECK: readonly string[] = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕']
 
 /** What a story is on the wire: the id is chosen by the author, the key is optional. */
-export interface StoryInput { readonly id: string; readonly title: string; readonly key?: string; readonly type?: string; readonly prior?: string }
+export interface StoryInput {
+  readonly id: string
+  readonly title: string
+  readonly key?: string
+  readonly type?: string
+  readonly prior?: string
+}
 
 export type PokerCommand =
   | { readonly t: 'seat.join'; readonly name: string }
-  | { readonly t: 'story.add'; readonly id: string; readonly title: string; readonly key?: string; readonly type?: string; readonly prior?: string }
+  | {
+      readonly t: 'story.add'
+      readonly id: string
+      readonly title: string
+      readonly key?: string
+      readonly type?: string
+      readonly prior?: string
+    }
   /** A pasted list, at most STORY_BATCH_MAX stories and STORY_BATCH_BYTES of JSON per event: all of it or none of it. */
   | { readonly t: 'story.import'; readonly stories: readonly StoryInput[] }
   /** How the cards of the deck are drawn and what the deck is called, from the next round (change poker-deck-studio, S10). */
@@ -73,7 +87,17 @@ export type PokerCommand =
    * `hue` was written for a few hours by the first version of the card colours and is ignored: a room's cards follow the theme. It stays in the type so that an older client's event still folds.
    * `jiraSite` (an https origin) and `estimateField` (the column the estimates are read from and written to) belong to change jira-estimation-import; null clears them.
    */
-  | { readonly t: 'settings.update'; readonly deck?: readonly string[]; readonly autoReveal?: boolean; readonly everyone?: boolean; readonly countdown?: number; readonly quick?: boolean; readonly hue?: number; readonly jiraSite?: string | null; readonly estimateField?: string | null }
+  | {
+      readonly t: 'settings.update'
+      readonly deck?: readonly string[]
+      readonly autoReveal?: boolean
+      readonly everyone?: boolean
+      readonly countdown?: number
+      readonly quick?: boolean
+      readonly hue?: number
+      readonly jiraSite?: string | null
+      readonly estimateField?: string | null
+    }
   /** `revote`: the round votes again on the same item as the one before it. */
   | { readonly t: 'round.start'; readonly round: string; readonly pub: string; readonly revote?: boolean }
   | { readonly t: 'vote.seal'; readonly round: string; readonly sealed: string }
@@ -84,10 +108,27 @@ export type PokerCommand =
 export type PokerCommandType = PokerCommand['t']
 
 /** Moderator commands; seating and voting are open to everyone. */
-export const POKER_PRIVILEGED: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['settings.update', 'deck.style', 'room.theme', 'round.start', 'round.reveal', 'estimate.decide', 'story.add', 'story.import', 'story.select', 'story.edit', 'story.remove', 'story.move'])
+export const POKER_PRIVILEGED: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>([
+  'settings.update',
+  'deck.style',
+  'room.theme',
+  'round.start',
+  'round.reveal',
+  'estimate.decide',
+  'story.add',
+  'story.import',
+  'story.select',
+  'story.edit',
+  'story.remove',
+  'story.move',
+])
 
 /** What "everyone moderates" opens to every seat: the rounds. The settings stay with the moderator, whoever opens a round holds its key and alone reveals it. */
-export const POKER_OPEN_TO_ALL: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>(['round.start', 'round.reveal', 'estimate.decide'])
+export const POKER_OPEN_TO_ALL: ReadonlySet<PokerCommandType> = new Set<PokerCommandType>([
+  'round.start',
+  'round.reveal',
+  'estimate.decide',
+])
 
 export interface Seat {
   readonly key: string
@@ -159,10 +200,29 @@ export interface PokerState {
   readonly estimateField: string | null
 }
 
-export const emptyPoker = (): PokerState => ({ seats: [], deck: DEFAULT_DECK, look: 'plain', deckName: null, themeId: null, autoReveal: false, countdown: 0, quick: false, everyone: false, rounds: [], stories: [], story: null, jiraSite: null, estimateField: null })
+export const emptyPoker = (): PokerState => ({
+  seats: [],
+  deck: DEFAULT_DECK,
+  look: 'plain',
+  deckName: null,
+  themeId: null,
+  autoReveal: false,
+  countdown: 0,
+  quick: false,
+  everyone: false,
+  rounds: [],
+  stories: [],
+  story: null,
+  jiraSite: null,
+  estimateField: null,
+})
 
 /** Who signed the event and whether the ledger lets them steer the room. */
-export interface PokerActor { readonly key: string; readonly moderator: boolean; /** Time of the event (hybrid clock, milliseconds). */ readonly at: number }
+export interface PokerActor {
+  readonly key: string
+  readonly moderator: boolean
+  /** Time of the event (hybrid clock, milliseconds). */ readonly at: number
+}
 
 export type PokerReduce = { readonly ok: true; readonly state: PokerState } | { readonly ok: false }
 
@@ -173,7 +233,12 @@ const cardLength = (card: string): number => [...card].length
 
 /** A card: 1 to 6 characters, no comma, no control character, no padding space. */
 // eslint-disable-next-line no-control-regex -- control characters are exactly what a card must not hold
-export const isCard = (card: unknown): card is string => typeof card === 'string' && card === card.trim() && card !== '' && cardLength(card) <= CARD_MAX && !/[,\u0000-\u001f\u007f]/.test(card)
+export const isCard = (card: unknown): card is string =>
+  typeof card === 'string' &&
+  card === card.trim() &&
+  card !== '' &&
+  cardLength(card) <= CARD_MAX &&
+  !/[,\u0000-\u001f\u007f]/.test(card)
 
 /** A deck of 2 to 24 different cards. */
 export function isValidDeck(deck: unknown): deck is readonly string[] {
@@ -187,12 +252,17 @@ export function isValidDeck(deck: unknown): deck is readonly string[] {
 }
 
 const current = (s: PokerState): Round | undefined => s.rounds[s.rounds.length - 1]
-const replaceCurrent = (s: PokerState, round: Round): PokerState => ({ ...s, rounds: [...s.rounds.slice(0, -1), round] })
+const replaceCurrent = (s: PokerState, round: Round): PokerState => ({
+  ...s,
+  rounds: [...s.rounds.slice(0, -1), round],
+})
 
 /** Voters who have not sealed a card in this round yet: what the auto-reveal waits for. */
-const everyoneVoted = (s: PokerState, round: Round): boolean => s.seats.every((seat) => !seat.voter || seat.key in round.ballots)
+const everyoneVoted = (s: PokerState, round: Round): boolean =>
+  s.seats.every((seat) => !seat.voter || seat.key in round.ballots)
 
-const cleanTitle = (title: unknown): string => (typeof title === 'string' ? [...title.replace(/\s+/g, ' ').trim()].slice(0, STORY_TITLE_MAX).join('') : '')
+const cleanTitle = (title: unknown): string =>
+  typeof title === 'string' ? [...title.replace(/\s+/g, ' ').trim()].slice(0, STORY_TITLE_MAX).join('') : ''
 
 // eslint-disable-next-line no-control-regex -- control characters are exactly what an imported label must not hold
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
@@ -205,7 +275,13 @@ const cleanLabel = (value: unknown, max: number): string => {
 
 /** A story from the wire, or null when its id, title, key or estimate breaks a rule. A type that is no clean label is dropped, not the story. */
 function toStory(input: unknown): Story | null {
-  const { id, title, key, type, prior } = (input ?? {}) as { id?: unknown; title?: unknown; key?: unknown; type?: unknown; prior?: unknown }
+  const { id, title, key, type, prior } = (input ?? {}) as {
+    id?: unknown
+    title?: unknown
+    key?: unknown
+    type?: unknown
+    prior?: unknown
+  }
   const clean = cleanTitle(title)
   if (typeof id !== 'string' || !ROUND_ID_RE.test(id) || !clean) return null
   if (key !== undefined && (typeof key !== 'string' || !STORY_KEY_RE.test(key))) return null
@@ -233,7 +309,10 @@ function addStories(s: PokerState, input: readonly unknown[]): PokerReduce {
     const story = toStory(raw)
     if (!story || list.some((x) => x.id === story.id)) return no
     const same = story.key === null ? -1 : list.findIndex((x) => x.key === story.key)
-    if (same !== -1) { list[same] = { ...story, id: list[same]!.id }; continue }
+    if (same !== -1) {
+      list[same] = { ...story, id: list[same]!.id }
+      continue
+    }
     list.push(story)
     first ??= story.id
   }
@@ -246,17 +325,35 @@ function addStories(s: PokerState, input: readonly unknown[]): PokerReduce {
 
 function reduceStory(s: PokerState, cmd: Extract<PokerCommand, { t: `story.${string}` }>): PokerReduce {
   switch (cmd.t) {
-    case 'story.add': return addStories(s, [{ id: cmd.id, title: cmd.title, key: cmd.key }])
+    case 'story.add':
+      return addStories(s, [{ id: cmd.id, title: cmd.title, key: cmd.key }])
     case 'story.import': {
-      if (!Array.isArray(cmd.stories) || cmd.stories.length === 0 || cmd.stories.length > STORY_BATCH_MAX || JSON.stringify(cmd.stories).length > STORY_BATCH_BYTES) return no
+      if (
+        !Array.isArray(cmd.stories) ||
+        cmd.stories.length === 0 ||
+        cmd.stories.length > STORY_BATCH_MAX ||
+        JSON.stringify(cmd.stories).length > STORY_BATCH_BYTES
+      )
+        return no
       return addStories(s, cmd.stories)
     }
-    case 'story.select': return s.stories.some((x) => x.id === cmd.id) ? yes(select(s, cmd.id)) : no
+    case 'story.select':
+      return s.stories.some((x) => x.id === cmd.id) ? yes(select(s, cmd.id)) : no
     case 'story.edit': {
       const old = s.stories.find((x) => x.id === cmd.id)
-      const next = old && toStory({ id: cmd.id, title: cmd.title, key: cmd.key, ...(old.type ? { type: old.type } : {}), ...(old.prior ? { prior: old.prior } : {}) })
+      const next =
+        old &&
+        toStory({
+          id: cmd.id,
+          title: cmd.title,
+          key: cmd.key,
+          ...(old.type ? { type: old.type } : {}),
+          ...(old.prior ? { prior: old.prior } : {}),
+        })
       // A key names one story: giving a story the key another one holds is refused.
-      return next && !s.stories.some((x) => x.id !== next.id && next.key !== null && x.key === next.key) ? yes({ ...s, stories: s.stories.map((x) => (x.id === next.id ? next : x)) }) : no
+      return next && !s.stories.some((x) => x.id !== next.id && next.key !== null && x.key === next.key)
+        ? yes({ ...s, stories: s.stories.map((x) => (x.id === next.id ? next : x)) })
+        : no
     }
     case 'story.remove': {
       if (!s.stories.some((x) => x.id === cmd.id)) return no
@@ -276,7 +373,13 @@ function reduceStory(s: PokerState, cmd: Extract<PokerCommand, { t: `story.${str
 export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor): PokerReduce {
   if (POKER_PRIVILEGED.has(cmd.t) && !actor.moderator && !(s.everyone && POKER_OPEN_TO_ALL.has(cmd.t))) return no
   switch (cmd.t) {
-    case 'story.add': case 'story.import': case 'story.select': case 'story.edit': case 'story.remove': case 'story.move': return reduceStory(s, cmd)
+    case 'story.add':
+    case 'story.import':
+    case 'story.select':
+    case 'story.edit':
+    case 'story.remove':
+    case 'story.move':
+      return reduceStory(s, cmd)
     case 'seat.join': {
       const name = typeof cmd.name === 'string' ? cmd.name.trim().slice(0, LIMITS.displayName) : ''
       if (!name) return no
@@ -292,25 +395,68 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
       if (name === '' || (name !== null && [...name].length > DECK_NAME_MAX)) return no
       return yes({ ...s, look: cmd.look, deckName: name })
     }
-    case 'room.theme': return typeof cmd.themeId === 'string' && THEME_ID_RE.test(cmd.themeId) ? yes({ ...s, themeId: cmd.themeId }) : no
+    case 'room.theme':
+      return typeof cmd.themeId === 'string' && THEME_ID_RE.test(cmd.themeId) ? yes({ ...s, themeId: cmd.themeId }) : no
     case 'settings.update': {
       if (cmd.deck !== undefined && !isValidDeck(cmd.deck)) return no
       if (cmd.autoReveal !== undefined && typeof cmd.autoReveal !== 'boolean') return no
       if (cmd.everyone !== undefined && typeof cmd.everyone !== 'boolean') return no
       if (cmd.quick !== undefined && typeof cmd.quick !== 'boolean') return no
-      if (cmd.countdown !== undefined && (!Number.isInteger(cmd.countdown) || cmd.countdown < 0 || cmd.countdown > COUNTDOWN_MAX)) return no
+      if (
+        cmd.countdown !== undefined &&
+        (!Number.isInteger(cmd.countdown) || cmd.countdown < 0 || cmd.countdown > COUNTDOWN_MAX)
+      )
+        return no
       if (cmd.jiraSite !== undefined && cmd.jiraSite !== null && !isJiraSite(cmd.jiraSite)) return no
-      const field = cmd.estimateField === undefined || cmd.estimateField === null ? cmd.estimateField : cleanLabel(cmd.estimateField, ESTIMATE_FIELD_MAX)
+      const field =
+        cmd.estimateField === undefined || cmd.estimateField === null
+          ? cmd.estimateField
+          : cleanLabel(cmd.estimateField, ESTIMATE_FIELD_MAX)
       if (field === '') return no
       // A round nobody has voted in yet takes the new deck, as it takes the selected story: a deck chosen by an import applies to the round on the table.
       const round = current(s)
       const follows = cmd.deck !== undefined && round !== undefined && Object.keys(round.ballots).length === 0
-      return yes({ ...s, rounds: follows ? [...s.rounds.slice(0, -1), { ...round, deck: cmd.deck! }] : s.rounds, deck: cmd.deck ?? s.deck, autoReveal: cmd.autoReveal ?? s.autoReveal, everyone: cmd.everyone ?? s.everyone, countdown: cmd.countdown ?? s.countdown, quick: cmd.quick ?? s.quick, jiraSite: cmd.jiraSite === undefined ? s.jiraSite : cmd.jiraSite, estimateField: field === undefined ? s.estimateField : field })
+      return yes({
+        ...s,
+        rounds: follows ? [...s.rounds.slice(0, -1), { ...round, deck: cmd.deck! }] : s.rounds,
+        deck: cmd.deck ?? s.deck,
+        autoReveal: cmd.autoReveal ?? s.autoReveal,
+        everyone: cmd.everyone ?? s.everyone,
+        countdown: cmd.countdown ?? s.countdown,
+        quick: cmd.quick ?? s.quick,
+        jiraSite: cmd.jiraSite === undefined ? s.jiraSite : cmd.jiraSite,
+        estimateField: field === undefined ? s.estimateField : field,
+      })
     }
     case 'round.start': {
       if (cmd.revote !== undefined && typeof cmd.revote !== 'boolean') return no
-      if (!ROUND_ID_RE.test(cmd.round) || !isSealKey(cmd.pub) || s.rounds.length >= MAX_ROUNDS || s.rounds.some((r) => r.id === cmd.round)) return no
-      return yes({ ...s, rounds: [...s.rounds, { id: cmd.round, story: s.story, opener: actor.key, pub: cmd.pub, revote: cmd.revote === true && s.rounds.length > 0, deck: s.deck, at: actor.at, countdown: s.countdown, ballots: {}, revealKey: null, decided: null, look: s.look }] })
+      if (
+        !ROUND_ID_RE.test(cmd.round) ||
+        !isSealKey(cmd.pub) ||
+        s.rounds.length >= MAX_ROUNDS ||
+        s.rounds.some((r) => r.id === cmd.round)
+      )
+        return no
+      return yes({
+        ...s,
+        rounds: [
+          ...s.rounds,
+          {
+            id: cmd.round,
+            story: s.story,
+            opener: actor.key,
+            pub: cmd.pub,
+            revote: cmd.revote === true && s.rounds.length > 0,
+            deck: s.deck,
+            at: actor.at,
+            countdown: s.countdown,
+            ballots: {},
+            revealKey: null,
+            decided: null,
+            look: s.look,
+          },
+        ],
+      })
     }
     case 'vote.seal': {
       // Nothing counts after the reveal, for an older round, from an observer or from a stranger.
@@ -331,7 +477,14 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
     case 'estimate.decide': {
       // Only a revealed round that has no estimate yet, only for a card of its deck: a second decision, an older round and a stranger's card are ignored.
       const round = current(s)
-      if (!round || round.revealKey === null || round.decided !== null || cmd.round !== round.id || !round.deck.includes(cmd.card)) return no
+      if (
+        !round ||
+        round.revealKey === null ||
+        round.decided !== null ||
+        cmd.round !== round.id ||
+        !round.deck.includes(cmd.card)
+      )
+        return no
       return yes(replaceCurrent(s, { ...round, decided: cmd.card }))
     }
   }

@@ -9,7 +9,11 @@ function eccentricity(start: string, conns: string[]): number {
   const queue = [start]
   while (queue.length) {
     const cur = queue.shift()!
-    for (const nb of meshLinks(cur, conns)) if (!dist.has(nb)) { dist.set(nb, dist.get(cur)! + 1); queue.push(nb) }
+    for (const nb of meshLinks(cur, conns))
+      if (!dist.has(nb)) {
+        dist.set(nb, dist.get(cur)! + 1)
+        queue.push(nb)
+      }
   }
   return dist.size === conns.length ? Math.max(...dist.values()) : Infinity
 }

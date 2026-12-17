@@ -46,5 +46,9 @@ function clearOrphanSources(out: Outcome): Outcome {
     const { sourceNote: _gone, ...rest } = a
     next[a.id] = rest
   }
-  return { ...out, state: { ...out.state, actions: next }, dirty: { ...out.dirty, actions: [...new Set([...out.dirty.actions, ...orphans.map((a) => a.id)])] } }
+  return {
+    ...out,
+    state: { ...out.state, actions: next },
+    dirty: { ...out.dirty, actions: [...new Set([...out.dirty.actions, ...orphans.map((a) => a.id)])] },
+  }
 }

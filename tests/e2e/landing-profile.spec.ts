@@ -5,14 +5,22 @@ test.describe('landing', () => {
   test('presents the product in a light, theme-independent design', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByTestId('hero-title')).toContainText('Des rétros qui')
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(251, 251, 253)')
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+      .toBe('rgb(251, 251, 253)')
     await expect(page.getByRole('heading', { name: /Tout ce qu'il faut/ })).toBeVisible()
   })
 
   test('theme showcase switches between pro and fun themes', async ({ page }) => {
     await page.goto('/')
     await page.locator('#themes').scrollIntoViewIfNeeded()
-    await expect(page.locator('#themes figcaption strong')).toContainText(['Studio', 'Corporate', 'Slate', 'Paper', 'Minimal'])
+    await expect(page.locator('#themes figcaption strong')).toContainText([
+      'Studio',
+      'Corporate',
+      'Slate',
+      'Paper',
+      'Minimal',
+    ])
     await page.getByTestId('lp-tab-fun').click()
     await expect(page.locator('#themes figcaption strong')).toContainText(['Halloween', 'Noël', 'Cyber', 'Sakura'])
   })
@@ -85,7 +93,9 @@ test.describe('profile and local settings', () => {
     await bob.ctx.close()
   })
 
-  test('the profile lists recent boards first, then identity (change profile-avatars-and-team-space, 3.1)', async ({ page }) => {
+  test('the profile lists recent boards first, then identity (change profile-avatars-and-team-space, 3.1)', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'weather', title: 'Sprint 42' })
     await page.goto('/')
     await page.getByTestId('btn-profile').click()
@@ -157,8 +167,14 @@ test('security.txt is published with a future expiry (RFC 9116)', async ({ reque
   expect(expires && Date.parse(expires)).toBeGreaterThan(Date.now())
 })
 
-test('a configured operator replaces the hosted provider on the legal and privacy pages (change portable-relay-core)', async ({ page }) => {
-  await page.route('**/operator.json', (route) => route.fulfill({ json: { name: 'Association Exemple', address: '1 rue de la Paix, 75002 Paris', contact: 'retro@example.org' } }))
+test('a configured operator replaces the hosted provider on the legal and privacy pages (change portable-relay-core)', async ({
+  page,
+}) => {
+  await page.route('**/operator.json', (route) =>
+    route.fulfill({
+      json: { name: 'Association Exemple', address: '1 rue de la Paix, 75002 Paris', contact: 'retro@example.org' },
+    }),
+  )
   await page.goto('/legal')
   const legal = page.getByTestId('page-legal')
   await expect(legal).toContainText('Association Exemple, 1 rue de la Paix, 75002 Paris')

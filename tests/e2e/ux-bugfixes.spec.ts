@@ -2,10 +2,15 @@ import { expect, type Page, test } from '@playwright/test'
 import { closeShare, createBoard, enterName } from './helpers'
 
 type Store = { commands: Record<string, (...a: unknown[]) => unknown> }
-const run = (page: Page, body: string) => page.evaluate((src) => {
-  const board = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, Store> } } } } }).__vue_app__.config.globalProperties.$pinia._s.get('board')!
-  return new Function('board', src)(board) as unknown
-}, body)
+const run = (page: Page, body: string) =>
+  page.evaluate((src) => {
+    const board = (
+      document.getElementById('__nuxt') as unknown as {
+        __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, Store> } } } }
+      }
+    ).__vue_app__.config.globalProperties.$pinia._s.get('board')!
+    return new Function('board', src)(board) as unknown
+  }, body)
 
 test.describe('ux bug fixes', () => {
   test('the Copy button keeps its icon and its label is centred (#273)', async ({ page }) => {
@@ -29,7 +34,10 @@ test.describe('ux bug fixes', () => {
     await bob.locator('section[data-testid^="column-"]').first().locator('textarea').fill('Bob draft')
     await bob.keyboard.press('Enter')
     await expect(bob.getByTestId('publish-all')).toBeEnabled()
-    await run(page, `board.commands.setAgenda([{ kind: 'vote', minutes: 5 }], { rules: true, autoPublish: false }); board.commands.startAgenda()`)
+    await run(
+      page,
+      `board.commands.setAgenda([{ kind: 'vote', minutes: 5 }], { rules: true, autoPublish: false }); board.commands.startAgenda()`,
+    )
     await expect(bob.getByTestId('publish-all')).toBeDisabled()
     await expect(bob.getByTestId('publish-all')).toHaveAttribute('title', /.+/)
     await ctx.close()

@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { handleHttp, type HttpDeps, type Settings } from '../src/core/http'
 
 const ROOM = 'a'.repeat(22)
-const html = (path: string, headers: Record<string, string> = {}) => new Request(`https://retroboard.example${path}`, { headers: { Accept: 'text/html', ...headers } })
+const html = (path: string, headers: Record<string, string> = {}) =>
+  new Request(`https://retroboard.example${path}`, { headers: { Accept: 'text/html', ...headers } })
 
 function deps(over: Partial<HttpDeps> & { settings?: Settings } = {}) {
-  const calls: { relay: { room: string; rh: string; method: string; url: string }[]; assets: string[] } = { relay: [], assets: [] }
+  const calls: { relay: { room: string; rh: string; method: string; url: string }[]; assets: string[] } = {
+    relay: [],
+    assets: [],
+  }
   const d: HttpDeps = {
     assets: {
       fetch: async (r) => {
@@ -48,17 +52,27 @@ describe('handleHttp', () => {
     const hosted = await handleHttp(html('/operator.json'), deps().d)
     expect([hosted.status, await hosted.json(), hosted.headers.get('Cache-Control')]).toEqual([200, {}, 'no-store'])
     expect(hosted.headers.get('X-Content-Type-Options')).toBe('nosniff')
-    const settings = { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0', OPERATOR_NAME: '  Example\nAsso ', OPERATOR_CONTACT: 'retro@example.org' }
+    const settings = {
+      SELF_HOSTED: '1',
+      RATE_LIMIT_PER_MIN: '0',
+      OPERATOR_NAME: '  Example\nAsso ',
+      OPERATOR_CONTACT: 'retro@example.org',
+    }
     const { d, calls } = deps({ settings })
     const own = await handleHttp(html('/operator.json'), d)
     expect(await own.json()).toEqual({ name: 'Example Asso', address: '', contact: 'retro@example.org' })
     expect(own.headers.get('Content-Type')).toContain('application/json')
     expect(calls.assets).not.toContain('/operator.json')
-    expect(await (await handleHttp(new Request('https://retroboard.example/operator.json', { method: 'HEAD' }), d)).text()).toBe('')
+    expect(
+      await (await handleHttp(new Request('https://retroboard.example/operator.json', { method: 'HEAD' }), d)).text(),
+    ).toBe('')
   })
 
   it('does not publish an address or contact without a name', async () => {
-    const res = await handleHttp(html('/operator.json'), deps({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0', OPERATOR_CONTACT: 'x@example.org' } }).d)
+    const res = await handleHttp(
+      html('/operator.json'),
+      deps({ settings: { SELF_HOSTED: '1', RATE_LIMIT_PER_MIN: '0', OPERATOR_CONTACT: 'x@example.org' } }).d,
+    )
     expect(await res.json()).toEqual({})
   })
 
@@ -81,7 +95,12 @@ describe('handleHttp', () => {
 
   it('hands an admitted upgrade to the relay with the room and its short hash, as a plain GET', async () => {
     const { d, calls } = deps()
-    const res = await handleHttp(new Request(`https://retroboard.example/ws2?room=${ROOM}`, { headers: { Upgrade: 'websocket', Origin: 'https://retroboard.example' } }), d)
+    const res = await handleHttp(
+      new Request(`https://retroboard.example/ws2?room=${ROOM}`, {
+        headers: { Upgrade: 'websocket', Origin: 'https://retroboard.example' },
+      }),
+      d,
+    )
     expect(await res.text()).toBe('relayed')
     expect(calls.relay).toHaveLength(1)
     expect(calls.relay[0]).toMatchObject({ room: ROOM, method: 'GET' })
@@ -90,9 +109,19 @@ describe('handleHttp', () => {
 
   it('refuses an upgrade from a foreign origin or without a room, before the relay', async () => {
     const { d, calls } = deps()
-    const foreign = await handleHttp(new Request(`https://retroboard.example/ws2?room=${ROOM}`, { headers: { Upgrade: 'websocket', Origin: 'https://evil.example' } }), d)
+    const foreign = await handleHttp(
+      new Request(`https://retroboard.example/ws2?room=${ROOM}`, {
+        headers: { Upgrade: 'websocket', Origin: 'https://evil.example' },
+      }),
+      d,
+    )
     expect(foreign.status).toBe(403)
-    const noRoom = await handleHttp(new Request('https://retroboard.example/ws2', { headers: { Upgrade: 'websocket', Origin: 'https://retroboard.example' } }), d)
+    const noRoom = await handleHttp(
+      new Request('https://retroboard.example/ws2', {
+        headers: { Upgrade: 'websocket', Origin: 'https://retroboard.example' },
+      }),
+      d,
+    )
     expect(noRoom.status).toBe(400)
     expect(calls.relay).toEqual([])
   })
@@ -120,24 +149,48 @@ describe('indexing switch (change public-launch)', () => {
   const site = (indexing: string | null): HttpDeps['assets'] => ({
     fetch: async (r) => {
       const path = new URL(typeof r === 'string' ? r : r.url).pathname
-      if (path === '/_site.json') return indexing === null ? new Response('gone', { status: 404 }) : Response.json({ indexing })
+      if (path === '/_site.json')
+        return indexing === null ? new Response('gone', { status: 404 }) : Response.json({ indexing })
       if (path === '/_csp.json') return Response.json({ scripts: [], styles: [] })
       return new Response(`<p>${path}</p>`, { headers: { 'Content-Type': 'text/html' } })
     },
   })
-  const robots = async (indexing: string | null, path: string) => (await handleHttp(html(path), deps({ assets: site(indexing) }).d)).headers.get('X-Robots-Tag')
+  const robots = async (indexing: string | null, path: string) =>
+    (await handleHttp(html(path), deps({ assets: site(indexing) }).d)).headers.get('X-Robots-Tag')
 
   it('keeps every page noindex while the switch is off, missing or unreadable', async () => {
-    for (const indexing of ['none', null, 'maybe']) for (const path of ['/', '/new', '/formats/starfish/', '/boards', '/check']) expect(await robots(indexing, path), `${indexing} ${path}`).toBe('noindex, nofollow')
+    for (const indexing of ['none', null, 'maybe'])
+      for (const path of ['/', '/new', '/formats/starfish/', '/boards', '/check'])
+        expect(await robots(indexing, path), `${indexing} ${path}`).toBe('noindex, nofollow')
   })
 
   it('lets the public pages through once it is on, and never the private ones', async () => {
-    for (const path of ['/', '/new', '/privacy', '/formats/starfish/', '/en/formats/']) expect(await robots('public', path), path).toBeNull()
-    for (const path of ['/boards', '/boards/', '/board', '/check', '/offline', '/dev/service-pages', '/storage/callback']) expect(await robots('public', path), path).toBe('noindex, nofollow')
+    for (const path of ['/', '/new', '/privacy', '/formats/starfish/', '/en/formats/'])
+      expect(await robots('public', path), path).toBeNull()
+    for (const path of [
+      '/boards',
+      '/boards/',
+      '/board',
+      '/check',
+      '/offline',
+      '/dev/service-pages',
+      '/storage/callback',
+    ])
+      expect(await robots('public', path), path).toBe('noindex, nofollow')
   })
 
   it('keeps the error pages out of the index even when it is on', async () => {
-    const res = await handleHttp(html('/missing'), deps({ assets: { fetch: async (r) => (new URL(typeof r === 'string' ? r : r.url).pathname === '/_site.json' ? Response.json({ indexing: 'public' }) : new Response('gone', { status: 404 })) } }).d)
+    const res = await handleHttp(
+      html('/missing'),
+      deps({
+        assets: {
+          fetch: async (r) =>
+            new URL(typeof r === 'string' ? r : r.url).pathname === '/_site.json'
+              ? Response.json({ indexing: 'public' })
+              : new Response('gone', { status: 404 }),
+        },
+      }).d,
+    )
     expect([res.status, res.headers.get('X-Robots-Tag')]).toEqual([404, 'noindex, nofollow'])
   })
 

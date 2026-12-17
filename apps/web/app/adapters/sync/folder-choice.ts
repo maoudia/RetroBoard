@@ -11,9 +11,16 @@ import { openVaultFolder } from '~/adapters/sync/folder-handle'
 export type FolderContent = { readonly kind: 'empty' } | { readonly kind: 'vault'; readonly id: string | null }
 
 /** Reads the `RetroBoard` folder inside `picked` without creating anything. */
-export async function inspectFolder(picked: DirectoryHandleLike, vaultIdOf: (info: Uint8Array) => string | null): Promise<FolderContent> {
+export async function inspectFolder(
+  picked: DirectoryHandleLike,
+  vaultIdOf: (info: Uint8Array) => string | null,
+): Promise<FolderContent> {
   let dir: DirectoryHandleLike
-  try { dir = await openVaultFolder(picked, false) } catch { return { kind: 'empty' } }
+  try {
+    dir = await openVaultFolder(picked, false)
+  } catch {
+    return { kind: 'empty' }
+  }
   const info = await createFolderTarget(dir).get('info.json')
   return info ? { kind: 'vault', id: vaultIdOf(info.bytes) } : { kind: 'empty' }
 }

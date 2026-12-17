@@ -2,7 +2,8 @@ import { type Browser, type BrowserContext, type Page, expect, test } from '@pla
 import { axe, createBoard, noteByText, publishNote } from './helpers'
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const WEBKIT_NO_OPFS = "Playwright's WebKit has no origin private file system in its ephemeral contexts, so the folder stub has nothing to hand out"
+const WEBKIT_NO_OPFS =
+  "Playwright's WebKit has no origin private file system in its ephemeral contexts, so the folder stub has nothing to hand out"
 const PASSWORD = 'correct horse battery staple'
 
 /**
@@ -11,10 +12,14 @@ const PASSWORD = 'correct horse battery staple'
  */
 async function stubPicker(ctx: BrowserContext) {
   await ctx.addInitScript(() => {
-    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
+    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
+      async () => (await navigator.storage.getDirectory()).getDirectoryHandle('SyncFolder', { create: true })
   })
 }
-const noPicker = (ctx: BrowserContext) => ctx.addInitScript(() => { delete (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker })
+const noPicker = (ctx: BrowserContext) =>
+  ctx.addInitScript(() => {
+    delete (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker
+  })
 
 async function openSync(page: Page) {
   await page.getByTestId('btn-profile').click()
@@ -59,9 +64,13 @@ async function openDevicePath(page: Page) {
   await expect(page.getByTestId('pair-join')).toBeVisible()
 }
 
-const done = (page: Page) => expect(page.getByTestId('pair-state')).toHaveAttribute('data-stage', 'done', { timeout: 30_000 })
+const done = (page: Page) =>
+  expect(page.getByTestId('pair-state')).toHaveAttribute('data-stage', 'done', { timeout: 30_000 })
 
-test('a typed code brings the boards to a device with no vault, and its own board goes back', async ({ browser, browserName }) => {
+test('a typed code brings the boards to a device with no vault, and its own board goes back', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   test.setTimeout(120_000)
   const a = await hostWithBoard(browser, 'Board of the laptop', 'note from the laptop')
@@ -127,7 +136,9 @@ test('a channel that drops resumes and ends with the whole library', async ({ br
   const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } })
   await noPicker(ctxB)
   // No direct path in this test, so that every frame goes through the relay, which is unplugged once.
-  await ctxB.addInitScript(() => { delete (window as unknown as { RTCPeerConnection?: unknown }).RTCPeerConnection })
+  await ctxB.addInitScript(() => {
+    delete (window as unknown as { RTCPeerConnection?: unknown }).RTCPeerConnection
+  })
   let sockets = 0
   await ctxB.routeWebSocket(/\/ws2\?/, (ws) => {
     const server = ws.connectToServer()
@@ -135,7 +146,10 @@ test('a channel that drops resumes and ends with the whole library', async ({ br
     let frames = 0
     server.onMessage((message) => {
       // The first socket is cut after the handshake, in the middle of the transfer.
-      if (mine === 1 && ++frames === 6) { void ws.close(); return }
+      if (mine === 1 && ++frames === 6) {
+        void ws.close()
+        return
+      }
       ws.send(message)
     })
   })

@@ -2,7 +2,16 @@ import { agreementKeyPair, fromBase64Url, fromUtf8, openFrom, sealTo, toBase64Ur
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JoinMsg } from '../app/utils/join-code'
 import { commitKey, committedNumber } from '../app/utils/join-code'
-import { type ChannelHandlers, COMMIT_WAIT_MS, createJoiner, createJoinHost, type HostState, type JoinerState, JOINER_WAIT_MS, MAX_KNOCKS } from '../app/utils/join-flow'
+import {
+  type ChannelHandlers,
+  COMMIT_WAIT_MS,
+  createJoiner,
+  createJoinHost,
+  type HostState,
+  type JoinerState,
+  JOINER_WAIT_MS,
+  MAX_KNOCKS,
+} from '../app/utils/join-flow'
 
 /** A fake side room: records what is sent and closed, and lets the test play the other end. */
 function fakeRelay() {
@@ -13,14 +22,24 @@ function fakeRelay() {
     state.opened++
     state.code = code
     state.handlers = handlers
-    return { send: (m: JoinMsg) => { sent.push(m) }, close: () => { state.closed++ } }
+    return {
+      send: (m: JoinMsg) => {
+        sent.push(m)
+      },
+      close: () => {
+        state.closed++
+      },
+    }
   }
   return { sent, state, openChannel }
 }
 
 /** The real setTimeout, taken before the fake one is installed: WebCrypto answers on real threads, so these waits are real time. */
 const realSetTimeout = globalThis.setTimeout
-const sleep = (ms: number) => new Promise<void>((resolve) => { realSetTimeout(resolve, ms) })
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    realSetTimeout(resolve, ms)
+  })
 /** Lets pending WebCrypto work finish, for tests that assert something did NOT happen. */
 const flush = () => sleep(25)
 /** Waits (up to 3 s) for something to happen. */
@@ -30,14 +49,19 @@ async function until(condition: () => boolean) {
 }
 const newHostState = (): HostState => ({ code: null, expiresAt: 0, knocks: [], connected: false, imitation: false })
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
-afterEach(() => { vi.useRealTimers() })
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 /** The committed exchange as a joiner plays it: knock2, then the key once the holder challenged. */
 async function knockIn(relay: ReturnType<typeof fakeRelay>, n: string, name = 'Bob') {
   const keys = await agreementKeyPair()
   relay.state.handlers!.onMessage({ t: 'knock2', n, c: await commitKey(keys.publicKey, n), name })
-  const challenge = relay.sent.find((m) => m.t === 'challenge' && m.n === n) as Extract<JoinMsg, { t: 'challenge' }> | undefined
+  const challenge = relay.sent.find((m) => m.t === 'challenge' && m.n === n) as
+    Extract<JoinMsg, { t: 'challenge' }> | undefined
   if (challenge) relay.state.handlers!.onMessage({ t: 'reveal', n, pub: toBase64Url(keys.publicKey) })
   return { keys, pub: toBase64Url(keys.publicKey), h: challenge && fromBase64Url(challenge.h)! }
 }
@@ -46,7 +70,10 @@ describe('join code, holder side', () => {
   async function started(over: { ttlMs?: number; link?: () => string } = {}) {
     const relay = fakeRelay()
     const state = newHostState()
-    const host = createJoinHost({ openChannel: relay.openChannel, newCode: () => 'RB-AAAAAA', now: () => 1_000, ttlMs: over.ttlMs ?? 600_000 }, state)
+    const host = createJoinHost(
+      { openChannel: relay.openChannel, newCode: () => 'RB-AAAAAA', now: () => 1_000, ttlMs: over.ttlMs ?? 600_000 },
+      state,
+    )
     await host.start(over.link ?? (() => 'https://x.test/boards#c=link'))
     return { relay, state, host }
   }
@@ -96,7 +123,12 @@ describe('join code, holder side', () => {
     const h = fromBase64Url((relay.sent[0] as Extract<JoinMsg, { t: 'challenge' }>).h)!
     // Someone who read the commitment commits to a key of their own: it gets its own challenge, so its number differs.
     const attacker = await agreementKeyPair()
-    relay.state.handlers!.onMessage({ t: 'knock2', n: 'evil', c: await commitKey(attacker.publicKey, 'evil'), name: 'Bob' })
+    relay.state.handlers!.onMessage({
+      t: 'knock2',
+      n: 'evil',
+      c: await commitKey(attacker.publicKey, 'evil'),
+      name: 'Bob',
+    })
     await until(() => relay.sent.filter((m) => m.t === 'challenge').length === 2)
     const h2 = fromBase64Url((relay.sent[1] as Extract<JoinMsg, { t: 'challenge' }>).h)!
     expect(h2).not.toEqual(h)
@@ -122,7 +154,11 @@ describe('join code, holder side', () => {
     await until(() => fresh.state.knocks.length === 1)
     await flush()
     expect(fresh.state.knocks).toHaveLength(1)
-    for (const [n, pub] of [['short', toBase64Url(new Uint8Array(31))], ['long', toBase64Url(new Uint8Array(33))], ['junk', '!!not base64!!']] as const) {
+    for (const [n, pub] of [
+      ['short', toBase64Url(new Uint8Array(31))],
+      ['long', toBase64Url(new Uint8Array(33))],
+      ['junk', '!!not base64!!'],
+    ] as const) {
       fresh.relay.state.handlers!.onMessage({ t: 'knock2', n, c: await commitKey(new Uint8Array(32), n), name: 'x' })
       fresh.relay.state.handlers!.onMessage({ t: 'reveal', n, pub })
     }
@@ -140,7 +176,12 @@ describe('join code, holder side', () => {
 
   it('ignores what is not a knock, and refuses a plain knock that carries no commitment (change join-code-drop-fallback)', async () => {
     const { relay, state } = await started()
-    relay.state.handlers!.onMessage({ t: 'knock', n: 'old', pub: toBase64Url((await agreementKeyPair()).publicKey), name: 'Old' } as never)
+    relay.state.handlers!.onMessage({
+      t: 'knock',
+      n: 'old',
+      pub: toBase64Url((await agreementKeyPair()).publicKey),
+      name: 'Old',
+    } as never)
     relay.state.handlers!.onMessage({ t: 'let', n: 'n1', ct: 'x' })
     relay.state.handlers!.onMessage({ t: 'deny', n: 'n1' })
     await flush()
@@ -206,7 +247,16 @@ describe('join code, holder side', () => {
     const state = newHostState()
     let release: () => void = () => {}
     const channel = { send() {}, close: vi.fn() }
-    const host = createJoinHost({ openChannel: () => new Promise((resolve) => { release = () => resolve(channel) }), newCode: () => 'RB-AAAAAA' }, state)
+    const host = createJoinHost(
+      {
+        openChannel: () =>
+          new Promise((resolve) => {
+            release = () => resolve(channel)
+          }),
+        newCode: () => 'RB-AAAAAA',
+      },
+      state,
+    )
     const pending = host.start(() => 'l')
     host.stop()
     release()
@@ -244,11 +294,18 @@ describe('join code, joiner side', () => {
     s.relay.state.handlers!.onMessage({ t: 'challenge', n: knock2.n, h: toBase64Url(h) })
     await until(() => s.relay.sent.some((m) => m.t === 'reveal'))
     await until(() => !!s.ui.number)
-    const knock = { ...(s.relay.sent.find((m) => m.t === 'reveal') as Extract<JoinMsg, { t: 'reveal' }>), name: knock2.name, h }
+    const knock = {
+      ...(s.relay.sent.find((m) => m.t === 'reveal') as Extract<JoinMsg, { t: 'reveal' }>),
+      name: knock2.name,
+      h,
+    }
     return { result, knock }
   }
-  const letFor = async (knock: { n: string; pub: string }, link: string, n = knock.n): Promise<JoinMsg> =>
-    ({ t: 'let', n, ct: toBase64Url(await sealTo(fromBase64Url(knock.pub)!, utf8(link), utf8(knock.n))) })
+  const letFor = async (knock: { n: string; pub: string }, link: string, n = knock.n): Promise<JoinMsg> => ({
+    t: 'let',
+    n,
+    ct: toBase64Url(await sealTo(fromBase64Url(knock.pub)!, utf8(link), utf8(knock.n))),
+  })
 
   it('does not knock for something that is not a code', async () => {
     const { relay, ui, joiner } = setup()
@@ -289,7 +346,11 @@ describe('join code, joiner side', () => {
     vi.advanceTimersByTime(COMMIT_WAIT_MS * 2)
     await flush()
     expect(s.ui.state).toBe('waiting')
-    s.relay.state.handlers!.onMessage({ t: 'let', n: knock2.n, ct: toBase64Url(await sealTo(pub, utf8(`${origin}/boards#c=abc`), utf8(knock2.n))) })
+    s.relay.state.handlers!.onMessage({
+      t: 'let',
+      n: knock2.n,
+      ct: toBase64Url(await sealTo(pub, utf8(`${origin}/boards#c=abc`), utf8(knock2.n))),
+    })
     expect(await result).toBe('/boards#c=abc')
   })
 
@@ -330,7 +391,16 @@ describe('join code, joiner side', () => {
     expect(await result).toBe('/poker/room#c=abc')
   })
 
-  it.each(['https://evil.test/boards#c=abc', `${origin}/poker/rooms#c=abc`, `${origin}/poker#c=abc`, `${origin}/poker/room`, `${origin}/other#c=abc`, '/boards', 'javascript:alert(1)', `${origin}.evil.test/boards#c=x`])('does not follow %s', async (link) => {
+  it.each([
+    'https://evil.test/boards#c=abc',
+    `${origin}/poker/rooms#c=abc`,
+    `${origin}/poker#c=abc`,
+    `${origin}/poker/room`,
+    `${origin}/other#c=abc`,
+    '/boards',
+    'javascript:alert(1)',
+    `${origin}.evil.test/boards#c=x`,
+  ])('does not follow %s', async (link) => {
     const s = setup()
     const { result, knock } = await knocking(s)
     s.relay.state.handlers!.onMessage(await letFor(knock, link))
@@ -342,7 +412,11 @@ describe('join code, joiner side', () => {
     const a = setup()
     const first = await knocking(a)
     const other = await agreementKeyPair()
-    a.relay.state.handlers?.onMessage({ t: 'let', n: first.knock.n, ct: toBase64Url(await sealTo(other.publicKey, utf8(`${origin}/boards#c=abc`), utf8(first.knock.n))) })
+    a.relay.state.handlers?.onMessage({
+      t: 'let',
+      n: first.knock.n,
+      ct: toBase64Url(await sealTo(other.publicKey, utf8(`${origin}/boards#c=abc`), utf8(first.knock.n))),
+    })
     expect(await first.result).toBeNull()
     expect(a.ui.state).toBe('failed')
     const b = setup()
@@ -440,7 +514,17 @@ describe('join code, joiner side', () => {
     const channel = { send: vi.fn(), close: vi.fn() }
     let release: () => void = () => {}
     let asked = false
-    const joiner = createJoiner({ openChannel: () => new Promise((resolve) => { asked = true; release = () => resolve(channel) }), origin }, ui)
+    const joiner = createJoiner(
+      {
+        openChannel: () =>
+          new Promise((resolve) => {
+            asked = true
+            release = () => resolve(channel)
+          }),
+        origin,
+      },
+      ui,
+    )
     const result = joiner.join('RB-7KQ2M9', 'Bob')
     await until(() => asked)
     joiner.cancel()

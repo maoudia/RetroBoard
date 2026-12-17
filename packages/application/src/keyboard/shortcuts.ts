@@ -3,10 +3,34 @@
  * a small context and runs the action it names. The same table drives the help overlay.
  */
 export type ShortcutId =
-  | 'column.focus' | 'note.new' | 'note.prev' | 'note.next' | 'column.prev' | 'column.next' | 'note.edit' | 'focus.clear'
-  | 'drafts.publish' | 'filter.open' | 'vote.add' | 'vote.remove' | 'note.color' | 'note.zoom'
-  | 'presenter.toggle' | 'writing.toggle' | 'zoom.in' | 'zoom.out' | 'zoom.reset' | 'density.cycle' | 'share.open' | 'export.open' | 'help.open'
-  | 'timer.toggle' | 'phase.next' | 'phase.prev' | 'ranking.open' | 'floor.give'
+  | 'column.focus'
+  | 'note.new'
+  | 'note.prev'
+  | 'note.next'
+  | 'column.prev'
+  | 'column.next'
+  | 'note.edit'
+  | 'focus.clear'
+  | 'drafts.publish'
+  | 'filter.open'
+  | 'vote.add'
+  | 'vote.remove'
+  | 'note.color'
+  | 'note.zoom'
+  | 'presenter.toggle'
+  | 'writing.toggle'
+  | 'zoom.in'
+  | 'zoom.out'
+  | 'zoom.reset'
+  | 'density.cycle'
+  | 'share.open'
+  | 'export.open'
+  | 'help.open'
+  | 'timer.toggle'
+  | 'phase.next'
+  | 'phase.prev'
+  | 'ranking.open'
+  | 'floor.give'
 
 export type ShortcutGroup = 'navigate' | 'write' | 'board' | 'facilitate'
 
@@ -26,7 +50,13 @@ export interface ShortcutDef {
 }
 
 export const SHORTCUTS: readonly ShortcutDef[] = [
-  { id: 'column.focus', keys: ['1', '2', '3', '4', '5', '6', '7', '8'], group: 'navigate', label: 'kbd.column.focus', display: '1 - 8' },
+  {
+    id: 'column.focus',
+    keys: ['1', '2', '3', '4', '5', '6', '7', '8'],
+    group: 'navigate',
+    label: 'kbd.column.focus',
+    display: '1 - 8',
+  },
   { id: 'note.prev', keys: ['ArrowUp'], group: 'navigate', label: 'kbd.note.prev', display: 'Up' },
   { id: 'note.next', keys: ['ArrowDown'], group: 'navigate', label: 'kbd.note.next', display: 'Down' },
   { id: 'column.prev', keys: ['ArrowLeft'], group: 'navigate', label: 'kbd.column.prev', display: 'Left' },
@@ -49,7 +79,15 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: 'share.open', keys: ['s'], group: 'board', label: 'kbd.share.open', display: 's' },
   { id: 'export.open', keys: ['e'], group: 'board', label: 'kbd.export.open', display: 'e' },
   { id: 'help.open', keys: ['?'], group: 'board', label: 'kbd.help.open', display: '?' },
-  { id: 'timer.toggle', keys: [' '], group: 'facilitate', facilitator: true, nativeKey: true, label: 'kbd.timer.toggle', display: 'Space' },
+  {
+    id: 'timer.toggle',
+    keys: [' '],
+    group: 'facilitate',
+    facilitator: true,
+    nativeKey: true,
+    label: 'kbd.timer.toggle',
+    display: 'Space',
+  },
   { id: 'phase.next', keys: [']'], group: 'facilitate', facilitator: true, label: 'kbd.phase.next', display: ']' },
   { id: 'phase.prev', keys: ['['], group: 'facilitate', facilitator: true, label: 'kbd.phase.prev', display: '[' },
   { id: 'ranking.open', keys: ['r'], group: 'facilitate', facilitator: true, label: 'kbd.ranking.open', display: 'r' },
@@ -81,7 +119,10 @@ export interface KeyContext {
   facilitator: boolean
 }
 
-export interface ShortcutMatch { id: ShortcutId; /** 1..8 for column.focus. */ digit?: number }
+export interface ShortcutMatch {
+  id: ShortcutId
+  /** 1..8 for column.focus. */ digit?: number
+}
 
 const BY_KEY = new Map<string, ShortcutDef>(SHORTCUTS.flatMap((d) => d.keys.map((k) => [k, d] as const)))
 
@@ -99,7 +140,10 @@ export function resolveShortcut(input: KeyInput, ctx: KeyContext): ShortcutMatch
     // AZERTY: the top row types "&", "e-acute"... unshifted, so the digit comes from the physical key.
     // Stryker disable next-line StringLiteral: no code at all and any non-matching text both fail the pattern
     const m = /^(?:Digit|Numpad)([1-8])$/.exec(input.code ?? '')
-    if (m) { def = BY_KEY.get(m[1]!); digit = Number(m[1]) }
+    if (m) {
+      def = BY_KEY.get(m[1]!)
+      digit = Number(m[1])
+    }
   }
   if (!def) return null
   if (def.facilitator && !ctx.facilitator) return null

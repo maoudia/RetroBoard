@@ -38,7 +38,10 @@ test('a typed name is shown on notes by default and the checkbox follows the nam
   await bob.ctx.close()
 })
 
-test('the composer shows the signature and one click switches to anonymous for the next notes only', async ({ page, browser }) => {
+test('the composer shows the signature and one click switches to anonymous for the next notes only', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await composeField(page, 0) // on a phone the chip is in the sheet
   const chip = page.locator('[data-testid^="signature-"][data-signed]').first()
@@ -59,7 +62,9 @@ test('the composer shows the signature and one click switches to anonymous for t
   await expect(noteByText(bob.page, 'After')).toBeVisible()
   await expect(noteByText(bob.page, 'After')).not.toContainText('Alice')
   // axe on the composer with the chip.
-  const found = (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+  const found = (
+    await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  ).violations.map((v) => v.id)
   expect(found).toEqual([])
   await bob.ctx.close()
 })
@@ -87,7 +92,10 @@ test('a saved choice to stay anonymous is kept when the name is edited later', a
   await expect(page.getByTestId('profile-show')).not.toBeChecked()
 })
 
-test('renaming the profile updates earlier signed notes for everyone; anonymous notes stay anonymous (#229)', async ({ page, browser }) => {
+test('renaming the profile updates earlier signed notes for everyone; anonymous notes stay anonymous (#229)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alex' })
   const bob = await join(browser, await link(page), 'Bob')
   await publishNote(page, 0, 'Signed idea')
@@ -103,12 +111,20 @@ test('renaming the profile updates earlier signed notes for everyone; anonymous 
   await bob.ctx.close()
 })
 
-test('the latest joiner with an already used name is asked to pick another; the first one is not (identity-conflicts)', async ({ page, browser }) => {
+test('the latest joiner with an already used name is asked to pick another; the first one is not (identity-conflicts)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alex' })
   const bob = await join(browser, await link(page), 'alex')
   await expect(bob.page.getByTestId('name-conflict')).toBeVisible()
   await expect(page.getByTestId('name-conflict')).toHaveCount(0)
-  const found = (await axe(bob.page).include('[data-testid="name-conflict"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+  const found = (
+    await axe(bob.page)
+      .include('[data-testid="name-conflict"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+  ).violations.map((v) => v.id)
   expect(found).toEqual([])
   await bob.page.getByTestId('conflict-choose').click()
   await expect(bob.page.getByTestId('name-input')).toBeVisible()

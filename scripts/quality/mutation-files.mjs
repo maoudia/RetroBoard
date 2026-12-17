@@ -21,9 +21,17 @@ export function split(files, n) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [pkg, spec = '1/1'] = process.argv.slice(2)
   const [i, n] = spec.split('/').map(Number)
-  if (!pkg || !(i >= 1 && i <= n)) { console.error('usage: mutation-files.mjs <package> <i>/<n>'); process.exit(2) }
-  const listed = spawnSync('git', ['ls-files', `packages/${pkg}/src`], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
+  if (!pkg || !(i >= 1 && i <= n)) {
+    console.error('usage: mutation-files.mjs <package> <i>/<n>')
+    process.exit(2)
+  }
+  const listed = spawnSync('git', ['ls-files', `packages/${pkg}/src`], { encoding: 'utf8' })
+    .stdout.split('\n')
+    .filter(Boolean)
   const files = listed.filter(isMutated).map((path) => ({ path, size: readFileSync(path, 'utf8').length }))
-  if (!files.length) { console.error(`no mutated file in packages/${pkg}`); process.exit(1) }
+  if (!files.length) {
+    console.error(`no mutated file in packages/${pkg}`)
+    process.exit(1)
+  }
   console.log(split(files, n)[i - 1].join(','))
 }

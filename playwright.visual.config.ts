@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 // The server runs here, the browser runs in the pinned Linux image (scripts/quality/visual.mjs), so a macOS laptop and
 // the CI runner compare against the same pictures. Rendering on another platform would only produce noise: refused.
 const ws = process.env.VISUAL_WS
-if (!ws) throw new Error('Run the visual checks with `pnpm visual` (the browser has to be the one of the pinned Linux image).')
+if (!ws)
+  throw new Error('Run the visual checks with `pnpm visual` (the browser has to be the one of the pinned Linux image).')
 const port = Number(process.env.E2E_PORT ?? 8790)
 
 export default defineConfig({
@@ -20,7 +21,9 @@ export default defineConfig({
   fullyParallel: true,
   workers: Number(process.env.E2E_WORKERS ?? 2),
   retries: 0,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/visual' }]] : 'list',
+  reporter: process.env.CI
+    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report/visual' }]]
+    : 'list',
   use: {
     ...devices['Desktop Chrome'],
     viewport: { width: 1280, height: 800 },

@@ -1,12 +1,34 @@
 import { expect, test } from '@playwright/test'
-import { addDraft, axe, closeCompose, collectProblems, column, composeField, createBoard, enterName, goStep, join, noteByText, openDanger, publishNote, saveFile, settle, voteMenu } from './helpers'
+import {
+  addDraft,
+  axe,
+  closeCompose,
+  collectProblems,
+  column,
+  composeField,
+  createBoard,
+  enterName,
+  goStep,
+  join,
+  noteByText,
+  openDanger,
+  publishNote,
+  saveFile,
+  settle,
+  voteMenu,
+} from './helpers'
 
 test.describe('board lifecycle', () => {
   test('creates a themed board from a template', async ({ page }) => {
     await createBoard(page, { theme: 'noel', template: 'noel', title: 'Rétro de Noël' })
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'noel')
     await expect(page.getByTestId('board-title')).toContainText('Rétro de Noël')
-    await expect(page.getByTestId('column-title')).toHaveText(['Cadeaux reçus', 'Morceaux de charbon', 'Liste au Père Noël', 'Merci les lutins'])
+    await expect(page.getByTestId('column-title')).toHaveText([
+      'Cadeaux reçus',
+      'Morceaux de charbon',
+      'Liste au Père Noël',
+      'Merci les lutins',
+    ])
   })
 
   test('private drafts stay private until published, then sync live', async ({ page, browser }) => {
@@ -68,7 +90,11 @@ test.describe('groups', () => {
     await publishNote(page, 0, 'Entente')
     await noteByText(page, 'Entente').dragTo(noteByText(page, 'Cohésion'))
 
-    const stack = page.locator('[data-testid^="group-"]:not([data-testid="group-panel"]):not([data-testid="group-title"]):not([data-testid="group-close"]):not([data-testid="group-dissolve"])').first()
+    const stack = page
+      .locator(
+        '[data-testid^="group-"]:not([data-testid="group-panel"]):not([data-testid="group-title"]):not([data-testid="group-close"]):not([data-testid="group-dissolve"])',
+      )
+      .first()
     await expect(stack).toBeVisible()
     await expect(stack).toContainText('2')
 
@@ -76,10 +102,10 @@ test.describe('groups', () => {
     const panel = page.getByTestId('group-panel')
     await expect(panel).toBeVisible()
     await expect(panel.locator('article.note')).toHaveCount(2)
-    await panel.getByTestId('group-title').fill('Esprit d\'équipe')
+    await panel.getByTestId('group-title').fill("Esprit d'équipe")
     await panel.getByTestId('group-title').press('Enter')
     await page.getByTestId('group-close').click()
-    await expect(stack).toContainText('Esprit d\'équipe')
+    await expect(stack).toContainText("Esprit d'équipe")
 
     await stack.click()
     await page.getByTestId('group-dissolve').click()
@@ -118,7 +144,7 @@ test.describe('columns', () => {
 
     await page.getByTestId('add-column').click()
     await page.getByTestId('col-title').fill('Questions')
-    await page.getByTestId('col-subtitle').fill('Ce qu\'on voudrait comprendre')
+    await page.getByTestId('col-subtitle').fill("Ce qu'on voudrait comprendre")
     await page.getByTestId('col-save').click()
     await expect(bob.getByTestId('column-title')).toHaveText(['Démarrer', 'Stop', 'Continue', 'Questions'])
 
@@ -177,7 +203,10 @@ test.describe('retro suggestions', () => {
     await expect(noteByText(page, 'Sera effacé')).toHaveCount(0)
   })
 
-  test('changing the format can keep the notes: the 4th column lands in the 3rd, everyone sees it (#242)', async ({ page, browser }) => {
+  test('changing the format can keep the notes: the 4th column lands in the 3rd, everyone sees it (#242)', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'sailboat' })
     if (!(await page.getByTestId('share-url').isVisible())) await page.getByTestId('btn-share').click()
     const url = await page.getByTestId('share-url').inputValue()
@@ -244,10 +273,13 @@ test.describe('themes and options', () => {
 
     await page.keyboard.press('Escape')
     await publishNote(page, 0, 'À exporter')
-    const [download] = await Promise.all([page.waitForEvent('download'), (async () => {
-      await page.getByTestId('btn-export').click()
-      await saveFile(page, 'export-md')
-    })()])
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      (async () => {
+        await page.getByTestId('btn-export').click()
+        await saveFile(page, 'export-md')
+      })(),
+    ])
     expect(download.suggestedFilename()).toMatch(/\.md$/)
   })
 })
@@ -291,7 +323,10 @@ test('no CSP violation or console error across the main flows', async ({ page })
   expect(problems).toEqual([])
 })
 
-test('share links use /boards and a link in the previous /board format still opens the board (change short-links-and-join)', async ({ page, browser }) => {
+test('share links use /boards and a link in the previous /board format still opens the board (change short-links-and-join)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
   const url = await page.getByTestId('share-url').inputValue()
   // A post-quantum link (change post-quantum-encryption): room id (22) and a 256-bit room key (43).

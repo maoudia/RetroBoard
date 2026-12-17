@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { CARD_INDEX_MAX, fromBase64Url, openCard, randomKey, roundKeyPair, sealCard, sealTo, toBase64Url, utf8 } from '../src'
+import {
+  CARD_INDEX_MAX,
+  fromBase64Url,
+  openCard,
+  randomKey,
+  roundKeyPair,
+  sealCard,
+  sealTo,
+  toBase64Url,
+  utf8,
+} from '../src'
 
 const room = 'Ab3dEfGhIjKlMnOpQrStUv'
 const voter = 'v'.repeat(43)
@@ -18,7 +28,9 @@ describe('round key', () => {
   it('is fixed by the derivation (known answer)', async () => {
     const secret = new Uint8Array(32).map((_, i) => i)
     expect(b64((await roundKeyPair(secret, room, 'r1')).publicKey)).toMatch(/^[A-Za-z0-9_-]{43}$/)
-    expect(b64((await roundKeyPair(secret, room, 'r1')).publicKey)).toBe(b64((await roundKeyPair(secret, room, 'r1')).publicKey))
+    expect(b64((await roundKeyPair(secret, room, 'r1')).publicKey)).toBe(
+      b64((await roundKeyPair(secret, room, 'r1')).publicKey),
+    )
   })
 })
 
@@ -34,7 +46,9 @@ describe('sealed card', () => {
 
   it('seals the same card to different ciphertexts', async () => {
     const keys = await roundKeyPair(randomKey(), room, 'r1')
-    expect(await sealCard(b64(keys.publicKey), room, voter, 3)).not.toBe(await sealCard(b64(keys.publicKey), room, voter, 3))
+    expect(await sealCard(b64(keys.publicKey), room, voter, 3)).not.toBe(
+      await sealCard(b64(keys.publicKey), room, voter, 3),
+    )
   })
 
   it('does not open for the voter itself (it has the public half only), nor under another key, round, voter or room', async () => {
@@ -55,7 +69,8 @@ describe('sealed card', () => {
 
   it('refuses a card that is not an index of at most two digits, or a key that is not one', async () => {
     const keys = await roundKeyPair(randomKey(), room, 'r1')
-    for (const bad of [-1, 1.5, CARD_INDEX_MAX + 1, Number.NaN]) await expect(sealCard(b64(keys.publicKey), room, voter, bad)).rejects.toThrow('invalid card')
+    for (const bad of [-1, 1.5, CARD_INDEX_MAX + 1, Number.NaN])
+      await expect(sealCard(b64(keys.publicKey), room, voter, bad)).rejects.toThrow('invalid card')
     await expect(sealCard('***', room, voter, 1)).rejects.toThrow('invalid card')
     expect(fromBase64Url(b64(keys.publicKey))).toHaveLength(32)
   })
@@ -74,7 +89,19 @@ describe('a ballot that is not a card', () => {
   it('opens when the record is a card, and only then', async () => {
     expect(await forged(pad('c7'))).toBe(7)
     expect(await forged(pad('c07'))).toBe(7)
-    for (const bad of [pad('c123'), pad('c'), pad('x5'), pad(' c5'), pad('c5x'), pad('c 5'), pad('5'), pad('c-1'), pad('cc5'), 'c5']) expect(await forged(bad), bad).toBeNull()
+    for (const bad of [
+      pad('c123'),
+      pad('c'),
+      pad('x5'),
+      pad(' c5'),
+      pad('c5x'),
+      pad('c 5'),
+      pad('5'),
+      pad('c-1'),
+      pad('cc5'),
+      'c5',
+    ])
+      expect(await forged(bad), bad).toBeNull()
   })
 
   it('does not open with a key of the wrong size', async () => {
@@ -96,7 +123,9 @@ describe('hybrid round key and sealed card (change post-quantum-encryption)', ()
     const seed1 = toBase64Url(await roundSeedPq(secret, room, 'round-1'))
     expect(seed1).toHaveLength(43)
     expect(await openCardPq(seed1, room, 'voter-1', sealed)).toBe(5)
-    expect(await openCardPq(toBase64Url(await roundSeedPq(secret, room, 'round-2')), room, 'voter-1', sealed)).toBeNull()
+    expect(
+      await openCardPq(toBase64Url(await roundSeedPq(secret, room, 'round-2')), room, 'voter-1', sealed),
+    ).toBeNull()
     expect(await openCardPq(seed1, room, 'voter-2', sealed)).toBeNull()
     expect(await openCardPq(seed1, 'room-other', 'voter-1', sealed)).toBeNull()
   })

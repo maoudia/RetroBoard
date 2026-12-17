@@ -16,7 +16,9 @@ export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v === undefined ? null : v)).join(',')}]`
   // Stryker disable next-line EqualityOperator: keys of an object are unique, so two keys are never equal
-  const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`
 }
 
@@ -24,7 +26,11 @@ export function canonicalJson(value: unknown): string {
 export const signedMessage = (roomId: string, e: Pick<VerifiedEvent, 'id' | 'at' | 'author' | 'body'>): string =>
   `rb/event/v1\n${roomId}\n${canonicalJson({ id: e.id, at: e.at, author: e.author, body: e.body })}`
 
-export async function signEvent(signer: SignerPort, roomId: string, e: { id: string; at: number; body: EventBody }): Promise<SignedEvent> {
+export async function signEvent(
+  signer: SignerPort,
+  roomId: string,
+  e: { id: string; at: number; body: EventBody },
+): Promise<SignedEvent> {
   const unsigned = { ...e, author: signer.publicKey }
   const message = signedMessage(roomId, unsigned)
   const proof = signer.proof
@@ -32,7 +38,11 @@ export async function signEvent(signer: SignerPort, roomId: string, e: { id: str
 }
 
 /** Returns the event without its signature when valid, null otherwise. */
-export async function verifyEvent(verifier: VerifierPort, roomId: string, e: SignedEvent): Promise<VerifiedEvent | null> {
+export async function verifyEvent(
+  verifier: VerifierPort,
+  roomId: string,
+  e: SignedEvent,
+): Promise<VerifiedEvent | null> {
   const { sig, pq, ...event } = e
   return (await verifier.verify(e.author, sig, signedMessage(roomId, event), pq)) ? event : null
 }

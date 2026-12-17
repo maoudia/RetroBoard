@@ -1,9 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { addTeam, decksOf, EMPTY_WORKSPACE, MAX_DECKS, removeDeck, saveDeck, type SavedDeck, setDefaultDeck, setDefaults, toWorkspaceDoc, mergeWorkspace, type Workspace } from '../src'
+import {
+  addTeam,
+  decksOf,
+  EMPTY_WORKSPACE,
+  MAX_DECKS,
+  removeDeck,
+  saveDeck,
+  type SavedDeck,
+  setDefaultDeck,
+  setDefaults,
+  toWorkspaceDoc,
+  mergeWorkspace,
+  type Workspace,
+} from '../src'
 
 /** The poker decks a team keeps (change poker-deck-studio, S8). */
 const base = (): Workspace => addTeam(addTeam(EMPTY_WORKSPACE, 'A', 'a').ws, 'B', 'b').ws
-const deck = (id: string, o: Partial<SavedDeck> = {}): SavedDeck => ({ id, name: `Deck ${id}`, look: 'cairn', cards: ['1', '2', '?'], at: 1, ...o })
+const deck = (id: string, o: Partial<SavedDeck> = {}): SavedDeck => ({
+  id,
+  name: `Deck ${id}`,
+  look: 'cairn',
+  cards: ['1', '2', '?'],
+  at: 1,
+  ...o,
+})
 const saved = (ws: Workspace, d: SavedDeck, team = 'a') => saveDeck(ws, team, d)!
 const defaultOf = (ws: Workspace, id = 'a') => ws.teams.find((t) => t.id === id)!.defaults?.pokerDeck
 
@@ -11,7 +31,10 @@ describe('team decks', () => {
   it('are saved at the end and replaced in place, with a clipped name', () => {
     let ws = saved(saved(base(), deck('x')), deck('y'))
     ws = saved(ws, deck('x', { name: `  ${'n'.repeat(30)}  `, look: 'tee' }))
-    expect(decksOf(ws, 'a').map((d) => [d.id, d.name.length, d.look])).toEqual([['x', 24, 'tee'], ['y', 6, 'cairn']])
+    expect(decksOf(ws, 'a').map((d) => [d.id, d.name.length, d.look])).toEqual([
+      ['x', 24, 'tee'],
+      ['y', 6, 'cairn'],
+    ])
     expect(decksOf(ws, 'b')).toEqual([])
     expect(decksOf(ws, 'nobody')).toEqual([])
   })
@@ -28,7 +51,9 @@ describe('team decks', () => {
     const many = Array.from({ length: MAX_DECKS + 3 }, (_, i) => deck(`m${i}`))
     const forced = { ...ws, teams: ws.teams.map((t) => (t.id === 'a' ? { ...t, decks: many } : t)) }
     expect(decksOf(forced, 'a')).toHaveLength(MAX_DECKS)
-    expect(decksOf({ ...ws, teams: ws.teams.map((t) => ({ ...t, decks: 'nope' as unknown as SavedDeck[] })) }, 'a')).toEqual([])
+    expect(
+      decksOf({ ...ws, teams: ws.teams.map((t) => ({ ...t, decks: 'nope' as unknown as SavedDeck[] })) }, 'a'),
+    ).toEqual([])
     expect(decksOf(saved(ws, deck('t', { name: '  ab  ' })), 'a')[0]!.name).toBe('ab')
   })
 
@@ -40,7 +65,14 @@ describe('team decks', () => {
 
   it('read from a record with care', () => {
     const ws = base()
-    const dirty = [null, deck('ok'), { ...deck('bad-look'), look: 'x' }, { ...deck('bad'), cards: ['1'] }, { ...deck('n'), name: 4 }, { ...deck('i'), id: 7 }] as unknown as SavedDeck[]
+    const dirty = [
+      null,
+      deck('ok'),
+      { ...deck('bad-look'), look: 'x' },
+      { ...deck('bad'), cards: ['1'] },
+      { ...deck('n'), name: 4 },
+      { ...deck('i'), id: 7 },
+    ] as unknown as SavedDeck[]
     ws.teams[0]!.decks = dirty
     expect(decksOf(ws, 'a').map((d) => d.id)).toEqual(['ok'])
     ws.teams[0]!.decks = 'nope' as unknown as SavedDeck[]

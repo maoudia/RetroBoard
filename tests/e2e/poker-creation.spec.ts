@@ -7,7 +7,9 @@ const live = async (page: import('@playwright/test').Page, name: string) => {
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
 }
 
-test('one press from /poker opens a room with the default deck, and no key of the old hand-off is left in storage', async ({ page }) => {
+test('one press from /poker opens a room with the default deck, and no key of the old hand-off is left in storage', async ({
+  page,
+}) => {
   await page.goto('/poker')
   await page.getByTestId('poker-start-action').click()
   await live(page, 'Ann')
@@ -16,8 +18,16 @@ test('one press from /poker opens a room with the default deck, and no key of th
   expect(keys.filter((k) => /^retroboard:poker:(deck|hue|theme)/.test(k))).toEqual([])
 })
 
-test('the creation page makes an estimation with its own deck and "Everyone moderates", and the options link leads there from /poker', async ({ page }) => {
-  await page.addInitScript(() => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced' })) } catch { /* ignore */ } })
+test('the creation page makes an estimation with its own deck and "Everyone moderates", and the options link leads there from /poker', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced' }))
+    } catch {
+      /* ignore */
+    }
+  })
   await page.goto('/poker')
   await page.getByTestId('poker-options').click()
   await expect(page).toHaveURL(/\/new\?kind=poker$/)
@@ -31,7 +41,9 @@ test('the creation page makes an estimation with its own deck and "Everyone mode
   await expect(page.getByTestId('poker-everyone')).toBeChecked()
 })
 
-test('the passcode of a new estimation is in the device vault, not in the address or in the clear', async ({ page }) => {
+test('the passcode of a new estimation is in the device vault, not in the address or in the clear', async ({
+  page,
+}) => {
   await page.goto('/new?kind=poker')
   await page.getByTestId('poker-protect').click()
   const code = (await page.getByTestId('setup-passcode').inputValue()).trim()
@@ -41,8 +53,17 @@ test('the passcode of a new estimation is in the device vault, not in the addres
   expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(code)
 })
 
-test('a passcode emptied on purpose asks for confirmation, then the room opens without one; a wrong code is refused and the right one remembered', async ({ page, browser }) => {
-  await page.addInitScript(() => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced' })) } catch { /* ignore */ } })
+test('a passcode emptied on purpose asks for confirmation, then the room opens without one; a wrong code is refused and the right one remembered', async ({
+  page,
+  browser,
+}) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced' }))
+    } catch {
+      /* ignore */
+    }
+  })
   await page.goto('/new?kind=poker')
   await page.getByTestId('poker-protect').click()
   await page.getByTestId('setup-passcode').fill('')
@@ -73,7 +94,9 @@ test('a passcode emptied on purpose asks for confirmation, then the room opens w
   await expect(guest.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
 })
 
-test('the join field of the landing page takes a poker link to the room, a board link to the board, and refuses a bad link (task 3.4)', async ({ browser }) => {
+test('the join field of the landing page takes a poker link to the room, a board link to the board, and refuses a bad link (task 3.4)', async ({
+  browser,
+}) => {
   const owner = await browser.newContext()
   const a = await owner.newPage()
   await a.goto('/poker')

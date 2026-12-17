@@ -9,29 +9,45 @@ import { baseline, LOCALES, type Screen, VARIANTS } from './screens'
  */
 const NOW = new Date('2026-03-02T09:30:00Z')
 const NOTES = {
-  fr: ['Les démos de fin de sprint ont donné du rythme', 'Le déploiement du vendredi s’est bien passé', 'Trop de réunions le mercredi', 'Les tickets manquent de contexte', 'Programmer du pair programming'],
-  en: ['The sprint demos gave us momentum', 'Friday’s deployment went smoothly', 'Too many meetings on Wednesday', 'Tickets lack context', 'Schedule pair programming'],
+  fr: [
+    'Les démos de fin de sprint ont donné du rythme',
+    'Le déploiement du vendredi s’est bien passé',
+    'Trop de réunions le mercredi',
+    'Les tickets manquent de contexte',
+    'Programmer du pair programming',
+  ],
+  en: [
+    'The sprint demos gave us momentum',
+    'Friday’s deployment went smoothly',
+    'Too many meetings on Wednesday',
+    'Tickets lack context',
+    'Schedule pair programming',
+  ],
 }
 
 /** A seeded generator in place of the browser's, before any script of the page runs. */
-const seedRandom = (page: Page, seed: number) => page.addInitScript((start) => {
-  let state = start
-  const next = () => {
-    state = (state + 0x6d2b79f5) | 0
-    let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-  Math.random = next
-  crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T): T => {
-    if (array) new Uint8Array(array.buffer, array.byteOffset, array.byteLength).forEach((_, i, bytes) => { bytes[i] = Math.floor(next() * 256) })
-    return array
-  }
-  crypto.randomUUID = () => {
-    const hex = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`
-  }
-}, seed)
+const seedRandom = (page: Page, seed: number) =>
+  page.addInitScript((start) => {
+    let state = start
+    const next = () => {
+      state = (state + 0x6d2b79f5) | 0
+      let t = Math.imul(state ^ (state >>> 15), 1 | state)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+    Math.random = next
+    crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T): T => {
+      if (array)
+        new Uint8Array(array.buffer, array.byteOffset, array.byteLength).forEach((_, i, bytes) => {
+          bytes[i] = Math.floor(next() * 256)
+        })
+      return array
+    }
+    crypto.randomUUID = () => {
+      const hex = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`
+    }
+  }, seed)
 
 for (const locale of LOCALES) {
   for (const [v, variant] of VARIANTS.entries()) {
@@ -45,7 +61,20 @@ for (const locale of LOCALES) {
         locale: locale === 'en' ? 'en-US' : 'fr-FR',
         colorScheme: variant,
         storageState: async ({ baseURL }, use) => {
-          await use({ cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [{ name: 'retroboard:settings', value: JSON.stringify({ uiMode: 'advanced', variant, locale: 'auto', avatarHue: 210 }) }] }] })
+          await use({
+            cookies: [],
+            origins: [
+              {
+                origin: new URL(baseURL!).origin,
+                localStorage: [
+                  {
+                    name: 'retroboard:settings',
+                    value: JSON.stringify({ uiMode: 'advanced', variant, locale: 'auto', avatarHue: 210 }),
+                  },
+                ],
+              },
+            ],
+          })
         },
       })
 
@@ -61,7 +90,9 @@ for (const locale of LOCALES) {
         // Toasts come and go by themselves, and the unread count of the activity depends on when its events arrive.
         const options = { mask: [page.getByTestId('toast'), page.getByTestId('btn-activity')] }
         const name = baseline(screen, locale, variant)
-        await (target ? expect.soft(target).toHaveScreenshot(name, options) : expect.soft(page).toHaveScreenshot(name, options))
+        await (target
+          ? expect.soft(target).toHaveScreenshot(name, options)
+          : expect.soft(page).toHaveScreenshot(name, options))
       }
 
       /** A board of mine, reloaded in the language under test. */
@@ -85,7 +116,14 @@ for (const locale of LOCALES) {
         await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Sprint 24', keepShare: true })
         const link = new URL(await page.getByTestId('share-url').inputValue())
         link.search = query
-        const guest = await browser.newContext({ storageState, colorScheme, locale: locale === 'en' ? 'en-US' : 'fr-FR', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', timezoneId: 'Europe/Paris' })
+        const guest = await browser.newContext({
+          storageState,
+          colorScheme,
+          locale: locale === 'en' ? 'en-US' : 'fr-FR',
+          viewport: { width: 1280, height: 800 },
+          reducedMotion: 'reduce',
+          timezoneId: 'Europe/Paris',
+        })
         const other = await guest.newPage()
         await pin(other, 2)
         await other.goto(link.href)
@@ -119,7 +157,11 @@ for (const locale of LOCALES) {
         await noteByText(page, text[4]!).hover()
         await shot(page, 'reduced-motion', column(page, 0))
 
-        for (const [button, screen] of [['btn-export', 'export-panel'], ['btn-share', 'share-panel'], ['btn-options', 'options-panel']] as const) {
+        for (const [button, screen] of [
+          ['btn-export', 'export-panel'],
+          ['btn-share', 'share-panel'],
+          ['btn-options', 'options-panel'],
+        ] as const) {
           await page.getByTestId(button).click()
           await expect(page.getByRole('dialog')).toBeVisible()
           await shot(page, screen)

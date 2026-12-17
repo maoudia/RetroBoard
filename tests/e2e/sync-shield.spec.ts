@@ -2,7 +2,8 @@ import { type BrowserContext, type Page, expect, test } from '@playwright/test'
 import { axe, createBoard, publishNote } from './helpers'
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const WEBKIT_NO_OPFS = "Playwright's WebKit has no origin private file system in its ephemeral contexts: navigator.storage.getDirectory() throws UnknownError there, so the folder stub has nothing to hand out"
+const WEBKIT_NO_OPFS =
+  "Playwright's WebKit has no origin private file system in its ephemeral contexts: navigator.storage.getDirectory() throws UnknownError there, so the folder stub has nothing to hand out"
 const PASSWORD = 'correct horse battery staple'
 
 /**
@@ -19,35 +20,54 @@ async function stubPicker(ctx: BrowserContext, first = 'FolderA') {
     }
   }, first)
 }
-const pick = (page: Page, name: string) => page.evaluate((n) => { (window as unknown as { __pick: string }).__pick = n }, name)
+const pick = (page: Page, name: string) =>
+  page.evaluate((n) => {
+    ;(window as unknown as { __pick: string }).__pick = n
+  }, name)
 
 /** The paths of a folder of the origin private file system. */
-const listFolder = (page: Page, name: string) => page.evaluate(async (folder) => {
-  const out: string[] = []
-  const walk = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
-    for await (const [entry, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-      if (handle.kind === 'directory') await walk(handle as FileSystemDirectoryHandle, `${prefix}${entry}/`)
-      else out.push(`${prefix}${entry}`)
+const listFolder = (page: Page, name: string) =>
+  page.evaluate(async (folder) => {
+    const out: string[] = []
+    const walk = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
+      for await (const [entry, handle] of (
+        dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+      ).entries()) {
+        if (handle.kind === 'directory') await walk(handle as FileSystemDirectoryHandle, `${prefix}${entry}/`)
+        else out.push(`${prefix}${entry}`)
+      }
     }
-  }
-  try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle(folder), '') } catch { /* no such folder */ }
-  return out.sort()
-}, name)
+    try {
+      await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle(folder), '')
+    } catch {
+      /* no such folder */
+    }
+    return out.sort()
+  }, name)
 
 /** The files of one folder written into another, as a person moving the folder with their own tools would. */
-const moveFolder = (page: Page, from: string, to: string) => page.evaluate(async ({ from: a, to: b }) => {
-  const root = await navigator.storage.getDirectory()
-  const copy = async (src: FileSystemDirectoryHandle, dst: FileSystemDirectoryHandle): Promise<void> => {
-    for await (const [entry, handle] of (src as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-      if (handle.kind === 'directory') { await copy(handle as FileSystemDirectoryHandle, await dst.getDirectoryHandle(entry, { create: true })); continue }
-      const bytes = await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer()
-      const w = await (await dst.getFileHandle(entry, { create: true })).createWritable()
-      await w.write(bytes)
-      await w.close()
-    }
-  }
-  await copy(await root.getDirectoryHandle(a), await root.getDirectoryHandle(b, { create: true }))
-}, { from, to })
+const moveFolder = (page: Page, from: string, to: string) =>
+  page.evaluate(
+    async ({ from: a, to: b }) => {
+      const root = await navigator.storage.getDirectory()
+      const copy = async (src: FileSystemDirectoryHandle, dst: FileSystemDirectoryHandle): Promise<void> => {
+        for await (const [entry, handle] of (
+          src as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+        ).entries()) {
+          if (handle.kind === 'directory') {
+            await copy(handle as FileSystemDirectoryHandle, await dst.getDirectoryHandle(entry, { create: true }))
+            continue
+          }
+          const bytes = await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer()
+          const w = await (await dst.getFileHandle(entry, { create: true })).createWritable()
+          await w.write(bytes)
+          await w.close()
+        }
+      }
+      await copy(await root.getDirectoryHandle(a), await root.getDirectoryHandle(b, { create: true }))
+    },
+    { from, to },
+  )
 
 async function createVault(page: Page) {
   await page.getByTestId('sync-password').fill(PASSWORD)
@@ -62,19 +82,26 @@ async function createVault(page: Page) {
 
 const shield = (page: Page) => page.getByTestId('sync-shield')
 
-test('the shield is at the start of the toolbar for everyone, named in words, and starts the onboarding when sync is not set up', async ({ page, browserName }) => {
+test('the shield is at the start of the toolbar for everyone, named in words, and starts the onboarding when sync is not set up', async ({
+  page,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
   await createBoard(page, { template: 'start-stop-continue' })
   await expect(shield(page)).toBeVisible()
   await expect(shield(page)).toHaveAttribute('data-connected', 'false')
   // Next to the board's encryption badge, before the board switch and the tools; a different name for each shield.
-  const [badge, mine, share] = await Promise.all(['encryption-badge', 'sync-shield', 'btn-share'].map((id) => page.getByTestId(id).boundingBox()))
+  const [badge, mine, share] = await Promise.all(
+    ['encryption-badge', 'sync-shield', 'btn-share'].map((id) => page.getByTestId(id).boundingBox()),
+  )
   expect(badge!.x).toBeLessThan(mine!.x)
   // Before the tools when they share its row; on a narrow screen the tools have a row of their own below.
   if (Math.abs(share!.y - mine!.y) < 20) expect(mine!.x).toBeLessThan(share!.x)
   else expect(mine!.y).toBeLessThan(share!.y)
-  const names = await Promise.all([page.getByTestId('encryption-badge'), shield(page)].map((l) => l.getAttribute('aria-label')))
+  const names = await Promise.all(
+    [page.getByTestId('encryption-badge'), shield(page)].map((l) => l.getAttribute('aria-label')),
+  )
   expect(names[1]).toMatch(/Synchronisation|Sync/i)
   expect(names[0]).not.toBe(names[1])
   // Keyboard: reachable, and Enter does what a press does.
@@ -90,7 +117,9 @@ test('the shield is at the start of the toolbar for everyone, named in words, an
 
 test('a browser with no folder picker is not shown the folder, and is offered the file it can do', async ({ page }) => {
   await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
-  await page.addInitScript(() => { delete (window as unknown as Record<string, unknown>).showDirectoryPicker })
+  await page.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+  })
   await createBoard(page, { template: 'start-stop-continue' })
   await shield(page).click()
   await expect(page.getByTestId('sync-sheet')).toBeVisible()
@@ -107,7 +136,10 @@ test('a browser with no folder picker is not shown the folder, and is offered th
 test('an installed app is told it keeps its own storage', async ({ page }) => {
   await page.addInitScript(() => {
     const real = window.matchMedia.bind(window)
-    window.matchMedia = (query: string) => (query === '(display-mode: standalone)' ? ({ ...real(query), matches: true, media: query }) as MediaQueryList : real(query))
+    window.matchMedia = (query: string) =>
+      query === '(display-mode: standalone)'
+        ? ({ ...real(query), matches: true, media: query } as MediaQueryList)
+        : real(query)
   })
   await createBoard(page, { template: 'start-stop-continue' })
   await shield(page).click()
@@ -115,7 +147,11 @@ test('an installed app is told it keeps its own storage', async ({ page }) => {
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
 })
 
-test('press the shield to sync now, find the settings from the message, lock after a reload and unlock from the shield', async ({ page, context, browserName }) => {
+test('press the shield to sync now, find the settings from the message, lock after a reload and unlock from the shield', async ({
+  page,
+  context,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   await stubPicker(context)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Shield board' })
@@ -129,7 +165,10 @@ test('press the shield to sync now, find the settings from the message, lock aft
 
   // One press syncs now and says so, politely, with a way to the settings.
   await shield(page).click()
-  const toast = page.getByTestId('toasts').getByRole('status').filter({ hasText: /Synchronisé à|Synced/ })
+  const toast = page
+    .getByTestId('toasts')
+    .getByRole('status')
+    .filter({ hasText: /Synchronisé à|Synced/ })
   await expect(toast).toBeVisible()
   await expect(toast).toContainText(/\d{2}:\d{2}/)
   await page.getByTestId('sync-toast-settings').click()
@@ -151,7 +190,11 @@ test('press the shield to sync now, find the settings from the message, lock aft
   await expect(page.getByTestId('sync-status')).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
 })
 
-test('any folder: a refused directory is explained with a subfolder name, and the vault moves to another folder with the same vault id', async ({ page, context, browserName }) => {
+test('any folder: a refused directory is explained with a subfolder name, and the vault moves to another folder with the same vault id', async ({
+  page,
+  context,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   await stubPicker(context, 'REFUSE')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
@@ -187,7 +230,18 @@ test('any folder: a refused directory is explained with a subfolder name, and th
   await other.goto('/new')
   await other.evaluate(async () => {
     const root = await navigator.storage.getDirectory()
-    await (await (await (await root.getDirectoryHandle('Foreign', { create: true })).getDirectoryHandle('RetroBoard', { create: true })).getFileHandle('info.json', { create: true })).createWritable().then(async (w) => { await w.write('{"vaultId":"someone-elses"}'); await w.close() })
+    await (
+      await (
+        await (
+          await root.getDirectoryHandle('Foreign', { create: true })
+        ).getDirectoryHandle('RetroBoard', { create: true })
+      ).getFileHandle('info.json', { create: true })
+    )
+      .createWritable()
+      .then(async (w) => {
+        await w.write('{"vaultId":"someone-elses"}')
+        await w.close()
+      })
   })
   await other.close()
   await pick(page, 'Foreign')
@@ -200,7 +254,10 @@ test('any folder: a refused directory is explained with a subfolder name, and th
   expect(await listFolder(page, 'Foreign')).toEqual(['RetroBoard/info.json'])
 })
 
-test('the nudge follows the first board, once: "Not now" stays dismissed, and it never shows during a running phase', async ({ page, context }) => {
+test('the nudge follows the first board, once: "Not now" stays dismissed, and it never shows during a running phase', async ({
+  page,
+  context,
+}) => {
   await context.addInitScript(() => localStorage.setItem('retroboard:sync-nudge-delay', '0'))
   await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
@@ -227,12 +284,19 @@ for (const width of [360, 768, 1280, 2560]) {
   test(`the shield stays reachable and the toolbar does not overflow at ${width} px`, async ({ page }) => {
     await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
     await page.setViewportSize({ width, height: width < 600 ? 740 : 900 })
-    await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'A board with a fairly long title' })
+    await createBoard(page, {
+      template: 'start-stop-continue',
+      name: 'Alice',
+      title: 'A board with a fairly long title',
+    })
     await expect(shield(page)).toBeVisible()
     const box = (await shield(page).boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(width)
-    if (width <= 720) { expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44) }
+    if (width <= 720) {
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     // Folded on a phone, the shield is still there.
     if (width < 600) {

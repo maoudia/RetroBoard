@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { createBoard, publishNote } from './helpers'
 
-test('results show insights and keep tied ideas on the same podium step (change results-insights)', async ({ page }) => {
+test('results show insights and keep tied ideas on the same podium step (change results-insights)', async ({
+  page,
+}) => {
   await createBoard(page, { template: 'start-stop-continue' })
   await publishNote(page, 0, 'Reunions trop longues')
   await publishNote(page, 0, 'Reunions sans ordre du jour')

@@ -30,7 +30,9 @@ async function openHistory(page: Page) {
 test.describe('history panel on a phone (history-panel-phone-layout)', () => {
   test.skip(({ isMobile }) => isMobile, 'the viewport is set by the test')
 
-  test('entries never collide, the restore pill stays on one line, and the panel fits above the presenter bar', async ({ page }) => {
+  test('entries never collide, the restore pill stays on one line, and the panel fits above the presenter bar', async ({
+    page,
+  }) => {
     test.setTimeout(150_000)
     await page.setViewportSize({ width: 360, height: 640 })
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
@@ -84,12 +86,16 @@ test.describe('history panel on a phone (history-panel-phone-layout)', () => {
     expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
     await expect(panel).toHaveAttribute('tabindex', '0')
     await expect(panel).toHaveAttribute('data-more', '')
-    await panel.evaluate((el) => { el.scrollTop = el.scrollHeight })
+    await panel.evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
     await expect(panel).not.toHaveAttribute('data-more', '')
 
     await page.setViewportSize({ width: 360, height: 520 })
     await expect(panel).toBeVisible()
-    await expect(async () => { await fits() }).toPass()
+    await expect(async () => {
+      await fits()
+    }).toPass()
 
     await page.setViewportSize({ width: 420, height: 520 })
     await expect(panel).toBeHidden()

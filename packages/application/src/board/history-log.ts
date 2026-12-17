@@ -2,7 +2,16 @@
  * History of reversible board actions and rewind (change board-undo-rewind), read from the signed
  * event log. Nothing is stored: the log is the history, a rewind is a batch of ordinary commands.
  */
-import { type Actor, type BoardState, type Command, emptyLedger, foldEvent, type Ledger, reduce, type VerifiedEvent } from '@retroboard/domain'
+import {
+  type Actor,
+  type BoardState,
+  type Command,
+  emptyLedger,
+  foldEvent,
+  type Ledger,
+  reduce,
+  type VerifiedEvent,
+} from '@retroboard/domain'
 import type { UndoLabel } from './history'
 
 export const HISTORY_MAX = 50
@@ -33,9 +42,20 @@ export interface RewindPlan {
   tooMany: boolean
 }
 
-interface Record extends HistoryEntry { before: BoardState }
+interface Record extends HistoryEntry {
+  before: BoardState
+}
 
-const KIND = { 'note.move': 'move', 'note.group': 'group', 'note.ungroup': 'ungroup', 'note.edit': 'edit', 'note.delete': 'delete', 'note.unpublish': 'unpublish', 'note.color': 'color', 'group.rename': 'rename' } as const satisfies Partial<globalThis.Record<Command['t'], UndoLabel>>
+const KIND = {
+  'note.move': 'move',
+  'note.group': 'group',
+  'note.ungroup': 'ungroup',
+  'note.edit': 'edit',
+  'note.delete': 'delete',
+  'note.unpublish': 'unpublish',
+  'note.color': 'color',
+  'group.rename': 'rename',
+} as const satisfies Partial<globalThis.Record<Command['t'], UndoLabel>>
 type ReversibleCommand = Extract<Command, { t: keyof typeof KIND }>
 const isReversible = (cmd: Command): cmd is ReversibleCommand => cmd.t in KIND
 
@@ -50,7 +70,12 @@ function subjectOf(cmd: ReversibleCommand, before: BoardState, after: BoardState
   return { text: n.text, columnId: n.columnId }
 }
 
-function scan(roomId: string, events: readonly VerifiedEvent[], max: number, from?: Ledger): { records: Record[]; board: BoardState } {
+function scan(
+  roomId: string,
+  events: readonly VerifiedEvent[],
+  max: number,
+  from?: Ledger,
+): { records: Record[]; board: BoardState } {
   let ledger = from ?? emptyLedger(roomId)
   const records: Record[] = []
   for (const e of events) {
@@ -58,7 +83,16 @@ function scan(roomId: string, events: readonly VerifiedEvent[], max: number, fro
     if (next.ok && e.body.t === 'cmd' && isReversible(e.body.cmd) && next.ledger.board !== ledger.board) {
       const cmd = e.body.cmd
       const { text, columnId } = subjectOf(cmd, ledger.board, next.ledger.board)
-      records.push({ id: e.id, at: e.at, key: e.author, by: e.body.showName && e.body.name ? e.body.name : null, kind: KIND[cmd.t], text: text.slice(0, TEXT_MAX), columnId, before: ledger.board })
+      records.push({
+        id: e.id,
+        at: e.at,
+        key: e.author,
+        by: e.body.showName && e.body.name ? e.body.name : null,
+        kind: KIND[cmd.t],
+        text: text.slice(0, TEXT_MAX),
+        columnId,
+        before: ledger.board,
+      })
       if (records.length > max) records.shift()
     }
     ledger = next.ledger
@@ -67,12 +101,22 @@ function scan(roomId: string, events: readonly VerifiedEvent[], max: number, fro
 }
 
 /** The last reversible actions, newest last. Ignored events (hidden author, refused command) and no-ops leave no entry. */
-export function historyOf(roomId: string, events: readonly VerifiedEvent[], max = HISTORY_MAX, from?: Ledger): HistoryEntry[] {
+export function historyOf(
+  roomId: string,
+  events: readonly VerifiedEvent[],
+  max = HISTORY_MAX,
+  from?: Ledger,
+): HistoryEntry[] {
   return scan(roomId, events, max, from).records.map(({ before: _before, ...entry }) => entry)
 }
 
 /** The commands that put the board structure back as it was before the entry, or null when the entry is unknown. */
-export function rewindPlan(roomId: string, events: readonly VerifiedEvent[], entryId: string, from?: Ledger): RewindPlan | null {
+export function rewindPlan(
+  roomId: string,
+  events: readonly VerifiedEvent[],
+  entryId: string,
+  from?: Ledger,
+): RewindPlan | null {
   const { records, board } = scan(roomId, events, Number.MAX_SAFE_INTEGER, from)
   const record = records.find((r) => r.id === entryId)
   return record ? restoreCommands(record.before, board) : null
@@ -96,11 +140,16 @@ export function restoreCommands(target: BoardState, now: BoardState): RewindPlan
   const apply = (cmd: Command): void => {
     // Stryker disable next-line ArrowFunction,StringLiteral,UpdateOperator: the simulated ids are never read back by a later command
     const out = reduce(work, cmd, RESTORER, { now: 0, newId: () => `rewind${seq++}` })
-    if (!out.ok) { skipped++; return }
+    if (!out.ok) {
+      skipped++
+      return
+    }
     work = out.state
     commands.push(cmd)
   }
-  const common = Object.values(target.notes).filter((n) => now.notes[n.id]).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+  const common = Object.values(target.notes)
+    .filter((n) => now.notes[n.id])
+    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
   const columnExists = (id: string) => work.columns.some((c) => c.id === id)
 
   for (const t of common) {
@@ -109,7 +158,8 @@ export function restoreCommands(target: BoardState, now: BoardState): RewindPlan
   }
 
   // Stryker disable next-line ArrayDeclaration: an idea outside any cluster has one member at most, which key() ignores
-  const members = (s: BoardState, gid: string | null) => (gid === null ? [] : common.filter((n) => s.notes[n.id]!.groupId === gid).map((n) => n.id))
+  const members = (s: BoardState, gid: string | null) =>
+    gid === null ? [] : common.filter((n) => s.notes[n.id]!.groupId === gid).map((n) => n.id)
   const key = (ids: string[]) => (ids.length >= 2 ? JSON.stringify(ids) : '')
   const targetKey = (id: string) => key(members(target, target.notes[id]!.groupId))
   const nowKey = (id: string) => key(members(work, work.notes[id]!.groupId))
@@ -121,7 +171,8 @@ export function restoreCommands(target: BoardState, now: BoardState): RewindPlan
     const first = ids[0]!
     if (key(ids) === '' || key(ids) !== targetKey(first)) continue
     const column = target.notes[first]!.columnId
-    if (work.groups[gid]!.columnId !== column && columnExists(column)) apply({ t: 'group.move', id: gid, columnId: column })
+    if (work.groups[gid]!.columnId !== column && columnExists(column))
+      apply({ t: 'group.move', id: gid, columnId: column })
   }
   // Take apart what is grouped differently, unless the cluster carries votes.
   for (const t of common) {
@@ -151,10 +202,15 @@ export function restoreCommands(target: BoardState, now: BoardState): RewindPlan
   }
   // A deleted idea comes back as a new one, unless an idea written since already says the same (a second rewind).
   const since = Object.values(work.notes).filter((n) => !target.notes[n.id])
-  const deleted = Object.values(target.notes).filter((n) => !now.notes[n.id]).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+  const deleted = Object.values(target.notes)
+    .filter((n) => !now.notes[n.id])
+    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
   for (const t of deleted) {
     const twin = since.findIndex((n) => n.text === t.text && n.color === t.color)
-    if (twin >= 0) { since.splice(twin, 1); continue }
+    if (twin >= 0) {
+      since.splice(twin, 1)
+      continue
+    }
     apply({ t: 'note.add', columnId: t.columnId, text: t.text, color: t.color })
   }
   // Titles come back for clusters that kept their id and their ideas (a rebuilt cluster has a new id the plan cannot know).
@@ -162,7 +218,8 @@ export function restoreCommands(target: BoardState, now: BoardState): RewindPlan
     const kept = work.groups[gid]
     if (!kept || (kept.title ?? '') === (target.groups[gid]!.title ?? '')) continue
     const ids = members(target, gid)
-    if (ids.length >= 2 && key(ids) === key(members(work, gid))) apply({ t: 'group.rename', id: gid, title: target.groups[gid]!.title ?? '' })
+    if (ids.length >= 2 && key(ids) === key(members(work, gid)))
+      apply({ t: 'group.rename', id: gid, title: target.groups[gid]!.title ?? '' })
   }
   return { commands, skipped, tooMany: commands.length > REWIND_MAX_COMMANDS }
 }

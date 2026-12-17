@@ -1,7 +1,17 @@
 import type { ClientIpSettings } from './client-ip'
 import { isUnknownAppPath, pickErrorResponse, wantsHtml } from './errors'
 import { createLimiter, isMaintenance, maintenanceAction, RETRY_AFTER_SECONDS } from './guards'
-import { type AssetsPort, buildCsp, httpsRedirect, isIndexable, loadCspHashes, loadIndexing, originTrialToken, withSecurityHeaders, workerCsp } from './headers'
+import {
+  type AssetsPort,
+  buildCsp,
+  httpsRedirect,
+  isIndexable,
+  loadCspHashes,
+  loadIndexing,
+  originTrialToken,
+  withSecurityHeaders,
+  workerCsp,
+} from './headers'
 import { consoleLogger, roomHash } from './logger'
 import { operatorResponse, type OperatorSettings } from './operator'
 import { admitUpgrade } from './origin'
@@ -34,7 +44,12 @@ export interface HttpDeps {
 }
 
 async function handleSocket(request: Request, deps: HttpDeps, url: URL): Promise<Response> {
-  const verdict = admitUpgrade(request.headers.get('Upgrade'), request.headers.get('Origin'), url, deps.settings.ALLOWED_ORIGINS)
+  const verdict = admitUpgrade(
+    request.headers.get('Upgrade'),
+    request.headers.get('Origin'),
+    url,
+    deps.settings.ALLOWED_ORIGINS,
+  )
   if (!verdict.ok) {
     // Content-free (see logger.ts): the reason only, never the origin or the room id.
     if (verdict.reason !== 'upgrade') consoleLogger.warn('ws.reject', { reason: verdict.reason })
@@ -47,7 +62,14 @@ async function handleSocket(request: Request, deps: HttpDeps, url: URL): Promise
 const limiters = new Map<number, ReturnType<typeof createLimiter>>()
 
 /** Branded static page with a status and Retry-After, or plain text for non-browser clients. */
-async function unavailable(request: Request, deps: HttpDeps, url: URL, status: number, page: string, text: string): Promise<Response> {
+async function unavailable(
+  request: Request,
+  deps: HttpDeps,
+  url: URL,
+  status: number,
+  page: string,
+  text: string,
+): Promise<Response> {
   const shell = await deps.assets.fetch(new Request(new URL(page, url), { headers: { Accept: 'text/html' } }))
   const res = pickErrorResponse(request, status, shell.ok ? shell : null, text)
   res.headers.set('Retry-After', String(RETRY_AFTER_SECONDS))
@@ -68,23 +90,38 @@ export async function handleHttp(request: Request, deps: HttpDeps): Promise<Resp
   if (wantsHtml(request) && !['/busy', '/maintenance'].includes(url.pathname)) {
     const limit = Number(settings.RATE_LIMIT_PER_MIN ?? 300)
     let limiter = limiters.get(limit)
-    if (!limiter) limiters.set(limit, limiter = createLimiter(limit, 60_000))
-    if (!limiter(deps.clientIp ?? 'unknown', Date.now())) return unavailable(request, deps, url, 429, '/busy', 'Too many requests')
+    if (!limiter) limiters.set(limit, (limiter = createLimiter(limit, 60_000)))
+    if (!limiter(deps.clientIp ?? 'unknown', Date.now()))
+      return unavailable(request, deps, url, 429, '/busy', 'Too many requests')
   }
   // Protocol v1 (/ws, server-side storage) was removed; old clients get a 404.
   if (url.pathname === '/ws2') return handleSocket(request, deps, url)
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 })
 
   const hashes = await loadCspHashes(deps.assets)
-  if (url.pathname === '/operator.json') return withSecurityHeaders(operatorResponse(settings, request.method === 'HEAD'), buildCsp(hashes), null)
-  if (url.pathname === '/providers.json') return withSecurityHeaders(providersResponse(settings, request.method === 'HEAD'), buildCsp(hashes), null)
-  const extra = (settings.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim().replace(/^http/, 'ws')).filter(Boolean)
+  if (url.pathname === '/operator.json')
+    return withSecurityHeaders(operatorResponse(settings, request.method === 'HEAD'), buildCsp(hashes), null)
+  if (url.pathname === '/providers.json')
+    return withSecurityHeaders(providersResponse(settings, request.method === 'HEAD'), buildCsp(hashes), null)
+  const extra = (settings.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim().replace(/^http/, 'ws'))
+    .filter(Boolean)
   let res = await deps.assets.fetch(request)
   // The asset layer answers 404 itself (not_found_handling "none"); an unknown path still gets the branded page.
   if (res.status === 404 || isUnknownAppPath(url.pathname, res)) {
     const shell = await deps.assets.fetch(new Request(new URL('/404.html', url), { headers: { Accept: 'text/html' } }))
     res = pickErrorResponse(request, 404, shell.ok ? shell : null, 'Not found')
   }
-  const fake = (settings.FAKE_PROVIDER_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  return withSecurityHeaders(res, buildCsp(hashes, extra), originTrialToken(url.host, settings.ORIGIN_TRIAL_TOKENS), workerCsp(url.pathname, fake), isIndexable(await loadIndexing(deps.assets), url.pathname) && res.status === 200)
+  const fake = (settings.FAKE_PROVIDER_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return withSecurityHeaders(
+    res,
+    buildCsp(hashes, extra),
+    originTrialToken(url.host, settings.ORIGIN_TRIAL_TOKENS),
+    workerCsp(url.pathname, fake),
+    isIndexable(await loadIndexing(deps.assets), url.pathname) && res.status === 200,
+  )
 }

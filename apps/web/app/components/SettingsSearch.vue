@@ -28,13 +28,22 @@ function apply() {
       nodes.push(child)
     }
   })
-  const verdict = searchRows(query.value, rows, groups.map((g) => g.querySelector('h3')?.textContent ?? ''))
+  const verdict = searchRows(
+    query.value,
+    rows,
+    groups.map((g) => g.querySelector('h3')?.textContent ?? ''),
+  )
   nodes.forEach((n, i) => {
     n.toggleAttribute('data-search-hidden', !verdict.rows[i])
     // A folded disclosure that holds a match opens, so the match can be seen.
-    if (query.value.trim() && verdict.rows[i]) (n.matches('details') ? [n] : [...n.querySelectorAll('details')]).forEach((d) => { (d as HTMLDetailsElement).open = true })
+    if (query.value.trim() && verdict.rows[i])
+      (n.matches('details') ? [n] : [...n.querySelectorAll('details')]).forEach((d) => {
+        ;(d as HTMLDetailsElement).open = true
+      })
   })
-  groups.forEach((g, gi) => { g.toggleAttribute('data-search-hidden', query.value.trim() !== '' && !verdict.groups.includes(gi)) })
+  groups.forEach((g, gi) => {
+    g.toggleAttribute('data-search-hidden', query.value.trim() !== '' && !verdict.groups.includes(gi))
+  })
   count.value = verdict.count
 }
 
@@ -42,35 +51,87 @@ function apply() {
 let watcher: MutationObserver | null = null
 onMounted(() => {
   const el = root()
-  if (el) { watcher = new MutationObserver(() => { if (query.value.trim()) apply() }); watcher.observe(el, { childList: true, subtree: true }) }
+  if (el) {
+    watcher = new MutationObserver(() => {
+      if (query.value.trim()) apply()
+    })
+    watcher.observe(el, { childList: true, subtree: true })
+  }
 })
-onBeforeUnmount(() => { watcher?.disconnect(); query.value = ''; apply() })
+onBeforeUnmount(() => {
+  watcher?.disconnect()
+  query.value = ''
+  apply()
+})
 watch(query, () => apply())
 
 const searching = computed(() => query.value.trim() !== '')
-function clear() { query.value = ''; input.value?.focus() }
+function clear() {
+  query.value = ''
+  input.value?.focus()
+}
 /** Escape clears a search in progress and stays in the dialog; with nothing typed it closes the dialog as usual. */
-function onEscape(e: KeyboardEvent) { if (searching.value) { e.stopPropagation(); e.preventDefault(); clear() } }
+function onEscape(e: KeyboardEvent) {
+  if (searching.value) {
+    e.stopPropagation()
+    e.preventDefault()
+    clear()
+  }
+}
 </script>
 
 <template>
   <div ref="host" role="search" class="sset" data-testid="settings-search" @keydown.esc="onEscape">
     <label class="sset-f">
       <Icon name="lucide:search" class="sset-i" aria-hidden="true" />
-      <input ref="input" v-model="query" type="search" class="field" :placeholder="t('search.placeholder')" :aria-label="t('search.label')" autocomplete="off" data-testid="settings-search-input" />
+      <input
+        ref="input"
+        v-model="query"
+        type="search"
+        class="field"
+        :placeholder="t('search.placeholder')"
+        :aria-label="t('search.label')"
+        autocomplete="off"
+        data-testid="settings-search-input"
+      />
     </label>
-    <p class="sr-only" role="status" aria-live="polite" data-testid="settings-search-count">{{ searching ? (count ? t('search.count', { n: count }) : t('search.none')) : '' }}</p>
+    <p class="sr-only" role="status" aria-live="polite" data-testid="settings-search-count">
+      {{ searching ? (count ? t('search.count', { n: count }) : t('search.none')) : '' }}
+    </p>
     <p v-if="searching && !count" class="sset-none muted" data-testid="settings-search-none">
       {{ t('search.none') }}
-      <button type="button" class="btn btn-sm" data-testid="settings-search-clear" @click="clear"><Icon name="lucide:x" /> {{ t('search.clear') }}</button>
+      <button type="button" class="btn btn-sm" data-testid="settings-search-clear" @click="clear">
+        <Icon name="lucide:x" /> {{ t('search.clear') }}
+      </button>
     </p>
   </div>
 </template>
 
 <style scoped>
-.sset { display: grid; gap: .5rem; }
-.sset-f { position: relative; display: block; }
-.sset-i { position: absolute; inset-inline-start: .7rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
-.sset-f .field { padding-inline-start: 2.2rem; }
-.sset-none { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; }
+.sset {
+  display: grid;
+  gap: 0.5rem;
+}
+.sset-f {
+  position: relative;
+  display: block;
+}
+.sset-i {
+  position: absolute;
+  inset-inline-start: 0.7rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sset-f .field {
+  padding-inline-start: 2.2rem;
+}
+.sset-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
 </style>

@@ -41,7 +41,9 @@ export interface FocusFrame {
   readonly editing?: true
 }
 
-export interface TimedCursor extends CursorFrame { readonly at: number }
+export interface TimedCursor extends CursorFrame {
+  readonly at: number
+}
 
 export type PresenceStatus = 'online' | 'idle' | 'typing'
 
@@ -53,7 +55,11 @@ export const quantise = (fraction: number): number => Math.round(clamp01(fractio
 export const dequantise = (value: number): number => clamp01(value / CURSOR_SCALE)
 
 /** Position of a point inside a box as wire fractions (the sender side). */
-export function anchorPoint(box: { left: number; top: number; width: number; height: number }, px: number, py: number): { x: number; y: number } {
+export function anchorPoint(
+  box: { left: number; top: number; width: number; height: number },
+  px: number,
+  py: number,
+): { x: number; y: number } {
   return {
     // Stryker disable next-line EqualityOperator: a zero width divides to a non-finite value that clamp01 turns into 0, as this guard does
     x: quantise(box.width > 0 ? (px - box.left) / box.width : 0),
@@ -63,7 +69,11 @@ export function anchorPoint(box: { left: number; top: number; width: number; hei
 }
 
 /** Where a remote cursor lands in the local box of its anchor (the receiver side). */
-export function placePoint(box: { left: number; top: number; width: number; height: number }, x: number, y: number): { left: number; top: number } {
+export function placePoint(
+  box: { left: number; top: number; width: number; height: number },
+  x: number,
+  y: number,
+): { left: number; top: number } {
   return { left: box.left + dequantise(x) * box.width, top: box.top + dequantise(y) * box.height }
 }
 

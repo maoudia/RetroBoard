@@ -124,22 +124,26 @@ export const pokerFr = {
   'poker.passcode.toggle': 'Protéger la salle par un code',
   'poker.rhythm.title': 'Rythme des tours',
   'poker.rhythm.autoReveal': 'Révéler dès que tout le monde a voté',
-  'poker.rhythm.autoRevealHint': 'L’appareil qui a ouvert le tour révèle les cartes ; le bouton Révéler attend que tous aient voté.',
+  'poker.rhythm.autoRevealHint':
+    'L’appareil qui a ouvert le tour révèle les cartes ; le bouton Révéler attend que tous aient voté.',
   'poker.rhythm.countdown': 'Compte à rebours',
   'poker.rhythm.off': 'Aucun',
   'poker.rhythm.seconds': '{n} s',
   'poker.rhythm.countdownHint': 'Au bout du temps, l’appareil qui a ouvert le tour révèle les cartes déjà posées.',
   'poker.rhythm.quick': 'Estimation rapide',
-  'poker.rhythm.quickHint': 'Quand tout le monde joue la même carte, elle devient l’estimation et la story suivante s’ouvre.',
+  'poker.rhythm.quickHint':
+    'Quand tout le monde joue la même carte, elle devient l’estimation et la story suivante s’ouvre.',
   'poker.countdown.left': '{clock} restant',
   'poker.roles.open': 'Rôles',
   'poker.roles.title': 'Animation de la salle',
   'poker.theme.title': 'Thème de la salle',
   'poker.start.options': 'Choisir le jeu et les options',
   'poker.roles.everyone': 'Tout le monde anime',
-  'poker.roles.everyoneHint': 'Chacun peut ouvrir un tour et choisir l’estimation. Seule la personne qui a ouvert un tour peut le révéler.',
+  'poker.roles.everyoneHint':
+    'Chacun peut ouvrir un tour et choisir l’estimation. Seule la personne qui a ouvert un tour peut le révéler.',
   'poker.roles.pass': 'Passer le rôle à {name}',
-  'poker.roles.passHint': 'Entre deux tours, le rôle passe tel quel. Au milieu d’un tour, la nouvelle personne rouvre le tour et chacun vote de nouveau.',
+  'poker.roles.passHint':
+    'Entre deux tours, le rôle passe tel quel. Au milieu d’un tour, la nouvelle personne rouvre le tour et chacun vote de nouveau.',
   'poker.roles.none': 'Personne d’autre n’est dans la salle.',
   'poker.summary.open': 'Bilan',
   'poker.summary.title': 'Bilan de la séance',
@@ -233,20 +237,23 @@ export const pokerFr = {
   'poker.stories.readonly': 'Seule la personne qui anime change la liste.',
   'poker.stories.import': 'Importer depuis Jira',
   'poker.jira.title': 'Reporter dans Jira',
-  'poker.jira.hint': 'Estimations des stories qui ont une clé, sous le champ « {field} ». Collez le tableau dans Jira, ou importez le CSV.',
+  'poker.jira.hint':
+    'Estimations des stories qui ont une clé, sous le champ « {field} ». Collez le tableau dans Jira, ou importez le CSV.',
   'poker.jira.copy': 'Copier pour Jira',
   'poker.jira.csv': 'CSV pour Jira',
   'poker.jira.copied': 'Tableau copié, prêt à coller dans Jira',
   'poker.stories.prior': 'Jira : {card}',
   'poker.stories.link': 'Ouvrir {key} dans Jira (nouvel onglet)',
   'poker.import.title': 'Importer depuis Jira',
-  'poker.import.lead': 'Rien n’est envoyé à Jira, et aucun compte n’est nécessaire : collez ce que vous avez copié, ou ouvrez le fichier exporté.',
+  'poker.import.lead':
+    'Rien n’est envoyé à Jira, et aucun compte n’est nécessaire : collez ce que vous avez copié, ou ouvrez le fichier exporté.',
   'poker.import.paste.label': 'Collez la liste copiée dans Jira, ou des clés comme PAY-123',
   'poker.import.paste.hint': 'Dans Jira : copiez les lignes du backlog ou d’une liste de tickets.',
   'poker.import.file.label': 'Ou ouvrez un fichier CSV exporté de Jira (Exporter, CSV, champs actuels)',
   'poker.import.drop': 'Vous pouvez aussi déposer le fichier ici.',
   'poker.import.site.label': 'Site Jira (facultatif)',
-  'poker.import.site.hint': 'Les clés deviennent des liens vers ce site. La salle le garde, chiffré, pour tout le monde.',
+  'poker.import.site.hint':
+    'Les clés deviennent des liens vers ce site. La salle le garde, chiffré, pour tout le monde.',
   'poker.import.site.error': 'Une adresse https comme https://equipe.atlassian.net, sans chemin.',
   'poker.import.column.label': 'Colonne de l’estimation',
   'poker.import.column.none': 'Aucune',
@@ -394,7 +401,8 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.passcode.toggle': 'Protect the room with a passcode',
   'poker.rhythm.title': 'Pace of the rounds',
   'poker.rhythm.autoReveal': 'Reveal as soon as everyone has voted',
-  'poker.rhythm.autoRevealHint': 'The device that opened the round reveals the cards; the Reveal button waits until everyone has voted.',
+  'poker.rhythm.autoRevealHint':
+    'The device that opened the round reveals the cards; the Reveal button waits until everyone has voted.',
   'poker.rhythm.countdown': 'Countdown',
   'poker.rhythm.off': 'None',
   'poker.rhythm.seconds': '{n} s',
@@ -407,9 +415,11 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.theme.title': 'Room theme',
   'poker.start.options': 'Choose the deck and options',
   'poker.roles.everyone': 'Everyone moderates',
-  'poker.roles.everyoneHint': 'Anyone can open a round and keep the estimate. Only the person who opened a round can reveal it.',
+  'poker.roles.everyoneHint':
+    'Anyone can open a round and keep the estimate. Only the person who opened a round can reveal it.',
   'poker.roles.pass': 'Pass the role to {name}',
-  'poker.roles.passHint': 'Between rounds the role simply moves. In the middle of a round the new moderator opens the round again and everybody votes again.',
+  'poker.roles.passHint':
+    'Between rounds the role simply moves. In the middle of a round the new moderator opens the round again and everybody votes again.',
   'poker.roles.none': 'Nobody else is in the room.',
   'poker.summary.open': 'Summary',
   'poker.summary.title': 'Session summary',
@@ -503,14 +513,16 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.stories.readonly': 'Only the moderator changes the list.',
   'poker.stories.import': 'Import from Jira',
   'poker.jira.title': 'Back to Jira',
-  'poker.jira.hint': 'Estimates of the stories that have a key, under the field "{field}". Paste the table into Jira, or import the CSV.',
+  'poker.jira.hint':
+    'Estimates of the stories that have a key, under the field "{field}". Paste the table into Jira, or import the CSV.',
   'poker.jira.copy': 'Copy for Jira',
   'poker.jira.csv': 'CSV for Jira',
   'poker.jira.copied': 'Table copied, ready to paste into Jira',
   'poker.stories.prior': 'Jira: {card}',
   'poker.stories.link': 'Open {key} in Jira (new tab)',
   'poker.import.title': 'Import from Jira',
-  'poker.import.lead': 'Nothing is sent to Jira and no account is needed: paste what you copied, or open the exported file.',
+  'poker.import.lead':
+    'Nothing is sent to Jira and no account is needed: paste what you copied, or open the exported file.',
   'poker.import.paste.label': 'Paste the list copied from Jira, or keys such as PAY-123',
   'poker.import.paste.hint': 'In Jira: copy the rows of the backlog or of a list of issues.',
   'poker.import.file.label': 'Or open a CSV file exported from Jira (Export, CSV, current fields)',
@@ -547,7 +559,9 @@ export const pokerEn: Record<PokerKey, string> = {
 
 /** Text of a key in the current language, with `{name}` placeholders filled. Under `?lang=pseudo` it is the French text made about 40% longer, as everywhere else (K12). */
 export function pt(key: PokerKey, params?: Record<string, string | number>): string {
-  const raw = pseudoLocale.value ? pseudolocalize(pokerFr[key]) : (currentLocale.value === 'en' ? pokerEn : pokerFr)[key]
+  const raw = pseudoLocale.value
+    ? pseudolocalize(pokerFr[key])
+    : (currentLocale.value === 'en' ? pokerEn : pokerFr)[key]
   return params ? raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`)) : raw
 }
 

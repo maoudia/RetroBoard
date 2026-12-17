@@ -3,8 +3,19 @@ import { describe, expect, it } from 'vitest'
 import { TargetError } from '@retroboard/application'
 import { type MemoryTarget, createMemoryTarget } from '@retroboard/testkit'
 import {
-  BACKOFF_BASE_MS, BACKOFF_MAX_MS, COMPACT_BYTES, COMPACT_SEGMENTS, type EngineMemory, KEPT_CHECKPOINTS, type Manifest, RETIRE_AFTER_MS, type SegmentRef,
-  type VaultCrypto, type VaultTarget, boardStream, checkpointPath,
+  BACKOFF_BASE_MS,
+  BACKOFF_MAX_MS,
+  COMPACT_BYTES,
+  COMPACT_SEGMENTS,
+  type EngineMemory,
+  KEPT_CHECKPOINTS,
+  type Manifest,
+  RETIRE_AFTER_MS,
+  type SegmentRef,
+  type VaultCrypto,
+  type VaultTarget,
+  boardStream,
+  checkpointPath,
 } from '../src'
 import { type Device, type Fleet, INFO, type Item, type Kv, fleet } from './vault-helpers'
 
@@ -14,7 +25,8 @@ const B = 'bbbbbbbbbbbbb'
 const X = 'xxxxxxxxxxxxx'
 const Y = 'yyyyyyyyyyyyy'
 const item = (value: string, token: string): Item => ({ value, token })
-const kv = (entries: Record<string, [string, string]>): Kv => Object.fromEntries(Object.entries(entries).map(([k, [v, t]]) => [k, item(v, t)]))
+const kv = (entries: Record<string, [string, string]>): Kv =>
+  Object.fromEntries(Object.entries(entries).map(([k, [v, t]]) => [k, item(v, t)]))
 
 interface Spy {
   readonly target: VaultTarget
@@ -26,17 +38,32 @@ interface Spy {
   /** Called before every put; a rejection stands for the put failing. */
   beforePut?: (path: string, bytes: Uint8Array) => Promise<void> | void
   /** Changes what a listing reports. */
-  listed?: (o: { path: string; size: number; etag: string; modifiedAt?: number }) => { path: string; size: number; etag: string; modifiedAt?: number }
+  listed?: (o: { path: string; size: number; etag: string; modifiedAt?: number }) => {
+    path: string
+    size: number
+    etag: string
+    modifiedAt?: number
+  }
   /** Replaces what a get returns. */
-  fetched?: (path: string, got: { bytes: Uint8Array; etag: string } | null) => { bytes: Uint8Array; etag: string } | null
+  fetched?: (
+    path: string,
+    got: { bytes: Uint8Array; etag: string } | null,
+  ) => { bytes: Uint8Array; etag: string } | null
   reverse: boolean
 }
 
 /** A target that records what it is asked, and can be made to misbehave. */
 function spy(inner: MemoryTarget): Spy {
   const s: Spy = {
-    lists: [], gets: [], puts: [], deletes: [], reverse: false,
-    capabilities: { conditionalPut: inner.capabilities.conditionalPut as 'etag' | 'none', maxObjectBytes: inner.capabilities.maxObjectBytes },
+    lists: [],
+    gets: [],
+    puts: [],
+    deletes: [],
+    reverse: false,
+    capabilities: {
+      conditionalPut: inner.capabilities.conditionalPut as 'etag' | 'none',
+      maxObjectBytes: inner.capabilities.maxObjectBytes,
+    },
     target: null as never,
   }
   const target: VaultTarget = {
@@ -57,7 +84,10 @@ function spy(inner: MemoryTarget): Spy {
       await s.beforePut?.(path, bytes)
       return inner.put(path, bytes, opts)
     },
-    async delete(path) { s.deletes.push(path); await inner.delete(path) },
+    async delete(path) {
+      s.deletes.push(path)
+      await inner.delete(path)
+    },
     stat: (path) => inner.stat(path),
   }
   ;(s as { target: VaultTarget }).target = target
@@ -75,7 +105,14 @@ async function boot(capabilities?: Parameters<typeof createMemoryTarget>[0]) {
 const sidOf = (f: Fleet, stream: string) => f.sealer.streamId(stream)
 const memoryOf = (d: Device): EngineMemory => d.memory.current!
 
-async function putCheckpoint(f: Fleet, stream: string, rand: string, state: unknown, covers: Record<string, number> = {}, body?: string) {
+async function putCheckpoint(
+  f: Fleet,
+  stream: string,
+  rand: string,
+  state: unknown,
+  covers: Record<string, number> = {},
+  body?: string,
+) {
   const sid = await sidOf(f, stream)
   const path = checkpointPath(sid, rand)
   const bytes = await f.sealer.seal('chk', sid, body ?? JSON.stringify({ v: 1, stream, state, covers }))
@@ -83,8 +120,15 @@ async function putCheckpoint(f: Fleet, stream: string, rand: string, state: unkn
   return { path, size: bytes.length }
 }
 
-const segRef = (stream: string, p: { path: string; size: number }, seq: number, at: number): SegmentRef => ({ path: p.path, stream, size: p.size, seq, at })
-const manifestOf = (f: Fleet, device: string, doc: Partial<Manifest> = {}) => f.putManifest(`m/${device}.rbm`, { device, ...doc })
+const segRef = (stream: string, p: { path: string; size: number }, seq: number, at: number): SegmentRef => ({
+  path: p.path,
+  stream,
+  size: p.size,
+  seq,
+  at,
+})
+const manifestOf = (f: Fleet, device: string, doc: Partial<Manifest> = {}) =>
+  f.putManifest(`m/${device}.rbm`, { device, ...doc })
 
 describe('info.json in a pass, edge by edge', () => {
   it('rebuilds a missing info.json from a conflict copy, create-only, and removes the copy', async () => {
@@ -180,7 +224,9 @@ describe('info.json in a pass, edge by edge', () => {
     await a.sync()
     memoryOf(a).info = { ...INFO, settings: { x: { value: 0, updatedTime: 3 } } }
     delete memoryOf(a).infoEtag
-    s.beforePut = (path) => { if (path === 'info.json') throw new TargetError('precondition-failed') }
+    s.beforePut = (path) => {
+      if (path === 'info.json') throw new TargetError('precondition-failed')
+    }
     s.puts.length = 0
     await expect(a.sync()).rejects.toMatchObject({ code: 'precondition-failed' })
     expect(s.puts.filter((p) => p.path === 'info.json')).toHaveLength(3)
@@ -193,9 +239,14 @@ describe('info.json in a pass, edge by edge', () => {
       await a.sync()
       memoryOf(a).info = { ...INFO, settings: { x: { value: 0, updatedTime: 3 } } }
       delete memoryOf(a).infoEtag
-      s.beforePut = (path) => { if (path === 'info.json') throw thrown }
+      s.beforePut = (path) => {
+        if (path === 'info.json') throw thrown
+      }
       s.puts.length = 0
-      const failure = await a.sync().then(() => 'resolved', (e: unknown) => e)
+      const failure = await a.sync().then(
+        () => 'resolved',
+        (e: unknown) => e,
+      )
       expect(failure).toBe(thrown)
       expect(s.puts.filter((p) => p.path === 'info.json')).toHaveLength(1)
     }
@@ -284,7 +335,10 @@ describe('manifests of the other devices', () => {
     const first = await a.sync()
     expect(first.warnings).toEqual(['unreadable-manifest'])
     expect(first.waiting.map((w) => w.path)).toEqual(bad)
-    expect(Object.values(memoryOf(a).waiting).map((w) => [w.tries, w.nextAt - clock.now])).toEqual([[1, BACKOFF_BASE_MS], [1, BACKOFF_BASE_MS]])
+    expect(Object.values(memoryOf(a).waiting).map((w) => [w.tries, w.nextAt - clock.now])).toEqual([
+      [1, BACKOFF_BASE_MS],
+      [1, BACKOFF_BASE_MS],
+    ])
     const t0 = clock.now
     s.gets.length = 0
     clock.now = t0 + BACKOFF_BASE_MS - 1
@@ -321,7 +375,11 @@ describe('manifests of the other devices', () => {
   })
 
   it('keeps the newest manifest of a device that has several, names the duplicate once, and keeps the first of two equal ones', async () => {
-    for (const [mainSeq, copySeq, other, expected] of [[3, 5, 7, 'Copy'], [5, 3, 1, 'Main'], [4, 4, 4, 'Copy']] as const) {
+    for (const [mainSeq, copySeq, other, expected] of [
+      [3, 5, 7, 'Copy'],
+      [5, 3, 1, 'Main'],
+      [4, 4, 4, 'Copy'],
+    ] as const) {
       const { f } = await boot()
       const a = f.device(A)
       await f.putManifest(`m/${X}.rbm`, { device: X, seq: mainSeq, name: 'Main' })
@@ -329,7 +387,10 @@ describe('manifests of the other devices', () => {
       await f.putManifest(`m/${X}.copy-0000000b.rbm`, { device: X, seq: other, name: 'Other' })
       const report = await a.sync()
       expect(report.warnings).toEqual(['duplicate-manifest'])
-      expect(report.devices.map((d) => d.name)).toEqual([`Device ${A}`, expected === 'Copy' && other === 7 ? 'Other' : expected])
+      expect(report.devices.map((d) => d.name)).toEqual([
+        `Device ${A}`,
+        expected === 'Copy' && other === 7 ? 'Other' : expected,
+      ])
       expect(Object.keys(memoryOf(a).manifests)).toHaveLength(1)
     }
   })
@@ -348,8 +409,14 @@ describe('manifests of the other devices', () => {
     const real = f.sealer
     const crypto: VaultCrypto = {
       streamId: (n) => real.streamId(n),
-      seal: (c, s, t) => { calls.push([c, s]); return real.seal(c, s, t) },
-      open: (c, s, b) => { calls.push([c, s]); return real.open(c, s, b) },
+      seal: (c, s, t) => {
+        calls.push([c, s])
+        return real.seal(c, s, t)
+      },
+      open: (c, s, b) => {
+        calls.push([c, s])
+        return real.open(c, s, b)
+      },
     }
     const a = f.device(A, { crypto })
     const b = f.device(B, { crypto })
@@ -366,16 +433,45 @@ describe('manifests of the other devices', () => {
 describe('pulling a stream, edge by edge', () => {
   it('applies the newest checkpoint only, the higher path first when two are equally new, and the newer first when paths run the other way', async () => {
     const cases: [string, { rand: string; at: number; state: Kv }[], string][] = [
-      ['newer first', [{ rand: 'aaaaaaaa', at: 10, state: kv({ k: ['old', '1'] }) }, { rand: 'bbbbbbbb', at: 20, state: kv({ k: ['new', '2'] }) }], 'new'],
-      ['newer first, with the path running the other way', [{ rand: 'bbbbbbbb', at: 10, state: kv({ k: ['old', '1'] }) }, { rand: 'aaaaaaaa', at: 20, state: kv({ k: ['new', '2'] }) }], 'new'],
-      ['equally new, the higher path first', [{ rand: 'aaaaaaaa', at: 10, state: kv({ k: ['low', '1'] }) }, { rand: 'bbbbbbbb', at: 10, state: kv({ k: ['high', '2'] }) }], 'high'],
-      ['equally new, listed the other way', [{ rand: 'bbbbbbbb', at: 10, state: kv({ k: ['high', '2'] }) }, { rand: 'aaaaaaaa', at: 10, state: kv({ k: ['low', '1'] }) }], 'high'],
+      [
+        'newer first',
+        [
+          { rand: 'aaaaaaaa', at: 10, state: kv({ k: ['old', '1'] }) },
+          { rand: 'bbbbbbbb', at: 20, state: kv({ k: ['new', '2'] }) },
+        ],
+        'new',
+      ],
+      [
+        'newer first, with the path running the other way',
+        [
+          { rand: 'bbbbbbbb', at: 10, state: kv({ k: ['old', '1'] }) },
+          { rand: 'aaaaaaaa', at: 20, state: kv({ k: ['new', '2'] }) },
+        ],
+        'new',
+      ],
+      [
+        'equally new, the higher path first',
+        [
+          { rand: 'aaaaaaaa', at: 10, state: kv({ k: ['low', '1'] }) },
+          { rand: 'bbbbbbbb', at: 10, state: kv({ k: ['high', '2'] }) },
+        ],
+        'high',
+      ],
+      [
+        'equally new, listed the other way',
+        [
+          { rand: 'bbbbbbbb', at: 10, state: kv({ k: ['high', '2'] }) },
+          { rand: 'aaaaaaaa', at: 10, state: kv({ k: ['low', '1'] }) },
+        ],
+        'high',
+      ],
     ]
     for (const [why, cps, expected] of cases) {
       const { f } = await boot()
       const b = f.device(B)
       const refs = []
-      for (const c of cps) refs.push({ ...(await putCheckpoint(f, 'library', c.rand, c.state)), stream: 'library', at: c.at, covers: {} })
+      for (const c of cps)
+        refs.push({ ...(await putCheckpoint(f, 'library', c.rand, c.state)), stream: 'library', at: c.at, covers: {} })
       await manifestOf(f, X, { checkpoints: refs })
       const report = await b.sync()
       expect(b.local.get('library').k?.value, why).toBe(expected)
@@ -387,20 +483,58 @@ describe('pulling a stream, edge by edge', () => {
   it('falls back to the checkpoint before when the newest one cannot be used', async () => {
     const good = kv({ k: ['good', '1'] })
     const bodies: [string, (f: Fleet) => Promise<{ path: string; size: number }>][] = [
-      ['not authentic', async (f) => { const c = await putCheckpoint(f, 'library', 'cccccccc', good); await f.target.put(c.path, new Uint8Array(c.size).fill(1)); return c }],
-      ['another version', (f) => putCheckpoint(f, 'library', 'cccccccc', good, {}, JSON.stringify({ v: 2, stream: 'library', state: good, covers: {} }))],
-      ['another stream', (f) => putCheckpoint(f, 'library', 'cccccccc', good, {}, JSON.stringify({ v: 1, stream: 'settings', state: good, covers: {} }))],
+      [
+        'not authentic',
+        async (f) => {
+          const c = await putCheckpoint(f, 'library', 'cccccccc', good)
+          await f.target.put(c.path, new Uint8Array(c.size).fill(1))
+          return c
+        },
+      ],
+      [
+        'another version',
+        (f) =>
+          putCheckpoint(
+            f,
+            'library',
+            'cccccccc',
+            good,
+            {},
+            JSON.stringify({ v: 2, stream: 'library', state: good, covers: {} }),
+          ),
+      ],
+      [
+        'another stream',
+        (f) =>
+          putCheckpoint(
+            f,
+            'library',
+            'cccccccc',
+            good,
+            {},
+            JSON.stringify({ v: 1, stream: 'settings', state: good, covers: {} }),
+          ),
+      ],
       ['not an object', (f) => putCheckpoint(f, 'library', 'cccccccc', good, {}, '[]')],
       ['null', (f) => putCheckpoint(f, 'library', 'cccccccc', good, {}, 'null')],
       ['a state that is not one', (f) => putCheckpoint(f, 'library', 'cccccccc', 'x')],
-      ['no covers', (f) => putCheckpoint(f, 'library', 'cccccccc', good, {}, JSON.stringify({ v: 1, stream: 'library', state: good }))],
+      [
+        'no covers',
+        (f) =>
+          putCheckpoint(f, 'library', 'cccccccc', good, {}, JSON.stringify({ v: 1, stream: 'library', state: good })),
+      ],
     ]
     for (const [why, make] of bodies) {
       const { f } = await boot()
       const b = f.device(B)
       const older = await putCheckpoint(f, 'library', 'aaaaaaaa', good, { [X]: 2 })
       const newest = await make(f)
-      await manifestOf(f, X, { checkpoints: [{ ...older, stream: 'library', at: 10, covers: { [X]: 2 } }, { ...newest, stream: 'library', at: 20, covers: { [X]: 4 } }] })
+      await manifestOf(f, X, {
+        checkpoints: [
+          { ...older, stream: 'library', at: 10, covers: { [X]: 2 } },
+          { ...newest, stream: 'library', at: 20, covers: { [X]: 4 } },
+        ],
+      })
       const report = await b.sync()
       expect(b.local.get('library'), why).toEqual(good)
       expect(report.pulled, why).toBe(1)
@@ -414,7 +548,12 @@ describe('pulling a stream, edge by edge', () => {
     const b = f.device(B, { target: s.target })
     const lib = await putCheckpoint(f, 'library', 'aaaaaaaa', kv({ k: ['v', '1'] }), { [X]: 3, [Y]: 7 })
     const other = await putCheckpoint(f, 'settings', 'aaaaaaaa', kv({ s: ['v', '1'] }))
-    await manifestOf(f, X, { checkpoints: [{ ...lib, stream: 'library', at: 10, covers: { [X]: 3, [Y]: 7 } }, { ...other, stream: 'settings', at: 99, covers: {} }] })
+    await manifestOf(f, X, {
+      checkpoints: [
+        { ...lib, stream: 'library', at: 10, covers: { [X]: 3, [Y]: 7 } },
+        { ...other, stream: 'settings', at: 99, covers: {} },
+      ],
+    })
     await b.sync() // creates the memory
     s.gets.length = 0
     memoryOf(b).streams.library = { covers: { [X]: 10 }, applied: [] }
@@ -435,7 +574,10 @@ describe('pulling a stream, edge by edge', () => {
     const cp = await putCheckpoint(f, 'library', 'aaaaaaaa', kv({ a: ['1', '1'] }), { [X]: 3 })
     const covered = await f.putSegment('library', X, 3, kv({ c: ['3', '3'] }))
     const next = await f.putSegment('library', X, 4, kv({ d: ['4', '4'] }))
-    await manifestOf(f, X, { checkpoints: [{ ...cp, stream: 'library', at: 10, covers: { [X]: 3 } }], segments: [segRef('library', covered, 3, 11), segRef('library', next, 4, 12)] })
+    await manifestOf(f, X, {
+      checkpoints: [{ ...cp, stream: 'library', at: 10, covers: { [X]: 3 } }],
+      segments: [segRef('library', covered, 3, 11), segRef('library', next, 4, 12)],
+    })
     const report = await b.sync()
     expect(s.gets).toContain(next.path)
     expect(s.gets).not.toContain(covered.path)
@@ -449,14 +591,18 @@ describe('pulling a stream, edge by edge', () => {
     const s1 = await f.putSegment('library', X, 1, kv({ one: ['1', '1'] }))
     const s2 = await f.putSegment('library', X, 2, kv({ two: ['2', '2'] }))
     const s3 = await f.putSegment('library', X, 3, kv({ three: ['3', '3'] }))
-    await manifestOf(f, X, { segments: [segRef('library', s1, 1, 20), segRef('library', s3, 3, 10), segRef('library', s2, 2, 10)] })
+    await manifestOf(f, X, {
+      segments: [segRef('library', s1, 1, 20), segRef('library', s3, 3, 10), segRef('library', s2, 2, 10)],
+    })
     await b.sync()
     expect(b.local.applied.map((a) => Object.keys(a.delta as Kv)[0])).toEqual(['two', 'three', 'one'])
     await b.sync()
     expect(b.local.applied).toHaveLength(3)
     // The same, listed the other way round.
     const c = f.device('ccccccccccccc')
-    await manifestOf(f, X, { segments: [segRef('library', s2, 2, 10), segRef('library', s3, 3, 10), segRef('library', s1, 1, 20)] })
+    await manifestOf(f, X, {
+      segments: [segRef('library', s2, 2, 10), segRef('library', s3, 3, 10), segRef('library', s1, 1, 20)],
+    })
     await c.sync()
     expect(c.local.applied.map((a) => Object.keys(a.delta as Kv)[0])).toEqual(['two', 'three', 'one'])
   })
@@ -489,7 +635,10 @@ describe('pulling a stream, edge by edge', () => {
     const { f, clock } = await boot()
     const a = f.device(A)
     const b = f.device(B)
-    for (let i = 0; i < 3; i++) { a.local.set('library', `k${i}`, 'v', `000${i}`); await a.sync() }
+    for (let i = 0; i < 3; i++) {
+      a.local.set('library', `k${i}`, 'v', `000${i}`)
+      await a.sync()
+    }
     await b.sync()
     expect(memoryOf(b).streams.library?.applied).toHaveLength(3)
     a.local.set('library', 'k3', 'v', '0003')
@@ -508,7 +657,13 @@ describe('pulling a stream, edge by edge', () => {
       ['not an object', '[]'],
       ['null', 'null'],
       ['a delta that is not one', JSON.stringify({ v: 1, stream: 'library', device: X, seq: 1, delta: 'x' })],
-      ['another size than the manifest says', async (f) => { const s = await f.putSegment('library', X, 1, kv({ k: ['v', '1'] })); return { ...s, size: s.size + 1 } }],
+      [
+        'another size than the manifest says',
+        async (f) => {
+          const s = await f.putSegment('library', X, 1, kv({ k: ['v', '1'] }))
+          return { ...s, size: s.size + 1 }
+        },
+      ],
     ]
     for (const [why, body] of bodies) {
       const { f } = await boot()
@@ -517,7 +672,10 @@ describe('pulling a stream, edge by edge', () => {
       await manifestOf(f, X, { segments: [segRef('library', seg, 1, 5)] })
       const report = await b.sync()
       expect(b.local.applied, why).toEqual([])
-      expect(report.waiting.map((w) => w.path), why).toEqual([seg.path])
+      expect(
+        report.waiting.map((w) => w.path),
+        why,
+      ).toEqual([seg.path])
       expect(memoryOf(b).waiting[seg.path]?.tries, why).toBe(1)
     }
   })
@@ -549,7 +707,10 @@ describe('pulling a stream, edge by edge', () => {
   it('a stream the app has no codec for is neither pulled nor pushed', async () => {
     const { f } = await boot()
     const a = f.device(A)
-    a.local.codec = (stream: string) => (stream === 'ghost' ? null : (Object.getPrototypeOf(a.local) as { codec(s: string): unknown }).codec.call(a.local, stream)) as never
+    a.local.codec = (stream: string) =>
+      (stream === 'ghost'
+        ? null
+        : (Object.getPrototypeOf(a.local) as { codec(s: string): unknown }).codec.call(a.local, stream)) as never
     a.local.eagerStreams = ['ghost', 'library']
     a.local.data.set('ghost', { x: 1 })
     a.local.set('library', 'k', 'v', '0001')
@@ -575,7 +736,9 @@ describe('pulling a stream, edge by edge', () => {
     const b = f.device(B)
     const seg = await f.putSegment('library', X, 1, kv({ k: ['v', '1'] }))
     await manifestOf(f, X, { segments: [segRef('library', seg, 1, 5)] })
-    b.local.apply = async () => { throw new Error('disk full') }
+    b.local.apply = async () => {
+      throw new Error('disk full')
+    }
     await expect(b.sync()).rejects.toThrow('disk full')
     expect(memoryOf(b).streams.library).toEqual({ covers: {}, applied: [] })
   })
@@ -630,7 +793,14 @@ describe('pushing, edge by edge', () => {
   it('names a stream to the target once, and not at all when it has nothing to push', async () => {
     const { f } = await boot()
     const ids: string[] = []
-    const crypto: VaultCrypto = { streamId: (n) => { ids.push(n); return f.sealer.streamId(n) }, seal: (c, s, t) => f.sealer.seal(c, s, t), open: (c, s, b) => f.sealer.open(c, s, b) }
+    const crypto: VaultCrypto = {
+      streamId: (n) => {
+        ids.push(n)
+        return f.sealer.streamId(n)
+      },
+      seal: (c, s, t) => f.sealer.seal(c, s, t),
+      open: (c, s, b) => f.sealer.open(c, s, b),
+    }
     const a = f.device(A, { crypto })
     await a.sync()
     expect(ids).toEqual([])
@@ -646,7 +816,12 @@ describe('pushing, edge by edge', () => {
     const { f, target, spy: s } = await boot()
     const a = f.device(A, { target: s.target })
     a.local.set('library', 'k', 'v', '0001')
-    s.beforePut = (path) => { if (path.startsWith('s/')) { s.beforePut = undefined; throw new TargetError('unreachable') } }
+    s.beforePut = (path) => {
+      if (path.startsWith('s/')) {
+        s.beforePut = undefined
+        throw new TargetError('unreachable')
+      }
+    }
     await expect(a.sync()).rejects.toThrow('unreachable')
     expect(memoryOf(a).pending).toHaveLength(1)
     const report = await a.sync()
@@ -682,7 +857,10 @@ describe('pushing, edge by edge', () => {
 })
 
 describe('compaction, edge by edge', () => {
-  const write = async (d: Device, stream: string, key: string, token = key) => { d.local.set(stream, key, 'v', token); await d.sync() }
+  const write = async (d: Device, stream: string, key: string, token = key) => {
+    d.local.set(stream, key, 'v', token)
+    await d.sync()
+  }
 
   it('compacts past 20 live segments, not at 20, and a forced stream only when it has a live segment', async () => {
     const { f, target } = await boot()
@@ -713,7 +891,10 @@ describe('compaction, edge by edge', () => {
     memoryOf(a).own.segments = [{ ...seg, size: COMPACT_BYTES }]
     await a.sync()
     expect(checkpoints()).toBe(0)
-    memoryOf(a).own.segments = [{ ...seg, size: COMPACT_BYTES - 10 }, { ...seg, path: `${seg.path}x`, size: 11 }]
+    memoryOf(a).own.segments = [
+      { ...seg, size: COMPACT_BYTES - 10 },
+      { ...seg, path: `${seg.path}x`, size: 11 },
+    ]
     await a.sync()
     expect(checkpoints()).toBe(1)
   })
@@ -765,7 +946,11 @@ describe('compaction, edge by edge', () => {
   })
 
   it('writes no checkpoint while another device has a segment of the stream this one has not applied, and one when it is covered', async () => {
-    for (const [seq, covered, expected] of [[3, 3, 1], [4, 3, 0], [3, 2, 0]] as const) {
+    for (const [seq, covered, expected] of [
+      [3, 3, 1],
+      [4, 3, 0],
+      [3, 2, 0],
+    ] as const) {
       const { f, target } = await boot()
       const a = f.device(A)
       a.local.set('library', 'k', 'v', '0001')
@@ -773,7 +958,10 @@ describe('compaction, edge by edge', () => {
       const cp = await putCheckpoint(f, 'library', 'aaaaaaaa', kv({ c: ['v', '1'] }), { [X]: covered })
       const seg = await f.putSegment('library', X, seq, kv({ z: ['v', '1'] }))
       await target.delete(seg.path)
-      await manifestOf(f, X, { checkpoints: [{ ...cp, stream: 'library', at: 1, covers: { [X]: covered } }], segments: [segRef('library', seg, seq, 5)] })
+      await manifestOf(f, X, {
+        checkpoints: [{ ...cp, stream: 'library', at: 1, covers: { [X]: covered } }],
+        segments: [segRef('library', seg, seq, 5)],
+      })
       await a.sync({ compact: ['library'] })
       const mine = [...target.objects().keys()].filter((p) => p.endsWith('.rbc') && p !== cp.path).length
       expect(mine, `seq ${seq}, covered ${covered}`).toBe(expected)
@@ -809,7 +997,10 @@ describe('compaction, edge by edge', () => {
   })
 
   async function open(f: Fleet, stream: string, bytes: Uint8Array) {
-    return JSON.parse((await f.sealer.open('chk', await sidOf(f, stream), bytes))!) as { state: Kv; covers: Record<string, number> }
+    return JSON.parse((await f.sealer.open('chk', await sidOf(f, stream), bytes))!) as {
+      state: Kv
+      covers: Record<string, number>
+    }
   }
 
   it('records in a checkpoint the highest sequence of each device in that stream, and keeps what an earlier checkpoint covered', async () => {
@@ -817,22 +1008,32 @@ describe('compaction, edge by edge', () => {
     const a = f.device(A)
     const x = f.device(X)
     x.local.eagerStreams = ['library', 'settings']
-    for (let i = 1; i <= 3; i++) { x.local.set('library', `x${i}`, 'v', `000${i}`); await x.sync() }
+    for (let i = 1; i <= 3; i++) {
+      x.local.set('library', `x${i}`, 'v', `000${i}`)
+      await x.sync()
+    }
     x.local.set('settings', 's', 'v', '0001')
     await x.sync()
     x.local.set('settings', 's2', 'v', '0002')
     await x.sync()
     const earlier = await putCheckpoint(f, 'library', 'eeeeeeee', kv({ e: ['v', '1'] }), { [Y]: 5 })
-    await manifestOf(f, Y, { checkpoints: [{ ...earlier, stream: 'library', at: 1, covers: { [Y]: 5 } }], segments: [segRef('library', { path: 's/gone', size: 1 }, 2, 1)] })
+    await manifestOf(f, Y, {
+      checkpoints: [{ ...earlier, stream: 'library', at: 1, covers: { [Y]: 5 } }],
+      segments: [segRef('library', { path: 's/gone', size: 1 }, 2, 1)],
+    })
     a.local.set('library', 'own', 'v', '0001')
     await a.sync()
     a.local.set('library', 'own2', 'v', '0002')
     a.local.eagerStreams = ['library', 'settings']
     a.local.set('settings', 'mine', 'v', '0001')
     await a.sync({ compact: ['library'] })
-    const written = [...target.objects()].filter(([p]) => p.endsWith('.rbc') && p.includes(`/c-`) && p !== earlier.path && p.startsWith(`s/${''}`))
+    const written = [...target.objects()].filter(
+      ([p]) => p.endsWith('.rbc') && p.includes(`/c-`) && p !== earlier.path && p.startsWith(`s/${''}`),
+    )
     const cps = []
-    for (const [p, bytes] of written) if (p.startsWith(`s/${await sidOf(f, 'library')}/`) && p !== earlier.path) cps.push(await open(f, 'library', bytes))
+    for (const [p, bytes] of written)
+      if (p.startsWith(`s/${await sidOf(f, 'library')}/`) && p !== earlier.path)
+        cps.push(await open(f, 'library', bytes))
     expect(cps).toHaveLength(1)
     const mem = memoryOf(a)
     const libSegs = mem.own.segments.filter((s) => s.stream === 'library').map((s) => s.seq)
@@ -856,7 +1057,10 @@ describe('compaction, edge by edge', () => {
     await a.sync()
     const t2 = clock.now
     await a.sync({ compact: ['settings'] })
-    const byStream = (stream: string) => memoryOf(a).own.segments.filter((s) => s.stream === stream).map((s) => s.retiredAt)
+    const byStream = (stream: string) =>
+      memoryOf(a)
+        .own.segments.filter((s) => s.stream === stream)
+        .map((s) => s.retiredAt)
     expect(byStream('settings')).toEqual([t2])
     expect(byStream('library')).toEqual([t1, undefined])
     clock.now += 1000
@@ -892,7 +1096,8 @@ describe('compaction, edge by edge', () => {
       let n = 0
       const a = f.device(A, { random: () => random(n++) })
       a.local.eagerStreams = ['library', 'settings']
-      const paths = (stream: string) => sidOf(f, stream).then((sid) => [...target.objects().keys()].filter((p) => p.startsWith(`s/${sid}/c-`)))
+      const paths = (stream: string) =>
+        sidOf(f, stream).then((sid) => [...target.objects().keys()].filter((p) => p.startsWith(`s/${sid}/c-`)))
       for (let i = 0; i < 3; i++) {
         a.local.set('settings', `s${i}`, 'v', `000${i}`)
         await a.sync({ compact: ['settings'] })
@@ -901,7 +1106,9 @@ describe('compaction, edge by edge', () => {
       const settings = await paths('settings')
       expect(settings, why).toHaveLength(KEPT_CHECKPOINTS)
       // The oldest is the first made (or, made at once, the lowest name) and is gone.
-      const made = memoryOf(a).own.checkpoints.map((c) => c.path).sort()
+      const made = memoryOf(a)
+        .own.checkpoints.map((c) => c.path)
+        .sort()
       expect(settings.sort(), why).toEqual(made)
       a.local.set('library', 'l', 'v', '0001')
       await a.sync({ compact: ['library'] })
@@ -912,7 +1119,12 @@ describe('compaction, edge by edge', () => {
   })
 
   it('drops the oldest checkpoint by time, even when its name sorts last, and by name when they are equally old', async () => {
-    for (const [apart, ascending] of [[true, false], [false, false], [true, true], [false, true]] as const) {
+    for (const [apart, ascending] of [
+      [true, false],
+      [false, false],
+      [true, true],
+      [false, true],
+    ] as const) {
       const { f, clock } = await boot()
       let n = 0
       // Every file takes the next lower name (the segment f, the checkpoint e, the segment d, the checkpoint c, and so on), or the next higher.
@@ -923,9 +1135,15 @@ describe('compaction, edge by edge', () => {
         await a.sync({ compact: ['settings'] })
         if (apart) clock.now += 1000
       }
-      const kept = memoryOf(a).own.checkpoints.map((c) => c.path.replace(/.*c-/, '').replace('.rbc', '')).sort()
+      const kept = memoryOf(a)
+        .own.checkpoints.map((c) => c.path.replace(/.*c-/, '').replace('.rbc', ''))
+        .sort()
       // The oldest goes: the first made when they are apart, the lowest name when made at once.
-      const expected = ascending ? ['30000000', '50000000'] : apart ? ['a0000000', 'c0000000'] : ['c0000000', 'e0000000']
+      const expected = ascending
+        ? ['30000000', '50000000']
+        : apart
+          ? ['a0000000', 'c0000000']
+          : ['c0000000', 'e0000000']
       expect(kept, `${apart} ${ascending}`).toEqual(expected)
     }
   })
@@ -955,14 +1173,25 @@ describe('what a pass reports', () => {
   it('lists the devices with this one first and the others by id whatever order the target gives them', async () => {
     const { f, spy: s } = await boot()
     const me = f.device('mmmmmmmmmmmmm', { target: s.target })
-    for (const id of ['zzzzzzzzzzzzz', 'aaaaaaaaaaaaa', 'kkkkkkkkkkkkk', 'ccccccccccccc']) await manifestOf(f, id, { name: `Name ${id}`, updatedAt: 5 })
+    for (const id of ['zzzzzzzzzzzzz', 'aaaaaaaaaaaaa', 'kkkkkkkkkkkkk', 'ccccccccccccc'])
+      await manifestOf(f, id, { name: `Name ${id}`, updatedAt: 5 })
     const order = ['mmmmmmmmmmmmm', 'aaaaaaaaaaaaa', 'ccccccccccccc', 'kkkkkkkkkkkkk', 'zzzzzzzzzzzzz']
     expect((await me.sync()).devices.map((d) => d.device)).toEqual(order)
     s.reverse = true
     const report = await f.device('mmmmmmmmmmmmm', { target: s.target }).sync()
     expect(report.devices.map((d) => [d.device, d.self])).toEqual(order.map((id) => [id, id === 'mmmmmmmmmmmmm']))
-    expect(report.devices[1]).toEqual({ device: 'aaaaaaaaaaaaa', name: 'Name aaaaaaaaaaaaa', updatedAt: 5, self: false })
-    expect(report.devices[0]).toEqual({ device: 'mmmmmmmmmmmmm', name: 'Device mmmmmmmmmmmmm', updatedAt: f.clock.now, self: true })
+    expect(report.devices[1]).toEqual({
+      device: 'aaaaaaaaaaaaa',
+      name: 'Name aaaaaaaaaaaaa',
+      updatedAt: 5,
+      self: false,
+    })
+    expect(report.devices[0]).toEqual({
+      device: 'mmmmmmmmmmmmm',
+      name: 'Device mmmmmmmmmmmmm',
+      updatedAt: f.clock.now,
+      self: true,
+    })
   })
 
   it('lists the streams the other devices name once each, in order, and the files that wait by path', async () => {
@@ -978,7 +1207,11 @@ describe('what a pass reports', () => {
     expect(report.streams).toEqual([boardStream('b1'), 'library', 'settings'])
     // Four files that are not there, in an order that is neither their name's nor the reverse of it.
     const sid = await sidOf(f, 'library')
-    const lost = ['w', 'y', 'x', 'z'].map((c, i) => ({ path: `s/${sid}/${c}${c}${c}${c}-00000001-aaaaaaaa.rbs`, size: 1, i }))
+    const lost = ['w', 'y', 'x', 'z'].map((c, i) => ({
+      path: `s/${sid}/${c}${c}${c}${c}-00000001-aaaaaaaa.rbs`,
+      size: 1,
+      i,
+    }))
     await manifestOf(f, X, { segments: lost.map((l) => segRef('library', l, 1, 10 + l.i)) })
     const again = await a.sync()
     expect(again.waiting.map((w) => w.path)).toEqual(lost.map((l) => l.path).sort())
@@ -1031,7 +1264,16 @@ describe('deleting', () => {
     expect(s.lists).toEqual(['s/', 'm/', 'info'])
     expect(target.objects().size).toBe(0)
     expect(memoryOf(a)).toEqual({
-      v: 1, highestInfoTime: 0, seq: 0, own: { segments: [], checkpoints: [], manifestSeq: 0, dirty: false }, pending: [], known: {}, streams: {}, manifests: {}, opened: [], waiting: {},
+      v: 1,
+      highestInfoTime: 0,
+      seq: 0,
+      own: { segments: [], checkpoints: [], manifestSeq: 0, dirty: false },
+      pending: [],
+      known: {},
+      streams: {},
+      manifests: {},
+      opened: [],
+      waiting: {},
     })
   })
 })

@@ -25,7 +25,9 @@ test.describe('rename a participant (facilitator)', () => {
 
     // The menu closes behind the dialog: open it again.
     await page.getByTestId('btn-participants').click()
-    await expect(page.getByTestId('peers').locator('li', { hasText: 'Sam' })).toContainText("nom modifié par l'animateur")
+    await expect(page.getByTestId('peers').locator('li', { hasText: 'Sam' })).toContainText(
+      "nom modifié par l'animateur",
+    )
     await expect(noteByText(page, 'Signed idea')).toContainText('Sam')
     // Bob sees it too (on his own board and notes).
     await expect(noteByText(bob.page, 'Signed idea')).toContainText('Sam')
@@ -69,7 +71,10 @@ test.describe('rename a participant (facilitator)', () => {
 test.describe('reveal all drafts', () => {
   test.skip(({ isMobile }) => isMobile, 'facilitator toolbar is covered on desktop')
 
-  test('a countdown for everyone, then each person publishes their drafts unless they keep them private', async ({ page, browser }) => {
+  test('a countdown for everyone, then each person publishes their drafts unless they keep them private', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     const bob = await join(browser, await shareUrl(page), 'Bob')
     const draft = async (p: import('@playwright/test').Page, text: string) => {

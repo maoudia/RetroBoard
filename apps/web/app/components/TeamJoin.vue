@@ -7,7 +7,12 @@ const { t } = useT()
 const team = useTeamStore()
 const { push } = useToasts()
 const pending = ref<TeamShare | null>(null)
-const asking = computed({ get: () => pending.value !== null, set: (v) => { if (!v) leave() } })
+const asking = computed({
+  get: () => pending.value !== null,
+  set: (v) => {
+    if (!v) leave()
+  },
+})
 
 function leave() {
   pending.value = null
@@ -16,7 +21,10 @@ function leave() {
 onMounted(async () => {
   const share = await teamFromHash(window.location.hash)
   if (share) pending.value = share
-  else { push(t('team.share.invalid'), 'warn'); leave() }
+  else {
+    push(t('team.share.invalid'), 'warn')
+    leave()
+  }
 })
 function join() {
   const share = pending.value
@@ -28,5 +36,12 @@ function join() {
 </script>
 
 <template>
-  <ConfirmDialog v-model:open="asking" :title="t('team.join.title')" :message="t('team.join.msg', { name: pending?.name ?? '' })" :confirm-label="t('team.join.ok')" confirm-icon="lucide:users" @confirm="join" />
+  <ConfirmDialog
+    v-model:open="asking"
+    :title="t('team.join.title')"
+    :message="t('team.join.msg', { name: pending?.name ?? '' })"
+    :confirm-label="t('team.join.ok')"
+    confirm-icon="lucide:users"
+    @confirm="join"
+  />
 </template>

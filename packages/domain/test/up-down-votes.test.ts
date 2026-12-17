@@ -7,10 +7,13 @@ function board(style: 'updown' | 'dots' = 'updown') {
   h.run({ t: 'note.add', columnId: h.col(0), text: 'a' })
   h.run({ t: 'note.add', columnId: h.col(0), text: 'b' })
   if (style === 'updown') h.run({ t: 'settings.update', voteStyle: 'updown' })
-  const [a, b] = Object.values(h.state.notes).sort((x, y) => x.text.localeCompare(y.text)).map((n) => n.id) as [string, string]
+  const [a, b] = Object.values(h.state.notes)
+    .sort((x, y) => x.text.localeCompare(y.text))
+    .map((n) => n.id) as [string, string]
   return { h, a, b }
 }
-const note = (h: ReturnType<typeof harness>, id: string, cid = alice.cid) => buildSnapshot(h.state, { cid }, [], h.now).notes.find((n) => n.id === id)!
+const note = (h: ReturnType<typeof harness>, id: string, cid = alice.cid) =>
+  buildSnapshot(h.state, { cid }, [], h.now).notes.find((n) => n.id === id)!
 
 describe('up and down votes', () => {
   it('uses dots by default and refuses up and down commands', () => {
@@ -94,12 +97,17 @@ describe('up and down votes', () => {
 
   it('is exclusive with the sealed ballot', () => {
     const { h } = board()
-    expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: 'A'.repeat(43) })).toEqual({ ok: false, error: 'invalid' })
+    expect(h.run({ t: 'settings.update', sealedBallot: true, ballotKey: 'A'.repeat(43) })).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
   })
 
   it('is chosen at creation by board.init', () => {
     const h = harness()
-    expect(h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'clean', voteStyle: 'updown' }).ok).toBe(true)
+    expect(
+      h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'clean', voteStyle: 'updown' }).ok,
+    ).toBe(true)
     expect(h.state.settings.voteStyle).toBe('updown')
   })
 
@@ -139,7 +147,10 @@ describe('up and down votes', () => {
     h.run({ t: 'vote.up', kind: 'cluster', id: g2 })
     h.run({ t: 'group.merge', id: g2, ontoId: g1 })
     expect(h.state.groups[g1]!.downVoters).toBeUndefined()
-    expect(buildSnapshot(h.state, { cid: alice.cid }, [], h.now).groups.find((x) => x.id === g1)).toMatchObject({ ups: 1, downs: 0 })
+    expect(buildSnapshot(h.state, { cid: alice.cid }, [], h.now).groups.find((x) => x.id === g1)).toMatchObject({
+      ups: 1,
+      downs: 0,
+    })
   })
 
   it('shows no count for an idea in a column that is not votable, and hides counts for clusters when secret', () => {
@@ -154,6 +165,11 @@ describe('up and down votes', () => {
     expect(snap().groups.find((x) => x.id === gid)).toMatchObject({ votes: 0, ups: 0, downs: 0, myChoice: null })
     h.run({ t: 'column.update', id: h.col(0), votable: true })
     h.run({ t: 'settings.update', secretVoting: true })
-    expect(snap().groups.find((x) => x.id === gid)).toMatchObject({ votes: null, ups: null, downs: null, myChoice: 'down' })
+    expect(snap().groups.find((x) => x.id === gid)).toMatchObject({
+      votes: null,
+      ups: null,
+      downs: null,
+      myChoice: 'down',
+    })
   })
 })

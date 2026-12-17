@@ -17,16 +17,27 @@ The key stays on this machine: the relay only receives encrypted envelopes.`
 
 async function main(): Promise<void> {
   const [first] = process.argv.slice(2)
-  if (first === '--help' || first === '-h') { console.log(HELP); return }
-  if (first === '--version') { console.log(pkg.version); return }
+  if (first === '--help' || first === '-h') {
+    console.log(HELP)
+    return
+  }
+  if (first === '--version') {
+    console.log(pkg.version)
+    return
+  }
   const link = first ?? process.env.RETROBOARD_INVITE
   if (!link) throw new Error('No invitation link. Set RETROBOARD_INVITE or run with --help.')
-  const board = new BoardClient(readAgentLink(link), { ...(process.env.RETROBOARD_PASSCODE ? { passcode: process.env.RETROBOARD_PASSCODE } : {}) })
+  const board = new BoardClient(readAgentLink(link), {
+    ...(process.env.RETROBOARD_PASSCODE ? { passcode: process.env.RETROBOARD_PASSCODE } : {}),
+  })
   await board.connect()
   const server = createServer(board, pkg.version)
   const transport = new StdioServerTransport()
   transport.onclose = () => board.close()
-  process.stdin.on('end', () => { board.close(); process.exit(0) })
+  process.stdin.on('end', () => {
+    board.close()
+    process.exit(0)
+  })
   await server.connect(transport)
 }
 

@@ -5,7 +5,17 @@
  * The repository must be private: it is checked at connect and at the start of every pass, and a public one stops sync.
  */
 import { type ObjectInfo, type SyncTargetPort, TargetError } from '@retroboard/application'
-import { type RemoteDeps, type RemoteRequest, bytesOf, checkPath, checkPrefix, createSender, jsonOf, refusal, retryAfterMs } from './shared'
+import {
+  type RemoteDeps,
+  type RemoteRequest,
+  bytesOf,
+  checkPath,
+  checkPrefix,
+  createSender,
+  jsonOf,
+  refusal,
+  retryAfterMs,
+} from './shared'
 
 export interface GithubSettings {
   /** `owner/name`. */
@@ -25,10 +35,19 @@ const MARKER = '.retroboard'
 
 export type GithubRefusal = 'public'
 /** A repository that anyone can read is refused: `forbidden`, with the reason. */
-export const publicRepository = (): TargetError => new TargetError('forbidden', { cause: 'public' satisfies GithubRefusal })
+export const publicRepository = (): TargetError =>
+  new TargetError('forbidden', { cause: 'public' satisfies GithubRefusal })
 
-interface Entry { readonly sha: string; readonly size: number }
-interface Head { commit: string; tree: string; etag: string; entries: Map<string, Entry> }
+interface Entry {
+  readonly sha: string
+  readonly size: number
+}
+interface Head {
+  commit: string
+  tree: string
+  etag: string
+  entries: Map<string, Entry>
+}
 
 const toBase64 = (bytes: Uint8Array): string => {
   let text = ''
@@ -50,11 +69,24 @@ export function createGithubTarget(settings: GithubSettings, deps: RemoteDeps): 
   const pending = new Map<string, Entry | null>()
 
   async function call(url: string, init: RemoteRequest = {}): Promise<Response> {
-    const res = await send(url, { ...init, headers: { Authorization: `Bearer ${settings.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...init.headers } })
+    const res = await send(url, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${settings.token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...init.headers,
+      },
+    })
     // GitHub says "too many requests" with 403 as well: a wait to respect, not a refusal.
-    if (res.status === 403 && (res.headers.get('Retry-After') !== null || res.headers.get('x-ratelimit-remaining') === '0')) {
+    if (
+      res.status === 403 &&
+      (res.headers.get('Retry-After') !== null || res.headers.get('x-ratelimit-remaining') === '0')
+    ) {
       const reset = Number(res.headers.get('x-ratelimit-reset') ?? 0) * 1000 - now()
-      throw new TargetError('throttled', { retryAfterMs: retryAfterMs(res.headers.get('Retry-After'), now()) ?? Math.max(0, reset) })
+      throw new TargetError('throttled', {
+        retryAfterMs: retryAfterMs(res.headers.get('Retry-After'), now()) ?? Math.max(0, reset),
+      })
     }
     return res
   }
@@ -63,7 +95,8 @@ export function createGithubTarget(settings: GithubSettings, deps: RemoteDeps): 
     if (!res.ok) throw refusal(res.status)
     return jsonOf<T>(res)
   }
-  const post = <T>(url: string, body: unknown, method = 'POST'): Promise<T> => json<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const post = <T>(url: string, body: unknown, method = 'POST'): Promise<T> =>
+    json<T>(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
   async function privateRepository(): Promise<void> {
     const info = await json<{ private?: unknown; default_branch?: unknown }>(repo)
@@ -74,11 +107,18 @@ export function createGithubTarget(settings: GithubSettings, deps: RemoteDeps): 
   /** The tip of the branch, or null for a repository with no commit yet. */
   async function tip(): Promise<Head> {
     if (!branch) await privateRepository()
-    const res = await call(`${repo}/git/ref/heads/${encodeURIComponent(branch)}`, head ? { headers: { 'If-None-Match': head.etag } } : {})
+    const res = await call(
+      `${repo}/git/ref/heads/${encodeURIComponent(branch)}`,
+      head ? { headers: { 'If-None-Match': head.etag } } : {},
+    )
     if (res.status === 304 && head) return head
     // An empty repository has no ref to read: it is given its first commit.
     if (res.status === 409) {
-      await post(`${repo}/contents/${MARKER}`, { message: MESSAGE, content: toBase64(new Uint8Array(0)), branch }, 'PUT')
+      await post(
+        `${repo}/contents/${MARKER}`,
+        { message: MESSAGE, content: toBase64(new Uint8Array(0)), branch },
+        'PUT',
+      )
       return tip()
     }
     if (!res.ok) throw refusal(res.status)
@@ -86,15 +126,21 @@ export function createGithubTarget(settings: GithubSettings, deps: RemoteDeps): 
     const etag = res.headers.get('ETag') ?? ''
     if (head?.commit === commit) return (head = { ...head, etag })
     const tree = (await json<{ tree: { sha: string } }>(`${repo}/git/commits/${commit}`)).tree.sha
-    const listed = await json<{ truncated?: boolean; tree: { path: string; type: string; sha: string; size?: number }[] }>(`${repo}/git/trees/${tree}?recursive=1`)
+    const listed = await json<{
+      truncated?: boolean
+      tree: { path: string; type: string; sha: string; size?: number }[]
+    }>(`${repo}/git/trees/${tree}?recursive=1`)
     // A tree too large to list whole would look like data that was deleted: stop instead.
     if (listed.truncated) throw new TargetError('target-full')
-    const entries = new Map(listed.tree.filter((e) => e.type === 'blob').map((e) => [e.path, { sha: e.sha, size: e.size ?? 0 }]))
+    const entries = new Map(
+      listed.tree.filter((e) => e.type === 'blob').map((e) => [e.path, { sha: e.sha, size: e.size ?? 0 }]),
+    )
     return (head = { commit, tree, etag, entries })
   }
 
   const current = (): Promise<Head> => (pending.size && head ? Promise.resolve(head) : tip())
-  const entryOf = (at: Head, path: string): Entry | null => (pending.has(path) ? pending.get(path)! : (at.entries.get(path) ?? null))
+  const entryOf = (at: Head, path: string): Entry | null =>
+    pending.has(path) ? pending.get(path)! : (at.entries.get(path) ?? null)
 
   async function flush(): Promise<void> {
     if (!pending.size || !head) return
@@ -104,26 +150,46 @@ export function createGithubTarget(settings: GithubSettings, deps: RemoteDeps): 
     const tree = await post<{ sha: string }>(`${repo}/git/trees`, {
       base_tree: base.tree,
       // A deletion of what the base does not hold is refused by GitHub: it is nothing to say.
-      tree: changes.filter(([path, e]) => e !== null || base.entries.has(path)).map(([path, e]) => ({ path, mode: '100644', type: 'blob', sha: e?.sha ?? null })),
+      tree: changes
+        .filter(([path, e]) => e !== null || base.entries.has(path))
+        .map(([path, e]) => ({ path, mode: '100644', type: 'blob', sha: e?.sha ?? null })),
     })
-    const commit = await post<{ sha: string }>(`${repo}/git/commits`, { message: MESSAGE, tree: tree.sha, parents: [base.commit] })
-    const moved = await call(`${repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sha: commit.sha, force: false }) })
+    const commit = await post<{ sha: string }>(`${repo}/git/commits`, {
+      message: MESSAGE,
+      tree: tree.sha,
+      parents: [base.commit],
+    })
+    const moved = await call(`${repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sha: commit.sha, force: false }),
+    })
     head = null
     // Not a fast forward: another device committed meanwhile, and the whole pass is to be made again.
     if (moved.status === 422 || moved.status === 409) throw new TargetError('precondition-failed')
     if (!moved.ok) throw refusal(moved.status)
     const entries = new Map(base.entries)
-    for (const [path, e] of changes) if (e) entries.set(path, e); else entries.delete(path)
+    for (const [path, e] of changes)
+      if (e) entries.set(path, e)
+      else entries.delete(path)
     head = { commit: commit.sha, tree: tree.sha, etag: '', entries }
   }
 
   return {
     kind: 'github',
-    capabilities: { conditionalPut: 'etag', atomicPut: true, listsModifiedTime: false, maxObjectBytes: 64 * 1024 * 1024 },
+    capabilities: {
+      conditionalPut: 'etag',
+      atomicPut: true,
+      listsModifiedTime: false,
+      maxObjectBytes: 64 * 1024 * 1024,
+    },
     async *list(prefix) {
       checkPrefix(prefix)
       // The engine's pass starts by listing `info`: what an interrupted pass staged is dropped, and the repository is checked.
-      if (prefix === 'info') { pending.clear(); await privateRepository() }
+      if (prefix === 'info') {
+        pending.clear()
+        await privateRepository()
+      }
       const at = await current()
       const paths = new Set([...at.entries.keys(), ...pending.keys()])
       for (const path of [...paths].sort()) {
@@ -144,7 +210,8 @@ export function createGithubTarget(settings: GithubSettings, deps: RemoteDeps): 
       const at = await current()
       const existing = entryOf(at, path)
       const match = opts?.ifMatch
-      if (match === 'absent' ? existing !== null : match !== undefined && existing?.sha !== match) throw new TargetError('precondition-failed')
+      if (match === 'absent' ? existing !== null : match !== undefined && existing?.sha !== match)
+        throw new TargetError('precondition-failed')
       const blob = await post<{ sha: string }>(`${repo}/git/blobs`, { content: toBase64(bytes), encoding: 'base64' })
       pending.set(path, { sha: blob.sha, size: bytes.length })
       return { etag: blob.sha }

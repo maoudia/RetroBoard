@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
 import { changeState, decide } from '../spec-gate.mjs'
 
-const d = (title: string, body = '', labels = '') => decide({ title, body, labels }) as { need: string; change?: string; problem?: string }
+const d = (title: string, body = '', labels = '') =>
+  decide({ title, body, labels }) as { need: string; change?: string; problem?: string }
 
 describe('the spec gate', () => {
   it('requires a change for a feature, a fix, a performance change or a breaking change, and the no-spec label does not help', () => {
@@ -16,12 +17,24 @@ describe('the spec gate', () => {
   })
 
   it('accepts a feature that names its change, whatever the label', () => {
-    expect(d('feat(web): a', 'Why\n\nChange: user-manual-and-tutorials')).toEqual({ need: 'change', change: 'user-manual-and-tutorials' })
+    expect(d('feat(web): a', 'Why\n\nChange: user-manual-and-tutorials')).toEqual({
+      need: 'change',
+      change: 'user-manual-and-tutorials',
+    })
     expect(d('fix: b', 'Change:retro-report', 'no-spec').change).toBe('retro-report')
   })
 
   it('lets pull requests that change no behaviour use the no-spec label, and asks the others for a change or the label', () => {
-    for (const title of ['docs: a', 'test(e2e): b', 'build(deps): c', 'ci(release): d', 'chore(openspec): e', 'style: f', 'refactor(web): g', 'revert: h']) {
+    for (const title of [
+      'docs: a',
+      'test(e2e): b',
+      'build(deps): c',
+      'ci(release): d',
+      'chore(openspec): e',
+      'style: f',
+      'refactor(web): g',
+      'revert: h',
+    ]) {
       expect(d(title, '', 'no-spec'), title).toEqual({ need: 'optional' })
       expect(d(title).problem, `${title} without anything`).toContain('no-spec')
     }

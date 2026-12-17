@@ -17,16 +17,28 @@ const route = useRoute()
 const on = ref(true)
 const off = ref(false)
 const choice = ref('a')
-const options = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma' }]
+const options = [
+  { value: 'a', label: 'Alpha' },
+  { value: 'b', label: 'Beta' },
+  { value: 'c', label: 'Gamma' },
+]
 const pressed = ref(false)
 const lang = ref('fr')
-const langs = [{ value: 'fr', label: 'Francais' }, { value: 'en', label: 'English' }]
+const langs = [
+  { value: 'fr', label: 'Francais' },
+  { value: 'en', label: 'English' },
+]
 const picked = ref('none')
-const actions = [{ id: 'edit', label: 'Edit' }, { id: 'archive', label: 'Archive', disabled: true }, { id: 'delete', label: 'Delete', danger: true }]
+const actions = [
+  { id: 'edit', label: 'Edit' },
+  { id: 'archive', label: 'Archive', disabled: true },
+  { id: 'delete', label: 'Delete', danger: true },
+]
 
 onMounted(() => {
   const theme = getTheme(String(route.query.theme ?? ''))
-  const variant: ThemeVariant = route.query.variant === 'dark' ? 'dark' : route.query.variant === 'light' ? 'light' : theme.scheme
+  const variant: ThemeVariant =
+    route.query.variant === 'dark' ? 'dark' : route.query.variant === 'light' ? 'light' : theme.scheme
   applyTheme(theme, variant)
 })
 </script>
@@ -42,7 +54,9 @@ onMounted(() => {
         <Button variant="ghost">Ghost</Button>
         <Button variant="danger">Danger</Button>
         <Button disabled>Disabled</Button>
-        <IconButton label="Like" :pressed="pressed" @click="pressed = !pressed"><Icon name="lucide:thumbs-up" /></IconButton>
+        <IconButton label="Like" :pressed="pressed" @click="pressed = !pressed"
+          ><Icon name="lucide:thumbs-up"
+        /></IconButton>
       </div>
     </section>
     <section aria-labelledby="c-tgl">
@@ -62,20 +76,43 @@ onMounted(() => {
       <div class="row">
         <Select v-model="lang" label="Language" :options="langs" />
         <Menu label="Note actions" :items="actions" @select="picked = $event"><Button>Actions</Button></Menu>
-        <Popover label="About"><template #trigger><Button variant="ghost">About</Button></template>A short explanation in a floating panel.</Popover>
+        <Popover label="About"
+          ><template #trigger><Button variant="ghost">About</Button></template
+          >A short explanation in a floating panel.</Popover
+        >
         <Badge data-testid="picked">{{ picked }}</Badge>
       </div>
     </section>
     <section aria-labelledby="c-badge">
       <h2 id="c-badge">Badges</h2>
-      <div class="row"><Badge>Neutral</Badge><Badge tone="accent">Accent</Badge><Badge tone="success">Success</Badge><Badge tone="danger">Danger</Badge></div>
+      <div class="row">
+        <Badge>Neutral</Badge><Badge tone="accent">Accent</Badge><Badge tone="success">Success</Badge
+        ><Badge tone="danger">Danger</Badge>
+      </div>
     </section>
   </main>
 </template>
 
 <style scoped>
-.cat { max-width: 40rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4); display: grid; gap: var(--sp-5); }
-.row { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
-.col { display: grid; gap: var(--sp-3); }
-h2 { font-size: var(--fs-lg); margin: 0 0 var(--sp-3); }
+.cat {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4);
+  display: grid;
+  gap: var(--sp-5);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: center;
+}
+.col {
+  display: grid;
+  gap: var(--sp-3);
+}
+h2 {
+  font-size: var(--fs-lg);
+  margin: 0 0 var(--sp-3);
+}
 </style>

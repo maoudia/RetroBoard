@@ -4,7 +4,9 @@ import type { OwnCursor, OwnFocus } from '@retroboard/application'
 const IDLE_FOCUS = JSON.stringify({ column: null, note: null, typing: false })
 
 const anchorOf = (target: EventTarget | null, kind?: 'note' | 'column'): HTMLElement | null =>
-  target instanceof Element ? target.closest<HTMLElement>(kind ? `[data-anchor-kind="${kind}"]` : '[data-anchor]') : null
+  target instanceof Element
+    ? target.closest<HTMLElement>(kind ? `[data-anchor-kind="${kind}"]` : '[data-anchor]')
+    : null
 
 /**
  * Shares my pointer and focus with the other participants (live only, never stored).
@@ -47,7 +49,12 @@ export function useLiveShare(boardEl: Ref<HTMLElement | null>) {
     if (!settings.s.shareCursor && !ui.laser) return
     const el = anchorOf(target)
     if (!el?.dataset.anchor) return
-    queue({ anchor: el.dataset.anchor, ...anchorPoint(el.getBoundingClientRect(), x, y), drag, ...(ui.laser ? { laser: true } : {}) })
+    queue({
+      anchor: el.dataset.anchor,
+      ...anchorPoint(el.getBoundingClientRect(), x, y),
+      drag,
+      ...(ui.laser ? { laser: true } : {}),
+    })
   }
 
   function onMove(e: PointerEvent) {
@@ -64,10 +71,14 @@ export function useLiveShare(boardEl: Ref<HTMLElement | null>) {
 
   function focusNow(): OwnFocus {
     const active = document.activeElement
-    const typing = !!active && boardEl.value?.contains(active) === true && (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement)
+    const typing =
+      !!active &&
+      boardEl.value?.contains(active) === true &&
+      (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement)
     // A published idea open in a composer is shared as "being edited" (a mark, never a board event).
     const editing = ui.composerEdit
-    const note = editing?.noteId ?? ui.dragNoteId ?? (typing ? anchorOf(active, 'note')?.dataset.anchor ?? null : null)
+    const note =
+      editing?.noteId ?? ui.dragNoteId ?? (typing ? (anchorOf(active, 'note')?.dataset.anchor ?? null) : null)
     const column = (typing ? anchorOf(active, 'column')?.dataset.anchor : null) ?? viewColumn
     return { column: column ?? null, note, typing, ...(editing ? { editing: true as const } : {}) }
   }
@@ -84,45 +95,76 @@ export function useLiveShare(boardEl: Ref<HTMLElement | null>) {
   function observeColumns() {
     observer?.disconnect()
     if (!boardEl.value || !matchMedia('(pointer: coarse)').matches) return
-    observer = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        const id = (e.target as HTMLElement).dataset.anchor
-        if (id) ratios.set(id, e.intersectionRatio)
-      }
-      const best = [...ratios.entries()].sort((a, b) => b[1] - a[1])[0]
-      viewColumn = best && best[1] > 0.5 ? best[0] : null
-      sendFocus()
-    }, { root: boardEl.value, threshold: [0, 0.5, 1] })
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const id = (e.target as HTMLElement).dataset.anchor
+          if (id) ratios.set(id, e.intersectionRatio)
+        }
+        const best = [...ratios.entries()].sort((a, b) => b[1] - a[1])[0]
+        viewColumn = best && best[1] > 0.5 ? best[0] : null
+        sendFocus()
+      },
+      { root: boardEl.value, threshold: [0, 0.5, 1] },
+    )
     for (const col of boardEl.value.querySelectorAll('[data-anchor-kind="column"]')) observer.observe(col)
   }
 
   let heartbeat: ReturnType<typeof setInterval> | undefined
-  watch(boardEl, (el, old) => {
-    if (cursorsOn) {
-      old?.removeEventListener('pointermove', onMove)
-      old?.removeEventListener('pointerleave', onLeave)
-      old?.removeEventListener('dragover', onDragOver)
-    }
-    old?.removeEventListener('focusin', onFocusChange)
-    old?.removeEventListener('focusout', onFocusChange)
-    if (!el) { observer?.disconnect(); return }
-    if (cursorsOn) {
-      el.addEventListener('pointermove', onMove, { passive: true })
-      el.addEventListener('pointerleave', onLeave, { passive: true })
-      el.addEventListener('dragover', onDragOver, { passive: true })
-    }
-    el.addEventListener('focusin', onFocusChange)
-    el.addEventListener('focusout', onFocusChange)
-    nextTick(observeColumns)
-  }, { immediate: true })
+  watch(
+    boardEl,
+    (el, old) => {
+      if (cursorsOn) {
+        old?.removeEventListener('pointermove', onMove)
+        old?.removeEventListener('pointerleave', onLeave)
+        old?.removeEventListener('dragover', onDragOver)
+      }
+      old?.removeEventListener('focusin', onFocusChange)
+      old?.removeEventListener('focusout', onFocusChange)
+      if (!el) {
+        observer?.disconnect()
+        return
+      }
+      if (cursorsOn) {
+        el.addEventListener('pointermove', onMove, { passive: true })
+        el.addEventListener('pointerleave', onLeave, { passive: true })
+        el.addEventListener('dragover', onDragOver, { passive: true })
+      }
+      el.addEventListener('focusin', onFocusChange)
+      el.addEventListener('focusout', onFocusChange)
+      nextTick(observeColumns)
+    },
+    { immediate: true },
+  )
   // Columns added or removed: observe the new set.
-  watch(() => board.columns.length, () => nextTick(observeColumns))
-  watch(() => ui.dragNoteId, () => sendFocus())
-  watch(() => ui.composerEdit?.noteId, () => sendFocus())
+  watch(
+    () => board.columns.length,
+    () => nextTick(observeColumns),
+  )
+  watch(
+    () => ui.dragNoteId,
+    () => sendFocus(),
+  )
+  watch(
+    () => ui.composerEdit?.noteId,
+    () => sendFocus(),
+  )
   // Turned off: the others drop my pointer right away.
-  if (cursorsOn) watch(() => [settings.s.shareCursor, ui.laser] as const, ([on, laser]) => { if (!on && !laser) { pending = null; board.sendCursor({ anchor: null, x: 0, y: 0, drag: false }) } })
+  if (cursorsOn)
+    watch(
+      () => [settings.s.shareCursor, ui.laser] as const,
+      ([on, laser]) => {
+        if (!on && !laser) {
+          pending = null
+          board.sendCursor({ anchor: null, x: 0, y: 0, drag: false })
+        }
+      },
+    )
   // Peers that join later learn my focus within a few seconds.
-  watch(() => board.peers.length, () => sendFocus(true))
+  watch(
+    () => board.peers.length,
+    () => sendFocus(true),
+  )
 
   // Focus can change without an event (an editor removed from the page): check every second,
   // and repeat a non-empty focus every 15 s so it does not expire for the others.

@@ -21,7 +21,13 @@ export type WorkerRequest =
   | { readonly id: number; readonly op: 'forget' }
   | { readonly id: number; readonly op: 'list'; readonly prefix: string }
   | { readonly id: number; readonly op: 'get'; readonly path: string }
-  | { readonly id: number; readonly op: 'put'; readonly path: string; readonly bytes: Uint8Array; readonly ifMatch?: string }
+  | {
+      readonly id: number
+      readonly op: 'put'
+      readonly path: string
+      readonly bytes: Uint8Array
+      readonly ifMatch?: string
+    }
   | { readonly id: number; readonly op: 'delete'; readonly path: string }
   | { readonly id: number; readonly op: 'stat'; readonly path: string }
 

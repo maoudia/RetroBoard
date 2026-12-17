@@ -3,7 +3,10 @@ import { axe, createBoard, join, noteByText, publishNote } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'facilitator menus are covered on desktop')
 
-test('a frozen note keeps its text and votes, shows a badge to everyone, and thaws on demand', async ({ page, browser }) => {
+test('a frozen note keeps its text and votes, shows a badge to everyone, and thaws on demand', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()

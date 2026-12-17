@@ -23,7 +23,16 @@ describe('countdown', () => {
 })
 
 describe('when the opener reveals', () => {
-  const round = (o: Partial<RoundClock> = {}): RoundClock => ({ revealed: false, voted: 0, voters: 3, cards: 0, autoReveal: false, countdown: 0, openedAt: 0, ...o })
+  const round = (o: Partial<RoundClock> = {}): RoundClock => ({
+    revealed: false,
+    voted: 0,
+    voters: 3,
+    cards: 0,
+    autoReveal: false,
+    countdown: 0,
+    openedAt: 0,
+    ...o,
+  })
 
   it('never without a card, and never twice', () => {
     expect(dueReveal(round({ autoReveal: true, voted: 3, cards: 0 }), 0)).toBe(false)
@@ -49,7 +58,11 @@ describe('when the opener reveals', () => {
 
 describe('quick estimate', () => {
   const deck = ['1', '2', '3', '5', '?']
-  const at = (...cards: string[]) => roundStatistics(deck, cards.map((c) => deck.indexOf(c)))
+  const at = (...cards: string[]) =>
+    roundStatistics(
+      deck,
+      cards.map((c) => deck.indexOf(c)),
+    )
 
   it('keeps the card everybody played', () => {
     expect(quickDecision(at('3', '3', '3'))).toBe('3')

@@ -29,13 +29,24 @@ describe('session summary', () => {
   })
 
   it('keeps the estimate of the last decided round and none when nothing was decided', () => {
-    const s = sessionSummary([r({ decided: '3' }), r({ revote: true, decided: '5' }), r({ revote: true }), r({ decided: null })])
+    const s = sessionSummary([
+      r({ decided: '3' }),
+      r({ revote: true, decided: '5' }),
+      r({ revote: true }),
+      r({ decided: null }),
+    ])
     expect(s.items.map((i) => i.estimate)).toEqual(['5', null])
     expect(s.estimated).toBe(1)
   })
 
   it('counts rounds to consensus at the first unanimous round, and none when no round was unanimous or revealed', () => {
-    const s = sessionSummary([r({ consensus: 0.9 }), r({ revote: true, consensus: 1 }), r({ revote: true, consensus: 1 }), r({ consensus: 0.99 }), r({ consensus: null })])
+    const s = sessionSummary([
+      r({ consensus: 0.9 }),
+      r({ revote: true, consensus: 1 }),
+      r({ revote: true, consensus: 1 }),
+      r({ consensus: 0.99 }),
+      r({ consensus: null }),
+    ])
     expect(s.items.map((i) => i.roundsToConsensus)).toEqual([2, null, null])
   })
 

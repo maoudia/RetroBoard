@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { addDraft, createBoard, noteByText, publishNote } from './helpers'
 
-const opacity = (loc: ReturnType<import('@playwright/test').Page['locator']>) => loc.evaluate((el) => Number(getComputedStyle(el).opacity))
+const opacity = (loc: ReturnType<import('@playwright/test').Page['locator']>) =>
+  loc.evaluate((el) => Number(getComputedStyle(el).opacity))
 
 test('mouse: draft actions appear on hover; dismiss deletes, validate publishes', async ({ page, isMobile }) => {
   test.skip(isMobile, 'touch screens always show the actions (see the touch test)')
@@ -27,7 +28,9 @@ test('mouse: draft actions appear on hover; dismiss deletes, validate publishes'
   await expect(drafts).toHaveCount(0)
 })
 
-test('mouse: a note being edited in the writing zone shows save and cancel; cancel keeps the old text', async ({ page }) => {
+test('mouse: a note being edited in the writing zone shows save and cancel; cancel keeps the old text', async ({
+  page,
+}) => {
   await createBoard(page)
   await publishNote(page, 0, 'Texte initial')
   const note = page.locator('article.note').first()

@@ -6,8 +6,14 @@ import { room, wcag } from './poker-room'
  * The results panel of a poker room (change scrum-poker, task 3.2): the "please explain" timer of the extreme cards and the history of the
  * rounds of an item after a re-vote. Nothing is told by colour alone and the page has no accessibility violation.
  */
-test('the extreme card is asked to explain with a timer, and a re-vote lists the round before it', async ({ browser }) => {
-  const { pages: [a, b, c], contexts, errors } = await room(browser, ['Ann', 'Bob', 'Cy'])
+test('the extreme card is asked to explain with a timer, and a re-vote lists the round before it', async ({
+  browser,
+}) => {
+  const {
+    pages: [a, b, c],
+    contexts,
+    errors,
+  } = await room(browser, ['Ann', 'Bob', 'Cy'])
   // Fibonacci deck: card-3 is the 3, card-6 the 13.
   await a!.getByTestId('poker-card-3').check({ force: true })
   await b!.getByTestId('poker-card-3').check({ force: true })

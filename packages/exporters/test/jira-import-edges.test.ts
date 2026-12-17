@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { cleanCell, decodeUtf8, detectDelimiter, ESTIMATE_MAX, IMPORT_MAX_CELL, IMPORT_MAX_ROWS, normalizeEstimate, parseDelimited, parseHtmlTable, parseJiraInput, parseKeys } from '../src'
+import {
+  cleanCell,
+  decodeUtf8,
+  detectDelimiter,
+  ESTIMATE_MAX,
+  IMPORT_MAX_CELL,
+  IMPORT_MAX_ROWS,
+  normalizeEstimate,
+  parseDelimited,
+  parseHtmlTable,
+  parseJiraInput,
+  parseKeys,
+} from '../src'
 
 const csv = (header: string, ...rows: string[]) => parseJiraInput([header, ...rows].join('\n'))
 
@@ -11,10 +23,29 @@ describe('keys', () => {
 })
 
 describe('known types in a copied list', () => {
-  const types = ['story', 'bug', 'task', 'epic', 'sub-task', 'subtask', 'improvement', 'new feature', 'technical task', 'récit', 'tâche', 'anomalie', 'bogue', 'sous-tâche']
+  const types = [
+    'story',
+    'bug',
+    'task',
+    'epic',
+    'sub-task',
+    'subtask',
+    'improvement',
+    'new feature',
+    'technical task',
+    'récit',
+    'tâche',
+    'anomalie',
+    'bogue',
+    'sous-tâche',
+  ]
   it.each(types)('%s is a type, not a title', (type) => {
     const r = parseJiraInput(`${type.toUpperCase()}\tDEMO-1\tA much longer title than the type`)
-    expect(r.stories[0]).toMatchObject({ key: 'DEMO-1', type: type.toUpperCase(), title: 'A much longer title than the type' })
+    expect(r.stories[0]).toMatchObject({
+      key: 'DEMO-1',
+      type: type.toUpperCase(),
+      title: 'A much longer title than the type',
+    })
   })
 })
 
@@ -28,14 +59,27 @@ describe('header names', () => {
     ['IssueKey', 'Summary', 'IssueType', 'Status', 'Url'],
   ])('%s, %s, %s, %s, %s are read', (k, t, ty, st, l) => {
     const r = parseJiraInput(`${k},${t},${ty},${st},${l}\nDEMO-1,Title,Bug,Open,https://a.example/x`)
-    expect(r.stories[0]).toEqual({ key: 'DEMO-1', title: 'Title', type: 'Bug', status: 'Open', estimate: null, link: 'https://a.example/x' })
+    expect(r.stories[0]).toEqual({
+      key: 'DEMO-1',
+      title: 'Title',
+      type: 'Bug',
+      status: 'Open',
+      estimate: null,
+      link: 'https://a.example/x',
+    })
   })
 
   it('does not take a column that only contains a name', () => {
-    expect(csv('Issue key,Summary,My status report,Linked,Typeset', 'DEMO-1,T,x,y,z').stories[0]).toMatchObject({ status: '', link: null, type: '' })
+    expect(csv('Issue key,Summary,My status report,Linked,Typeset', 'DEMO-1,T,x,y,z').stories[0]).toMatchObject({
+      status: '',
+      link: null,
+      type: '',
+    })
     expect(csv('Issue key,Summary,Parent key', 'DEMO-1,T,DEMO-9').stories[0]!.key).toBe('DEMO-1')
     expect(csv('Issue key,Summary,Subtitle', 'DEMO-1,T,Other').stories[0]!.title).toBe('T')
-    expect(csv('Issue key,Summary,Issue type name,Status,Statuses', 'DEMO-1,T,x,Open,Closed').stories[0]).toMatchObject({ type: '', status: 'Open' })
+    expect(csv('Issue key,Summary,Issue type name,Status,Statuses', 'DEMO-1,T,x,Open,Closed').stories[0]).toMatchObject(
+      { type: '', status: 'Open' },
+    )
   })
 
   it('needs both a key and a title column to call a row a header', () => {
@@ -44,15 +88,39 @@ describe('header names', () => {
   })
 
   it('takes the first column of a kind', () => {
-    expect(csv('Issue key,Summary,Summary,Issue key', 'DEMO-1,First,Second,DEMO-2').stories[0]).toMatchObject({ key: 'DEMO-1', title: 'First' })
+    expect(csv('Issue key,Summary,Summary,Issue key', 'DEMO-1,First,Second,DEMO-2').stories[0]).toMatchObject({
+      key: 'DEMO-1',
+      title: 'First',
+    })
     expect(csv('Issue key,Summary,Status,Status', 'DEMO-1,T,Open,Closed').stories[0]!.status).toBe('Open')
   })
 
-  it.each([['Story Points'], ['Story points'], ['StoryPoint'], ['Story point estimate'], ['Points d’effort'], ['Points d’histoire'], ['Point d’effort'], ['Estimation'], ['Estimate'], ['SP']])('%s is an estimate column', (name) => {
+  it.each([
+    ['Story Points'],
+    ['Story points'],
+    ['StoryPoint'],
+    ['Story point estimate'],
+    ['Points d’effort'],
+    ['Points d’histoire'],
+    ['Point d’effort'],
+    ['Estimation'],
+    ['Estimate'],
+    ['SP'],
+  ])('%s is an estimate column', (name) => {
     expect(csv(`Issue key,Summary,${name}`, 'DEMO-1,T,3').estimateCandidates).toEqual([name])
   })
 
-  it.each([['Original estimate'], ['Remaining Estimate'], ['Temps estimé'], ['Time estimate'], ['Σ Story Points'], ['Sprint'], ['Due date'], ['Rank'], ['Spent']])('%s is not an estimate column', (name) => {
+  it.each([
+    ['Original estimate'],
+    ['Remaining Estimate'],
+    ['Temps estimé'],
+    ['Time estimate'],
+    ['Σ Story Points'],
+    ['Sprint'],
+    ['Due date'],
+    ['Rank'],
+    ['Spent'],
+  ])('%s is not an estimate column', (name) => {
     expect(csv(`Issue key,Summary,${name}`, 'DEMO-1,T,3').estimateCandidates).toEqual([])
   })
 
@@ -60,13 +128,19 @@ describe('header names', () => {
     const r = parseJiraInput('Issue key,Summary,Effort,Story Points\nDEMO-1,T,8,3', { estimateColumn: 'Effort' })
     expect(r.estimateColumn).toBe('Effort')
     expect(r.stories[0]!.estimate).toBe('8')
-    expect(parseJiraInput('Issue key,Summary,Effort,Effort\nDEMO-1,T,8,5', { estimateColumn: 'Effort' }).stories[0]!.estimate).toBe('8')
+    expect(
+      parseJiraInput('Issue key,Summary,Effort,Effort\nDEMO-1,T,8,5', { estimateColumn: 'Effort' }).stories[0]!
+        .estimate,
+    ).toBe('8')
     expect(parseJiraInput('Issue key,Summary,Effort\nDEMO-1,T,8').estimateColumn).toBeNull()
     expect(parseJiraInput('Key\tTitle\nDEMO-1\tT', { estimateColumn: 'Effort' }).estimateColumn).toBeNull()
   })
 
   it('does not map a column that is already a field as the estimate', () => {
-    expect(parseJiraInput('Issue key,Summary\nDEMO-1,4', { estimateColumn: 'Summary' }).stories[0]).toMatchObject({ title: '4', estimate: null })
+    expect(parseJiraInput('Issue key,Summary\nDEMO-1,4', { estimateColumn: 'Summary' }).stories[0]).toMatchObject({
+      title: '4',
+      estimate: null,
+    })
   })
 })
 
@@ -104,21 +178,30 @@ describe('cells and rows', () => {
   })
 
   it('takes the link of a key cell, and no other column', () => {
-    const t = '<table><tr><th>Key</th><th>Summary</th></tr><tr><td><a href="https://a.example/DEMO-1">DEMO-1</a></td><td><a href="https://a.example/other">T</a></td></tr></table>'
+    const t =
+      '<table><tr><th>Key</th><th>Summary</th></tr><tr><td><a href="https://a.example/DEMO-1">DEMO-1</a></td><td><a href="https://a.example/other">T</a></td></tr></table>'
     expect(parseJiraInput('', { html: t }).stories[0]!.link).toBe('https://a.example/DEMO-1')
-    const t2 = '<table><tr><th>Key</th><th>Summary</th></tr><tr><td>DEMO-1</td><td><a href="https://a.example/other">T</a></td></tr></table>'
+    const t2 =
+      '<table><tr><th>Key</th><th>Summary</th></tr><tr><td>DEMO-1</td><td><a href="https://a.example/other">T</a></td></tr></table>'
     expect(parseJiraInput('', { html: t2 }).stories[0]!.link).toBeNull()
   })
 
   it('takes the link of a url column over the one of the key cell', () => {
-    const t = '<table><tr><th>Key</th><th>Summary</th><th>URL</th></tr><tr><td><a href="https://a.example/k">DEMO-1</a></td><td>T</td><td>https://b.example/u</td></tr></table>'
+    const t =
+      '<table><tr><th>Key</th><th>Summary</th><th>URL</th></tr><tr><td><a href="https://a.example/k">DEMO-1</a></td><td>T</td><td>https://b.example/u</td></tr></table>'
     expect(parseJiraInput('', { html: t }).stories[0]!.link).toBe('https://b.example/u')
   })
 
   it('takes the link of the key cell of a copied list without header', () => {
-    const t = '<table><tr><td>Story</td><td><a href="https://a.example/k">DEMO-1</a></td><td>A long title here</td><td><a href="https://a.example/t">x</a></td></tr></table>'
+    const t =
+      '<table><tr><td>Story</td><td><a href="https://a.example/k">DEMO-1</a></td><td>A long title here</td><td><a href="https://a.example/t">x</a></td></tr></table>'
     const r = parseJiraInput('', { html: t })
-    expect(r.stories[0]).toMatchObject({ key: 'DEMO-1', link: 'https://a.example/k', type: 'Story', title: 'A long title here' })
+    expect(r.stories[0]).toMatchObject({
+      key: 'DEMO-1',
+      link: 'https://a.example/k',
+      type: 'Story',
+      title: 'A long title here',
+    })
   })
 
   it('guesses the title as the longest cell, the first of equals, and the status as another cell', () => {
@@ -140,7 +223,8 @@ describe('cells and rows', () => {
   })
 
   it('does not take the key link when the key cell has none', () => {
-    const t = '<table><tr><td><a href="https://a.example/k">label</a></td><td>DEMO-1</td><td>A long title here</td></tr></table>'
+    const t =
+      '<table><tr><td><a href="https://a.example/k">label</a></td><td>DEMO-1</td><td>A long title here</td></tr></table>'
     expect(parseJiraInput('', { html: t }).stories[0]!.link).toBeNull()
   })
 })
@@ -190,7 +274,8 @@ describe('delimiters', () => {
   })
 
   it('caps rows at exactly IMPORT_MAX_ROWS stories, flagging only the one beyond', () => {
-    const lines = (n: number) => ['Issue key,Summary', ...Array.from({ length: n }, (_, i) => `DEMO-${i + 1},S`)].join('\n')
+    const lines = (n: number) =>
+      ['Issue key,Summary', ...Array.from({ length: n }, (_, i) => `DEMO-${i + 1},S`)].join('\n')
     expect(parseJiraInput(lines(IMPORT_MAX_ROWS)).notices).toEqual([])
     const over = parseJiraInput(lines(IMPORT_MAX_ROWS + 1))
     expect(over.notices).toEqual(['too-many-rows'])
@@ -205,7 +290,15 @@ describe('input sizes', () => {
   it('accepts an input at the cap and refuses one byte more, for text and for html', () => {
     const at = (n: number) => 'x'.repeat(n)
     expect(parseJiraInput(at(5_000_000)).notices).not.toContain('input-too-large')
-    expect(parseJiraInput(at(5_000_001))).toMatchObject({ notices: ['input-too-large'], source: 'text', stories: [], errors: [], columns: [], estimateCandidates: [], estimateColumn: null })
+    expect(parseJiraInput(at(5_000_001))).toMatchObject({
+      notices: ['input-too-large'],
+      source: 'text',
+      stories: [],
+      errors: [],
+      columns: [],
+      estimateCandidates: [],
+      estimateColumn: null,
+    })
     expect(parseJiraInput('DEMO-1', { html: `<td>${at(4_999_990)}` }).notices).not.toContain('input-too-large')
     expect(parseJiraInput('DEMO-1', { html: at(5_000_001) }).notices).toEqual(['input-too-large'])
     expect(parseJiraInput('DEMO-1', { html: at(5_000_000) }).notices).not.toContain('input-too-large')
@@ -214,7 +307,9 @@ describe('input sizes', () => {
   it('reads a byte order mark off the first header and an empty result as empty', () => {
     expect(parseJiraInput('﻿Issue key,Summary\nDEMO-1,T').source).toBe('csv')
     expect(parseJiraInput('﻿DEMO-1').source).toBe('keys')
-    expect(parseJiraInput('', { html: '<table><tr><td></td></tr></table>' }).errors).toEqual([{ row: 1, reason: 'no-key-or-title' }])
+    expect(parseJiraInput('', { html: '<table><tr><td></td></tr></table>' }).errors).toEqual([
+      { row: 1, reason: 'no-key-or-title' },
+    ])
     expect(parseJiraInput('', { html: '<table><tr></tr></table>' }).notices).toEqual(['empty'])
     expect(parseJiraInput('Key\tTitle').notices).toEqual(['empty'])
   })
@@ -245,14 +340,28 @@ describe('input sizes', () => {
 
 describe('keys of a text', () => {
   it('splits on CRLF and LF, keeps each key once and the link of its own line', () => {
-    const r = parseKeys('https://a.example/browse/DEMO-1\r\nhttps://a.example/browse/DEMO-1\nDEMO-2 https://a.example/other')
-    expect(r.map((s) => [s.key, s.link])).toEqual([['DEMO-1', 'https://a.example/browse/DEMO-1'], ['DEMO-2', null]])
+    const r = parseKeys(
+      'https://a.example/browse/DEMO-1\r\nhttps://a.example/browse/DEMO-1\nDEMO-2 https://a.example/other',
+    )
+    expect(r.map((s) => [s.key, s.link])).toEqual([
+      ['DEMO-1', 'https://a.example/browse/DEMO-1'],
+      ['DEMO-2', null],
+    ])
     expect(parseKeys('DEMO-1\r\nDEMO-2').map((s) => s.key)).toEqual(['DEMO-1', 'DEMO-2'])
   })
 
   it('builds a full story and an https link only', () => {
-    expect(parseKeys('DEMO-1')[0]).toEqual({ key: 'DEMO-1', title: '', type: '', status: '', estimate: null, link: null })
-    expect(parseKeys('see https://a.example/x?selectedIssue=demo-7')[0]!.link).toBe('https://a.example/x?selectedIssue=demo-7')
+    expect(parseKeys('DEMO-1')[0]).toEqual({
+      key: 'DEMO-1',
+      title: '',
+      type: '',
+      status: '',
+      estimate: null,
+      link: null,
+    })
+    expect(parseKeys('see https://a.example/x?selectedIssue=demo-7')[0]!.link).toBe(
+      'https://a.example/x?selectedIssue=demo-7',
+    )
   })
 
   it('caps the list at the row cap', () => {
@@ -286,7 +395,10 @@ describe('html table', () => {
   })
 
   it('reads rows and cells, with th and td, closed or not', () => {
-    expect(rows('<table><tr><th>a</th><th>b</th></tr><tr><td>c<td>d</tr></table>')).toEqual([['a', 'b'], ['c', 'd']])
+    expect(rows('<table><tr><th>a</th><th>b</th></tr><tr><td>c<td>d</tr></table>')).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ])
     expect(rows('<table><tr><td>a</td></tr><tr></tr><tr><td>b</td></tr></table>')).toEqual([['a'], ['b']])
     expect(rows('<tr><td>a</td><tr><td>b</td>')).toEqual([['a'], ['b']])
     expect(rows('<table><tr><td>a</td></table>')).toEqual([['a']])
@@ -367,7 +479,9 @@ describe('header anchors and duplicates', () => {
   it('uses the first column of a kind even when its cell is empty', () => {
     expect(csv('Issue key,Summary,Summary', 'DEMO-1,,Second').stories[0]!.title).toBe('')
     expect(csv('Issue key,Summary,Effort,Effort', 'DEMO-1,T,,5').stories[0]!.estimate).toBeNull()
-    expect(parseJiraInput('Issue key,Summary,Effort,Effort\nDEMO-1,T,,5', { estimateColumn: 'Effort' }).stories[0]!.estimate).toBeNull()
+    expect(
+      parseJiraInput('Issue key,Summary,Effort,Effort\nDEMO-1,T,,5', { estimateColumn: 'Effort' }).stories[0]!.estimate,
+    ).toBeNull()
   })
 
   it('has no columns, candidates or estimate column without a header', () => {
@@ -376,13 +490,40 @@ describe('header anchors and duplicates', () => {
   })
 
   it('skips empty cells when it looks for the status of a copied list', () => {
-    expect(parseJiraInput('DEMO-1\ttitle long\t\tOpen').stories[0]).toMatchObject({ title: 'title long', status: 'Open' })
+    expect(parseJiraInput('DEMO-1\ttitle long\t\tOpen').stories[0]).toMatchObject({
+      title: 'title long',
+      status: 'Open',
+    })
   })
 
   it('gives a plain result for a key list and an empty one', () => {
-    expect(parseJiraInput('DEMO-1')).toEqual({ source: 'keys', stories: [{ key: 'DEMO-1', title: '', type: '', status: '', estimate: null, link: null }], errors: [], notices: [], columns: [], estimateCandidates: [], estimateColumn: null })
-    expect(parseJiraInput('nothing here')).toEqual({ source: 'keys', stories: [], errors: [], notices: ['empty'], columns: [], estimateCandidates: [], estimateColumn: null })
-    expect(parseJiraInput('x'.repeat(5_000_001))).toEqual({ source: 'text', stories: [], errors: [], notices: ['input-too-large'], columns: [], estimateCandidates: [], estimateColumn: null })
+    expect(parseJiraInput('DEMO-1')).toEqual({
+      source: 'keys',
+      stories: [{ key: 'DEMO-1', title: '', type: '', status: '', estimate: null, link: null }],
+      errors: [],
+      notices: [],
+      columns: [],
+      estimateCandidates: [],
+      estimateColumn: null,
+    })
+    expect(parseJiraInput('nothing here')).toEqual({
+      source: 'keys',
+      stories: [],
+      errors: [],
+      notices: ['empty'],
+      columns: [],
+      estimateCandidates: [],
+      estimateColumn: null,
+    })
+    expect(parseJiraInput('x'.repeat(5_000_001))).toEqual({
+      source: 'text',
+      stories: [],
+      errors: [],
+      notices: ['input-too-large'],
+      columns: [],
+      estimateCandidates: [],
+      estimateColumn: null,
+    })
   })
 
   it('does not link a key to the link of another line', () => {

@@ -8,9 +8,16 @@ const BOB = 'b'.repeat(42) + 'A'
 const eid = (n: number) => `01J${String(n).padStart(23, '0')}`
 
 function log() {
-  const events: VerifiedEvent[] = [{ id: eid(1), at: 10, author: FAC, body: { t: 'genesis', roomId, facilitatorKey: FAC } }]
+  const events: VerifiedEvent[] = [
+    { id: eid(1), at: 10, author: FAC, body: { t: 'genesis', roomId, facilitatorKey: FAC } },
+  ]
   const add = (cmd: Command, author = FAC, name: string | null = 'Alice', showName = true): string => {
-    events.push({ id: eid(events.length + 1), at: 10 + events.length * 100, author, body: { t: 'cmd', cmd, name, showName } })
+    events.push({
+      id: eid(events.length + 1),
+      at: 10 + events.length * 100,
+      author,
+      body: { t: 'cmd', cmd, name, showName },
+    })
     return eid(events.length)
   }
   const board = () => foldAll(emptyLedger(roomId), events).board
@@ -24,7 +31,10 @@ function started() {
   const col = l.board().columns.map((c) => c.id)
   l.add({ t: 'note.add', columnId: col[0]!, text: 'one' })
   l.add({ t: 'note.add', columnId: col[1]!, text: 'bob idea' }, BOB, 'Bob', false)
-  const ids = Object.fromEntries(Object.values(l.board().notes).map((n) => [n.text, n.id])) as Record<'one' | 'bob idea', string>
+  const ids = Object.fromEntries(Object.values(l.board().notes).map((n) => [n.text, n.id])) as Record<
+    'one' | 'bob idea',
+    string
+  >
   return { ...l, col, ids }
 }
 
@@ -33,13 +43,17 @@ describe('recoveredDrafts', () => {
     const l = started()
     const color = l.board().notes[l.ids.one]!.color
     const ev = l.add({ t: 'note.unpublish', id: l.ids.one })
-    expect(recoveredDrafts(roomId, l.events, FAC)).toEqual([{ eventId: ev, columnId: l.col[0], text: 'one', color, by: null, byMe: true }])
+    expect(recoveredDrafts(roomId, l.events, FAC)).toEqual([
+      { eventId: ev, columnId: l.col[0], text: 'one', color, by: null, byMe: true },
+    ])
   })
 
   it('gives Bob his idea back when the facilitator sent it back, naming the facilitator', () => {
     const l = started()
     const ev = l.add({ t: 'note.unpublish', id: l.ids['bob idea'] })
-    expect(recoveredDrafts(roomId, l.events, BOB)).toMatchObject([{ eventId: ev, columnId: l.col[1], text: 'bob idea', by: 'Alice', byMe: false }])
+    expect(recoveredDrafts(roomId, l.events, BOB)).toMatchObject([
+      { eventId: ev, columnId: l.col[1], text: 'bob idea', by: 'Alice', byMe: false },
+    ])
     expect(recoveredDrafts(roomId, l.events, FAC)).toEqual([])
   })
 
@@ -56,7 +70,7 @@ describe('recoveredDrafts', () => {
     expect(recoveredDrafts(roomId, l.events, BOB)[0]).toMatchObject({ by: null, byMe: false })
   })
 
-  it('never adds another person\'s idea', () => {
+  it("never adds another person's idea", () => {
     const l = started()
     l.add({ t: 'note.unpublish', id: l.ids['bob idea'] })
     l.add({ t: 'note.unpublish', id: l.ids.one })
@@ -120,7 +134,9 @@ describe('everyoneKnowsUnpublish (rolling update gate)', () => {
   it('is true alone, and when every other person announces the command', () => {
     expect(everyoneKnowsUnpublish([])).toBe(true)
     expect(everyoneKnowsUnpublish([{ me: true }])).toBe(true)
-    expect(everyoneKnowsUnpublish([{ me: true }, { me: false, unpublish: true }, { me: false, unpublish: true }])).toBe(true)
+    expect(everyoneKnowsUnpublish([{ me: true }, { me: false, unpublish: true }, { me: false, unpublish: true }])).toBe(
+      true,
+    )
   })
   it('is false as soon as one person present does not announce it', () => {
     expect(everyoneKnowsUnpublish([{ me: true, unpublish: true }, { me: false }])).toBe(false)
@@ -129,14 +145,22 @@ describe('everyoneKnowsUnpublish (rolling update gate)', () => {
 })
 
 describe('stackWithRecovered', () => {
-  const rec = (eventId: string, columnId = 'c1') => ({ eventId, columnId, text: `t-${eventId}`, color: 3, by: null, byMe: true })
+  const rec = (eventId: string, columnId = 'c1') => ({
+    eventId,
+    columnId,
+    text: `t-${eventId}`,
+    color: 3,
+    by: null,
+    byMe: true,
+  })
   const mine = (id: string) => ({ id, columnId: 'c1', text: id, color: 0 })
 
   it('puts the recovered ideas on top of the stack, the newest first, each with an id of its event', () => {
     expect(stackWithRecovered([mine('a'), mine('b')], [rec('e1'), rec('e2')])).toEqual([
       { id: 'rec-e2', columnId: 'c1', text: 't-e2', color: 3 },
       { id: 'rec-e1', columnId: 'c1', text: 't-e1', color: 3 },
-      mine('a'), mine('b'),
+      mine('a'),
+      mine('b'),
     ])
   })
 

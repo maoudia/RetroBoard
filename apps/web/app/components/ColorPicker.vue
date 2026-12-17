@@ -18,17 +18,49 @@ const emit = defineEmits<{ pick: [color: number]; more: [] }>()
 <template>
   <div class="swatches" role="group" :aria-label="t('note.color')">
     <button
-      v-for="i in NOTE_COLOR_COUNT" :key="i" type="button" class="sw" :style="{ background: `var(--note-${i - 1})` }"
-      :role="menu ? 'menuitemradio' : 'radio'" :aria-checked="current === i - 1"
-      :aria-label="t('note.colorN', { n: i })" :data-testid="swatchTestid && `${swatchTestid}-${i - 1}`" @click="emit('pick', i - 1)"
+      v-for="i in NOTE_COLOR_COUNT"
+      :key="i"
+      type="button"
+      class="sw"
+      :style="{ background: `var(--note-${i - 1})` }"
+      :role="menu ? 'menuitemradio' : 'radio'"
+      :aria-checked="current === i - 1"
+      :aria-label="t('note.colorN', { n: i })"
+      :data-testid="swatchTestid && `${swatchTestid}-${i - 1}`"
+      @click="emit('pick', i - 1)"
     />
   </div>
-  <button class="dd-item" type="button" :role="menu ? 'menuitem' : undefined" :data-testid="moreTestid" @click="emit('more')"><Icon name="lucide:palette" /> {{ t('note.palette') }}</button>
+  <button
+    class="dd-item"
+    type="button"
+    :role="menu ? 'menuitem' : undefined"
+    :data-testid="moreTestid"
+    @click="emit('more')"
+  >
+    <Icon name="lucide:palette" /> {{ t('note.palette') }}
+  </button>
 </template>
 
 <style scoped>
-.swatches { display: grid; grid-template-columns: repeat(8, minmax(24px, 1fr)); gap: 5px; padding: .35rem .4rem; }
-.sw { aspect-ratio: 1; min-width: 24px; min-height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform .15s; }
-.sw:hover { transform: scale(1.2); }
-.sw[aria-checked="true"] { border-color: var(--text); }
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(24px, 1fr));
+  gap: 5px;
+  padding: 0.35rem 0.4rem;
+}
+.sw {
+  aspect-ratio: 1;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.sw:hover {
+  transform: scale(1.2);
+}
+.sw[aria-checked='true'] {
+  border-color: var(--text);
+}
 </style>

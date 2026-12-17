@@ -19,15 +19,56 @@ defineProps<{ toolsLabel: string }>()
 </template>
 
 <style scoped>
-.appbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: .75rem; min-height: var(--toolbar-h); padding: .35rem 1rem; border-bottom: 1px solid var(--border); }
-.title { flex: 1; min-width: 0; }
-.tools { display: flex; align-items: center; gap: .1rem; }
-.tools > *, .tools :deep(.icon-btn) { flex: none; }
-.me { margin-left: .5rem; }
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--toolbar-h);
+  padding: 0.35rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+.tools > *,
+.tools :deep(.icon-btn) {
+  flex: none;
+}
+.me {
+  margin-left: 0.5rem;
+}
 /* A phone: the toolbar's own measures (a 34 px mark, .5rem gaps) and icon-only buttons of 44 px, so that the title keeps room (the label stays for assistive technology). */
 @media (max-width: 720px) {
-  .tools :deep(.icon-btn) { min-width: 44px; min-height: 44px; padding-inline: .25rem; }
-  .tools :deep(.icon-btn span:not(.badge)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tools :deep(.icon-btn) {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+  }
+  .tools :deep(.icon-btn span:not(.badge)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
-@media (max-width: 520px) { .appbar { gap: .5rem; padding-inline: .5rem; } .me { margin-left: .25rem; } }
+@media (max-width: 520px) {
+  .appbar {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+  .me {
+    margin-left: 0.25rem;
+  }
+}
 </style>

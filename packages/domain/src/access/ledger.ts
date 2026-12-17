@@ -17,9 +17,23 @@ import type { Command, CommandType } from '../shared/commands'
 import { allowedInPhase } from '../facilitation/agenda'
 import { LIMITS } from '../shared/limits'
 import type { BoardState, ErrorCode } from '../shared/types'
-import { emptyPoker, POKER_OPEN_TO_ALL, POKER_PRIVILEGED, type PokerCommand, type PokerState, reducePoker } from '../estimation/poker'
+import {
+  emptyPoker,
+  POKER_OPEN_TO_ALL,
+  POKER_PRIVILEGED,
+  type PokerCommand,
+  type PokerState,
+  reducePoker,
+} from '../estimation/poker'
 import { ROOM_ID_RE, isIdentityKey } from './keyring'
-import { type AgentExtendBody, type AgentGrant, type AgentInviteBody, type AgentRevokeBody, checkAgentCommand, validAgentInvite } from './agents'
+import {
+  type AgentExtendBody,
+  type AgentGrant,
+  type AgentInviteBody,
+  type AgentRevokeBody,
+  checkAgentCommand,
+  validAgentInvite,
+} from './agents'
 
 /**
  * Version of the fold rules. A signed snapshot carries the ledger a fold produced: a joiner only trusts one made with its own
@@ -30,11 +44,19 @@ export const LEDGER_VERSION = 2
 /** The kind of room is written once, in the genesis: absent means a board, `poker` a Scrum Poker room (ADR-0042). It travels inside the encrypted payload. */
 export type RoomKind = 'poker'
 export interface GenesisBody {
-  readonly t: 'genesis'; readonly roomId: string; readonly facilitatorKey: string; readonly kind?: RoomKind
+  readonly t: 'genesis'
+  readonly roomId: string
+  readonly facilitatorKey: string
+  readonly kind?: RoomKind
   /** Most participants the facilitator allows (change board-creation-v2): the relay enforces it at admission, the peers again from here. Absent: the relay's own cap. */
   readonly maxParticipants?: number
 }
-export interface CommandBody { readonly t: 'cmd'; readonly cmd: Command; readonly name: string | null; readonly showName: boolean }
+export interface CommandBody {
+  readonly t: 'cmd'
+  readonly cmd: Command
+  readonly name: string | null
+  readonly showName: boolean
+}
 /**
  * Role events, by session public key: delegate (co-facilitator), revoke, hand over (the key
  * becomes the facilitator, the previous one stays co-facilitator), claim (take over with the
@@ -42,22 +64,52 @@ export interface CommandBody { readonly t: 'cmd'; readonly cmd: Command; readonl
  * last claim in the total order wins), hide/unhide a participant.
  */
 export interface RoleBody {
-  readonly t: 'role.delegate' | 'role.revoke' | 'role.handover' | 'role.claim' | 'participant.hide' | 'participant.unhide' | 'participant.remove'
+  readonly t:
+    | 'role.delegate'
+    | 'role.revoke'
+    | 'role.handover'
+    | 'role.claim'
+    | 'participant.hide'
+    | 'participant.unhide'
+    | 'participant.remove'
   readonly key: string
 }
 /** Facilitator-set display name of a participant, on this board only (an empty name clears it). */
-export interface RenameBody { readonly t: 'participant.rename'; readonly key: string; readonly name: string }
+export interface RenameBody {
+  readonly t: 'participant.rename'
+  readonly key: string
+  readonly name: string
+}
 /** My own display name on this board, applied to the signed notes I already published (an empty name clears it). */
-export interface SelfNameBody { readonly t: 'participant.self'; readonly name: string }
+export interface SelfNameBody {
+  readonly t: 'participant.self'
+  readonly name: string
+}
 /** How a participant acts: a person, or through an AI agent. */
 export type ParticipantKind = 'human' | 'agent'
 /** Declares how this session key acts from now on: `agent` while an AI agent (WebMCP) works through it, `human` to go back (change agents-first-class). Signed, so every peer agrees. */
-export interface KindBody { readonly t: 'participant.kind'; readonly kind: ParticipantKind }
+export interface KindBody {
+  readonly t: 'participant.kind'
+  readonly kind: ParticipantKind
+}
 /** @deprecated name kept for readers of earlier code: same as RoleBody. */
 export type DelegateBody = RoleBody
 /** A command of the estimation context: only a poker room folds it, only a board folds a `cmd`. */
-export interface PokerBody { readonly t: 'poker'; readonly cmd: PokerCommand }
-export type EventBody = GenesisBody | CommandBody | RoleBody | RenameBody | SelfNameBody | KindBody | PokerBody | AgentInviteBody | AgentRevokeBody | AgentExtendBody
+export interface PokerBody {
+  readonly t: 'poker'
+  readonly cmd: PokerCommand
+}
+export type EventBody =
+  | GenesisBody
+  | CommandBody
+  | RoleBody
+  | RenameBody
+  | SelfNameBody
+  | KindBody
+  | PokerBody
+  | AgentInviteBody
+  | AgentRevokeBody
+  | AgentExtendBody
 
 export interface VerifiedEvent {
   /** Globally unique, sortable (ULID). Seeds deterministic ids created by this event. */
@@ -101,7 +153,19 @@ export interface Ledger {
   readonly recent: Readonly<Record<string, readonly number[]>>
 }
 
-export type IgnoreReason = 'no-genesis' | 'bad-genesis' | 'duplicate-genesis' | 'not-facilitator' | 'rate-limited' | 'hidden' | 'closed' | 'agent-revoked' | 'agent-expired' | 'agent-scope' | 'agent-quota' | ErrorCode
+export type IgnoreReason =
+  | 'no-genesis'
+  | 'bad-genesis'
+  | 'duplicate-genesis'
+  | 'not-facilitator'
+  | 'rate-limited'
+  | 'hidden'
+  | 'closed'
+  | 'agent-revoked'
+  | 'agent-expired'
+  | 'agent-scope'
+  | 'agent-quota'
+  | ErrorCode
 
 export type FoldResult =
   | { readonly ok: true; readonly ledger: Ledger }
@@ -112,16 +176,55 @@ export type FoldResult =
  * reveal and agent policy), board set-up and reset, and the timebox (phases).
  */
 export const PRIVILEGED_COMMANDS: ReadonlySet<CommandType> = new Set<CommandType>([
-  'settings.update', 'board.init', 'template.apply', 'board.reset', 'board.destroy', 'column.reset', 'vote.reset', 'timer.start', 'timer.pause', 'timer.reset',
-  'vote.close', 'vote.reopen', 'vote.reveal', 'note.approve', 'note.freeze', 'note.unfreeze', 'note.pin', 'note.unpin', 'column.hide', 'column.show', 'action.import', 'drafts.reveal',
-  'agenda.set', 'agenda.options', 'agenda.clear', 'agenda.start', 'agenda.pause', 'agenda.next', 'agenda.advance', 'agenda.prev', 'agenda.extend', 'agenda.end', 'agenda.restart', 'agenda.voteOpen', 'agenda.policy', 'agenda.toClose',
-  'talk.assign', 'talk.end', 'talk.next', 'chat.clear', 'turn.set',
+  'settings.update',
+  'board.init',
+  'template.apply',
+  'board.reset',
+  'board.destroy',
+  'column.reset',
+  'vote.reset',
+  'timer.start',
+  'timer.pause',
+  'timer.reset',
+  'vote.close',
+  'vote.reopen',
+  'vote.reveal',
+  'note.approve',
+  'note.freeze',
+  'note.unfreeze',
+  'note.pin',
+  'note.unpin',
+  'column.hide',
+  'column.show',
+  'action.import',
+  'drafts.reveal',
+  'agenda.set',
+  'agenda.options',
+  'agenda.clear',
+  'agenda.start',
+  'agenda.pause',
+  'agenda.next',
+  'agenda.advance',
+  'agenda.prev',
+  'agenda.extend',
+  'agenda.end',
+  'agenda.restart',
+  'agenda.voteOpen',
+  'agenda.policy',
+  'agenda.toClose',
+  'talk.assign',
+  'talk.end',
+  'talk.next',
+  'chat.clear',
+  'turn.set',
 ])
 
 /** Genesis and role changes are always privileged; commands depend on their type. */
 export const isPrivileged = (body: EventBody): boolean => {
   if (body.t === 'cmd') return PRIVILEGED_COMMANDS.has(body.cmd.t)
-  return body.t === 'poker' ? POKER_PRIVILEGED.has(body.cmd.t) : body.t !== 'participant.self' && body.t !== 'participant.kind'
+  return body.t === 'poker'
+    ? POKER_PRIVILEGED.has(body.cmd.t)
+    : body.t !== 'participant.self' && body.t !== 'participant.kind'
 }
 
 /**
@@ -136,20 +239,28 @@ const holdsSealedBallot = (cmd: Command): boolean => {
 }
 
 /** Whether a command sets the "Everyone facilitates" switch (the commands that carry `openFacilitation`). */
-const setsOpenFacilitation = (cmd: Command): boolean => (cmd as { openFacilitation?: boolean }).openFacilitation !== undefined
+const setsOpenFacilitation = (cmd: Command): boolean =>
+  (cmd as { openFacilitation?: boolean }).openFacilitation !== undefined
 
 /** Role changes: only the current facilitator or the genesis key, never a co-facilitator. */
-const isRoleChange = (body: Exclude<EventBody, { t: 'genesis' }>): body is RoleBody | RenameBody | AgentInviteBody | AgentRevokeBody | AgentExtendBody => body.t !== 'cmd' && body.t !== 'participant.self' && body.t !== 'participant.kind' && body.t !== 'poker'
+const isRoleChange = (
+  body: Exclude<EventBody, { t: 'genesis' }>,
+): body is RoleBody | RenameBody | AgentInviteBody | AgentRevokeBody | AgentExtendBody =>
+  body.t !== 'cmd' && body.t !== 'participant.self' && body.t !== 'participant.kind' && body.t !== 'poker'
 
 /**
  * Who steers: on a board every facilitator and co-facilitator. In a poker room the `lead` and the people it delegated to; the creator's own key, once it handed the
  * role over, does not steer again until the facilitator link takes the role back (a handover moves the role, it does not share it).
  */
-export const steers = (ledger: Ledger, key: string): boolean => (ledger.kind === 'poker' ? key === ledger.lead || (key !== ledger.facilitatorKey && ledger.facilitators.includes(key)) : ledger.facilitators.includes(key))
+export const steers = (ledger: Ledger, key: string): boolean =>
+  ledger.kind === 'poker'
+    ? key === ledger.lead || (key !== ledger.facilitatorKey && ledger.facilitators.includes(key))
+    : ledger.facilitators.includes(key)
 
 /** "Everyone moderates" is on and the command is one of those it opens. */
 // Stryker disable next-line ConditionalExpression,OptionalChaining: a board command never gets here with a poker body, so the mutants of the guards change nothing
-const openToAll = (ledger: Ledger, body: EventBody): boolean => body.t === 'poker' && ledger.poker?.everyone === true && POKER_OPEN_TO_ALL.has(body.cmd.t)
+const openToAll = (ledger: Ledger, body: EventBody): boolean =>
+  body.t === 'poker' && ledger.poker?.everyone === true && POKER_OPEN_TO_ALL.has(body.cmd.t)
 
 export type Role = 'facilitator' | 'co-facilitator' | 'participant'
 
@@ -174,11 +285,26 @@ const idsFrom = (eventId: string) => {
 }
 
 export function emptyLedger(roomId: string): Ledger {
-  return { roomId, facilitatorKey: null, lead: null, facilitators: [], hidden: [], removed: [], names: {}, selfNames: {}, board: createBoard({ newId: idsFrom(`genesis-${roomId}`) }), applied: 0, recent: {} }
+  return {
+    roomId,
+    facilitatorKey: null,
+    lead: null,
+    facilitators: [],
+    hidden: [],
+    removed: [],
+    names: {},
+    selfNames: {},
+    board: createBoard({ newId: idsFrom(`genesis-${roomId}`) }),
+    applied: 0,
+    recent: {},
+  }
 }
 
 const ignore = (ledger: Ledger, reason: IgnoreReason): FoldResult => ({ ok: false, ledger, reason })
-const applied = (ledger: Ledger, patch: Partial<Ledger>): FoldResult => ({ ok: true, ledger: { ...ledger, ...patch, applied: ledger.applied + 1 } })
+const applied = (ledger: Ledger, patch: Partial<Ledger>): FoldResult => ({
+  ok: true,
+  ledger: { ...ledger, ...patch, applied: ledger.applied + 1 },
+})
 
 /** The author's accepted clocks still inside the window ending at `at`. */
 const windowOf = (ledger: Ledger, author: string, at: number): readonly number[] => {
@@ -190,18 +316,36 @@ const windowOf = (ledger: Ledger, author: string, at: number): readonly number[]
 export function foldEvent(ledger: Ledger, event: VerifiedEvent): FoldResult {
   const out = foldUnlimited(ledger, event)
   if (!out.ok || event.body.t === 'genesis') return out
-  return { ok: true, ledger: { ...out.ledger, recent: { ...ledger.recent, [event.author]: [...windowOf(ledger, event.author, event.at), event.at] } } }
+  return {
+    ok: true,
+    ledger: {
+      ...out.ledger,
+      recent: { ...ledger.recent, [event.author]: [...windowOf(ledger, event.author, event.at), event.at] },
+    },
+  }
 }
 
 function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
   const { body, author } = event
-  if (body.t !== 'genesis' && windowOf(ledger, author, event.at).length >= LIMITS.foldRateMax) return ignore(ledger, 'rate-limited')
+  if (body.t !== 'genesis' && windowOf(ledger, author, event.at).length >= LIMITS.foldRateMax)
+    return ignore(ledger, 'rate-limited')
 
   if (body.t === 'genesis') {
     if (ledger.facilitatorKey !== null) return ignore(ledger, 'duplicate-genesis')
-    const valid = body.roomId === ledger.roomId && ROOM_ID_RE.test(body.roomId) && isIdentityKey(body.facilitatorKey) && author === body.facilitatorKey && (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants))
+    const valid =
+      body.roomId === ledger.roomId &&
+      ROOM_ID_RE.test(body.roomId) &&
+      isIdentityKey(body.facilitatorKey) &&
+      author === body.facilitatorKey &&
+      (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants))
     if (!valid) return ignore(ledger, 'bad-genesis')
-    return applied(ledger, { facilitatorKey: author, lead: author, facilitators: [author], ...(body.kind === 'poker' ? { kind: 'poker' as const, poker: emptyPoker() } : {}), ...(body.maxParticipants !== undefined ? { maxParticipants: body.maxParticipants } : {}) })
+    return applied(ledger, {
+      facilitatorKey: author,
+      lead: author,
+      facilitators: [author],
+      ...(body.kind === 'poker' ? { kind: 'poker' as const, poker: emptyPoker() } : {}),
+      ...(body.maxParticipants !== undefined ? { maxParticipants: body.maxParticipants } : {}),
+    })
   }
   if (ledger.facilitatorKey === null) return ignore(ledger, 'no-genesis')
   if (ledger.hidden.includes(author)) return ignore(ledger, 'hidden')
@@ -213,26 +357,42 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     if (refusal) return ignore(ledger, refusal)
   }
   // A room folds the content of its own kind and nothing else: a board command in a poker room, or a poker command on a board, is ignored by every replica.
-  if ((body.t === 'poker') !== (ledger.kind === 'poker') && (body.t === 'poker' || body.t === 'cmd')) return ignore(ledger, 'forbidden')
+  if ((body.t === 'poker') !== (ledger.kind === 'poker') && (body.t === 'poker' || body.t === 'cmd'))
+    return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
   if (ledger.board.settings.destroyed) return ignore(ledger, 'closed')
   if (isRoleChange(body)) {
     // Agent invitations are steered by any facilitator, role changes only by the lead or the root key.
     const agentBody = body.t === 'agent.invite' || body.t === 'agent.revoke' || body.t === 'agent.extend'
-    if (agentBody ? !ledger.facilitators.includes(author) : author !== ledger.lead && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
+    if (agentBody ? !ledger.facilitators.includes(author) : author !== ledger.lead && author !== ledger.facilitatorKey)
+      return ignore(ledger, 'not-facilitator')
     if (!isIdentityKey(body.key)) return ignore(ledger, 'invalid')
     // A takeover is the facilitator link at work: signed by the capability key, never by a co-facilitator's session key.
     if (body.t === 'role.claim' && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
-  } else if (body.t === 'cmd' && (body.cmd.t === 'board.destroy' || body.cmd.t === 'note.approve' || holdsSealedBallot(body.cmd)) && !ledger.facilitators.includes(author)) {
+  } else if (
+    body.t === 'cmd' &&
+    (body.cmd.t === 'board.destroy' || body.cmd.t === 'note.approve' || holdsSealedBallot(body.cmd)) &&
+    !ledger.facilitators.includes(author)
+  ) {
     // Closing the board, the review of agent ideas and the sealed ballot are never delegated to "everyone": they need the facilitator capability even on an open board.
     return ignore(ledger, 'not-facilitator')
-  } else if (isPrivileged(body) && !steers(ledger, author) && !ledger.board.settings.openFacilitation && !openToAll(ledger, body)) {
+  } else if (
+    isPrivileged(body) &&
+    !steers(ledger, author) &&
+    !ledger.board.settings.openFacilitation &&
+    !openToAll(ledger, body)
+  ) {
     return ignore(ledger, 'not-facilitator')
   } else if (body.t === 'cmd' && setsOpenFacilitation(body.cmd) && !ledger.facilitators.includes(author)) {
     // Switching between "Everyone facilitates" and "One facilitator" needs the facilitator capability, even on an open board,
     // whichever command carries the switch (settings.update, board.init).
     return ignore(ledger, 'not-facilitator')
-  } else if (body.t === 'cmd' && !bypassesPhaseRules(ledger, author) && !(isPrivileged(body) && canSteer(ledger, author)) && !allowedInPhase(ledger.board.agenda, body.cmd.t)) {
+  } else if (
+    body.t === 'cmd' &&
+    !bypassesPhaseRules(ledger, author) &&
+    !(isPrivileged(body) && canSteer(ledger, author)) &&
+    !allowedInPhase(ledger.board.agenda, body.cmd.t)
+  ) {
     // Phase rules: participants only do what the current phase is about. Steering commands
     // (next phase, timers) stay open to everyone on an open board.
     return ignore(ledger, 'phase')
@@ -253,11 +413,26 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       if (ledger.hidden.includes(body.key) || ledger.agents?.[body.key]) return ignore(ledger, 'forbidden')
       // In a poker room the role moves: the moderator who handed it over, or who lost it to a takeover, is a voter again (the creator's key never steers while it is not the lead).
       // Stryker disable next-line ConditionalExpression: `lead !== null` always holds after the genesis, so forcing it true is the same room
-      return applied(ledger, { lead: body.key, facilitators: (() => { const kept = ledger.kind === 'poker' && ledger.lead !== null && ledger.lead !== ledger.facilitatorKey ? without(ledger.facilitators, ledger.lead) : ledger.facilitators; return kept.includes(body.key) ? kept : [...kept, body.key] })() })
+      return applied(ledger, {
+        lead: body.key,
+        facilitators: (() => {
+          const kept =
+            ledger.kind === 'poker' && ledger.lead !== null && ledger.lead !== ledger.facilitatorKey
+              ? without(ledger.facilitators, ledger.lead)
+              : ledger.facilitators
+          return kept.includes(body.key) ? kept : [...kept, body.key]
+        })(),
+      })
     case 'agent.invite': {
       // One grant per key, for good: a revoked or expired agent needs a fresh key. Facilitators are never agents.
-      if (ledger.agents?.[body.key] || ledger.facilitators.includes(body.key) || !validAgentInvite(body, event.at)) return ignore(ledger, 'invalid')
-      return applied(ledger, { agents: { ...ledger.agents, [body.key]: { name: body.name.trim(), scopes: body.scopes, maxIdeas: body.maxIdeas, exp: body.exp, used: 0 } } })
+      if (ledger.agents?.[body.key] || ledger.facilitators.includes(body.key) || !validAgentInvite(body, event.at))
+        return ignore(ledger, 'invalid')
+      return applied(ledger, {
+        agents: {
+          ...ledger.agents,
+          [body.key]: { name: body.name.trim(), scopes: body.scopes, maxIdeas: body.maxIdeas, exp: body.exp, used: 0 },
+        },
+      })
     }
     case 'agent.revoke': {
       const target = ledger.agents?.[body.key]
@@ -274,7 +449,9 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     }
     case 'participant.hide':
       if (ledger.facilitators.includes(body.key)) return ignore(ledger, 'forbidden')
-      return applied(ledger, { hidden: ledger.hidden.includes(body.key) ? ledger.hidden : [...ledger.hidden, body.key] })
+      return applied(ledger, {
+        hidden: ledger.hidden.includes(body.key) ? ledger.hidden : [...ledger.hidden, body.key],
+      })
     case 'participant.unhide':
       // A removed participant stays out: only a fresh link brings them back.
       if (ledger.removed.includes(body.key)) return ignore(ledger, 'forbidden')
@@ -307,18 +484,34 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       return applied(ledger, { agentKeys: body.kind === 'agent' ? [...keys, author] : keys })
     }
     case 'cmd': {
-      const out = reduce(ledger.board, body.cmd, { cid: author, name: body.name, showName: body.showName, ...(roleOf(ledger, author) !== 'participant' ? { moderator: true } : {}), ...(isAgentKey(ledger, author) ? { agent: true as const } : {}), ...(ledger.agents?.[author] ? { invited: true as const } : {}) }, { now: event.at, newId: idsFrom(event.id) })
+      const out = reduce(
+        ledger.board,
+        body.cmd,
+        {
+          cid: author,
+          name: body.name,
+          showName: body.showName,
+          ...(roleOf(ledger, author) !== 'participant' ? { moderator: true } : {}),
+          ...(isAgentKey(ledger, author) ? { agent: true as const } : {}),
+          ...(ledger.agents?.[author] ? { invited: true as const } : {}),
+        },
+        { now: event.at, newId: idsFrom(event.id) },
+      )
       if (!out.ok) return ignore(ledger, out.error)
       // The quota counts the ideas the board really took.
       const added = Object.keys(out.state.notes).filter((id) => !(id in ledger.board.notes)).length
       const mine = ledger.agents?.[author]
-      return applied(ledger, { board: out.state, ...(mine && added ? { agents: { ...ledger.agents, [author]: { ...mine, used: mine.used + added } } } : {}) })
+      return applied(ledger, {
+        board: out.state,
+        ...(mine && added ? { agents: { ...ledger.agents, [author]: { ...mine, used: mine.used + added } } } : {}),
+      })
     }
   }
 }
 
 /** Whether this key acts as an agent: an invited agent, or a session that declared one (change agents-first-class). */
-export const isAgentKey = (ledger: Ledger, key: string): boolean => !!ledger.agents?.[key] || (ledger.agentKeys?.includes(key) ?? false)
+export const isAgentKey = (ledger: Ledger, key: string): boolean =>
+  !!ledger.agents?.[key] || (ledger.agentKeys?.includes(key) ?? false)
 
 /** Folds events already in total order. Ignored events leave no trace, identically on every peer. */
 export function foldAll(ledger: Ledger, events: Iterable<VerifiedEvent>): Ledger {

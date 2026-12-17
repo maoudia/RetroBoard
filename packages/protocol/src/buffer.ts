@@ -2,15 +2,27 @@
  * Bounded in-memory store of ciphertext envelopes, shared by the relay (Durable Object memory) and the
  * in-tab relay of solo boards (change solo-parity-and-dedup). Pure: no I/O.
  */
-import { type Envelope, MAX_ENVELOPES_PER_MESSAGE, MAX_FRAME_BYTES, RELAY_BUFFER, RELAY_BUFFER_BYTES, type RelayFrame } from './envelope'
+import {
+  type Envelope,
+  MAX_ENVELOPES_PER_MESSAGE,
+  MAX_FRAME_BYTES,
+  RELAY_BUFFER,
+  RELAY_BUFFER_BYTES,
+  type RelayFrame,
+} from './envelope'
 
 export class EnvelopeBuffer {
   private readonly byId = new Map<string, { env: Envelope; size: number }>()
   private bytes = 0
 
-  constructor(private readonly maxCount = RELAY_BUFFER, private readonly maxBytes = RELAY_BUFFER_BYTES) {}
+  constructor(
+    private readonly maxCount = RELAY_BUFFER,
+    private readonly maxBytes = RELAY_BUFFER_BYTES,
+  ) {}
 
-  get size(): number { return this.byId.size }
+  get size(): number {
+    return this.byId.size
+  }
 
   /** Adds unseen envelopes, evicting the oldest past the budget. Returns the new ones. */
   add(envs: readonly Envelope[]): Envelope[] {
@@ -51,11 +63,14 @@ export function chunk(envs: readonly Envelope[], maxBytes = MAX_FRAME_BYTES - 10
   let bytes = 0
   for (const env of envs) {
     const size = env.ct.length + 128
-    if (page.length && (page.length >= MAX_ENVELOPES_PER_MESSAGE || bytes + size > maxBytes)) { pages.push(page); page = []; bytes = 0 }
+    if (page.length && (page.length >= MAX_ENVELOPES_PER_MESSAGE || bytes + size > maxBytes)) {
+      pages.push(page)
+      page = []
+      bytes = 0
+    }
     page.push(env)
     bytes += size
   }
   if (page.length) pages.push(page)
   return pages
 }
-

@@ -5,7 +5,9 @@ import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, it } from 'vitest'
 import { toJson } from '../src'
 
-const schema = JSON.parse(readFileSync(new URL('../schema/retro-export.schema.json', import.meta.url), 'utf8')) as object
+const schema = JSON.parse(
+  readFileSync(new URL('../schema/retro-export.schema.json', import.meta.url), 'utf8'),
+) as object
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(schema)
 
 function board() {

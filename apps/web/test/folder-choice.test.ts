@@ -4,7 +4,13 @@ import { classifyFolder, copyVault, inspectFolder } from '../app/adapters/sync/f
 import { openVaultFolder } from '../app/adapters/sync/folder-handle'
 import { createFolderTarget } from '../app/adapters/sync/folder-target'
 
-const idOf = (bytes: Uint8Array): string | null => { try { return (JSON.parse(new TextDecoder().decode(bytes)) as { vaultId?: string }).vaultId ?? null } catch { return null } }
+const idOf = (bytes: Uint8Array): string | null => {
+  try {
+    return (JSON.parse(new TextDecoder().decode(bytes)) as { vaultId?: string }).vaultId ?? null
+  } catch {
+    return null
+  }
+}
 const info = (vaultId: string) => new TextEncoder().encode(JSON.stringify({ vaultId }))
 
 /** A picked folder that holds a vault: its `RetroBoard` subfolder with an `info.json`. */
@@ -34,10 +40,13 @@ describe('what a picked folder holds (change sync-ux, 2.1)', () => {
     for (const content of [same, other, empty]) expect(classifyFolder(content, null)).toBe('new')
   })
 
-  it('a vault moved with the person\'s own tools is the same vault wherever the folder is', async () => {
+  it("a vault moved with the person's own tools is the same vault wherever the folder is", async () => {
     const before = await folderWith('v1', 'OldPlace')
     const after = createFakeDirectory('NewPlace')
-    await copyVault(createFolderTarget(await openVaultFolder(before, false)), createFolderTarget(await openVaultFolder(after, true)))
+    await copyVault(
+      createFolderTarget(await openVaultFolder(before, false)),
+      createFolderTarget(await openVaultFolder(after, true)),
+    )
     expect(classifyFolder(await inspectFolder(after, idOf), 'v1')).toBe('same')
   })
 

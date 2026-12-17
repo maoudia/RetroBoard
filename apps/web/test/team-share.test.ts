@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { TeamShare } from '@retroboard/application'
 import { buildTeamFile, isTeamHash, parseTeamFile, teamFromHash, teamLink } from '../app/utils/team-share'
 
-const share: TeamShare = { id: 't-search', name: 'Search', emoji: '🚀', color: '#e8590c', settings: { templateId: 'mad-sad-glad', themeId: 'ocean' } }
+const share: TeamShare = {
+  id: 't-search',
+  name: 'Search',
+  emoji: '🚀',
+  color: '#e8590c',
+  settings: { templateId: 'mad-sad-glad', themeId: 'ocean' },
+}
 
 describe('team link', () => {
   it('round-trips through the fragment and shows nothing readable in the link', async () => {
@@ -21,7 +27,20 @@ describe('team link', () => {
     const hash = (await teamLink(share, '')).slice(1)
     const [k, ct] = hash.slice('#team='.length).split('.') as [string, string]
     const flipped = `${ct.slice(0, -2)}${ct.endsWith('AA') ? 'BB' : 'AA'}`
-    for (const bad of ['', '#board=abc', '#team=', '#team=abc', `#team=${k}`, `#team=${k}.`, `#team=.${ct}`, `#team=${k}.${flipped}`, `#team=${k}.${ct}.x`, `#team=${ct}.${k}`, '#team=!!.!!']) expect(await teamFromHash(bad)).toBeNull()
+    for (const bad of [
+      '',
+      '#board=abc',
+      '#team=',
+      '#team=abc',
+      `#team=${k}`,
+      `#team=${k}.`,
+      `#team=.${ct}`,
+      `#team=${k}.${flipped}`,
+      `#team=${k}.${ct}.x`,
+      `#team=${ct}.${k}`,
+      '#team=!!.!!',
+    ])
+      expect(await teamFromHash(bad)).toBeNull()
   })
 })
 
@@ -33,6 +52,17 @@ describe('team file', () => {
   })
 
   it('refuses other files', () => {
-    for (const bad of ['', 'nope', 'null', '[]', '{}', JSON.stringify({ format: 'retroboard-settings', version: 1, team: share }), JSON.stringify({ format: 'retroboard-team', version: 2, team: share }), JSON.stringify({ format: 'retroboard-team', version: 1 }), JSON.stringify({ format: 'retroboard-team', version: 1, team: { id: 'a' } })]) expect(parseTeamFile(bad)).toBeNull()
+    for (const bad of [
+      '',
+      'nope',
+      'null',
+      '[]',
+      '{}',
+      JSON.stringify({ format: 'retroboard-settings', version: 1, team: share }),
+      JSON.stringify({ format: 'retroboard-team', version: 2, team: share }),
+      JSON.stringify({ format: 'retroboard-team', version: 1 }),
+      JSON.stringify({ format: 'retroboard-team', version: 1, team: { id: 'a' } }),
+    ])
+      expect(parseTeamFile(bad)).toBeNull()
   })
 })

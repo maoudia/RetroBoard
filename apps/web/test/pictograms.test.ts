@@ -8,8 +8,18 @@ const files = readdirSync(dir).filter((f) => f.endsWith('.svg'))
 describe('the rb pictograms', () => {
   it('are the twelve of the charter', () => {
     expect(files.map((f) => f.replace('.svg', '')).sort()).toEqual([
-      'agenda-ring', 'agent', 'carried-over-action', 'encrypted-board', 'export', 'group',
-      'join-qr', 'key-link', 'presenter-mode', 'self-host', 'theme', 'vote-ticket',
+      'agenda-ring',
+      'agent',
+      'carried-over-action',
+      'encrypted-board',
+      'export',
+      'group',
+      'join-qr',
+      'key-link',
+      'presenter-mode',
+      'self-host',
+      'theme',
+      'vote-ticket',
     ])
   })
 

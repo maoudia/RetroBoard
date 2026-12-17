@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Round } from '@retroboard/domain'
-import { cardValue, consensusLevel, isNumericDeck, openRound, outliers, presetCards, roundStatistics, specialVerdict } from '../src'
+import {
+  cardValue,
+  consensusLevel,
+  isNumericDeck,
+  openRound,
+  outliers,
+  presetCards,
+  roundStatistics,
+  specialVerdict,
+} from '../src'
 
 const fib = presetCards('fibonacci')
 const modified = presetCards('modified')
@@ -17,7 +26,8 @@ describe('card values', () => {
     expect(cardValue('100.125')).toBe(100.125)
     expect(cardValue('007')).toBe(7)
     expect(cardValue('½')).toBe(0.5)
-    for (const c of ['?', '☕', 'XL', '', '1,5', '-1', '1e3', 'x1', '1x', '1.', '.5', '1.5.5', '1.5x', 'a1.5']) expect(cardValue(c)).toBeNull()
+    for (const c of ['?', '☕', 'XL', '', '1,5', '-1', '1e3', 'x1', '1x', '1.', '.5', '1.5.5', '1.5x', 'a1.5'])
+      expect(cardValue(c)).toBeNull()
   })
 
   it('numeric decks are the ones whose plain cards are all numbers', () => {
@@ -29,8 +39,22 @@ describe('card values', () => {
 describe('numeric decks', () => {
   it('Fibonacci: average, median, mode, spread, consensus and the suggestion of 3, 5, 5, 8', () => {
     const s = roundStatistics(fib, pick(fib, '3', '5', '5', '8'))
-    expect(s).toMatchObject({ cast: 4, counted: 4, ordinal: false, average: 5.25, median: 5, mode: ['5'], suggestion: '5', consensus: 0.5, unanimous: false })
-    expect(s.counts).toEqual([{ card: '3', votes: 1 }, { card: '5', votes: 2 }, { card: '8', votes: 1 }])
+    expect(s).toMatchObject({
+      cast: 4,
+      counted: 4,
+      ordinal: false,
+      average: 5.25,
+      median: 5,
+      mode: ['5'],
+      suggestion: '5',
+      consensus: 0.5,
+      unanimous: false,
+    })
+    expect(s.counts).toEqual([
+      { card: '3', votes: 1 },
+      { card: '5', votes: 2 },
+      { card: '8', votes: 1 },
+    ])
     expect(s.spread).toEqual({ low: '3', high: '8', steps: 2 })
   })
 
@@ -69,7 +93,15 @@ describe('numeric decks', () => {
 
   it('special cards are counted as cards cast and kept out of the numbers and the spread', () => {
     const s = roundStatistics(fib, pick(fib, '5', '?', '~split', '8'))
-    expect(s).toMatchObject({ cast: 4, counted: 2, average: 6.5, median: 6.5, mode: ['5', '8'], consensus: 0.25, suggestion: '8' })
+    expect(s).toMatchObject({
+      cast: 4,
+      counted: 2,
+      average: 6.5,
+      median: 6.5,
+      mode: ['5', '8'],
+      consensus: 0.25,
+      suggestion: '8',
+    })
     expect(s.spread).toEqual({ low: '5', high: '8', steps: 1 })
     expect(s.counts.map((c) => c.card)).toEqual(['5', '8', '?', '~split'])
     expect(s.signals).toEqual({ info: 1, pass: 0, split: 1, known: 0 })
@@ -77,7 +109,16 @@ describe('numeric decks', () => {
 
   it('a round of special cards only has votes and no numbers', () => {
     const s = roundStatistics(fib, pick(fib, '?', '?', '~split'))
-    expect(s).toMatchObject({ cast: 3, counted: 0, average: null, median: null, mode: [], spread: null, suggestion: null, unanimous: false })
+    expect(s).toMatchObject({
+      cast: 3,
+      counted: 0,
+      average: null,
+      median: null,
+      mode: [],
+      spread: null,
+      suggestion: null,
+      unanimous: false,
+    })
     expect(s.consensus).toBeCloseTo(2 / 3)
     expect(roundStatistics(fib, pick(fib, '?', '?'))).toMatchObject({ unanimous: true, consensus: 1, suggestion: null })
   })
@@ -102,7 +143,14 @@ describe('numeric decks', () => {
   })
 
   it('an empty round, or indexes outside the deck, give nothing', () => {
-    expect(roundStatistics(fib, [])).toMatchObject({ cast: 0, counts: [], average: null, consensus: 0, unanimous: false, suggestion: null })
+    expect(roundStatistics(fib, [])).toMatchObject({
+      cast: 0,
+      counts: [],
+      average: null,
+      consensus: 0,
+      unanimous: false,
+      suggestion: null,
+    })
     expect(roundStatistics(fib, [-1, 99, 1.5])).toMatchObject({ cast: 0 })
     expect(roundStatistics(fib, [1, 99]).cast).toBe(1)
   })
@@ -125,7 +173,11 @@ describe('ordinal decks (T-shirt sizes)', () => {
 
   it('a typed deck of words is ordinal by position', () => {
     const deck = ['low', 'mid', 'high']
-    expect(roundStatistics(deck, pick(deck, 'high', 'low', 'high'))).toMatchObject({ ordinal: true, suggestion: 'high', mode: ['high'] })
+    expect(roundStatistics(deck, pick(deck, 'high', 'low', 'high'))).toMatchObject({
+      ordinal: true,
+      suggestion: 'high',
+      mode: ['high'],
+    })
   })
 })
 
@@ -135,7 +187,14 @@ describe('the special cards of a round (change poker-deck-studio, S4)', () => {
 
   it('leaves a pass out of the cards cast and of the consensus, and still shows it', () => {
     const s = of('8', '5', '5', '?', '13', '~pass')
-    expect(s).toMatchObject({ cast: 5, counted: 4, average: 7.75, median: 6.5, consensus: 0.4, signals: { info: 1, pass: 1, split: 0, known: 0 } })
+    expect(s).toMatchObject({
+      cast: 5,
+      counted: 4,
+      average: 7.75,
+      median: 6.5,
+      consensus: 0.4,
+      signals: { info: 1, pass: 1, split: 0, known: 0 },
+    })
     expect(s.counts.find((c) => c.card === '~pass')).toEqual({ card: '~pass', votes: 1 })
     expect(of('5', '5', '~pass')).toMatchObject({ cast: 2, consensus: 1, unanimous: true })
   })
@@ -147,7 +206,13 @@ describe('the special cards of a round (change poker-deck-studio, S4)', () => {
   })
 
   it('has no consensus when every card is a pass', () => {
-    expect(of('~pass', '~pass')).toMatchObject({ cast: 0, consensus: 0, unanimous: false, suggestion: null, signals: { pass: 2 } })
+    expect(of('~pass', '~pass')).toMatchObject({
+      cast: 0,
+      consensus: 0,
+      unanimous: false,
+      suggestion: null,
+      signals: { pass: 2 },
+    })
     expect(specialVerdict(of('~pass', '~pass'))).toBeNull()
   })
 
@@ -167,11 +232,28 @@ describe('the special cards of a round (change poker-deck-studio, S4)', () => {
 })
 
 describe('opening a revealed round', () => {
-  const round = (over: Partial<Round>): Round => ({ id: 'r1', story: null, opener: 'o', pub: 'p', revote: false, deck: fib, at: 0, countdown: 0, ballots: { a: 'sa', b: 'sb', c: 'sc' }, revealKey: 'k', decided: null, look: 'plain', ...over })
+  const round = (over: Partial<Round>): Round => ({
+    id: 'r1',
+    story: null,
+    opener: 'o',
+    pub: 'p',
+    revote: false,
+    deck: fib,
+    at: 0,
+    countdown: 0,
+    ballots: { a: 'sa', b: 'sb', c: 'sc' },
+    revealKey: 'k',
+    decided: null,
+    look: 'plain',
+    ...over,
+  })
 
   it('opens every ballot with the key of the reveal and lists the ones that do not open', async () => {
     const seen: string[] = []
-    const out = await openRound(round({}), async (r, voter, sealed) => { seen.push(`${r.id}:${voter}:${sealed}`); return voter === 'a' ? 3 : voter === 'b' ? null : 99 })
+    const out = await openRound(round({}), async (r, voter, sealed) => {
+      seen.push(`${r.id}:${voter}:${sealed}`)
+      return voter === 'a' ? 3 : voter === 'b' ? null : 99
+    })
     expect(out).toEqual({ round: 'r1', picks: { a: 3 }, unreadable: ['b', 'c'] })
     expect(seen).toEqual(['r1:a:sa', 'r1:b:sb', 'r1:c:sc'])
   })
@@ -179,12 +261,17 @@ describe('opening a revealed round', () => {
   it('a ballot that opens to the index just past the deck is unreadable', async () => {
     const out = await openRound(round({ ballots: { a: 'sa' } }), async () => fib.length)
     expect(out).toEqual({ round: 'r1', picks: {}, unreadable: ['a'] })
-    expect((await openRound(round({ ballots: { a: 'sa' } }), async () => fib.length - 1)).picks).toEqual({ a: fib.length - 1 })
+    expect((await openRound(round({ ballots: { a: 'sa' } }), async () => fib.length - 1)).picks).toEqual({
+      a: fib.length - 1,
+    })
   })
 
   it('opens nothing before the reveal', async () => {
     let called = false
-    const out = await openRound(round({ revealKey: null }), async () => { called = true; return 1 })
+    const out = await openRound(round({ revealKey: null }), async () => {
+      called = true
+      return 1
+    })
     expect(out).toEqual({ round: 'r1', picks: {}, unreadable: [] })
     expect(called).toBe(false)
   })
@@ -227,13 +314,27 @@ describe('the consensus verdict and the outliers (poker-design-v2)', () => {
   })
 
   it('marks both ends with every person who played them, in seat order', () => {
-    const cards = played(['Ann', '8'], ['Bob', '3'], ['Cy', '8'], ['Dee', '8'], ['Eli', '3'], ['Fay', '13'], ['Gus', '8'])
-    expect(outliers(stats(fib, ...cards.map((c) => c.card)), cards)).toEqual({ lowest: { card: '3', voters: ['Bob', 'Eli'] }, highest: { card: '13', voters: ['Fay'] } })
+    const cards = played(
+      ['Ann', '8'],
+      ['Bob', '3'],
+      ['Cy', '8'],
+      ['Dee', '8'],
+      ['Eli', '3'],
+      ['Fay', '13'],
+      ['Gus', '8'],
+    )
+    expect(outliers(stats(fib, ...cards.map((c) => c.card)), cards)).toEqual({
+      lowest: { card: '3', voters: ['Bob', 'Eli'] },
+      highest: { card: '13', voters: ['Fay'] },
+    })
   })
 
   it('has none for one voter, a unanimous round, neighbouring cards, only special cards, a tie of the ends and an empty round', () => {
     const none = { lowest: null, highest: null }
-    const check = (...cards: [string, string][]) => { const c = played(...cards); return outliers(stats(fib, ...c.map((x) => x.card)), c) }
+    const check = (...cards: [string, string][]) => {
+      const c = played(...cards)
+      return outliers(stats(fib, ...c.map((x) => x.card)), c)
+    }
     expect(check(['Ann', '8'])).toEqual(none)
     expect(check(['Ann', '8'], ['Bob', '8'])).toEqual(none)
     expect(check(['Ann', '5'], ['Bob', '8'], ['Cy', '8'])).toEqual(none)
@@ -245,14 +346,26 @@ describe('the consensus verdict and the outliers (poker-design-v2)', () => {
 
   it('needs more than one step between the ends: 3 and 8 are two steps apart, 3 and 5 one', () => {
     const cards = played(['Ann', '3'], ['Bob', '5'], ['Cy', '5'], ['Dee', '8'])
-    expect(outliers(stats(fib, '3', '5', '5', '8'), cards)).toEqual({ lowest: { card: '3', voters: ['Ann'] }, highest: { card: '8', voters: ['Dee'] } })
+    expect(outliers(stats(fib, '3', '5', '5', '8'), cards)).toEqual({
+      lowest: { card: '3', voters: ['Ann'] },
+      highest: { card: '8', voters: ['Dee'] },
+    })
     expect(outliers(stats(fib, '3', '5', '5'), cards.slice(0, 3))).toEqual({ lowest: null, highest: null })
   })
 
   it('works on an ordinal deck by the place of the cards: S, M, M, L has none, XS, M, M, XL has two', () => {
-    const t = (...cs: string[]) => { const c = cs.map((card, i) => ({ voter: `v${i}`, card })); return outliers(stats(tshirt, ...cs), c) }
-    expect(t('S', 'M', 'M', 'L')).toEqual({ lowest: { card: 'S', voters: ['v0'] }, highest: { card: 'L', voters: ['v3'] } })
+    const t = (...cs: string[]) => {
+      const c = cs.map((card, i) => ({ voter: `v${i}`, card }))
+      return outliers(stats(tshirt, ...cs), c)
+    }
+    expect(t('S', 'M', 'M', 'L')).toEqual({
+      lowest: { card: 'S', voters: ['v0'] },
+      highest: { card: 'L', voters: ['v3'] },
+    })
     expect(t('M', 'M', 'L')).toEqual({ lowest: null, highest: null })
-    expect(t('XS', 'M', 'M', 'XL')).toEqual({ lowest: { card: 'XS', voters: ['v0'] }, highest: { card: 'XL', voters: ['v3'] } })
+    expect(t('XS', 'M', 'M', 'XL')).toEqual({
+      lowest: { card: 'XS', voters: ['v0'] },
+      highest: { card: 'XL', voters: ['v3'] },
+    })
   })
 })

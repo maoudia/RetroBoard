@@ -4,7 +4,11 @@ import { en, fr } from '@retroboard/i18n'
 import { describe, expect, it } from 'vitest'
 
 describe('persona voices (fr and en)', () => {
-  const keys = COMPANION_PERSONAS.flatMap((p) => [`companion.${p}.name`, `companion.${p}.tone`, ...PHASE_KINDS.map((k) => `companion.${p}.line.${k}`)])
+  const keys = COMPANION_PERSONAS.flatMap((p) => [
+    `companion.${p}.name`,
+    `companion.${p}.tone`,
+    ...PHASE_KINDS.map((k) => `companion.${p}.line.${k}`),
+  ])
   it('every persona has a name, a tone and one fixed line per phase, in both languages', () => {
     expect(keys.length).toBe(COMPANION_PERSONAS.length * (PHASE_KINDS.length + 2))
     for (const k of keys) {

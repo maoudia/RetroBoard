@@ -13,7 +13,10 @@ export default defineNuxtPlugin((nuxtApp) => {
     nuxtApp.hook('app:suspense:resolve', () => settings.applyLocale())
   }
   // Density is kept per screen class: re-apply when the window moves to another class.
-  watch(() => useLayoutStore().cls, () => settings.apply())
+  watch(
+    () => useLayoutStore().cls,
+    () => settings.apply(),
+  )
   useHead({ htmlAttrs: { lang: currentLocale } })
   const theme = useThemeStore()
   void theme.use(settings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)

@@ -33,17 +33,27 @@ const KEY = 'retroboard:oauth:pending'
 
 /** The pending sign-in sealed with the device key, in the small database of the connection. */
 export function createPendingStore(
-  state: { get<T>(key: string): Promise<T | undefined>; set(key: string, value: unknown): Promise<void>; delete(key: string): Promise<void> },
+  state: {
+    get<T>(key: string): Promise<T | undefined>
+    set(key: string, value: unknown): Promise<void>
+    delete(key: string): Promise<void>
+  },
   sealer: { seal(text: string): Promise<string>; open(sealed: string): Promise<string | null> },
 ): PendingStore {
   return {
-    async put(pending) { await state.set(KEY, await sealer.seal(JSON.stringify(pending))) },
+    async put(pending) {
+      await state.set(KEY, await sealer.seal(JSON.stringify(pending)))
+    },
     async take() {
       const sealed = await state.get<string>(KEY)
       await state.delete(KEY)
       const text = typeof sealed === 'string' ? await sealer.open(sealed) : null
       if (text === null) return null
-      try { return JSON.parse(text) as PendingSignIn } catch { return null }
+      try {
+        return JSON.parse(text) as PendingSignIn
+      } catch {
+        return null
+      }
     },
   }
 }
@@ -51,7 +61,8 @@ export function createPendingStore(
 /** A sign-in the person abandoned must not be completed by an old link. */
 export const PENDING_MS = 15 * 60_000
 
-const sha256 = async (text: string): Promise<Bytes> => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
+const sha256 = async (text: string): Promise<Bytes> =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
 
 /** 43 URL-safe characters of 256 random bits, as RFC 7636 allows (43 to 128). */
 export const newVerifier = (): string => toBase64Url(randomBytes(32))
@@ -96,9 +107,23 @@ export interface StartParams {
 export async function startSignIn(p: StartParams): Promise<string> {
   const state = toBase64Url(randomBytes(16))
   const verifier = newVerifier()
-  const pending: PendingSignIn = { state, verifier, returnTo: p.returnTo, intent: p.intent, prompt: p.prompt, startedAt: (p.now ?? Date.now)() }
+  const pending: PendingSignIn = {
+    state,
+    verifier,
+    returnTo: p.returnTo,
+    intent: p.intent,
+    prompt: p.prompt,
+    startedAt: (p.now ?? Date.now)(),
+  }
   await p.pending.put(pending)
-  return authorizeUrl({ authority: p.authority, clientId: p.clientId, redirectUri: p.redirectUri, state, challenge: await challengeOf(verifier), prompt: p.prompt })
+  return authorizeUrl({
+    authority: p.authority,
+    clientId: p.clientId,
+    redirectUri: p.redirectUri,
+    state,
+    challenge: await challengeOf(verifier),
+    prompt: p.prompt,
+  })
 }
 
 export type CallbackResult =
@@ -117,13 +142,21 @@ export function parseCallback(search: string): CallbackResult | null {
 }
 
 /** A place to come back to is a path of this site, never a link elsewhere (the storage of a tab can be written by the page only, but be sure). */
-export const safeReturn = (path: string, fallback = '/boards'): string => (/^\/(?!\/)[\w\-./?=&#%:~+@]*$/.test(path) ? path : fallback)
+export const safeReturn = (path: string, fallback = '/boards'): string =>
+  /^\/(?!\/)[\w\-./?=&#%:~+@]*$/.test(path) ? path : fallback
 
 /** The pending sign-in of this `state`, once and while it is fresh: it is removed whatever the answer. */
 export async function takePending(store: PendingStore, state: string, now = Date.now()): Promise<PendingSignIn | null> {
   const pending = await store.take()
-  return pending && pending.state === state && now - pending.startedAt <= PENDING_MS ? { ...pending, returnTo: safeReturn(pending.returnTo) } : null
+  return pending && pending.state === state && now - pending.startedAt <= PENDING_MS
+    ? { ...pending, returnTo: safeReturn(pending.returnTo) }
+    : null
 }
 
 /** Errors that mean "ask the person instead": the silent attempt had no session to use. */
-export const NEEDS_INTERACTION = new Set(['login_required', 'interaction_required', 'consent_required', 'account_selection_required'])
+export const NEEDS_INTERACTION = new Set([
+  'login_required',
+  'interaction_required',
+  'consent_required',
+  'account_selection_required',
+])

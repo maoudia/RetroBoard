@@ -17,7 +17,9 @@ async function team() {
   await createBoardAs(world, alice)
   const bob = await world.join('bob')
   const carol = await world.join('carol')
-  expect(await world.until(() => [bob, carol].every((p) => p.status === 'open' && p.snapshot?.peers.length === 3))).toBe(true)
+  expect(
+    await world.until(() => [bob, carol].every((p) => p.status === 'open' && p.snapshot?.peers.length === 3)),
+  ).toBe(true)
   alice.note('by alice')
   bob.note('by bob')
   expect(await world.until(() => world.converged() && alice.notes.length === 2)).toBe(true)
@@ -26,7 +28,8 @@ async function team() {
   return { alice, bob, carol }
 }
 
-const freshRing = (from: KeyRing): KeyRing => movedRing(from, { roomId: 'NewRoomIdNewRoomIdNewR1', roomKey: toBase64Url(new Uint8Array(16).fill(7)) })
+const freshRing = (from: KeyRing): KeyRing =>
+  movedRing(from, { roomId: 'NewRoomIdNewRoomIdNewR1', roomKey: toBase64Url(new Uint8Array(16).fill(7)) })
 
 describe('moving the team to a fresh link', () => {
   it('sends the new link to the others and not to the removed participant, and closes the old room', async () => {
@@ -49,7 +52,9 @@ describe('moving the team to a fresh link', () => {
     expect(bob.moved?.hash).not.toContain('f=')
     expect(carol.moved).toBeNull()
     // The old room is closed for everybody who still folds it, the removed participant included.
-    expect(await world.until(() => [alice, bob, carol].every((p) => p.snapshot?.settings.destroyed === true))).toBe(true)
+    expect(await world.until(() => [alice, bob, carol].every((p) => p.snapshot?.settings.destroyed === true))).toBe(
+      true,
+    )
   })
 
   it('keeps the board whole in the new room: same events, authors and votes, sealed under the new key', async () => {
@@ -66,7 +71,9 @@ describe('moving the team to a fresh link', () => {
     const newKey = await deriveContentKey(fromBase64Url(ring.roomKey)!, ring.roomId)
     const oldKey = await deriveContentKey(fromBase64Url(world.roomKey)!, world.roomId)
     for (const p of [alice, bob]) {
-      const rows = [...(p.replica.rows.get(ring.roomId)?.values() ?? [])].map((d) => JSON.parse(d) as { v: number; room: string; id: string; hlc: number; ct: string })
+      const rows = [...(p.replica.rows.get(ring.roomId)?.values() ?? [])].map(
+        (d) => JSON.parse(d) as { v: number; room: string; id: string; hlc: number; ct: string },
+      )
       expect(rows.length).toBeGreaterThan(3)
       for (const env of rows) {
         expect(env.room).toBe(ring.roomId)
@@ -136,7 +143,12 @@ describe('moving the team to a fresh link', () => {
     expect(bob.transport.beginMove(null)).toBe(0)
     expect(await bob.transport.moveToFreshLink(null, freshRing(old))).toBeNull()
     expect(await alice.transport.moveToFreshLink(null, { ...freshRing(old), roomId: world.roomId })).toBeNull()
-    expect(await alice.transport.moveToFreshLink(null, { roomId: 'NewRoomIdNewRoomIdNewR1', roomKey: toBase64Url(new Uint8Array(16).fill(7)) })).toBeNull()
+    expect(
+      await alice.transport.moveToFreshLink(null, {
+        roomId: 'NewRoomIdNewRoomIdNewR1',
+        roomKey: toBase64Url(new Uint8Array(16).fill(7)),
+      }),
+    ).toBeNull()
     expect(alice.snapshot?.settings.destroyed).toBe(false)
   })
 

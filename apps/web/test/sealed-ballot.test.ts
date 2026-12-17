@@ -5,11 +5,28 @@
 import { describe, expect, it } from 'vitest'
 import { type SignedEvent, sealedReveal, type SignerPort, signEvent, verifyEvent } from '@retroboard/application'
 import { type Command, emptyLedger, type EventBody, foldEvent, type Ledger } from '@retroboard/domain'
-import { ballotKeyPair, type BallotChoice, fromBase64Url, type KeyPair, openBallot, randomKey, sealBallot, toBase64Url } from '@retroboard/crypto'
+import {
+  ballotKeyPair,
+  type BallotChoice,
+  fromBase64Url,
+  type KeyPair,
+  openBallot,
+  randomKey,
+  sealBallot,
+  toBase64Url,
+} from '@retroboard/crypto'
 import { ballotKeysFor, createSessionSigner, ed25519Verifier, type SeedStore, signerFor } from '../app/adapters/signing'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
-const memory = (): SeedStore => { let v: string | null = null; return { get: () => v, set: (x) => { v = x } } }
+const memory = (): SeedStore => {
+  let v: string | null = null
+  return {
+    get: () => v,
+    set: (x) => {
+      v = x
+    },
+  }
+}
 
 /** One board: the log every participant holds, folded as each replica would. */
 async function room() {
@@ -27,12 +44,21 @@ async function room() {
     const verified = await verifyEvent(ed25519Verifier, roomId, e)
     if (!verified) return { ok: false as const, reason: 'bad-signature' }
     const out = foldEvent(ledger, verified)
-    if (out.ok) { ledger = out.ledger; log.push(e) }
+    if (out.ok) {
+      ledger = out.ledger
+      log.push(e)
+    }
     return out.ok ? { ok: true as const } : { ok: false as const, reason: out.reason }
   }
   const cmd = (who: SignerPort, c: Command) => send(who, { t: 'cmd', cmd: c, name: null, showName: false })
   await send(fac, { t: 'genesis', roomId, facilitatorKey: fac.publicKey })
-  await cmd(fac, { t: 'settings.update', sealedBallot: true, ballotKey: toBase64Url(ballotKeys.publicKey), voteLimit: 3, maxVotesPerItem: 2 })
+  await cmd(fac, {
+    t: 'settings.update',
+    sealedBallot: true,
+    ballotKey: toBase64Url(ballotKeys.publicKey),
+    voteLimit: 3,
+    maxVotesPerItem: 2,
+  })
   const column = ledger.board.columns[0]!.id
   const participant = () => createSessionSigner(memory())
   /** A participant writes an idea and returns its id. */
@@ -41,9 +67,29 @@ async function room() {
     await cmd(who, { t: 'note.add', columnId: column, text })
     return Object.keys(ledger.board.notes).find((id) => !before.has(id))!
   }
-  const vote = async (who: SignerPort, choice: BallotChoice) => cmd(who, { t: 'vote.seal', sealed: await sealBallot(ballotKeys.publicKey, { room: roomId, voter: who.publicKey }, choice) })
-  const tally = (keys: KeyPair) => sealedReveal(ledger.board, (voter, sealed) => openBallot(keys, { room: roomId, voter }, sealed))
-  return { fac, secret, ballotKeys, send, cmd, receive, participant, idea, vote, tally, log, get ledger(): Ledger { return ledger } }
+  const vote = async (who: SignerPort, choice: BallotChoice) =>
+    cmd(who, {
+      t: 'vote.seal',
+      sealed: await sealBallot(ballotKeys.publicKey, { room: roomId, voter: who.publicKey }, choice),
+    })
+  const tally = (keys: KeyPair) =>
+    sealedReveal(ledger.board, (voter, sealed) => openBallot(keys, { room: roomId, voter }, sealed))
+  return {
+    fac,
+    secret,
+    ballotKeys,
+    send,
+    cmd,
+    receive,
+    participant,
+    idea,
+    vote,
+    tally,
+    log,
+    get ledger(): Ledger {
+      return ledger
+    },
+  }
 }
 
 describe('a participant cannot attribute a vote', () => {
@@ -62,13 +108,16 @@ describe('a participant cannot attribute a vote', () => {
     expect(Object.values(r.ledger.board.notes).every((note) => note.voters.length === 0)).toBe(true)
   })
 
-  it('cannot open anyone\'s ballot with a key of their own, whatever they know of the room', async () => {
+  it("cannot open anyone's ballot with a key of their own, whatever they know of the room", async () => {
     const r = await room()
     const [alice, mallory] = [await r.participant(), await r.participant()]
     const x = await r.idea(alice, 'x')
     await r.vote(alice, { kind: 'note', id: x })
     const [ballot] = r.ledger.board.sealed!
-    const attempts: KeyPair[] = [await ballotKeyPair(randomKey()), await ballotKeyPair(fromBase64Url(toBase64Url(randomKey()))!)]
+    const attempts: KeyPair[] = [
+      await ballotKeyPair(randomKey()),
+      await ballotKeyPair(fromBase64Url(toBase64Url(randomKey()))!),
+    ]
     for (const keys of attempts) {
       // Mallory knows the room, the voter (public in the log) and the ballot ciphertext.
       expect(await openBallot(keys, { room: roomId, voter: ballot!.cid }, ballot!.sealed)).toBeNull()
@@ -88,7 +137,10 @@ describe('a participant cannot attribute a vote', () => {
     expect(await r.cmd(mallory, { t: 'vote.seal', sealed: copied })).toEqual({ ok: false, reason: 'invalid' })
     // Even if a replica accepted it, the ballot is bound to Alice: under Mallory's key it does not open.
     expect(await openBallot(r.ballotKeys, { room: roomId, voter: mallory.publicKey }, copied)).toBeNull()
-    expect(await openBallot(r.ballotKeys, { room: roomId, voter: alice.publicKey }, copied)).toEqual({ kind: 'note', id: x })
+    expect(await openBallot(r.ballotKeys, { room: roomId, voter: alice.publicKey }, copied)).toEqual({
+      kind: 'note',
+      id: x,
+    })
   })
 
   it('reveals the same thing whoever voted for what: swapping the voters changes nothing public', async () => {
@@ -105,7 +157,7 @@ describe('a participant cannot attribute a vote', () => {
       await r.cmd(r.fac, reveal)
       elections.push({ reveal, voters: [alice.publicKey, bob.publicKey], x, y, board: r.ledger.board })
     }
-    const [straight, swapped] = elections as [typeof elections[number], typeof elections[number]]
+    const [straight, swapped] = elections as [(typeof elections)[number], (typeof elections)[number]]
     // Straight: x gets alice + bob, y gets bob. Swapped: y gets alice, x gets bob twice.
     expect(straight.reveal.counts.map((c) => c.votes).sort()).toEqual([1, 2])
     expect(swapped.reveal.counts.map((c) => c.votes).sort()).toEqual([1, 2])
@@ -131,10 +183,15 @@ describe('the reveal', () => {
     return { r, alice, bob, carol, x, y }
   }
 
-  it('is the facilitator\'s tally, signed, and every replica applies it', async () => {
+  it("is the facilitator's tally, signed, and every replica applies it", async () => {
     const { r, x, y } = await voted()
     const reveal = await r.tally(r.ballotKeys)
-    expect(reveal.counts).toEqual([{ kind: 'note', id: x, votes: 2 }, { kind: 'note', id: y, votes: 1 }].sort((a, b) => (a.id < b.id ? -1 : 1)))
+    expect(reveal.counts).toEqual(
+      [
+        { kind: 'note', id: x, votes: 2 },
+        { kind: 'note', id: y, votes: 1 },
+      ].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    )
     expect(await r.cmd(r.fac, reveal)).toEqual({ ok: true })
     expect(r.ledger.board.notes[x]!.voters).toHaveLength(2)
     expect(r.ledger.board.settings).toMatchObject({ sealedRevealed: true, votingClosed: true })
@@ -143,7 +200,11 @@ describe('the reveal', () => {
   it('is rejected when a byte of it changed after signing', async () => {
     const { r, x } = await voted()
     const reveal = await r.tally(r.ballotKeys)
-    const signed = await signEvent(r.fac, roomId, { id: '01JREVEAL0000000000000000', at: 9_000, body: { t: 'cmd', cmd: reveal, name: null, showName: false } })
+    const signed = await signEvent(r.fac, roomId, {
+      id: '01JREVEAL0000000000000000',
+      at: 9_000,
+      body: { t: 'cmd', cmd: reveal, name: null, showName: false },
+    })
     expect(await verifyEvent(ed25519Verifier, roomId, signed)).not.toBeNull()
     const inflated = { ...reveal, counts: reveal.counts.map((c) => (c.id === x ? { ...c, votes: c.votes + 1 } : c)) }
     const moved = { ...reveal, counts: reveal.counts.map((c, i) => (i === 0 ? { ...c, id: reveal.counts[1]!.id } : c)) }
@@ -157,29 +218,51 @@ describe('the reveal', () => {
     expect(await verifyEvent(ed25519Verifier, 'Zz3dEfGhIjKlMnOpQrStUv', signed)).toBeNull()
   })
 
-  it('is rejected when signed by a participant, with a valid signature or under the facilitator\'s name', async () => {
+  it("is rejected when signed by a participant, with a valid signature or under the facilitator's name", async () => {
     const { r, alice, x } = await voted()
     const reveal = await r.tally(r.ballotKeys)
     expect(await r.cmd(alice, reveal)).toEqual({ ok: false, reason: 'not-facilitator' })
-    const forged = await signEvent(alice, roomId, { id: '01JFORGED00000000000000000', at: 9_000, body: { t: 'cmd', cmd: reveal, name: null, showName: false } })
+    const forged = await signEvent(alice, roomId, {
+      id: '01JFORGED00000000000000000',
+      at: 9_000,
+      body: { t: 'cmd', cmd: reveal, name: null, showName: false },
+    })
     expect(await r.receive({ ...forged, author: r.fac.publicKey })).toEqual({ ok: false, reason: 'bad-signature' })
     expect(r.ledger.board.notes[x]!.voters).toHaveLength(0)
   })
 
   it('is rejected, even from the facilitator, when it claims more than the ballots allow', async () => {
     const { r, x, y } = await voted()
-    expect(await r.cmd(r.fac, { t: 'vote.reveal', counts: [{ kind: 'note', id: x, votes: 7 }] })).toEqual({ ok: false, reason: 'invalid' })
-    expect(await r.cmd(r.fac, { t: 'vote.reveal', counts: [{ kind: 'note', id: x, votes: 2 }, { kind: 'note', id: y, votes: 3 }] })).toEqual({ ok: false, reason: 'invalid' })
+    expect(await r.cmd(r.fac, { t: 'vote.reveal', counts: [{ kind: 'note', id: x, votes: 7 }] })).toEqual({
+      ok: false,
+      reason: 'invalid',
+    })
+    expect(
+      await r.cmd(r.fac, {
+        t: 'vote.reveal',
+        counts: [
+          { kind: 'note', id: x, votes: 2 },
+          { kind: 'note', id: y, votes: 3 },
+        ],
+      }),
+    ).toEqual({ ok: false, reason: 'invalid' })
     expect(r.ledger.board.settings.sealedRevealed).toBeUndefined()
   })
 
   it('cannot be replayed or followed by another: it happens once', async () => {
     const { r, x } = await voted()
     const reveal = await r.tally(r.ballotKeys)
-    const signed = await signEvent(r.fac, roomId, { id: '01JREVEAL0000000000000000', at: 9_000, body: { t: 'cmd', cmd: reveal, name: null, showName: false } })
+    const signed = await signEvent(r.fac, roomId, {
+      id: '01JREVEAL0000000000000000',
+      at: 9_000,
+      body: { t: 'cmd', cmd: reveal, name: null, showName: false },
+    })
     expect(await r.receive(signed)).toEqual({ ok: true })
     expect(await r.receive(signed)).toEqual({ ok: false, reason: 'invalid' })
-    expect(await r.cmd(r.fac, { t: 'vote.reveal', counts: [{ kind: 'note', id: x, votes: 1 }] })).toEqual({ ok: false, reason: 'invalid' })
+    expect(await r.cmd(r.fac, { t: 'vote.reveal', counts: [{ kind: 'note', id: x, votes: 1 }] })).toEqual({
+      ok: false,
+      reason: 'invalid',
+    })
   })
 })
 
@@ -211,10 +294,16 @@ describe('the facilitator leaves before the reveal', () => {
     await r.send(r.fac, { t: 'role.handover', key: bob.publicKey })
     const own = await ballotKeyPair(randomKey())
     // The old ballots are sealed to a key nobody here holds: the key cannot change until the round is reset.
-    expect(await r.cmd(bob, { t: 'settings.update', ballotKey: toBase64Url(own.publicKey) })).toEqual({ ok: false, reason: 'not-empty' })
+    expect(await r.cmd(bob, { t: 'settings.update', ballotKey: toBase64Url(own.publicKey) })).toEqual({
+      ok: false,
+      reason: 'not-empty',
+    })
     expect(await r.cmd(bob, { t: 'vote.reset' })).toEqual({ ok: true })
     expect(await r.cmd(bob, { t: 'settings.update', ballotKey: toBase64Url(own.publicKey) })).toEqual({ ok: true })
-    await r.cmd(alice, { t: 'vote.seal', sealed: await sealBallot(own.publicKey, { room: roomId, voter: alice.publicKey }, { kind: 'note', id: x }) })
+    await r.cmd(alice, {
+      t: 'vote.seal',
+      sealed: await sealBallot(own.publicKey, { room: roomId, voter: alice.publicKey }, { kind: 'note', id: x }),
+    })
     expect((await r.tally(own)).counts).toEqual([{ kind: 'note', id: x, votes: 1 }])
     expect((await r.tally(r.ballotKeys)).counts).toEqual([])
   })

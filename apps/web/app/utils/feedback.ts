@@ -11,7 +11,12 @@ export const FOLLOW_LINKS = [
 
 export const HOME_URL = 'https://maoudia.com'
 
-export interface BugContext { version: string, browser: string, screen: string, locale: string }
+export interface BugContext {
+  version: string
+  browser: string
+  screen: string
+  locale: string
+}
 
 /** Screen class only (never exact pixel sizes): phone, tablet, desktop or tv. */
 export function screenClass(width: number): string {

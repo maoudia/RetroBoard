@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { FILE_KINDS, kindOf } from '~/utils/file-kind'
-import { fileSize, formatSize, frameDocument, parseDelimited, parseJsonLines, previewKind, type StagedFile } from '~/utils/file-preview'
+import {
+  fileSize,
+  formatSize,
+  frameDocument,
+  parseDelimited,
+  parseJsonLines,
+  previewKind,
+  type StagedFile,
+} from '~/utils/file-preview'
 import { td } from '~/i18n'
 const { t } = useT()
 
@@ -10,7 +18,7 @@ const { t } = useT()
  * JSON folded. "Save" writes these very bytes.
  */
 const props = defineProps<{ file: StagedFile }>()
-const emit = defineEmits<{ save: [], back: [] }>()
+const emit = defineEmits<{ save: []; back: [] }>()
 
 /** Rows shown at most: the file itself always holds them all. */
 const ROW_CAP = 300
@@ -18,12 +26,20 @@ const kind = computed(() => previewKind(props.file))
 const size = computed(() => formatSize(fileSize(props.file.content)))
 const format = computed(() => kindOf(props.file.name))
 const text = computed(() => (typeof props.file.content === 'string' ? props.file.content : ''))
-const srcdoc = computed(() => (kind.value === 'html' || kind.value === 'markdown' ? frameDocument(kind.value, text.value) : ''))
-const rows = computed(() => (kind.value === 'table' ? parseDelimited(text.value, props.file.name.endsWith('.tsv') ? '\t' : ',') : []))
+const srcdoc = computed(() =>
+  kind.value === 'html' || kind.value === 'markdown' ? frameDocument(kind.value, text.value) : '',
+)
+const rows = computed(() =>
+  kind.value === 'table' ? parseDelimited(text.value, props.file.name.endsWith('.tsv') ? '\t' : ',') : [],
+)
 const json = computed(() => {
   if (kind.value === 'jsonl') return parseJsonLines(text.value)
   if (kind.value !== 'json') return []
-  try { return [JSON.parse(text.value) as unknown] } catch { return [text.value] }
+  try {
+    return [JSON.parse(text.value) as unknown]
+  } catch {
+    return [text.value]
+  }
 })
 </script>
 
@@ -34,43 +50,150 @@ const json = computed(() => {
       <strong data-testid="file-preview-name">{{ file.name }}</strong>
       <span class="muted" data-testid="file-preview-format">{{ td(`fileKind.${format}`) }}</span>
       <span class="muted" data-testid="file-preview-size">{{ size }}</span>
-      <span class="muted" data-testid="file-preview-encrypted">{{ file.encrypted ? t('exportAction.encrypted') : t('exportAction.plain') }}</span>
+      <span class="muted" data-testid="file-preview-encrypted">{{
+        file.encrypted ? t('exportAction.encrypted') : t('exportAction.plain')
+      }}</span>
     </header>
 
     <iframe
-      v-if="srcdoc" class="frame" sandbox="" referrerpolicy="no-referrer" :srcdoc="srcdoc" :title="t('exportHub.preview.frame', { name: file.name })" data-testid="file-preview-frame"
+      v-if="srcdoc"
+      class="frame"
+      sandbox=""
+      referrerpolicy="no-referrer"
+      :srcdoc="srcdoc"
+      :title="t('exportHub.preview.frame', { name: file.name })"
+      data-testid="file-preview-frame"
     />
-    <div v-else-if="kind === 'table'" class="scroll" tabindex="0" role="region" :aria-label="t('exportHub.previewLabel')" data-testid="file-preview-table">
+    <div
+      v-else-if="kind === 'table'"
+      class="scroll"
+      tabindex="0"
+      role="region"
+      :aria-label="t('exportHub.previewLabel')"
+      data-testid="file-preview-table"
+    >
       <table>
-        <thead v-if="rows[0]"><tr><th v-for="(c, i) in rows[0]" :key="i" scope="col">{{ c }}</th></tr></thead>
-        <tbody><tr v-for="(r, i) in rows.slice(1, ROW_CAP + 1)" :key="i"><td v-for="(c, j) in r" :key="j">{{ c }}</td></tr></tbody>
+        <thead v-if="rows[0]">
+          <tr>
+            <th v-for="(c, i) in rows[0]" :key="i" scope="col">{{ c }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(r, i) in rows.slice(1, ROW_CAP + 1)" :key="i">
+            <td v-for="(c, j) in r" :key="j">{{ c }}</td>
+          </tr>
+        </tbody>
       </table>
-      <p v-if="rows.length - 1 > ROW_CAP" class="muted small">{{ t('exportHub.preview.moreRows', { n: rows.length - 1 - ROW_CAP }) }}</p>
+      <p v-if="rows.length - 1 > ROW_CAP" class="muted small">
+        {{ t('exportHub.preview.moreRows', { n: rows.length - 1 - ROW_CAP }) }}
+      </p>
     </div>
-    <div v-else-if="kind === 'json' || kind === 'jsonl'" class="scroll" tabindex="0" role="region" :aria-label="t('exportHub.previewLabel')" data-testid="file-preview-json">
-      <JsonNode v-for="(v, i) in json" :key="i" :value="v" :name="kind === 'jsonl' ? String(i + 1) : ''" :depth="kind === 'jsonl' ? 1 : 0" />
+    <div
+      v-else-if="kind === 'json' || kind === 'jsonl'"
+      class="scroll"
+      tabindex="0"
+      role="region"
+      :aria-label="t('exportHub.previewLabel')"
+      data-testid="file-preview-json"
+    >
+      <JsonNode
+        v-for="(v, i) in json"
+        :key="i"
+        :value="v"
+        :name="kind === 'jsonl' ? String(i + 1) : ''"
+        :depth="kind === 'jsonl' ? 1 : 0"
+      />
     </div>
-    <p v-else-if="kind === 'opaque'" class="muted" data-testid="file-preview-opaque">{{ t('exportHub.preview.opaque') }}</p>
-    <p v-else-if="kind === 'binary'" class="muted" data-testid="file-preview-binary">{{ t('exportHub.preview.binary') }}</p>
-    <pre v-else class="scroll text" tabindex="0" role="region" :aria-label="t('exportHub.previewLabel')" data-testid="file-preview-text">{{ text }}</pre>
+    <p v-else-if="kind === 'opaque'" class="muted" data-testid="file-preview-opaque">
+      {{ t('exportHub.preview.opaque') }}
+    </p>
+    <p v-else-if="kind === 'binary'" class="muted" data-testid="file-preview-binary">
+      {{ t('exportHub.preview.binary') }}
+    </p>
+    <pre
+      v-else
+      class="scroll text"
+      tabindex="0"
+      role="region"
+      :aria-label="t('exportHub.previewLabel')"
+      data-testid="file-preview-text"
+      >{{ text }}</pre>
 
     <div class="acts">
-      <button class="btn" type="button" data-testid="file-preview-back" @click="emit('back')"><Icon name="lucide:arrow-left" /> {{ t('exportHub.preview.back') }}</button>
-      <button class="btn btn-primary" type="button" data-testid="file-preview-save" @click="emit('save')"><Icon name="lucide:save" /> {{ t('exportHub.preview.save') }}</button>
+      <button class="btn" type="button" data-testid="file-preview-back" @click="emit('back')">
+        <Icon name="lucide:arrow-left" /> {{ t('exportHub.preview.back') }}
+      </button>
+      <button class="btn btn-primary" type="button" data-testid="file-preview-save" @click="emit('save')">
+        <Icon name="lucide:save" /> {{ t('exportHub.preview.save') }}
+      </button>
     </div>
   </section>
 </template>
 
 <style scoped>
-.fp { display: grid; gap: var(--sp-3); min-width: 0; }
-.head { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
-.head strong { overflow-wrap: anywhere; }
-.frame { width: 100%; height: 50vh; border: 1px solid var(--border); border-radius: var(--r-control); color-scheme: light; background: Canvas; }
-.scroll { max-height: 50vh; overflow: auto; margin: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-control); background: var(--bg); }
-.text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-sm); }
-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-th, td { text-align: left; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
-th { position: sticky; top: 0; background: var(--surface); white-space: nowrap; overflow-wrap: normal; }
-.small { font-size: var(--fs-sm); margin: var(--sp-2) 0 0; }
-.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.fp {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.head strong {
+  overflow-wrap: anywhere;
+}
+.frame {
+  width: 100%;
+  height: 50vh;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  color-scheme: light;
+  background: Canvas;
+}
+.scroll {
+  max-height: 50vh;
+  overflow: auto;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--bg);
+}
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+th,
+td {
+  text-align: left;
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.small {
+  font-size: var(--fs-sm);
+  margin: var(--sp-2) 0 0;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 </style>

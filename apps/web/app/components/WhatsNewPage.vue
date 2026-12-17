@@ -41,7 +41,8 @@ useHead({
 })
 
 /** The date as written in the changelog (a day, no time zone), spelled in the page language. */
-const day = (iso: string) => new Intl.DateTimeFormat(props.lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+const day = (iso: string) =>
+  new Intl.DateTimeFormat(props.lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
 const sectionTitle = (title: string) => {
   const slug = sectionSlug(title)
   return slug ? tr(`whatsnew.section.${slug}`) : title
@@ -52,7 +53,14 @@ const sectionTitle = (title: string) => {
   <main id="main" class="notes" data-testid="whats-new">
     <nav class="top" :aria-label="tr('whatsnew.nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ tr('formats.page.home') }}</NuxtLink>
-      <a :href="paths[other[lang]]" :hreflang="other[lang]" :lang="other[lang]" :aria-label="tr('formats.page.langOtherLabel')" data-testid="whats-new-lang">{{ tr('formats.page.langOther') }}</a>
+      <a
+        :href="paths[other[lang]]"
+        :hreflang="other[lang]"
+        :lang="other[lang]"
+        :aria-label="tr('formats.page.langOtherLabel')"
+        data-testid="whats-new-lang"
+        >{{ tr('formats.page.langOther') }}</a
+      >
     </nav>
 
     <h1>{{ tr('whatsnew.h1') }}</h1>
@@ -74,26 +82,81 @@ const sectionTitle = (title: string) => {
           </ul>
         </section>
       </article>
-      <p><a :href="`${REPO}/blob/main/CHANGELOG.md`" rel="noopener" target="_blank" data-testid="whats-new-history">{{ tr('whatsnew.history') }}</a></p>
+      <p>
+        <a :href="`${REPO}/blob/main/CHANGELOG.md`" rel="noopener" target="_blank" data-testid="whats-new-history">{{
+          tr('whatsnew.history')
+        }}</a>
+      </p>
     </template>
-    <p v-else data-testid="whats-new-empty">{{ tr('whatsnew.empty') }} <a :href="`${REPO}/releases`" rel="noopener" target="_blank">{{ tr('whatsnew.history') }}</a></p>
+    <p v-else data-testid="whats-new-empty">
+      {{ tr('whatsnew.empty') }}
+      <a :href="`${REPO}/releases`" rel="noopener" target="_blank">{{ tr('whatsnew.history') }}</a>
+    </p>
 
     <p class="muted foot">{{ tr('whatsnew.privacy') }}</p>
   </main>
 </template>
 
 <style scoped>
-.notes { max-width: 46rem; margin: 0 auto; padding: var(--sp-5) var(--sp-4) var(--sp-6); line-height: 1.55; }
-.top { display: flex; justify-content: space-between; gap: var(--sp-3); }
-.top a, .back { display: inline-flex; gap: var(--sp-2); align-items: center; color: inherit; min-height: 2.75rem; }
-h1 { margin: var(--sp-4) 0 var(--sp-2); }
-h2 { font-size: var(--fs-lg); margin: var(--sp-5) 0 var(--sp-2); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: baseline; }
-h2 time { font-size: var(--fs-sm); font-weight: normal; color: var(--muted); }
-h3 { font-size: var(--fs-md); margin: var(--sp-3) 0 var(--sp-1); }
-.lead { font-size: var(--fs-md); }
-.note { font-size: var(--fs-sm); }
-.release ul { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); }
-.scope { font-weight: 600; }
-.foot { margin-top: var(--sp-6); font-size: var(--fs-sm); }
-a { color: inherit; }
+.notes {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4) var(--sp-6);
+  line-height: 1.55;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.top a,
+.back {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  color: inherit;
+  min-height: 2.75rem;
+}
+h1 {
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+h2 {
+  font-size: var(--fs-lg);
+  margin: var(--sp-5) 0 var(--sp-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: baseline;
+}
+h2 time {
+  font-size: var(--fs-sm);
+  font-weight: normal;
+  color: var(--muted);
+}
+h3 {
+  font-size: var(--fs-md);
+  margin: var(--sp-3) 0 var(--sp-1);
+}
+.lead {
+  font-size: var(--fs-md);
+}
+.note {
+  font-size: var(--fs-sm);
+}
+.release ul {
+  margin: 0;
+  padding-left: var(--sp-5);
+  display: grid;
+  gap: var(--sp-1);
+}
+.scope {
+  font-weight: 600;
+}
+.foot {
+  margin-top: var(--sp-6);
+  font-size: var(--fs-sm);
+}
+a {
+  color: inherit;
+}
 </style>

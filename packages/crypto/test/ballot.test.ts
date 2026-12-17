@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { ballotKeyPair, BALLOT_PLAINTEXT_BYTES, fromBase64Url, openBallot, randomKey, sealBallot, sealTo, toBase64Url, utf8 } from '../src'
+import {
+  ballotKeyPair,
+  BALLOT_PLAINTEXT_BYTES,
+  fromBase64Url,
+  openBallot,
+  randomKey,
+  sealBallot,
+  sealTo,
+  toBase64Url,
+  utf8,
+} from '../src'
 
 const ctx = { room: 'Ab3dEfGhIjKlMnOpQrStUv', voter: 'v'.repeat(43) }
 const note = { kind: 'note', id: 'abcdefghij1' } as const
@@ -63,7 +73,9 @@ describe('sealed ballot', () => {
   it('refuses to seal an id the board never produces', async () => {
     const keys = await ballotKeyPair(randomKey())
     await expect(sealBallot(keys.publicKey, ctx, { kind: 'note', id: 'x y' })).rejects.toThrow('invalid ballot id')
-    await expect(sealBallot(keys.publicKey, ctx, { kind: 'note', id: 'a'.repeat(33) })).rejects.toThrow('invalid ballot id')
+    await expect(sealBallot(keys.publicKey, ctx, { kind: 'note', id: 'a'.repeat(33) })).rejects.toThrow(
+      'invalid ballot id',
+    )
   })
 
   it('ignores a ballot that opens but does not hold a vote', async () => {
@@ -88,7 +100,10 @@ describe('hybrid sealed ballot (change post-quantum-encryption)', () => {
     const pair = await ballotHybridKeyPair(seed)
     const sealed = await sealBallotPq(pair.bundle, ctx, { kind: 'note', id: 'note-123456' })
     expect(sealed).toHaveLength(2227)
-    expect(await openBallotPq(await ballotHybridKeyPair(seed), ctx, sealed)).toEqual({ kind: 'note', id: 'note-123456' })
+    expect(await openBallotPq(await ballotHybridKeyPair(seed), ctx, sealed)).toEqual({
+      kind: 'note',
+      id: 'note-123456',
+    })
   })
   it('does not open for another voter, another room, another key or a changed byte', async () => {
     const { ballotHybridKeyPair, sealBallotPq, openBallotPq, toBase64Url, fromBase64Url } = await import('../src')
@@ -98,7 +113,8 @@ describe('hybrid sealed ballot (change post-quantum-encryption)', () => {
     expect(await openBallotPq(pair, { ...ctx, voter: 'someone-else' }, sealed)).toBeNull()
     expect(await openBallotPq(pair, { ...ctx, room: 'room-zzzzzzzzzzzzzzzzzzz' }, sealed)).toBeNull()
     expect(await openBallotPq(other, ctx, sealed)).toBeNull()
-    const bytes = fromBase64Url(sealed)!; bytes[1650] = bytes[1650]! ^ 1
+    const bytes = fromBase64Url(sealed)!
+    bytes[1650] = bytes[1650]! ^ 1
     expect(await openBallotPq(pair, ctx, toBase64Url(bytes))).toBeNull()
     expect(await openBallotPq(pair, ctx, 'not*base64')).toBeNull()
   })
@@ -107,6 +123,8 @@ describe('hybrid sealed ballot (change post-quantum-encryption)', () => {
     const pair = await ballotHybridKeyPair(seed)
     await expect(sealBallotPq(pair.bundle, ctx, { kind: 'note', id: 'bad id!' })).rejects.toThrow('invalid ballot id')
     const old = await ballotKeyPair(seed)
-    expect(await openBallotPq(pair, ctx, await sealBallot(old.publicKey, ctx, { kind: 'note', id: 'note-123456' }))).toBeNull()
+    expect(
+      await openBallotPq(pair, ctx, await sealBallot(old.publicKey, ctx, { kind: 'note', id: 'note-123456' })),
+    ).toBeNull()
   })
 })

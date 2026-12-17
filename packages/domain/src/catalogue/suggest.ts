@@ -50,9 +50,7 @@ export function suggestTemplates(a: SuggestAnswers, limit = 3): Suggestion[] {
     }
     return { template, score, reasons }
   })
-  return scored
-    .sort((x, y) => y.score - x.score || x.template.id.localeCompare(y.template.id))
-    .slice(0, limit)
+  return scored.sort((x, y) => y.score - x.score || x.template.id.localeCompare(y.template.id)).slice(0, limit)
 }
 
 export interface ThemeSuggestion {

@@ -22,13 +22,21 @@ export function streak(nights) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const arg = (name) => process.argv.slice(2).find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
+  const arg = (name) =>
+    process.argv
+      .slice(2)
+      .find((a) => a.startsWith(`--${name}=`))
+      ?.split('=')[1]
   const repo = process.argv.includes('--repo') ? process.argv[process.argv.indexOf('--repo') + 1] : 'maoudia/RetroBoard'
   const target = Number(arg('target') ?? 14)
   const gh = (path) => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
-  const runs = gh(`repos/${repo}/actions/workflows/nightly.yml/runs?event=schedule&status=completed&per_page=30`).workflow_runs
+  const runs = gh(
+    `repos/${repo}/actions/workflows/nightly.yml/runs?event=schedule&status=completed&per_page=30`,
+  ).workflow_runs
   const nights = runs.map((r) => greenNight(gh(`repos/${repo}/actions/runs/${r.id}/jobs?per_page=100`).jobs))
   const n = streak(nights)
-  console.log(`${n} green night(s) in a row (target ${target}); last ${nights.length} scheduled runs: ${nights.map((g) => (g ? 'green' : 'red')).join(' ')}`)
+  console.log(
+    `${n} green night(s) in a row (target ${target}); last ${nights.length} scheduled runs: ${nights.map((g) => (g ? 'green' : 'red')).join(' ')}`,
+  )
   if (n < target) process.exit(1)
 }

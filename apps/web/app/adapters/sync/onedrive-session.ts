@@ -7,7 +7,14 @@ import type { SyncTargetPort } from '@retroboard/application'
 import { type OnedriveClient, type WorkerLike, createOnedriveClient } from '~/adapters/sync/onedrive-client'
 import type { OnedriveConfig } from '~/adapters/sync/onedrive-protocol'
 import {
-  NEEDS_INTERACTION, createPendingStore, type PendingStore, type SignInIntent, type SignInPrompt, parseCallback, startSignIn, takePending,
+  NEEDS_INTERACTION,
+  createPendingStore,
+  type PendingStore,
+  type SignInIntent,
+  type SignInPrompt,
+  parseCallback,
+  startSignIn,
+  takePending,
 } from '~/adapters/sync/oauth-pkce'
 import type { SyncStateStore } from '~/adapters/sync/sync-state'
 import { type Sealer, createTokenStore, stillValid } from '~/adapters/sync/token-store'
@@ -51,12 +58,23 @@ export function createOnedriveSession(deps: OnedriveSessionDeps): OnedriveSessio
   const pendings = deps.pending ?? createPendingStore(deps.state, deps.sealer)
   const client: OnedriveClient = createOnedriveClient(deps.config, deps.makeWorker)
   // A renewal rotates the token: keep the newest, with the sign-in moment it counts from unchanged.
-  client.onRefreshToken((refreshToken) => { void tokens.rotated(refreshToken).catch(() => undefined) })
+  client.onRefreshToken((refreshToken) => {
+    void tokens.rotated(refreshToken).catch(() => undefined)
+  })
 
   async function start(returnTo: string, intent: SignInIntent, prompt: SignInPrompt) {
-    deps.navigate(await startSignIn({
-      authority: deps.config.authority, clientId: deps.config.clientId, redirectUri: deps.config.redirectUri, returnTo, intent, prompt, pending: pendings, now,
-    }))
+    deps.navigate(
+      await startSignIn({
+        authority: deps.config.authority,
+        clientId: deps.config.clientId,
+        redirectUri: deps.config.redirectUri,
+        returnTo,
+        intent,
+        prompt,
+        pending: pendings,
+        now,
+      }),
+    )
   }
 
   return {
@@ -81,7 +99,9 @@ export function createOnedriveSession(deps: OnedriveSessionDeps): OnedriveSessio
         if (!refreshToken) return { kind: 'failed', returnTo: pending.returnTo }
         await tokens.signedIn(refreshToken, now())
         return { kind: 'signed-in', returnTo: pending.returnTo, intent: pending.intent }
-      } catch { return { kind: 'failed', returnTo: pending.returnTo } }
+      } catch {
+        return { kind: 'failed', returnTo: pending.returnTo }
+      }
     },
     async restore() {
       const stored = await tokens.load()

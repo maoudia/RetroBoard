@@ -7,7 +7,10 @@ const file = process.argv[2] ?? 'osv-results.json'
 const gh = !!process.env.GITHUB_ACTIONS
 const report = (level, msg) => console.log(gh ? `::${level}::${msg}` : `${level}: ${msg}`)
 
-if (!existsSync(file)) { report('error', `${file} not found: the scanner did not run`); process.exit(1) }
+if (!existsSync(file)) {
+  report('error', `${file} not found: the scanner did not run`)
+  process.exit(1)
+}
 const { results = [] } = JSON.parse(readFileSync(file, 'utf8'))
 let count = 0
 for (const r of results) {
@@ -15,7 +18,10 @@ for (const r of results) {
     for (const v of p.vulnerabilities ?? []) {
       count++
       const aliases = (v.aliases ?? []).join(', ')
-      report('error', `${p.package.name}@${p.package.version}: ${v.id}${aliases ? ` (${aliases})` : ''} ${v.summary ?? ''}`.trim())
+      report(
+        'error',
+        `${p.package.name}@${p.package.version}: ${v.id}${aliases ? ` (${aliases})` : ''} ${v.summary ?? ''}`.trim(),
+      )
     }
   }
 }

@@ -43,14 +43,31 @@ export const snapshotMessage = (s: LedgerSnapshot): string => `rb/snapshot/v1\n$
 export type SnapshotRefusal = 'version' | 'room' | 'genesis' | 'signer' | 'signature' | 'ids' | 'ledger'
 
 /** Builds and signs the snapshot of a checkpoint. The signer must be the facilitator capability key of the genesis. */
-export async function signSnapshot(signer: SignerPort, room: string, id: string, checkpoint: LogCheckpoint, genesis: SignedEvent): Promise<SignedSnapshot> {
-  const unsigned: LedgerSnapshot = { v: SNAPSHOT_VERSION, fold: LEDGER_VERSION, room, id, cut: checkpoint.cut, genesis, ids: checkpoint.ids, ledger: checkpoint.ledger, author: signer.publicKey }
+export async function signSnapshot(
+  signer: SignerPort,
+  room: string,
+  id: string,
+  checkpoint: LogCheckpoint,
+  genesis: SignedEvent,
+): Promise<SignedSnapshot> {
+  const unsigned: LedgerSnapshot = {
+    v: SNAPSHOT_VERSION,
+    fold: LEDGER_VERSION,
+    room,
+    id,
+    cut: checkpoint.cut,
+    genesis,
+    ids: checkpoint.ids,
+    ledger: checkpoint.ledger,
+    author: signer.publicKey,
+  }
   const message = snapshotMessage(unsigned)
   const proof = signer.proof
   return { ...unsigned, sig: await signer.sign(message), ...(proof ? { pq: await proof(message) } : {}) }
 }
 
-export type SnapshotVerdict = { readonly ok: true; readonly base: LogBase } | { readonly ok: false; readonly reason: SnapshotRefusal }
+export type SnapshotVerdict =
+  { readonly ok: true; readonly base: LogBase } | { readonly ok: false; readonly reason: SnapshotRefusal }
 
 const refuse = (reason: SnapshotRefusal): SnapshotVerdict => ({ ok: false, reason })
 
@@ -59,18 +76,24 @@ const refuse = (reason: SnapshotRefusal): SnapshotVerdict => ({ ok: false, reaso
  * the fold version, the room, the signed genesis (for this room, signed by the key it announces), the signer being that
  * key, the signature over the canonical bytes, and a consistent set of covered ids.
  */
-export async function verifySnapshot(verifier: VerifierPort, room: string, s: SignedSnapshot): Promise<SnapshotVerdict> {
+export async function verifySnapshot(
+  verifier: VerifierPort,
+  room: string,
+  s: SignedSnapshot,
+): Promise<SnapshotVerdict> {
   if (s.v !== SNAPSHOT_VERSION || s.fold !== LEDGER_VERSION) return refuse('version')
   if (s.room !== room || s.ledger.roomId !== room) return refuse('room')
   const genesis = s.genesis
   const body: EventBody = genesis.body
   if (body.t !== 'genesis' || body.roomId !== room || genesis.author !== body.facilitatorKey) return refuse('genesis')
   if (!(await verifyEvent(verifier, room, genesis))) return refuse('genesis')
-  if (s.author !== body.facilitatorKey || s.ledger.facilitatorKey !== body.facilitatorKey || !isIdentityKey(s.author)) return refuse('signer')
+  if (s.author !== body.facilitatorKey || s.ledger.facilitatorKey !== body.facilitatorKey || !isIdentityKey(s.author))
+    return refuse('signer')
   const { sig, pq, ...unsigned } = s
   if (!(await verifier.verify(s.author, sig, snapshotMessage(unsigned), pq))) return refuse('signature')
   const ids = new Set(s.ids)
-  if (ids.size !== s.ids.length || s.ids.length > SNAPSHOT_MAX_IDS || !ids.has(genesis.id) || !ids.has(s.cut.id)) return refuse('ids')
+  if (ids.size !== s.ids.length || s.ids.length > SNAPSHOT_MAX_IDS || !ids.has(genesis.id) || !ids.has(s.cut.id))
+    return refuse('ids')
   if (s.ledger.applied > s.ids.length) return refuse('ledger')
   return { ok: true, base: { ledger: s.ledger, cut: s.cut, ids: s.ids } }
 }

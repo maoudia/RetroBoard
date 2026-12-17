@@ -12,7 +12,11 @@ const { publish } = usePublish()
 /** Publishing is closed by the phase for me (facilitators are never blocked): the button says so instead of failing (#275). */
 const publishGate = computed(() => board.availability('note.addMany'))
 const publishClosed = computed(() => !publishGate.value.allowed && !!publishGate.value.closedBy)
-const publishOffTitle = computed(() => (publishClosed.value ? t('gated.publish.closed', { phase: t(`agenda.phase.${publishGate.value.closedBy}` as never) }) : undefined))
+const publishOffTitle = computed(() =>
+  publishClosed.value
+    ? t('gated.publish.closed', { phase: t(`agenda.phase.${publishGate.value.closedBy}` as never) })
+    : undefined,
+)
 
 // The toolbar can wrap on narrow screens: keep the scroll padding (WCAG 2.4.11) equal to its real height.
 const el = useTemplateRef<HTMLElement>('toolbarEl')
@@ -39,37 +43,69 @@ function fit() {
   const title = bar.querySelector<HTMLElement>('.title')
   if (title && title.offsetWidth < MIN_TITLE_PX) bar.setAttribute('data-notitle', '')
   // At 1100 px and under the tools have their own row; above, they share the row with the brand and the clock.
-  const room = stacked?.matches ? tools.clientWidth : bar.clientWidth - BAR_SPACING_PX - (bar.querySelector<HTMLElement>('.timer-slot')?.offsetWidth ?? 0) - (bar.querySelector<HTMLElement>('.chrome-toggle')?.offsetWidth ?? 0) - MIN_BRAND_PX
+  const room = stacked?.matches
+    ? tools.clientWidth
+    : bar.clientWidth -
+      BAR_SPACING_PX -
+      (bar.querySelector<HTMLElement>('.timer-slot')?.offsetWidth ?? 0) -
+      (bar.querySelector<HTMLElement>('.chrome-toggle')?.offsetWidth ?? 0) -
+      MIN_BRAND_PX
   const compact = tools.scrollWidth > room + 1
   bar.toggleAttribute('data-compact', compact)
   for (const b of tools.querySelectorAll<HTMLElement>('.icon-btn')) {
     if (b.closest('.more-menu')) continue // rows of the More menu always show their name
-    if (compact && !b.title) { b.title = b.querySelector(':scope > span:not(.badge)')?.textContent?.trim() ?? ''; b.dataset.fitTitle = '' } else if (!compact && 'fitTitle' in b.dataset) { b.removeAttribute('title'); delete b.dataset.fitTitle }
+    if (compact && !b.title) {
+      b.title = b.querySelector(':scope > span:not(.badge)')?.textContent?.trim() ?? ''
+      b.dataset.fitTitle = ''
+    } else if (!compact && 'fitTitle' in b.dataset) {
+      b.removeAttribute('title')
+      delete b.dataset.fitTitle
+    }
   }
 }
 let observer: ResizeObserver | undefined
 let content: MutationObserver | undefined
 let fitFrame = 0
-const fitSoon = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fit) }
+const fitSoon = () => {
+  cancelAnimationFrame(fitFrame)
+  fitFrame = requestAnimationFrame(fit)
+}
 onMounted(() => {
   if (!el.value || typeof ResizeObserver === 'undefined') return
   const root = document.documentElement
-  observer = new ResizeObserver(() => { root.style.setProperty('--toolbar-actual', `${Math.ceil(el.value?.getBoundingClientRect().height ?? 0)}px`); fitSoon() })
+  observer = new ResizeObserver(() => {
+    root.style.setProperty('--toolbar-actual', `${Math.ceil(el.value?.getBoundingClientRect().height ?? 0)}px`)
+    fitSoon()
+  })
   observer.observe(el.value)
   // Buttons come and go (undo, publish all) and labels change with the language: measure again.
-  if (toolsEl.value) { content = new MutationObserver(fitSoon); content.observe(toolsEl.value, { childList: true, subtree: true, characterData: true }) }
+  if (toolsEl.value) {
+    content = new MutationObserver(fitSoon)
+    content.observe(toolsEl.value, { childList: true, subtree: true, characterData: true })
+  }
   fit()
 })
 /** Simple keeps nine tools in view and tucks the rest behind More; advanced shows every button (change simple-mode-ux-pass, 6.2). */
 const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
-onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAnimationFrame(fitFrame); document.documentElement.style.removeProperty('--toolbar-actual') })
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  content?.disconnect()
+  cancelAnimationFrame(fitFrame)
+  document.documentElement.style.removeProperty('--toolbar-actual')
+})
 </script>
 
 <template>
   <header ref="toolbarEl" class="toolbar glass" data-avoid-chat :data-folded="ui.chromeHidden ? '' : undefined">
     <div class="brand">
       <BrandLogo />
-      <button class="title" type="button" :title="t('toolbar.rename')" data-testid="board-title" @click="ui.open('options')">
+      <button
+        class="title"
+        type="button"
+        :title="t('toolbar.rename')"
+        data-testid="board-title"
+        @click="ui.open('options')"
+      >
         <strong>{{ board.settings?.title }}</strong>
         <small class="muted">{{ theme.theme.name }}</small>
       </button>
@@ -85,34 +121,127 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
 
     <nav ref="toolsEl" class="tools" :aria-label="t('toolbar.tools')">
       <!-- Order by importance (docs/design-system.md, menus): invite, people, actions, find, present, export, activity, settings. -->
-      <button class="icon-btn" type="button" data-testid="btn-share" @click="ui.open('share')"><Icon name="lucide:share-2" class="ico" /><span>{{ t('toolbar.share') }}</span><KeyCap k="S" /></button>
+      <button class="icon-btn" type="button" data-testid="btn-share" @click="ui.open('share')">
+        <Icon name="lucide:share-2" class="ico" /><span>{{ t('toolbar.share') }}</span
+        ><KeyCap k="S" />
+      </button>
       <ParticipantsMenu />
       <!-- Undo and redo of my own latest actions: they appear once there is something to take back (change board-undo-rewind). -->
-      <span v-if="advanced && (board.undoDepth || board.redoDepth)" class="undo-pair" role="group" :aria-label="t('undo.title')">
-        <button class="icon-btn" type="button" :disabled="!board.undoDepth" :aria-label="t('undo.title')" :title="t('undo.title')" data-testid="btn-undo" @click="runUndo(false)"><Icon name="lucide:undo-2" class="ico" /></button>
-        <button class="icon-btn" type="button" :disabled="!board.redoDepth" :aria-label="t('redo.title')" :title="t('redo.title')" data-testid="btn-redo" @click="runUndo(true)"><Icon name="lucide:redo-2" class="ico" /></button>
+      <span
+        v-if="advanced && (board.undoDepth || board.redoDepth)"
+        class="undo-pair"
+        role="group"
+        :aria-label="t('undo.title')"
+      >
+        <button
+          class="icon-btn"
+          type="button"
+          :disabled="!board.undoDepth"
+          :aria-label="t('undo.title')"
+          :title="t('undo.title')"
+          data-testid="btn-undo"
+          @click="runUndo(false)"
+        >
+          <Icon name="lucide:undo-2" class="ico" />
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          :disabled="!board.redoDepth"
+          :aria-label="t('redo.title')"
+          :title="t('redo.title')"
+          data-testid="btn-redo"
+          @click="runUndo(true)"
+        >
+          <Icon name="lucide:redo-2" class="ico" />
+        </button>
       </span>
-      <button v-else-if="board.undoDepth || board.redoDepth" class="icon-btn" type="button" :disabled="!board.undoDepth" data-testid="btn-undo" :aria-label="t('undo.title')" :title="t('undo.title')" @click="runUndo(false)"><Icon name="lucide:undo-2" class="ico" /><span>{{ t('toolbar.undo') }}</span></button>
+      <button
+        v-else-if="board.undoDepth || board.redoDepth"
+        class="icon-btn"
+        type="button"
+        :disabled="!board.undoDepth"
+        data-testid="btn-undo"
+        :aria-label="t('undo.title')"
+        :title="t('undo.title')"
+        @click="runUndo(false)"
+      >
+        <Icon name="lucide:undo-2" class="ico" /><span>{{ t('toolbar.undo') }}</span>
+      </button>
       <HistoryPanel v-if="advanced && board.access.canSteer" />
       <button class="icon-btn" type="button" data-testid="btn-actions" @click="ui.open('actions')">
         <Icon name="lucide:list-checks" class="ico" /><span>{{ t('toolbar.actions') }}</span>
         <span v-if="board.openActions" class="badge" data-testid="actions-count">{{ board.openActions }}</span>
       </button>
-      <button class="icon-btn" type="button" :aria-pressed="chat.open" :aria-label="chat.unread ? t('chat.unread', { n: chat.unread }) : t('chat.title')" data-testid="btn-chat" @click="chat.toggle()">
+      <button
+        class="icon-btn"
+        type="button"
+        :aria-pressed="chat.open"
+        :aria-label="chat.unread ? t('chat.unread', { n: chat.unread }) : t('chat.title')"
+        data-testid="btn-chat"
+        @click="chat.toggle()"
+      >
         <Icon name="lucide:message-circle" class="ico" /><span>{{ t('chat.title') }}</span>
         <span v-if="chat.unread" class="badge" data-testid="chat-unread">{{ chat.unread }}</span>
       </button>
-      <button v-if="advanced" class="icon-btn" type="button" data-testid="btn-filter" :aria-pressed="ui.filterOpen" @click="ui.filterOpen ? (ui.resetFilter(), ui.filterOpen = false) : (ui.filterOpen = true)"><Icon name="lucide:search" class="ico" /><span>{{ t('toolbar.filter') }}</span><KeyCap k="/" /></button>
-      <button class="icon-btn" type="button" data-testid="btn-presenter" :aria-pressed="ui.presenter" @click="ui.presenter = !ui.presenter"><Icon name="lucide:presentation" class="ico" /><span>{{ t('toolbar.presenter') }}</span><KeyCap k="P" /></button>
+      <button
+        v-if="advanced"
+        class="icon-btn"
+        type="button"
+        data-testid="btn-filter"
+        :aria-pressed="ui.filterOpen"
+        @click="ui.filterOpen ? (ui.resetFilter(), (ui.filterOpen = false)) : (ui.filterOpen = true)"
+      >
+        <Icon name="lucide:search" class="ico" /><span>{{ t('toolbar.filter') }}</span
+        ><KeyCap k="/" />
+      </button>
+      <button
+        class="icon-btn"
+        type="button"
+        data-testid="btn-presenter"
+        :aria-pressed="ui.presenter"
+        @click="ui.presenter = !ui.presenter"
+      >
+        <Icon name="lucide:presentation" class="ico" /><span>{{ t('toolbar.presenter') }}</span
+        ><KeyCap k="P" />
+      </button>
       <!-- Write only shows or hides the writing areas; their size is set on the area itself (change feedback-wave-4). -->
-      <button v-if="advanced" class="icon-btn" type="button" data-testid="btn-writing" :aria-pressed="!layout.writingHidden" @click="layout.setWritingHidden(!layout.writingHidden)"><Icon :name="layout.writingHidden ? 'lucide:pencil' : 'lucide:pencil-off'" class="ico" /><span>{{ t(layout.writingHidden ? 'toolbar.writing.show' : 'toolbar.writing.hide') }}</span><KeyCap k="W" /></button>
+      <button
+        v-if="advanced"
+        class="icon-btn"
+        type="button"
+        data-testid="btn-writing"
+        :aria-pressed="!layout.writingHidden"
+        @click="layout.setWritingHidden(!layout.writingHidden)"
+      >
+        <Icon :name="layout.writingHidden ? 'lucide:pencil' : 'lucide:pencil-off'" class="ico" /><span>{{
+          t(layout.writingHidden ? 'toolbar.writing.show' : 'toolbar.writing.hide')
+        }}</span
+        ><KeyCap k="W" />
+      </button>
       <!-- Publish every draft at once: lives with the writing controls, shown only while there is something to publish. -->
-      <button v-if="drafts.count" class="icon-btn publish-all" type="button" :disabled="board.locked || publishClosed" :title="publishOffTitle ?? t('toolbar.publishAllN', { n: drafts.count })" :aria-label="t('toolbar.publishAllN', { n: drafts.count })" data-testid="publish-all" @click="publish()">
-        <Icon name="lucide:send" class="ico" /><!-- The trailing space keeps the visible text ("Tout publier 3") inside the accessible name (WCAG 2.5.3, axe label-content-name-mismatch): Vue drops the whitespace between the two spans. --><span>{{ t('toolbar.publishAll') + ' ' }}</span><span class="badge" data-testid="draft-count">{{ drafts.count }}</span>
+      <button
+        v-if="drafts.count"
+        class="icon-btn publish-all"
+        type="button"
+        :disabled="board.locked || publishClosed"
+        :title="publishOffTitle ?? t('toolbar.publishAllN', { n: drafts.count })"
+        :aria-label="t('toolbar.publishAllN', { n: drafts.count })"
+        data-testid="publish-all"
+        @click="publish()"
+      >
+        <Icon
+          name="lucide:send"
+          class="ico"
+        /><!-- The trailing space keeps the visible text ("Tout publier 3") inside the accessible name (WCAG 2.5.3, axe label-content-name-mismatch): Vue drops the whitespace between the two spans. --><span
+          >{{ t('toolbar.publishAll') + ' ' }}</span
+        ><span class="badge" data-testid="draft-count">{{ drafts.count }}</span>
       </button>
       <ExportMenu />
       <ActivityFeed v-if="advanced" />
-      <button class="icon-btn" type="button" data-testid="btn-options" @click="ui.open('options')"><Icon name="lucide:settings" class="ico" /><span>{{ t('toolbar.options') }}</span></button>
+      <button class="icon-btn" type="button" data-testid="btn-options" @click="ui.open('options')">
+        <Icon name="lucide:settings" class="ico" /><span>{{ t('toolbar.options') }}</span>
+      </button>
       <MoreMenu v-if="!advanced" />
       <VariantToggle v-if="advanced" />
       <DndIndicator />
@@ -120,56 +249,187 @@ onBeforeUnmount(() => { observer?.disconnect(); content?.disconnect(); cancelAni
     </nav>
     <!-- The menus slide away and a chevron stays to bring them back: by hand, on scroll on phones, and by default in
       presenter mode (changes mobile-board-space and ux-irritants-wave-2). -->
-      <button
-      class="mini-btn chrome-toggle" type="button" :aria-expanded="!ui.chromeHidden" :aria-label="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')"
-      :title="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')" :data-testid="ui.chromeHidden ? 'chrome-show' : 'chrome-hide'" @click="ui.chromeHidden = !ui.chromeHidden"
-      ><Icon :name="ui.chromeHidden ? 'lucide:chevrons-down' : 'lucide:chevrons-up'" /></button>
+    <button
+      class="mini-btn chrome-toggle"
+      type="button"
+      :aria-expanded="!ui.chromeHidden"
+      :aria-label="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')"
+      :title="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')"
+      :data-testid="ui.chromeHidden ? 'chrome-show' : 'chrome-hide'"
+      @click="ui.chromeHidden = !ui.chromeHidden"
+    >
+      <Icon :name="ui.chromeHidden ? 'lucide:chevrons-down' : 'lucide:chevrons-up'" />
+    </button>
   </header>
 </template>
 
 <style scoped>
-.undo-pair { display: inline-flex; gap: 2px; }
-.toolbar { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 1rem; min-height: var(--toolbar-h); padding: .35rem 1rem; border-bottom: 1px solid var(--border); }
-.brand { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.title { display: grid; min-width: 0; padding: .15rem .5rem; text-align: left; border: 0; border-radius: var(--r-pill); background: transparent; cursor: pointer; }
-.title:hover { background: var(--accent-soft); }
-.title strong { font-family: var(--f-display); font-size: var(--fs-xl); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tools { display: flex; justify-content: flex-end; align-items: center; gap: .1rem; }
+.undo-pair {
+  display: inline-flex;
+  gap: 2px;
+}
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--toolbar-h);
+  padding: 0.35rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.title {
+  display: grid;
+  min-width: 0;
+  padding: 0.15rem 0.5rem;
+  text-align: left;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  cursor: pointer;
+}
+.title:hover {
+  background: var(--accent-soft);
+}
+.title strong {
+  font-family: var(--f-display);
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.1rem;
+}
 /* Buttons never shrink below their content: the row slides sideways instead (labels stay centred). */
-.tools > *, .tools :deep(.icon-btn) { flex: none; }
-.me { margin-left: .5rem; }
+.tools > *,
+.tools :deep(.icon-btn) {
+  flex: none;
+}
+.me {
+  margin-left: 0.5rem;
+}
 /* Next to the tools the clock keeps its width: squeezed, it spilled under them and fit() measured it too narrow. */
-@media (min-width: 1101px) { .timer-slot { min-width: max-content; } }
+@media (min-width: 1101px) {
+  .timer-slot {
+    min-width: max-content;
+  }
+}
 @media (max-width: 1100px) {
-  .toolbar { grid-template-columns: 1fr auto auto; }
-  .timer-slot { grid-column: 2; grid-row: 1; }
-  .chrome-toggle { grid-column: 3; grid-row: 1; }
+  .toolbar {
+    grid-template-columns: 1fr auto auto;
+  }
+  .timer-slot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .chrome-toggle {
+    grid-column: 3;
+    grid-row: 1;
+  }
   /* One row that slides sideways instead of wrapping: the columns keep their space (change toolbar-mobile-scroll). */
   .tools {
-    grid-column: 1 / -1; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
-    padding-inline: 1rem; margin-inline: -1rem;
-    mask-image: linear-gradient(to right, transparent 0, #000 .9rem, #000 calc(100% - .9rem), transparent 100%);
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-inline: 1rem;
+    margin-inline: -1rem;
+    mask-image: linear-gradient(to right, transparent 0, #000 0.9rem, #000 calc(100% - 0.9rem), transparent 100%);
   }
-  .tools::-webkit-scrollbar { display: none; }
-  .tools > * { flex: none; scroll-snap-align: center; }
+  .tools::-webkit-scrollbar {
+    display: none;
+  }
+  .tools > * {
+    flex: none;
+    scroll-snap-align: center;
+  }
 }
-@media (prefers-reduced-motion: no-preference) { .tools { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: no-preference) {
+  .tools {
+    scroll-behavior: smooth;
+  }
+}
 /* Labels stay in the accessibility tree on phones: visually hidden, not display:none (axe button-name). */
-@media (max-width: 720px) { .icon-btn span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .icon-btn { position: relative; min-width: 44px; } .toolbar { padding-inline: 1rem; row-gap: .15rem; } }
+@media (max-width: 720px) {
+  .icon-btn span:not(.badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .icon-btn {
+    position: relative;
+    min-width: 44px;
+  }
+  .toolbar {
+    padding-inline: 1rem;
+    row-gap: 0.15rem;
+  }
+}
 /* Icon-only when the labels do not fit (measured in fit()): same visually hidden labels; the shortcut hints stay (they take no room) and tuck into the corner. */
-.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) > span:not(.badge)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *)) { min-width: 44px; }
-.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) .keycap) { top: -2px; right: -2px; min-width: 14px; padding: 0 3px; }
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) > span:not(.badge)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *)) {
+  min-width: 44px;
+}
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) .keycap) {
+  top: -2px;
+  right: -2px;
+  min-width: 14px;
+  padding: 0 3px;
+}
 /* Phone: the board title (not its theme line) and the shield share the first row with the compact clock; the board switcher stays in the profile and on the home page. */
 @media (max-width: 520px) {
-  .toolbar { gap: .5rem; }
-  .brand { gap: .35rem; }
-  .title { padding-inline: .25rem; }
-  .title small { display: none; }
-  .brand :deep(.boards-btn) { display: none; }
+  .toolbar {
+    gap: 0.5rem;
+  }
+  .brand {
+    gap: 0.35rem;
+  }
+  .title {
+    padding-inline: 0.25rem;
+  }
+  .title small {
+    display: none;
+  }
+  .brand :deep(.boards-btn) {
+    display: none;
+  }
 }
-.toolbar[data-notitle] .title { display: none; }
-.toolbar[data-folded] { row-gap: 0; }
+.toolbar[data-notitle] .title {
+  display: none;
+}
+.toolbar[data-folded] {
+  row-gap: 0;
+}
 /* The chevron sits next to the board switch and stays when the menus are away. */
-.chrome-toggle { flex: none; align-self: center; justify-self: end; }
+.chrome-toggle {
+  flex: none;
+  align-self: center;
+  justify-self: end;
+}
 </style>

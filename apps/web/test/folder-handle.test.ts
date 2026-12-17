@@ -2,7 +2,14 @@ import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it, vi } from 'vitest'
 import { type Bytes, deriveWrapKey, utf8 } from '@retroboard/crypto'
 import { createFakeDirectory } from '@retroboard/testkit'
-import { VAULT_FOLDER, folderAccess, folderPickerSupported, openVaultFolder, pickFolder, requestFolderAccess } from '../app/adapters/sync/folder-handle'
+import {
+  VAULT_FOLDER,
+  folderAccess,
+  folderPickerSupported,
+  openVaultFolder,
+  pickFolder,
+  requestFolderAccess,
+} from '../app/adapters/sync/folder-handle'
 import { type WorkerLike, installKdfWorker } from '../app/adapters/sync/kdf-client'
 import { createSyncStateStore } from '../app/adapters/sync/sync-state'
 
@@ -16,15 +23,33 @@ describe('folder support is a feature test', () => {
   it('opens the picker with the vault id and write access, and says nothing when the person closes it', async () => {
     const dir = createFakeDirectory('Docs')
     const calls: unknown[] = []
-    const scope = { showDirectoryPicker: async (o: unknown) => { calls.push(o); return dir } }
+    const scope = {
+      showDirectoryPicker: async (o: unknown) => {
+        calls.push(o)
+        return dir
+      },
+    }
     expect(await pickFolder(scope)).toEqual({ kind: 'picked', handle: dir })
     expect(calls).toEqual([{ mode: 'readwrite', id: 'retroboard-sync' }])
     expect(await pickFolder({})).toEqual({ kind: 'unavailable' })
-    await expect(pickFolder({ showDirectoryPicker: async () => { throw new DOMException('boom', 'DataError') } })).rejects.toThrow('boom')
+    await expect(
+      pickFolder({
+        showDirectoryPicker: async () => {
+          throw new DOMException('boom', 'DataError')
+        },
+      }),
+    ).rejects.toThrow('boom')
   })
 
   it('a directory the browser refuses, or a picker that is closed, is "refused": the screen explains and suggests a subfolder', async () => {
-    for (const name of ['AbortError', 'SecurityError', 'NotAllowedError']) expect(await pickFolder({ showDirectoryPicker: async () => { throw new DOMException('no', name) } })).toEqual({ kind: 'refused' })
+    for (const name of ['AbortError', 'SecurityError', 'NotAllowedError'])
+      expect(
+        await pickFolder({
+          showDirectoryPicker: async () => {
+            throw new DOMException('no', name)
+          },
+        }),
+      ).toEqual({ kind: 'refused' })
   })
 })
 
@@ -56,7 +81,18 @@ describe('folder permission states', () => {
     dir.remove()
     expect(await folderAccess(dir)).toBe('missing')
     expect(await requestFolderAccess(dir)).toBe('missing')
-    const bare = { ...createFakeDirectory(), queryPermission: undefined, requestPermission: undefined, entries: () => ({ [Symbol.asyncIterator]: () => ({ next: async () => { throw new DOMException('gone', 'NotFoundError') } }) }) }
+    const bare = {
+      ...createFakeDirectory(),
+      queryPermission: undefined,
+      requestPermission: undefined,
+      entries: () => ({
+        [Symbol.asyncIterator]: () => ({
+          next: async () => {
+            throw new DOMException('gone', 'NotFoundError')
+          },
+        }),
+      }),
+    }
     expect(await folderAccess(bare)).toBe('missing')
     expect(await requestFolderAccess(bare)).toBe('missing')
   })
@@ -65,7 +101,15 @@ describe('folder permission states', () => {
     const bare = { ...createFakeDirectory(), queryPermission: undefined, requestPermission: undefined }
     expect(await folderAccess(bare)).toBe('granted')
     expect(await requestFolderAccess(bare)).toBe('granted')
-    const odd = { ...createFakeDirectory(), queryPermission: async () => { throw new TypeError('x') }, requestPermission: async () => { throw new TypeError('x') } }
+    const odd = {
+      ...createFakeDirectory(),
+      queryPermission: async () => {
+        throw new TypeError('x')
+      },
+      requestPermission: async () => {
+        throw new TypeError('x')
+      },
+    }
     expect(await folderAccess(odd)).toBe('denied')
     expect(await requestFolderAccess(odd)).toBe('denied')
   })
@@ -97,8 +141,18 @@ describe('sync state in IndexedDB', () => {
 
 describe('key derivation worker client', () => {
   function fake() {
-    const w = { posted: [] as { id: number }[], terminated: 0, onmessage: null as ((e: { data: unknown }) => void) | null, onerror: null as (() => void) | null,
-      postMessage(m: { id: number }) { w.posted.push(m) }, terminate() { w.terminated++ } }
+    const w = {
+      posted: [] as { id: number }[],
+      terminated: 0,
+      onmessage: null as ((e: { data: unknown }) => void) | null,
+      onerror: null as (() => void) | null,
+      postMessage(m: { id: number }) {
+        w.posted.push(m)
+      },
+      terminate() {
+        w.terminated++
+      },
+    }
     return w
   }
   const params = { id: 'argon2id', m: 19 * 1024, t: 2, p: 1 } as const
@@ -117,12 +171,19 @@ describe('key derivation worker client', () => {
       expect(w.terminated).toBe(0)
       await vi.advanceTimersByTimeAsync(1)
       expect(w.terminated).toBe(1)
-    } finally { uninstall(); vi.useRealTimers() }
+    } finally {
+      uninstall()
+      vi.useRealTimers()
+    }
   })
 
   it('a worker that fails or answers with an error rejects, and the next call starts a new one', async () => {
     const workers: ReturnType<typeof fake>[] = []
-    const uninstall = installKdfWorker(() => { const w = fake(); workers.push(w); return w as unknown as WorkerLike })
+    const uninstall = installKdfWorker(() => {
+      const w = fake()
+      workers.push(w)
+      return w as unknown as WorkerLike
+    })
     try {
       const a = deriveWrapKey(utf8('pw'), new Uint8Array(16), params)
       await Promise.resolve()
@@ -138,7 +199,9 @@ describe('key derivation worker client', () => {
       expect(workers).toHaveLength(2)
       workers[1]!.onmessage!({ data: { id: workers[1]!.posted[0]!.id, key: new Uint8Array(32) as Bytes } })
       await c
-    } finally { uninstall() }
+    } finally {
+      uninstall()
+    }
   })
 
   it('answers with an unknown id are ignored, and uninstalling puts the derivation back in the page', async () => {
@@ -151,6 +214,8 @@ describe('key derivation worker client', () => {
     await a
     uninstall()
     expect(w.terminated).toBe(1)
-    expect((await deriveWrapKey(utf8('pw'), new Uint8Array(16), { id: 'pbkdf2-sha256', iterations: 600_000 })).length).toBe(32)
+    expect(
+      (await deriveWrapKey(utf8('pw'), new Uint8Array(16), { id: 'pbkdf2-sha256', iterations: 600_000 })).length,
+    ).toBe(32)
   })
 })

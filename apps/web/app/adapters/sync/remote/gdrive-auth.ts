@@ -11,7 +11,12 @@ export interface GdriveSettings {
 export const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const GOOGLE_AUTHORIZE = 'https://accounts.google.com/o/oauth2/v2/auth'
 
-export function gdriveAuthorizeUrl(p: { authorize: string; clientId: string; redirectUri: string; state: string }): string {
+export function gdriveAuthorizeUrl(p: {
+  authorize: string
+  clientId: string
+  redirectUri: string
+  state: string
+}): string {
   const url = new URL(p.authorize)
   const q = url.searchParams
   q.set('client_id', p.clientId)

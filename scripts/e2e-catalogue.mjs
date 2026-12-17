@@ -10,5 +10,9 @@ if (!process.env.E2E_SKIP_GENERATE) {
   const gen = spawnSync('pnpm', ['generate'], { stdio: 'inherit', env })
   if (gen.status !== 0) process.exit(gen.status ?? 1)
 }
-const run = spawnSync('pnpm', ['exec', 'playwright', 'test', 'tests/e2e/ui-catalogue.spec.ts', ...process.argv.slice(2)], { stdio: 'inherit', env })
+const run = spawnSync(
+  'pnpm',
+  ['exec', 'playwright', 'test', 'tests/e2e/ui-catalogue.spec.ts', ...process.argv.slice(2)],
+  { stdio: 'inherit', env },
+)
 process.exit(run.status ?? 1)

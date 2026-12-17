@@ -1,7 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { addTeam, assignBoard, carryOver, currentTeam, EMPTY_WORKSPACE, MAX_RETROS_PER_TEAM, nextTitle, projectsOf, saveRetro, setDefaults, switchTeam, type SavedRetro } from '../src'
+import {
+  addTeam,
+  assignBoard,
+  carryOver,
+  currentTeam,
+  EMPTY_WORKSPACE,
+  MAX_RETROS_PER_TEAM,
+  nextTitle,
+  projectsOf,
+  saveRetro,
+  setDefaults,
+  switchTeam,
+  type SavedRetro,
+} from '../src'
 
-const retro = (over: Partial<SavedRetro>): SavedRetro => ({ boardId: 'b', teamId: 't1', project: null, title: 'Sprint 42', at: 1, actions: [], ...over })
+const retro = (over: Partial<SavedRetro>): SavedRetro => ({
+  boardId: 'b',
+  teamId: 't1',
+  project: null,
+  title: 'Sprint 42',
+  at: 1,
+  actions: [],
+  ...over,
+})
 const act = (text: string, status = 'todo', owner = 'Ana') => ({ text, owner, status })
 
 describe('workspace', () => {
@@ -22,10 +43,19 @@ describe('workspace', () => {
   })
 
   it('keeps open actions only, newest first, once, with source and date', () => {
-    let ws = saveRetro(EMPTY_WORKSPACE, retro({ boardId: 'a', at: 1, title: 'Sprint 41', actions: [act('Docs'), act('Old', 'done')] }))
-    ws = saveRetro(ws, retro({ boardId: 'b', at: 2, title: 'Sprint 42', actions: [act('Docs', 'doing'), act('Tests')] }))
+    let ws = saveRetro(
+      EMPTY_WORKSPACE,
+      retro({ boardId: 'a', at: 1, title: 'Sprint 41', actions: [act('Docs'), act('Old', 'done')] }),
+    )
+    ws = saveRetro(
+      ws,
+      retro({ boardId: 'b', at: 2, title: 'Sprint 42', actions: [act('Docs', 'doing'), act('Tests')] }),
+    )
     const out = carryOver(ws, 't1')
-    expect(out.map((c) => [c.text, c.from, c.at])).toEqual([['Docs', 'Sprint 42', 2], ['Tests', 'Sprint 42', 2]])
+    expect(out.map((c) => [c.text, c.from, c.at])).toEqual([
+      ['Docs', 'Sprint 42', 2],
+      ['Tests', 'Sprint 42', 2],
+    ])
   })
 
   it('filters by project', () => {
@@ -54,8 +84,20 @@ describe('workspace', () => {
     const a = addTeam(EMPTY_WORKSPACE, 'Payments', 't1')
     const b = addTeam(a.ws, 'Search', 't2')
     const agenda = { phases: [{ kind: 'write' as const, minutes: 7 }], rules: true, autoPublish: false }
-    const ws = setDefaults(b.ws, 't1', { templateId: 'mad-sad-glad', themeId: 'ocean', agenda, title: 'Sprint 9', at: 5 })
-    expect(ws.teams.find((t) => t.id === 't1')?.defaults).toEqual({ templateId: 'mad-sad-glad', themeId: 'ocean', agenda, title: 'Sprint 9', at: 5 })
+    const ws = setDefaults(b.ws, 't1', {
+      templateId: 'mad-sad-glad',
+      themeId: 'ocean',
+      agenda,
+      title: 'Sprint 9',
+      at: 5,
+    })
+    expect(ws.teams.find((t) => t.id === 't1')?.defaults).toEqual({
+      templateId: 'mad-sad-glad',
+      themeId: 'ocean',
+      agenda,
+      title: 'Sprint 9',
+      at: 5,
+    })
     expect(ws.teams.find((t) => t.id === 't2')?.defaults).toBeUndefined()
     expect(setDefaults(ws, 'nope', { themeId: 'x' })).toEqual(ws)
   })
@@ -70,13 +112,18 @@ describe('workspace', () => {
     ws = setDefaults(ws, 't1', { title: 'Sprint 13', at: 9 })
     expect(nextTitle(ws, 't1')).toBe('Sprint 14')
     expect(nextTitle(setDefaults(ws, 't1', { title: 'Retro', at: 20 }), 't1')).toBeNull()
-    const two = setDefaults(addTeam(setDefaults(addTeam(EMPTY_WORKSPACE, 'A', 'a').ws, 'a', { title: 'Alpha 1', at: 1 }), 'B', 'b').ws, 'b', { title: 'Beta 4', at: 2 })
+    const two = setDefaults(
+      addTeam(setDefaults(addTeam(EMPTY_WORKSPACE, 'A', 'a').ws, 'a', { title: 'Alpha 1', at: 1 }), 'B', 'b').ws,
+      'b',
+      { title: 'Beta 4', at: 2 },
+    )
     expect(nextTitle(two, 'b')).toBe('Beta 5')
     expect(nextTitle(two, 'a')).toBe('Alpha 2')
   })
 
   it('bumps the last number of a title, whatever surrounds it, and answers fast on hostile input', () => {
-    const series = (title: string) => nextTitle(saveRetro(addTeam(EMPTY_WORKSPACE, 'T', 't1').ws, retro({ title })), 't1')
+    const series = (title: string) =>
+      nextTitle(saveRetro(addTeam(EMPTY_WORKSPACE, 'T', 't1').ws, retro({ title })), 't1')
     expect(series('Sprint 042')).toBe('Sprint 43')
     expect(series('  Sprint 9  ')).toBe('Sprint 10')
     expect(series('Sprint 9 (Web)')).toBe('Sprint 10 (Web)')

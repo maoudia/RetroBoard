@@ -14,7 +14,17 @@ import { type EventBody, type ReplicaRecord, type ReplicaStorePort, signEvent } 
 import { deriveRingContentKey } from '../app/utils/content-key'
 import { randomKey, seal, toBase64Url, utf8 } from '@retroboard/crypto'
 import { type Command, type KeyRing, LIMITS, type Snapshot } from '@retroboard/domain'
-import { type Budgets, CLOSE_RATE_LIMIT, CLOSE_TOO_LARGE, checkFrame, type Envelope, EnvelopeBuffer, envelopeAad, PROTOCOL_VERSION, type RelayFrame } from '@retroboard/protocol'
+import {
+  type Budgets,
+  CLOSE_RATE_LIMIT,
+  CLOSE_TOO_LARGE,
+  checkFrame,
+  type Envelope,
+  EnvelopeBuffer,
+  envelopeAad,
+  PROTOCOL_VERSION,
+  type RelayFrame,
+} from '@retroboard/protocol'
 import { vi } from 'vitest'
 import { createSessionAgreement, createSessionSigner, ed25519Verifier, signerFor } from '../app/adapters/signing'
 import type { SessionAgreement } from '../app/transport/room-move'
@@ -49,14 +59,21 @@ export class FakeRelay {
    */
   random = false
   private seq = 0
-  private connId(): string { return this.random ? hex(12) : `c${String(++this.seq).padStart(11, '0')}` }
+  private connId(): string {
+    return this.random ? hex(12) : `c${String(++this.seq).padStart(11, '0')}`
+  }
 
-  get buffered() { return this.buffer.size }
+  get buffered() {
+    return this.buffer.size
+  }
 
   /** The Durable Object was evicted: memory is gone, sockets are closed. */
   evict(): void {
     this.buffer = new EnvelopeBuffer()
-    for (const s of [...this.sockets.values()]) { this.closes.push(1001); s.serverClose(1001) }
+    for (const s of [...this.sockets.values()]) {
+      this.closes.push(1001)
+      s.serverClose(1001)
+    }
   }
 
   /**
@@ -69,20 +86,29 @@ export class FakeRelay {
   }
 
   /** The new version answers: clients can connect again (to an empty room). */
-  reopen(): void { this.down = false }
+  reopen(): void {
+    this.down = false
+  }
 
   /** Sends a relay frame to one connection only (an event another version produced, for instance). */
-  deliver(conn: string, frame: RelayFrame): void { this.sockets.get(conn)?.toClient(frame) }
+  deliver(conn: string, frame: RelayFrame): void {
+    this.sockets.get(conn)?.toClient(frame)
+  }
 
   /**
    * Durable Object hibernation: the instance is evicted from memory but the WebSockets stay
    * attached. The buffer is gone, nobody is told.
    */
-  forget(): void { this.buffer = new EnvelopeBuffer() }
+  forget(): void {
+    this.buffer = new EnvelopeBuffer()
+  }
 
   /** A client socket opened. */
   accept(socket: FakeSocket): void {
-    if (this.down) { realSetTimeout(() => socket.serverClose(), 0); return }
+    if (this.down) {
+      realSetTimeout(() => socket.serverClose(), 0)
+      return
+    }
     const conn = this.connId()
     socket.conn = conn
     this.stats.accepts++
@@ -101,11 +127,19 @@ export class FakeRelay {
     if (text === 'ping') return
     // Same checks as the Durable Object: a frame that is too large or over the rate budget closes the socket.
     const checked = checkFrame(socket.budget, text, Date.now(), LIMITS.rateWindowMs)
-    if (checked.verdict === 'close') { this.closes.push(checked.code); socket.serverClose(checked.code); return }
+    if (checked.verdict === 'close') {
+      this.closes.push(checked.code)
+      socket.serverClose(checked.code)
+      return
+    }
     const frame = checked.verdict === 'ok' ? checked.frame : null
     if (!frame) return
     const refusal = this.refusalOf(socket, text, frame.t === 'pub')
-    if (refusal) { this.closes.push(refusal.code); socket.serverClose(refusal.code); return }
+    if (refusal) {
+      this.closes.push(refusal.code)
+      socket.serverClose(refusal.code)
+      return
+    }
     if (frame.t === 'pub') {
       if (this.refusePub) return
       this.stats.pubFrames++
@@ -128,13 +162,19 @@ export class FakeRelay {
     return pub && socket.budget.count > this.tighter.frames ? CLOSE_RATE_LIMIT : null
   }
 
-  private conns(): string[] { return [...this.sockets.keys()].sort() }
+  private conns(): string[] {
+    return [...this.sockets.keys()].sort()
+  }
   private broadcastPeers(): void {
     const peers = this.conns()
     for (const s of this.sockets.values()) s.toClient({ t: 'peers', peers })
   }
   private fanOut(frame: RelayFrame, from: FakeSocket): void {
-    for (const s of this.sockets.values()) if (s !== from) { this.stats.fanOut++; s.toClient(frame) }
+    for (const s of this.sockets.values())
+      if (s !== from) {
+        this.stats.fanOut++
+        s.toClient(frame)
+      }
   }
 }
 
@@ -148,9 +188,16 @@ export class FakeSocket {
   onmessage: ((ev: { data: string }) => void) | null = null
   onclose: ((ev: { code: number }) => void) | null = null
   onerror: (() => void) | null = null
-  constructor(readonly relay: FakeRelay, private readonly net: { online: boolean }) {
+  constructor(
+    readonly relay: FakeRelay,
+    private readonly net: { online: boolean },
+  ) {
     setTimeout(() => {
-      if (!this.net.online || this.relay.down) { this.readyState = 3; this.onclose?.({ code: 1006 }); return }
+      if (!this.net.online || this.relay.down) {
+        this.readyState = 3
+        this.onclose?.({ code: 1006 })
+        return
+      }
       this.readyState = 1
       this.onopen?.()
       this.relay.accept(this)
@@ -158,11 +205,15 @@ export class FakeSocket {
   }
   send(text: string): void {
     if (this.readyState !== 1) return
-    setTimeout(() => { if (this.readyState === 1) this.relay.fromClient(this, text) }, 5)
+    setTimeout(() => {
+      if (this.readyState === 1) this.relay.fromClient(this, text)
+    }, 5)
   }
   toClient(frame: RelayFrame): void {
     const text = JSON.stringify(frame)
-    setTimeout(() => { if (this.readyState === 1) this.onmessage?.({ data: text }) }, 5)
+    setTimeout(() => {
+      if (this.readyState === 1) this.onmessage?.({ data: text })
+    }, 5)
   }
   /** Client closes. */
   close(): void {
@@ -190,21 +241,37 @@ class FakeChannel {
   onclose: (() => void) | null = null
   onmessage: ((e: { data: string }) => void) | null = null
   peer: FakeChannel | null = null
-  constructor(readonly label: string, private readonly net: FakeRtcNet, private readonly owner: string) {}
-  open(): void { if (this.readyState === 'connecting') { this.readyState = 'open'; this.onopen?.() } }
+  constructor(
+    readonly label: string,
+    private readonly net: FakeRtcNet,
+    private readonly owner: string,
+  ) {}
+  open(): void {
+    if (this.readyState === 'connecting') {
+      this.readyState = 'open'
+      this.onopen?.()
+    }
+  }
   send(text: string): void {
     if (this.readyState !== 'open') throw new Error('not open')
     const to = this.peer
     // A participant that rewrites what it sends (a malicious peer): the tap returns the frames to send instead.
     for (const frame of this.net.tap ? this.net.tap(this.owner, text) : [text]) {
-      setTimeout(() => { if (to && to.readyState === 'open') to.onmessage?.({ data: frame }) }, 2)
+      setTimeout(() => {
+        if (to && to.readyState === 'open') to.onmessage?.({ data: frame })
+      }, 2)
     }
   }
   close(): void {
     if (this.readyState === 'closed') return
     this.readyState = 'closed'
     const p = this.peer
-    setTimeout(() => { if (p && p.readyState !== 'closed') { p.readyState = 'closed'; p.onclose?.() } }, 2)
+    setTimeout(() => {
+      if (p && p.readyState !== 'closed') {
+        p.readyState = 'closed'
+        p.onclose?.()
+      }
+    }, 2)
   }
 }
 
@@ -215,15 +282,30 @@ export class FakeRtcNet {
   readonly blocked = new Set<string>()
   /** Rewrites the frames a participant sends on its data channels: `[]` swallows one, several replace it. */
   tap: ((owner: string, text: string) => string[]) | null = null
-  static pair(a: string, b: string) { return [a, b].sort().join('|') }
-  block(a: string, b: string) { this.blocked.add(FakeRtcNet.pair(a, b)) }
-  unblock(a: string, b: string) { this.blocked.delete(FakeRtcNet.pair(a, b)) }
+  static pair(a: string, b: string) {
+    return [a, b].sort().join('|')
+  }
+  block(a: string, b: string) {
+    this.blocked.add(FakeRtcNet.pair(a, b))
+  }
+  unblock(a: string, b: string) {
+    this.blocked.delete(FakeRtcNet.pair(a, b))
+  }
   /** All links of this participant fail (WebRTC missing or blocked). */
-  blockAll(name: string, others: string[]) { for (const o of others) this.block(name, o) }
-  next() { return `pc${++this.id}` }
+  blockAll(name: string, others: string[]) {
+    for (const o of others) this.block(name, o)
+  }
+  next() {
+    return `pc${++this.id}`
+  }
   /** The constructor a participant passes as `RTC`. */
   rtcFor(owner: string): typeof RTCPeerConnection {
-    const bind = (n: FakeRtcNet) => class extends FakePc { constructor() { super(n, owner) } }
+    const bind = (n: FakeRtcNet) =>
+      class extends FakePc {
+        constructor() {
+          super(n, owner)
+        }
+      }
     return bind(this) as unknown as typeof RTCPeerConnection
   }
 }
@@ -239,16 +321,35 @@ class FakePc {
   private readonly channels: FakeChannel[] = []
   private remote: FakePc | null = null
   private offered = false
-  constructor(private readonly net: FakeRtcNet, readonly owner: string) {
+  constructor(
+    private readonly net: FakeRtcNet,
+    readonly owner: string,
+  ) {
     this.id = net.next()
     net.pcs.set(this.id, this)
   }
-  addEventListener(_t: string, _l: Listener) { /* gathering is always complete */ }
-  removeEventListener(_t: string, _l: Listener) { /* idem */ }
-  createDataChannel(label: string): FakeChannel { const ch = new FakeChannel(label, this.net, this.owner); this.channels.push(ch); return ch }
-  async createOffer() { this.offered = true; return { type: 'offer', sdp: JSON.stringify({ pc: this.id }) } }
-  async createAnswer() { return { type: 'answer', sdp: JSON.stringify({ pc: this.id }) } }
-  async setLocalDescription(d: { type: string; sdp: string }) { this.localDescription = d; if (d.type === 'offer') this.signalingState = 'have-local-offer' }
+  addEventListener(_t: string, _l: Listener) {
+    /* gathering is always complete */
+  }
+  removeEventListener(_t: string, _l: Listener) {
+    /* idem */
+  }
+  createDataChannel(label: string): FakeChannel {
+    const ch = new FakeChannel(label, this.net, this.owner)
+    this.channels.push(ch)
+    return ch
+  }
+  async createOffer() {
+    this.offered = true
+    return { type: 'offer', sdp: JSON.stringify({ pc: this.id }) }
+  }
+  async createAnswer() {
+    return { type: 'answer', sdp: JSON.stringify({ pc: this.id }) }
+  }
+  async setLocalDescription(d: { type: string; sdp: string }) {
+    this.localDescription = d
+    if (d.type === 'offer') this.signalingState = 'have-local-offer'
+  }
   async setRemoteDescription(d: { type: string; sdp: string }) {
     const target = this.net.pcs.get((JSON.parse(d.sdp) as { pc: string }).pc) ?? null
     this.remote = target
@@ -266,12 +367,16 @@ class FakePc {
     // The answerer gets the matching channels, then everything opens.
     const theirs = this.channels.map((c) => {
       const t = new FakeChannel(c.label, this.net, remote.owner)
-      c.peer = t; t.peer = c
+      c.peer = t
+      t.peer = c
       return t
     })
     setTimeout(() => {
       for (const t of theirs) remote.ondatachannel?.({ channel: t })
-      setTimeout(() => { for (const c of this.channels) c.open(); for (const t of theirs) t.open() }, 3)
+      setTimeout(() => {
+        for (const c of this.channels) c.open()
+        for (const t of theirs) t.open()
+      }, 3)
     }, 3)
   }
   close(): void {
@@ -294,12 +399,21 @@ export class MemoryReplica implements ReplicaStorePort {
   async append(roomId: string, records: readonly ReplicaRecord[]): Promise<void> {
     if (this.failWrites) throw new Error('quota')
     const room = this.rows.get(roomId) ?? new Map<string, string>()
-    for (const r of records) { room.set(r.id, r.data); this.appended++ }
+    for (const r of records) {
+      room.set(r.id, r.data)
+      this.appended++
+    }
     this.rows.set(roomId, room)
   }
-  async purge(): Promise<string[]> { return [] }
-  async delete(roomId: string): Promise<void> { this.rows.delete(roomId) }
-  count(roomId: string): number { return this.rows.get(roomId)?.size ?? 0 }
+  async purge(): Promise<string[]> {
+    return []
+  }
+  async delete(roomId: string): Promise<void> {
+    this.rows.delete(roomId)
+  }
+  count(roomId: string): number {
+    return this.rows.get(roomId)?.size ?? 0
+  }
 }
 
 // ---------------------------------------------------------------- world
@@ -344,14 +458,25 @@ export class Peer {
   /** Signature checks this participant ran (events, genesis, snapshots): what a snapshot join saves. */
   verifies = 0
 
-  constructor(readonly name: string, readonly world: World, readonly opts: PeerOptions, readonly replica: MemoryReplica) {}
+  constructor(
+    readonly name: string,
+    readonly world: World,
+    readonly opts: PeerOptions,
+    readonly replica: MemoryReplica,
+  ) {}
 
-  get notes(): string[] { return (this.snapshot?.notes ?? []).map((n) => n.text).sort() }
+  get notes(): string[] {
+    return (this.snapshot?.notes ?? []).map((n) => n.text).sort()
+  }
   /** Columns of the board once it was set up (an empty room has placeholder columns until `board.init`). */
-  get columnIds(): string[] { return this.snapshot?.settings.initialized ? (this.snapshot.columns ?? []).map((c) => c.id) : [] }
+  get columnIds(): string[] {
+    return this.snapshot?.settings.initialized ? (this.snapshot.columns ?? []).map((c) => c.id) : []
+  }
 
   /** Sends a command through the transport. Returns what the transport answered. */
-  send(cmd: Command): boolean { return this.transport.send(cmd) }
+  send(cmd: Command): boolean {
+    return this.transport.send(cmd)
+  }
 
   /** Publishes a note in the first column. */
   note(text: string): boolean {
@@ -366,7 +491,9 @@ export class Peer {
   }
 
   /** Browser tab closed: nothing else is delivered. */
-  close(): void { this.transport.close() }
+  close(): void {
+    this.transport.close()
+  }
 }
 
 export class World {
@@ -388,17 +515,32 @@ export class World {
 
   /** `ring`: the room is the one a board moved to; its keys and signing room are used as they are. */
   constructor(ring?: KeyRing) {
-    if (ring) { this.roomId = ring.roomId; this.roomKey = ring.roomKey; this.signRoomId = ring.signRoomId; this.pq = ring.pq === true; this.sig = ring.sig; if (ring.facilitatorSecret) this.facilitatorSecret = ring.facilitatorSecret }
+    if (ring) {
+      this.roomId = ring.roomId
+      this.roomKey = ring.roomKey
+      this.signRoomId = ring.signRoomId
+      this.pq = ring.pq === true
+      this.sig = ring.sig
+      if (ring.facilitatorSecret) this.facilitatorSecret = ring.facilitatorSecret
+    }
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     vi.setSystemTime(new Date('2026-10-25T10:00:00Z'))
   }
 
   dispose(): void {
-    for (const p of this.peers) { try { p.close() } catch { /* already closed */ } }
+    for (const p of this.peers) {
+      try {
+        p.close()
+      } catch {
+        /* already closed */
+      }
+    }
     vi.useRealTimers()
   }
 
-  socketsOf(p: Peer): FakeSocket[] { return this.sockets.get(p) ?? [] }
+  socketsOf(p: Peer): FakeSocket[] {
+    return this.sockets.get(p) ?? []
+  }
 
   /** Adds a participant and starts connecting. */
   async join(name: string, opts: PeerOptions = {}): Promise<Peer> {
@@ -414,14 +556,28 @@ export class World {
         peer.world.sockets.set(peer, list)
       }
     } as unknown as typeof WebSocket
-    const seedStore = { get: () => seed.value, set: (v: string) => { seed.value = v } }
+    const seedStore = {
+      get: () => seed.value,
+      set: (v: string) => {
+        seed.value = v
+      },
+    }
     const deps: Promise<EncryptedDeps> = (async () => ({
-      contentKey: await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) }),
+      contentKey: await deriveRingContentKey({
+        roomId: this.roomId,
+        roomKey: this.roomKey,
+        ...(this.pq ? { pq: true as const } : {}),
+      }),
       session: await createSessionSigner(seedStore),
-      agreement: peer.agreement = await createSessionAgreement(seedStore, this.pq),
+      agreement: (peer.agreement = await createSessionAgreement(seedStore, this.pq)),
       contentKeyFor: (next: KeyRing) => deriveRingContentKey(next),
       facilitator: opts.facilitator ? await signerFor(this.facilitatorSecret, this.sig === 2) : null,
-      verifier: { verify: (k, sig, m, proof) => { peer.verifies++; return ed25519Verifier.verify(k, sig, m, proof) } },
+      verifier: {
+        verify: (k, sig, m, proof) => {
+          peer.verifies++
+          return ed25519Verifier.verify(k, sig, m, proof)
+        },
+      },
       replica,
       WS,
       RTC: this.rtc.rtcFor(name),
@@ -433,19 +589,49 @@ export class World {
     }))() as Promise<EncryptedDeps>
     peer.transport = new EncryptedRelayTransport(
       `ws://fake/ws2?room=${this.roomId}`,
-      { roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}), ...(this.sig ? { sig: this.sig } : {}), ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}), ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}), ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}) },
       {
-        onRoomFull: (full) => { peer.roomFull = full },
-        onSnapshot: (s) => { peer.snapshot = s },
-        onError: (code) => { peer.errors.push(code) },
-        onStatus: (s) => { peer.status = s },
-        onAccessDenied: () => { peer.accessDenied = true },
-        onReplica: (state) => { peer.replicaState = state },
-        onCursor: (_c, name) => { peer.cursors.push(String(name)) },
-        onFocus: (_f, name) => { peer.focus.push(String(name)) },
-        onLinks: (state) => { peer.links = state },
-        onNotice: (n) => { peer.notices.push(n.kind) },
-        onMoved: (m) => { peer.moved = m },
+        roomId: this.roomId,
+        roomKey: this.roomKey,
+        ...(this.pq ? { pq: true as const } : {}),
+        ...(this.sig ? { sig: this.sig } : {}),
+        ...(opts.facilitator ? { facilitatorSecret: this.facilitatorSecret } : {}),
+        ...(this.signRoomId ? { signRoomId: this.signRoomId } : {}),
+        ...(this.maxParticipants !== undefined ? { maxParticipants: this.maxParticipants } : {}),
+      },
+      {
+        onRoomFull: (full) => {
+          peer.roomFull = full
+        },
+        onSnapshot: (s) => {
+          peer.snapshot = s
+        },
+        onError: (code) => {
+          peer.errors.push(code)
+        },
+        onStatus: (s) => {
+          peer.status = s
+        },
+        onAccessDenied: () => {
+          peer.accessDenied = true
+        },
+        onReplica: (state) => {
+          peer.replicaState = state
+        },
+        onCursor: (_c, name) => {
+          peer.cursors.push(String(name))
+        },
+        onFocus: (_f, name) => {
+          peer.focus.push(String(name))
+        },
+        onLinks: (state) => {
+          peer.links = state
+        },
+        onNotice: (n) => {
+          peer.notices.push(n.kind)
+        },
+        onMoved: (m) => {
+          peer.moved = m
+        },
       },
       deps,
     )
@@ -459,13 +645,30 @@ export class World {
    * every connected tab, as the author's own links and the relay would.
    */
   async publishFromNewerVersion(): Promise<void> {
-    const key = await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) })
+    const key = await deriveRingContentKey({
+      roomId: this.roomId,
+      roomKey: this.roomKey,
+      ...(this.pq ? { pq: true as const } : {}),
+    })
     let seed: string | null = null
-    const author = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
-    const body = { t: 'cmd', cmd: { t: 'future.command', value: 1 }, name: null, showName: false } as unknown as EventBody
+    const author = await createSessionSigner({
+      get: () => seed,
+      set: (v) => {
+        seed = v
+      },
+    })
+    const body = {
+      t: 'cmd',
+      cmd: { t: 'future.command', value: 1 },
+      name: null,
+      showName: false,
+    } as unknown as EventBody
     const event = await signEvent(author, this.roomId, { id: hex(26), at: Date.now(), body })
     const head = { v: PROTOCOL_VERSION, room: this.roomId, id: event.id, hlc: event.at } as const
-    const env: Envelope = { ...head, ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
+    const env: Envelope = {
+      ...head,
+      ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))),
+    }
     for (const conn of this.relay.sockets.keys()) this.relay.deliver(conn, { t: 'env', envs: [env] })
   }
 
@@ -475,22 +678,46 @@ export class World {
    * (about 3 KB once sealed). Every event is a valid command, signed and sealed.
    */
   async fillReplica(replica: MemoryReplica, count: number, size: 'small' | 'bulky', columnId: string): Promise<void> {
-    const key = await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) })
+    const key = await deriveRingContentKey({
+      roomId: this.roomId,
+      roomKey: this.roomKey,
+      ...(this.pq ? { pq: true as const } : {}),
+    })
     let seed: string | null = null
-    const author = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
+    const author = await createSessionSigner({
+      get: () => seed,
+      set: (v) => {
+        seed = v
+      },
+    })
     const at = Date.now()
     const records: { id: string; data: string }[] = []
     for (let from = 0; from < count; from += 200) {
-      records.push(...await Promise.all(Array.from({ length: Math.min(200, count - from) }, async (_, k) => {
-        const i = from + k
-        const cmd: Command = size === 'small'
-          ? { t: 'chat.post', text: `m${i}` }
-          : { t: 'note.addMany', items: Array.from({ length: 4 }, (_, j) => ({ columnId, text: `${i}-${j}`.padEnd(450, 'x') })) }
-        const event = await signEvent(author, this.roomId, { id: hex(26), at, body: { t: 'cmd', cmd, name: null, showName: false } })
-        const head = { v: PROTOCOL_VERSION, room: this.roomId, id: event.id, hlc: event.at } as const
-        const env: Envelope = { ...head, ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
-        return { id: env.id, data: JSON.stringify(env) }
-      })))
+      records.push(
+        ...(await Promise.all(
+          Array.from({ length: Math.min(200, count - from) }, async (_, k) => {
+            const i = from + k
+            const cmd: Command =
+              size === 'small'
+                ? { t: 'chat.post', text: `m${i}` }
+                : {
+                    t: 'note.addMany',
+                    items: Array.from({ length: 4 }, (_, j) => ({ columnId, text: `${i}-${j}`.padEnd(450, 'x') })),
+                  }
+            const event = await signEvent(author, this.roomId, {
+              id: hex(26),
+              at,
+              body: { t: 'cmd', cmd, name: null, showName: false },
+            })
+            const head = { v: PROTOCOL_VERSION, room: this.roomId, id: event.id, hlc: event.at } as const
+            const env: Envelope = {
+              ...head,
+              ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))),
+            }
+            return { id: env.id, data: JSON.stringify(env) }
+          }),
+        )),
+      )
     }
     await replica.append(this.roomId, records)
   }
@@ -500,18 +727,32 @@ export class World {
    * all count for the fold (a rate limit would ignore a burst). Returns the clock of the last one.
    */
   async fillChat(replica: MemoryReplica, count: number, from: number, everyMs = 250): Promise<number> {
-    const key = await deriveRingContentKey({ roomId: this.roomId, roomKey: this.roomKey, ...(this.pq ? { pq: true as const } : {}) })
+    const key = await deriveRingContentKey({
+      roomId: this.roomId,
+      roomKey: this.roomKey,
+      ...(this.pq ? { pq: true as const } : {}),
+    })
     let seed: string | null = null
-    const author = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
+    const author = await createSessionSigner({
+      get: () => seed,
+      set: (v) => {
+        seed = v
+      },
+    })
     for (let start = 0; start < count; start += 200) {
-      const records = await Promise.all(Array.from({ length: Math.min(200, count - start) }, async (_, k) => {
-        const i = start + k
-        const body: EventBody = { t: 'cmd', cmd: { t: 'chat.post', text: `line ${i}` }, name: null, showName: false }
-        const event = await signEvent(author, this.roomId, { id: hex(26), at: from + i * everyMs, body })
-        const head = { v: PROTOCOL_VERSION, room: this.roomId, id: event.id, hlc: event.at } as const
-        const env: Envelope = { ...head, ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
-        return { id: env.id, data: JSON.stringify(env) }
-      }))
+      const records = await Promise.all(
+        Array.from({ length: Math.min(200, count - start) }, async (_, k) => {
+          const i = start + k
+          const body: EventBody = { t: 'cmd', cmd: { t: 'chat.post', text: `line ${i}` }, name: null, showName: false }
+          const event = await signEvent(author, this.roomId, { id: hex(26), at: from + i * everyMs, body })
+          const head = { v: PROTOCOL_VERSION, room: this.roomId, id: event.id, hlc: event.at } as const
+          const env: Envelope = {
+            ...head,
+            ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))),
+          }
+          return { id: env.id, data: JSON.stringify(env) }
+        }),
+      )
       await replica.append(this.roomId, records)
     }
     return from + (count - 1) * everyMs
@@ -546,7 +787,13 @@ export class World {
 export async function createBoardAs(world: World, peer: Peer): Promise<void> {
   const ok = await world.until(() => peer.status === 'open')
   if (!ok) throw new Error(`${peer.name} never opened (status ${peer.status})`)
-  peer.send({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio', locale: 'en', openFacilitation: true })
+  peer.send({
+    t: 'board.init',
+    templateId: 'start-stop-continue',
+    themeId: 'studio',
+    locale: 'en',
+    openFacilitation: true,
+  })
   await world.until(() => peer.columnIds.length > 0)
 }
 
@@ -554,7 +801,10 @@ export async function createBoardAs(world: World, peer: Peer): Promise<void> {
  * A participant whose device holds a board of `count` events (`size` as in `fillReplica`) opens it while the relay
  * is empty, as after a deploy: the relay can only get the board from this participant.
  */
-export async function holderOfBoardOf(count: number, size: 'small' | 'bulky'): Promise<{ world: World; alice: Peer; held: number }> {
+export async function holderOfBoardOf(
+  count: number,
+  size: 'small' | 'bulky',
+): Promise<{ world: World; alice: Peer; held: number }> {
   const world = new World()
   const replica = new MemoryReplica()
   const seed = { value: null }

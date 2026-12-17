@@ -6,7 +6,10 @@ import type { Snapshot } from '@retroboard/domain'
  */
 export const LIVE_WINDOW_MS = 10_000
 
-export interface DoneTransition { actionId: string; sourceId: string | null }
+export interface DoneTransition {
+  actionId: string
+  sourceId: string | null
+}
 
 /**
  * The actions that went to done between two snapshots, and only the live ones: the action was known and not done before,
@@ -25,7 +28,11 @@ export function doneTransitions(prev: Snapshot | null, next: Snapshot, windowMs 
 }
 
 /** What may play for this person: the switch, and no celebration while presenting unless the animations are on. */
-export function celebrationAllowed(s: { celebrations: boolean; motion: 'auto' | 'reduced' }, presenting: boolean, osReduced: boolean): boolean {
+export function celebrationAllowed(
+  s: { celebrations: boolean; motion: 'auto' | 'reduced' },
+  presenting: boolean,
+  osReduced: boolean,
+): boolean {
   if (!s.celebrations) return false
   return !(presenting && (s.motion === 'reduced' || osReduced))
 }

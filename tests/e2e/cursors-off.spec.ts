@@ -6,21 +6,35 @@ import { createBoard, cursorsOn, enterName, join, noteByText, publishNote } from
 test.skip(cursorsOn, 'flag-on build: the cursor specs run instead')
 
 /** Counts what each page writes on its "live" data channels (cursors and focus travel there) and keeps every frame size. */
-const countLiveFrames = (page: Page) => page.addInitScript(() => {
-  const w = window as unknown as { __live: number }
-  w.__live = 0
-  const send = RTCDataChannel.prototype.send
-  RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: never) {
-    if (this.label === 'live') w.__live++
-    return send.call(this, data)
-  }
-})
+const countLiveFrames = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { __live: number }
+    w.__live = 0
+    const send = RTCDataChannel.prototype.send
+    RTCDataChannel.prototype.send = function (this: RTCDataChannel, data: never) {
+      if (this.label === 'live') w.__live++
+      return send.call(this, data)
+    }
+  })
 const liveFrames = (page: Page) => page.evaluate(() => (window as unknown as { __live: number }).__live)
 
-test('with the flag off nobody sees a pointer and none is sent, even when the stored setting says share', async ({ page, browser, isMobile }) => {
+test('with the flag off nobody sees a pointer and none is sent, even when the stored setting says share', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(isMobile, 'pointers are a desktop signal; the phone project has no mouse')
   // Alice's stored profile says "share my pointer" and "show others' pointers" (the default before the pause).
-  await page.addInitScript(() => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced', shareCursor: true, showCursors: true })) } catch { /* ignore */ } })
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        'retroboard:settings',
+        JSON.stringify({ uiMode: 'advanced', shareCursor: true, showCursors: true }),
+      )
+    } catch {
+      /* ignore */
+    }
+  })
   await countLiveFrames(page)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 1, 'Pointer target')
@@ -59,7 +73,11 @@ test('with the flag off nobody sees a pointer and none is sent, even when the st
   await ctx.close()
 })
 
-test('with the flag off the other presence stays: the typing status shows in the participants menu', async ({ page, browser, isMobile }) => {
+test('with the flag off the other presence stays: the typing status shows in the participants menu', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(isMobile, 'covered on desktop; the menu is the same on phones')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-share').click()

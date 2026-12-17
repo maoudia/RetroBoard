@@ -2,7 +2,13 @@ import { type AgendaState, MIN } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
 import { sampleAgenda, sampleCountdown, type TimerSample, timerEvents } from '../src'
 
-const s = (remainingMs: number, over: Partial<TimerSample> = {}): TimerSample => ({ key: 'k', remainingMs, paused: false, totalMs: 5 * MIN, ...over })
+const s = (remainingMs: number, over: Partial<TimerSample> = {}): TimerSample => ({
+  key: 'k',
+  remainingMs,
+  paused: false,
+  totalMs: 5 * MIN,
+  ...over,
+})
 
 describe('timerEvents', () => {
   it('fires nothing without a previous sample (first load, reconnect after the end)', () => {
@@ -56,12 +62,25 @@ describe('timerEvents', () => {
 
 describe('samples', () => {
   const agenda = (over: Partial<AgendaState> = {}): AgendaState => ({
-    phases: [{ id: 'p0', kind: 'write', plannedMs: 5 * MIN }, { id: 'p1', kind: 'group', plannedMs: 5 * MIN }],
-    current: 0, startedAt: 1000, pausedAt: null, rules: true, autoPublish: true, ...over,
+    phases: [
+      { id: 'p0', kind: 'write', plannedMs: 5 * MIN },
+      { id: 'p1', kind: 'group', plannedMs: 5 * MIN },
+    ],
+    current: 0,
+    startedAt: 1000,
+    pausedAt: null,
+    rules: true,
+    autoPublish: true,
+    ...over,
   })
 
   it('samples the running phase and changes key with the phase', () => {
-    expect(sampleAgenda(agenda(), 1000 + MIN)).toEqual({ key: 'agenda:p0:0', remainingMs: 4 * MIN, paused: false, totalMs: 5 * MIN })
+    expect(sampleAgenda(agenda(), 1000 + MIN)).toEqual({
+      key: 'agenda:p0:0',
+      remainingMs: 4 * MIN,
+      paused: false,
+      totalMs: 5 * MIN,
+    })
     expect(sampleAgenda(agenda({ current: 1 }), 1000)?.key).toBe('agenda:p1:1')
     expect(sampleAgenda(agenda({ pausedAt: 5000 }), 99_999_999)?.paused).toBe(true)
     expect(sampleAgenda(agenda({ current: -1 }), 0)).toBeNull()
@@ -77,7 +96,12 @@ describe('samples', () => {
   })
 
   it('samples the shared countdown', () => {
-    expect(sampleCountdown({ running: true, endsAt: 10_000, remaining: 0, length: 60_000 }, 4000)).toEqual({ key: 'countdown:60000', remainingMs: 6000, paused: false, totalMs: 60_000 })
+    expect(sampleCountdown({ running: true, endsAt: 10_000, remaining: 0, length: 60_000 }, 4000)).toEqual({
+      key: 'countdown:60000',
+      remainingMs: 6000,
+      paused: false,
+      totalMs: 60_000,
+    })
     expect(sampleCountdown({ running: false, endsAt: 0, remaining: 20_000, length: 60_000 }, 0)?.paused).toBe(true)
     expect(sampleCountdown({ running: false, endsAt: 0, remaining: 0, length: 60_000 }, 0)).toBeNull()
     expect(sampleCountdown(undefined, 0)).toBeNull()

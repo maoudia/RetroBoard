@@ -8,5 +8,16 @@ const { t } = useT()
 </template>
 
 <style scoped>
-.beta { display: inline-block; padding: 0 var(--sp-2); border: 1px solid currentColor; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; letter-spacing: .02em; text-transform: uppercase; vertical-align: middle; }
+.beta {
+  display: inline-block;
+  padding: 0 var(--sp-2);
+  border: 1px solid currentColor;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
 </style>

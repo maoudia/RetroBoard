@@ -6,7 +6,11 @@ export const PUBLISH_WINDOW_MS = 3000
 export const PUBLISH_SUMMARY_ABOVE = 3
 
 /** Ideas one author put into one column between two snapshots. `author` is null when the author shows no name. */
-export interface Published { author: string | null; columnId: string; count: number }
+export interface Published {
+  author: string | null
+  columnId: string
+  count: number
+}
 
 export type PublishAnnouncement =
   | { kind: 'single'; author: string | null; columnId: string; count: number }
@@ -39,7 +43,8 @@ export function announcePublished(items: readonly Published[]): PublishAnnouncem
     else merged.push({ ...p })
   }
   const people = new Set(merged.map((m) => m.author)).size
-  if (people > PUBLISH_SUMMARY_ABOVE) return [{ kind: 'summary', people, count: merged.reduce((n, m) => n + m.count, 0) }]
+  if (people > PUBLISH_SUMMARY_ABOVE)
+    return [{ kind: 'summary', people, count: merged.reduce((n, m) => n + m.count, 0) }]
   return merged.map((m) => ({ kind: 'single' as const, author: m.author, columnId: m.columnId, count: m.count }))
 }
 
@@ -77,6 +82,9 @@ export function createPublishBatcher(windowMs: number = PUBLISH_WINDOW_MS): Publ
       return at >= due ? close() : []
     },
     dueAt: () => (due === Infinity ? null : due),
-    reset() { pending = []; due = Infinity },
+    reset() {
+      pending = []
+      due = Infinity
+    },
   }
 }

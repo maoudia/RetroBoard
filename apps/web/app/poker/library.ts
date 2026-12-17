@@ -23,7 +23,15 @@ export function pokerLibraryEntry(i: PokerLibraryInput): NewEntry | null {
   const created = !!invite.ring.facilitatorSecret
   if (!created && !i.known && !i.saveJoined) return null
   return {
-    boardId: invite.ring.roomId, title: i.known?.title ?? i.title, kind: 'poker', phase: i.phase, role: created ? 'facilitator' : 'participant', origin: i.known?.origin ?? (created ? 'created' : 'joined'),
-    fragment: i.hash, hasPasscode: !!invite.ring.passcode, solo: false, lastActivityAt: i.now,
+    boardId: invite.ring.roomId,
+    title: i.known?.title ?? i.title,
+    kind: 'poker',
+    phase: i.phase,
+    role: created ? 'facilitator' : 'participant',
+    origin: i.known?.origin ?? (created ? 'created' : 'joined'),
+    fragment: i.hash,
+    hasPasscode: !!invite.ring.passcode,
+    solo: false,
+    lastActivityAt: i.now,
   }
 }

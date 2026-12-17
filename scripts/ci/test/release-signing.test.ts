@@ -9,7 +9,10 @@ const read = (bundle: object) => spawnSync('jq', ['-er', filter], { input: JSON.
 
 describe('detached signature of the release assets (openspec fix-release-jobs)', () => {
   it('reads the signature of a sigstore bundle, as cosign 3 writes it', () => {
-    const bundle = { mediaType: 'application/vnd.dev.sigstore.bundle.v0.3+json', messageSignature: { messageDigest: { algorithm: 'SHA2_256', digest: 'ZGln' }, signature: 'c2ln' } }
+    const bundle = {
+      mediaType: 'application/vnd.dev.sigstore.bundle.v0.3+json',
+      messageSignature: { messageDigest: { algorithm: 'SHA2_256', digest: 'ZGln' }, signature: 'c2ln' },
+    }
     expect(read(bundle).stdout.trim()).toBe('c2ln')
   })
 

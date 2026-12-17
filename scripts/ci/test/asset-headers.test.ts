@@ -8,7 +8,9 @@ describe('_headers for /_nuxt/*', () => {
     const fromWorker = withSecurityHeaders(new Response('x', { headers: { 'content-type': 'text/javascript' } }), '')
     const expected = Object.fromEntries(fromWorker.headers.entries())
     delete expected['content-type']
-    const written = Object.fromEntries(Object.entries(ASSET_HEADERS as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]))
+    const written = Object.fromEntries(
+      Object.entries(ASSET_HEADERS as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]),
+    )
     expect(written).toEqual(expected)
   })
 

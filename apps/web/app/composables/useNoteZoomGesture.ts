@@ -9,7 +9,10 @@ import { isDoubleTap, isTap, ZOOM_EXCLUDED, type Tap } from '~/utils/note-zoom-g
  * `follow` is for a cluster stack, whose first tap already opens the cluster panel over it: the second tap may land on that panel,
  * so every tap of the document is watched and the pair counts when the first started on the stack.
  */
-export function useNoteZoomGesture(el: Ref<HTMLElement | null>, opts: { enabled: () => boolean; zoom: () => void; follow?: boolean }) {
+export function useNoteZoomGesture(
+  el: Ref<HTMLElement | null>,
+  opts: { enabled: () => boolean; zoom: () => void; follow?: boolean },
+) {
   let down: (Tap & { inside: boolean }) | null = null
   let last: Tap | null = null
   const inside = (e: Event) => {
@@ -19,15 +22,24 @@ export function useNoteZoomGesture(el: Ref<HTMLElement | null>, opts: { enabled:
   }
   const at = (e: PointerEvent): Tap => ({ x: e.clientX, y: e.clientY, at: e.timeStamp })
 
-  function onDown(e: PointerEvent) { down = { ...at(e), inside: inside(e) } }
+  function onDown(e: PointerEvent) {
+    down = { ...at(e), inside: inside(e) }
+  }
   function onUp(e: PointerEvent) {
     const started = down
     down = null
     // A mouse double click is the native `dblclick` (touch browsers differ, so touch and pen use the pointer pair).
     if (!started || !opts.enabled() || (e.pointerType === 'mouse' && !opts.follow)) return
     const up = at(e)
-    if (!isTap(started, up)) { last = null; return }
-    if (isDoubleTap(last, up)) { last = null; opts.zoom(); return }
+    if (!isTap(started, up)) {
+      last = null
+      return
+    }
+    if (isDoubleTap(last, up)) {
+      last = null
+      opts.zoom()
+      return
+    }
     last = started.inside ? up : null
   }
   function onDblClick(e: MouseEvent) {
@@ -35,7 +47,10 @@ export function useNoteZoomGesture(el: Ref<HTMLElement | null>, opts: { enabled:
     window.getSelection()?.removeAllRanges()
     opts.zoom()
   }
-  function onCancel() { down = null; last = null }
+  function onCancel() {
+    down = null
+    last = null
+  }
 
   const target = (): EventTarget | null => (opts.follow ? document : el.value)
   onMounted(() => {

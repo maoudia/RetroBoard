@@ -55,7 +55,11 @@ export const NOTIFY_MIN_GAP_MS = 5_000
 export const NOTIFY_PER_MINUTE = 6
 
 /** Pure policy: focus rule, do-not-disturb, categories, grouping, rate limit and privacy level. */
-export function attentionFor(events: readonly AttentionEvent[], policy: AttentionPolicy, ctx: AttentionContext): AttentionDecision {
+export function attentionFor(
+  events: readonly AttentionEvent[],
+  policy: AttentionPolicy,
+  ctx: AttentionContext,
+): AttentionDecision {
   const none: AttentionDecision = { raised: [], kept: [], notifications: [] }
   if (ctx.focused) return none
   const raised: AttentionEvent[] = []
@@ -79,7 +83,12 @@ function group(raised: readonly AttentionEvent[], privacy: AttentionPrivacy): At
   for (const e of raised) byCat.set(e.category, [...(byCat.get(e.category) ?? []), e])
   return [...byCat].map(([category, list]) => {
     const last = list[list.length - 1]!
-    const n: AttentionNotification = { tag: `retroboard-${category}`, category, titleKey: `${categoryInfo(category).labelKey}.title`, count: list.length }
+    const n: AttentionNotification = {
+      tag: `retroboard-${category}`,
+      category,
+      titleKey: `${categoryInfo(category).labelKey}.title`,
+      count: list.length,
+    }
     if (privacy !== 'private' && last.who) n.who = last.who
     if (privacy === 'full' && last.text) n.text = last.text
     if (last.column) n.column = last.column

@@ -5,7 +5,9 @@ import { axe } from './helpers'
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const CANARY = 'Zebra-canary-story-title'
 
-test('a created room is listed with its kind, filtered, reopened, archived and forgotten; no story title is stored in the clear', async ({ page }) => {
+test('a created room is listed with its kind, filtered, reopened, archived and forgotten; no story title is stored in the clear', async ({
+  page,
+}) => {
   await page.goto('/poker')
   await page.getByTestId('poker-start-action').click()
   await page.getByTestId('poker-name').fill('Ann')
@@ -36,10 +38,24 @@ test('a created room is listed with its kind, filtered, reopened, archived and f
     const out: string[] = [JSON.stringify(Object.entries(localStorage)), JSON.stringify(Object.entries(sessionStorage))]
     for (const { name } of await indexedDB.databases()) {
       if (!name) continue
-      const db = await new Promise<IDBDatabase>((ok, ko) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error) })
+      const db = await new Promise<IDBDatabase>((ok, ko) => {
+        const r = indexedDB.open(name)
+        r.onsuccess = () => ok(r.result)
+        r.onerror = () => ko(r.error)
+      })
       for (const store of Array.from(db.objectStoreNames)) {
-        const all = await new Promise<unknown[]>((ok, ko) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error) })
-        out.push(JSON.stringify(all, (_k, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? Array.from(new Uint8Array(v as ArrayBuffer)).join(',') : v)))
+        const all = await new Promise<unknown[]>((ok, ko) => {
+          const r = db.transaction(store).objectStore(store).getAll()
+          r.onsuccess = () => ok(r.result)
+          r.onerror = () => ko(r.error)
+        })
+        out.push(
+          JSON.stringify(all, (_k, v) =>
+            v instanceof ArrayBuffer || ArrayBuffer.isView(v)
+              ? Array.from(new Uint8Array(v as ArrayBuffer)).join(',')
+              : v,
+          ),
+        )
       }
       db.close()
     }
@@ -57,11 +73,16 @@ test('a created room is listed with its kind, filtered, reopened, archived and f
   await library.getByTestId('library-archived').click()
   await expect(row).toHaveCount(1)
   await library.locator('[data-testid^="library-forget-"]').click()
-  await library.getByRole('button', { name: /^(Forget|Oublier)/ }).last().click()
+  await library
+    .getByRole('button', { name: /^(Forget|Oublier)/ })
+    .last()
+    .click()
   await expect(row).toHaveCount(0)
 })
 
-test('there is one New, which follows the landing choice, and no separate Scrum Poker entry in the menus', async ({ page }) => {
+test('there is one New, which follows the landing choice, and no separate Scrum Poker entry in the menus', async ({
+  page,
+}) => {
   await page.goto('/boards')
   await expect(page.getByTestId('library-new')).toHaveAttribute('href', '/new')
   await expect(page.getByTestId('library-poker')).toHaveCount(0)

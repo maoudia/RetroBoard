@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest'
 const root = join(__dirname, '..', '..', '..')
 const REGISTER = join(root, 'docs', 'security', 'post-quantum.md')
 const WORDS = /post-quantum|post-quantique|postquantum|postquantique/i
-const SKIP_DIR = /(^|\/)(node_modules|\.nuxt|\.output|dist|\.git|test|tests|openspec|adr|archive|reports|test-results)(\/|$)/
+const SKIP_DIR =
+  /(^|\/)(node_modules|\.nuxt|\.output|dist|\.git|test|tests|openspec|adr|archive|reports|test-results)(\/|$)/
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -23,11 +24,18 @@ const walk = (dir: string): string[] =>
 const claimFiles = (): string[] => {
   const roots = ['apps/web/app', 'packages/i18n/src', 'docs/user-guide', 'docs/security'].map((p) => join(root, p))
   const files = [...roots.flatMap(walk), join(root, 'README.md')]
-  return files
-    // User-facing text only: templates, the string tables and the documents (a code comment is not a claim).
-    .filter((f) => (/\.(vue|md)$/.test(f) || /packages\/i18n\/src\/\w+\.ts$/.test(f)) && f !== REGISTER && WORDS.test(readFileSync(f, 'utf8')))
-    .map((f) => relative(root, f))
-    .sort()
+  return (
+    files
+      // User-facing text only: templates, the string tables and the documents (a code comment is not a claim).
+      .filter(
+        (f) =>
+          (/\.(vue|md)$/.test(f) || /packages\/i18n\/src\/\w+\.ts$/.test(f)) &&
+          f !== REGISTER &&
+          WORDS.test(readFileSync(f, 'utf8')),
+      )
+      .map((f) => relative(root, f))
+      .sort()
+  )
 }
 
 const listed = (): string[] => {

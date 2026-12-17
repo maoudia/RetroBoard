@@ -4,7 +4,13 @@ import { FRAGMENT_UNIT, parseRetryAfter } from '../app/adapters/sync/onedrive-gr
 import { bytesOf, connect } from './onedrive-helpers'
 
 const MIB = 1024 * 1024
-const code = async (p: Promise<unknown>) => ((await p.then(() => null, (e: unknown) => e)) as TargetError | null)?.code
+const code = async (p: Promise<unknown>) =>
+  (
+    (await p.then(
+      () => null,
+      (e: unknown) => e,
+    )) as TargetError | null
+  )?.code
 
 describe('onedrive target: how it talks to Graph', () => {
   it('reads through the pre-authenticated download URL, without credentials, and never through the /content redirect', async () => {
@@ -29,7 +35,11 @@ describe('onedrive target: how it talks to Graph', () => {
     const fragments = c.fake.requests.filter((r) => new URL(r.url).pathname.startsWith('/up/') && r.method === 'PUT')
     expect(fragments.every((r) => r.authorization === null)).toBe(true)
     expect(fragments[0]!.headers['content-range']).toBe('bytes 0-2999/3000')
-    expect(c.fake.requests.filter((r) => r.url.includes('createUploadSession')).every((r) => r.authorization?.startsWith('Bearer '))).toBe(true)
+    expect(
+      c.fake.requests
+        .filter((r) => r.url.includes('createUploadSession'))
+        .every((r) => r.authorization?.startsWith('Bearer ')),
+    ).toBe(true)
   })
 
   it('sends a conditional write as a simple PUT with the header Microsoft would honour, when the owner has confirmed it live', async () => {
@@ -47,8 +57,14 @@ describe('onedrive target: how it talks to Graph', () => {
     const body = bytesOf(5 * FRAGMENT_UNIT + 1234)
     await c.target.put('s/big/o.rbs', body)
     expect(c.fake.stats.fragments).toBe(3)
-    const ranges = c.fake.requests.filter((r) => r.method === 'PUT' && r.url.includes('/up/')).map((r) => r.headers['content-range'])
-    expect(ranges).toEqual([`bytes 0-${2 * FRAGMENT_UNIT - 1}/${body.length}`, `bytes ${2 * FRAGMENT_UNIT}-${4 * FRAGMENT_UNIT - 1}/${body.length}`, `bytes ${4 * FRAGMENT_UNIT}-${body.length - 1}/${body.length}`])
+    const ranges = c.fake.requests
+      .filter((r) => r.method === 'PUT' && r.url.includes('/up/'))
+      .map((r) => r.headers['content-range'])
+    expect(ranges).toEqual([
+      `bytes 0-${2 * FRAGMENT_UNIT - 1}/${body.length}`,
+      `bytes ${2 * FRAGMENT_UNIT}-${4 * FRAGMENT_UNIT - 1}/${body.length}`,
+      `bytes ${4 * FRAGMENT_UNIT}-${body.length - 1}/${body.length}`,
+    ])
     expect((await c.target.get('s/big/o.rbs'))?.bytes).toEqual(body)
   })
 
@@ -59,11 +75,22 @@ describe('onedrive target: how it talks to Graph', () => {
   it('resumes an upload from where the session says it stands after a server error or a dropped connection', async () => {
     const c = await connect({ graph: { fragmentBytes: 2 * FRAGMENT_UNIT, simpleMaxBytes: FRAGMENT_UNIT } })
     const body = bytesOf(5 * FRAGMENT_UNIT)
-    c.fake.fail({ status: 500, when: (r) => r.method === 'PUT' && r.url.includes('/up/') && r.headers['content-range']!.startsWith(`bytes ${2 * FRAGMENT_UNIT}-`) })
+    c.fake.fail({
+      status: 500,
+      when: (r) =>
+        r.method === 'PUT' &&
+        r.url.includes('/up/') &&
+        r.headers['content-range']!.startsWith(`bytes ${2 * FRAGMENT_UNIT}-`),
+    })
     await c.target.put('s/big/a.rbs', body)
     expect((await c.target.get('s/big/a.rbs'))?.bytes).toEqual(body)
     expect(c.fake.stats.sessions).toBe(1)
-    c.dropNext((url, init) => init?.method === 'PUT' && url.includes('/up/') && String((init.headers as Record<string, string>)['Content-Range']).startsWith(`bytes ${2 * FRAGMENT_UNIT}-`))
+    c.dropNext(
+      (url, init) =>
+        init?.method === 'PUT' &&
+        url.includes('/up/') &&
+        String((init.headers as Record<string, string>)['Content-Range']).startsWith(`bytes ${2 * FRAGMENT_UNIT}-`),
+    )
     await c.target.put('s/big/b.rbs', body)
     expect((await c.target.get('s/big/b.rbs'))?.bytes).toEqual(body)
     expect(c.fake.stats.sessions).toBe(2)
@@ -87,7 +114,9 @@ describe('onedrive target: how it talks to Graph', () => {
     const c = await connect({ createsParents: false })
     await c.target.put('s/aaaa/x.rbs', bytesOf(10))
     expect((await c.target.get('s/aaaa/x.rbs'))?.bytes).toEqual(bytesOf(10))
-    expect(await code(c.target.put('s/zzzz/y.rbs', bytesOf(10), { ifMatch: '"{nothing},1"' }))).toBe('precondition-failed')
+    expect(await code(c.target.put('s/zzzz/y.rbs', bytesOf(10), { ifMatch: '"{nothing},1"' }))).toBe(
+      'precondition-failed',
+    )
   })
 
   it('follows nextLink across pages, and refuses a link that leaves the host', async () => {
@@ -100,8 +129,20 @@ describe('onedrive target: how it talks to Graph', () => {
     expect(pages).toHaveLength(3)
     const hostile = await connect()
     await hostile.target.put('s/p/o.rbs', new Uint8Array(3))
-    hostile.fake.fail({ status: 200, body: { value: [], '@odata.nextLink': 'https://elsewhere.example/steal?token=1' }, when: (r) => r.url.includes(':/children') })
-    expect(await code((async () => { for await (const _ of hostile.target.list('s/p/')) { /* drain */ } })())).toBe('unreachable')
+    hostile.fake.fail({
+      status: 200,
+      body: { value: [], '@odata.nextLink': 'https://elsewhere.example/steal?token=1' },
+      when: (r) => r.url.includes(':/children'),
+    })
+    expect(
+      await code(
+        (async () => {
+          for await (const _ of hostile.target.list('s/p/')) {
+            /* drain */
+          }
+        })(),
+      ),
+    ).toBe('unreachable')
     expect(hostile.fake.requests.some((r) => r.url.includes('elsewhere'))).toBe(false)
   })
 
@@ -112,7 +153,11 @@ describe('onedrive target: how it talks to Graph', () => {
     await c.target.put('s/bbbb/y.rbs', bytesOf(5))
     c.fake.seed('Notes.txt', bytesOf(3))
     c.fake.seed('s/Mixed/z.rbs', bytesOf(3))
-    const all = async (prefix: string) => { const out: string[] = []; for await (const o of c.target.list(prefix)) out.push(o.path); return out.sort() }
+    const all = async (prefix: string) => {
+      const out: string[] = []
+      for await (const o of c.target.list(prefix)) out.push(o.path)
+      return out.sort()
+    }
     expect(await all('s/')).toEqual(['s/aaaa/x.rbs', 's/bbbb/y.rbs'])
     expect(await all('')).toEqual(['m/dev1.rbm', 's/aaaa/x.rbs', 's/bbbb/y.rbs'])
     expect(await all('info')).toEqual([])
@@ -143,11 +188,11 @@ describe('onedrive target: throttling, tokens and errors', () => {
   it('gives up after five attempts with the wait the provider asked for, and never sleeps through a long one', async () => {
     const c = await connect()
     c.fake.throttle(10, 2)
-    const error = await c.target.put('info.json', bytesOf(10)).catch((e: unknown) => e) as TargetError
+    const error = (await c.target.put('info.json', bytesOf(10)).catch((e: unknown) => e)) as TargetError
     expect([error.code, error.retryAfterMs, c.sleeps.length]).toEqual(['throttled', 2000, 4])
     const long = await connect()
     long.fake.throttle(1, 600)
-    const slow = await long.target.get('info.json').catch((e: unknown) => e) as TargetError
+    const slow = (await long.target.get('info.json').catch((e: unknown) => e)) as TargetError
     expect([slow.code, slow.retryAfterMs, long.sleeps.length]).toEqual(['throttled', 600_000, 0])
     const bandwidth = await connect()
     bandwidth.fake.fail({ status: 509, times: 1 })
@@ -183,10 +228,18 @@ describe('onedrive target: throttling, tokens and errors', () => {
   it('maps what Graph answers to the codes the engine understands, with no body, name or path in the error', async () => {
     const c = await connect()
     await c.target.put('s/aaaa/secret-looking.rbs', bytesOf(10))
-    const cases: [number, string][] = [[403, 'forbidden'], [507, 'target-full'], [413, 'too-large'], [400, 'unsupported'], [500, 'unreachable'], [502, 'unreachable'], [404, 'not-found']]
+    const cases: [number, string][] = [
+      [403, 'forbidden'],
+      [507, 'target-full'],
+      [413, 'too-large'],
+      [400, 'unsupported'],
+      [500, 'unreachable'],
+      [502, 'unreachable'],
+      [404, 'not-found'],
+    ]
     for (const [status, expected] of cases) {
       c.fake.fail({ status, body: { error: { code: 'x', message: 'CANARY-leak-9f31 /s/aaaa/secret-looking.rbs' } } })
-      const error = await c.target.delete('s/aaaa/secret-looking.rbs').catch((e: unknown) => e) as TargetError
+      const error = (await c.target.delete('s/aaaa/secret-looking.rbs').catch((e: unknown) => e)) as TargetError
       // A delete treats 404 as done: that case is the only one that resolves.
       expect(error instanceof TargetError ? error.code : 'resolved').toBe(status === 404 ? 'resolved' : expected)
       if (error instanceof TargetError) expect(error.message).toBe(expected)
@@ -213,10 +266,14 @@ describe('onedrive target: throttling, tokens and errors', () => {
     const c = await connect()
     let live = 0
     let peak = 0
-    c.hold(async () => { live += 1; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 5)); live -= 1 })
+    c.hold(async () => {
+      live += 1
+      peak = Math.max(peak, live)
+      await new Promise((r) => setTimeout(r, 5))
+      live -= 1
+    })
     await Promise.all(Array.from({ length: 12 }, (_, i) => c.target.put(`s/many/o${i}.rbs`, new Uint8Array(3))))
     expect(peak).toBeLessThanOrEqual(3)
     expect(peak).toBeGreaterThan(1)
   })
 })
-

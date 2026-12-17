@@ -15,13 +15,20 @@ export const isRetiredLink = (hash: string): boolean => {
  * hybrid facilitator identity (`&s=2`).
  * Boards made before it keep the 128-bit keys of ADR-0029 and their links; nothing makes a new board of the old kind.
  */
-export const newKeyRing = (): KeyRing => ({ roomId: randomId(16), roomKey: randomId(32), facilitatorSecret: randomId(32), pq: true, sig: 2 })
+export const newKeyRing = (): KeyRing => ({
+  roomId: randomId(16),
+  roomKey: randomId(32),
+  facilitatorSecret: randomId(32),
+  pq: true,
+  sig: 2,
+})
 
 export const boardHash = (invite: Invite, role: 'participant' | 'facilitator' = 'participant'): string =>
   `#${invite.kind === 'legacy' ? invite.roomId : formatInvite(invite.ring, role === 'facilitator' && invite.ring.facilitatorSecret ? 'facilitator' : 'participant')}`
 
 /** The link participants open: never the facilitator secret, whoever builds it. */
-export const participantLink = (invite: Invite, origin: string): string => `${origin}/boards${boardHash(invite, 'participant')}`
+export const participantLink = (invite: Invite, origin: string): string =>
+  `${origin}/boards${boardHash(invite, 'participant')}`
 
 /** The board hash inside what a QR code held (a full link, or the hash itself), or null when it is not a RetroBoard invite. */
 export function hashFromScan(text: string): string | null {

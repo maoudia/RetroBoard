@@ -21,7 +21,10 @@ function start(): void {
   left.value = EXPLAIN_SECONDS
   timer = setInterval(() => {
     left.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-    if (left.value === 0 && timer !== undefined) { clearInterval(timer); timer = undefined }
+    if (left.value === 0 && timer !== undefined) {
+      clearInterval(timer)
+      timer = undefined
+    }
   }, 250)
 }
 
@@ -31,19 +34,61 @@ defineExpose({ start, stop })
 
 <template>
   <span class="explain" data-testid="poker-explain">
-    <button v-if="left === null" type="button" class="mini" :aria-label="pt('poker.explain.start')" :title="pt('poker.explain.start')" data-testid="poker-explain-start" @click="start">
+    <button
+      v-if="left === null"
+      type="button"
+      class="mini"
+      :aria-label="pt('poker.explain.start')"
+      :title="pt('poker.explain.start')"
+      data-testid="poker-explain-start"
+      @click="start"
+    >
       <Icon name="lucide:timer" /><span class="sr-only">{{ pt('poker.explain.short') }}</span>
     </button>
     <template v-else>
-      <span class="clock" role="timer" data-testid="poker-explain-clock">{{ left === 0 ? pt('poker.explain.over') : pt('poker.explain.left', { clock: clockOf(left) }) }}</span>
-      <button type="button" class="mini" :aria-label="pt('poker.explain.stop')" data-testid="poker-explain-stop" @click="stop"><Icon name="lucide:square" /><span class="sr-only">{{ pt('poker.explain.stop') }}</span></button>
+      <span class="clock" role="timer" data-testid="poker-explain-clock">{{
+        left === 0 ? pt('poker.explain.over') : pt('poker.explain.left', { clock: clockOf(left) })
+      }}</span>
+      <button
+        type="button"
+        class="mini"
+        :aria-label="pt('poker.explain.stop')"
+        data-testid="poker-explain-stop"
+        @click="stop"
+      >
+        <Icon name="lucide:square" /><span class="sr-only">{{ pt('poker.explain.stop') }}</span>
+      </button>
     </template>
   </span>
 </template>
 
 <style scoped>
-.explain { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.explain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
 /* A target of 24 px at least (WCAG 2.2): the results of a phone have no room for a 44 px line of their own. */
-.mini { flex: none; margin-block: -4px; justify-content: center; min-inline-size: 24px; display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; padding-block: 0; padding-inline: var(--sp-1); font-size: calc(var(--fs-sm) * var(--scale)); border: 1px solid var(--border); border-radius: var(--r-sm); background: transparent; color: inherit; cursor: pointer; }
-.clock { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini {
+  flex: none;
+  margin-block: -4px;
+  justify-content: center;
+  min-inline-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+  padding-block: 0;
+  padding-inline: var(--sp-1);
+  font-size: calc(var(--fs-sm) * var(--scale));
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.clock {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 </style>

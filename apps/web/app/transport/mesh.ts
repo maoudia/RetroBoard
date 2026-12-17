@@ -53,8 +53,14 @@ export const HOLD_MS = 30_000
 function waitIce(pc: RTCPeerConnection): Promise<void> {
   if (pc.iceGatheringState === 'complete') return Promise.resolve()
   return new Promise((resolve) => {
-    const done = () => { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', check); resolve() }
-    const check = () => { if (pc.iceGatheringState === 'complete') done() }
+    const done = () => {
+      clearTimeout(t)
+      pc.removeEventListener('icegatheringstatechange', check)
+      resolve()
+    }
+    const check = () => {
+      if (pc.iceGatheringState === 'complete') done()
+    }
     const t = setTimeout(done, ICE_WAIT_MS)
     pc.addEventListener('icegatheringstatechange', check)
   })
@@ -92,7 +98,8 @@ export class PeerMesh {
     if (this.closed) return
     this.wanted = new Set(meshLinks(this.me, conns))
     for (const [c, link] of [...this.links]) if (!this.wanted.has(c) && !link.held) this.drop(c)
-    for (const c of this.wanted) if (!this.links.has(c) && isInitiator(this.me, c) && !this.o.deferCall?.(c)) void this.call(c, 0)
+    for (const c of this.wanted)
+      if (!this.links.has(c) && isInitiator(this.me, c) && !this.o.deferCall?.(c)) void this.call(c, 0)
   }
 
   /**
@@ -134,10 +141,12 @@ export class PeerMesh {
         await link.pc.setRemoteDescription({ type: 'offer', sdp })
         await link.pc.setLocalDescription(await link.pc.createAnswer())
         await waitIce(link.pc)
-        if (this.links.get(from) === link && link.pc.localDescription) this.o.signal(from, 'answer', link.pc.localDescription.sdp)
+        if (this.links.get(from) === link && link.pc.localDescription)
+          this.o.signal(from, 'answer', link.pc.localDescription.sdp)
       } else {
         const link = this.links.get(from)
-        if (link && link.pc.signalingState === 'have-local-offer') await link.pc.setRemoteDescription({ type: 'answer', sdp })
+        if (link && link.pc.signalingState === 'have-local-offer')
+          await link.pc.setRemoteDescription({ type: 'answer', sdp })
       }
     } catch {
       this.fail(from)
@@ -147,7 +156,12 @@ export class PeerMesh {
   sendReliable(conn: string, text: string): boolean {
     const ch = this.links.get(conn)?.rb
     if (ch?.readyState !== 'open') return false
-    try { ch.send(text); return true } catch { return false }
+    try {
+      ch.send(text)
+      return true
+    } catch {
+      return false
+    }
   }
 
   broadcastReliable(text: string, except?: string): number {
@@ -162,7 +176,11 @@ export class PeerMesh {
       if (c === except || l.live?.readyState !== 'open') continue
       // Do not queue behind a congested link: drop instead.
       if (l.live.bufferedAmount > 64 * 1024) continue
-      try { l.live.send(text) } catch { /* closing */ }
+      try {
+        l.live.send(text)
+      } catch {
+        /* closing */
+      }
     }
   }
 
@@ -176,7 +194,8 @@ export class PeerMesh {
     try {
       await link.pc.setLocalDescription(await link.pc.createOffer())
       await waitIce(link.pc)
-      if (this.links.get(to) === link && link.pc.localDescription) this.o.signal(to, 'offer', link.pc.localDescription.sdp)
+      if (this.links.get(to) === link && link.pc.localDescription)
+        this.o.signal(to, 'offer', link.pc.localDescription.sdp)
     } catch {
       this.fail(to)
     }
@@ -191,7 +210,9 @@ export class PeerMesh {
       else if (ch.label === 'live') link.live = ch
       else return
       ch.onopen = () => this.maybeOpen(link)
-      ch.onclose = () => { if (this.links.get(link.conn) === link) this.fail(link.conn) }
+      ch.onclose = () => {
+        if (this.links.get(link.conn) === link) this.fail(link.conn)
+      }
       ch.onmessage = (e: MessageEvent) => {
         if (typeof e.data !== 'string') return
         if (ch.label === 'rb') this.o.onReliable(link.conn, e.data)
@@ -204,8 +225,12 @@ export class PeerMesh {
     } else {
       pc.ondatachannel = (e) => bind(e.channel)
     }
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && this.links.get(link.conn) === link) this.fail(link.conn) }
-    link.timer = setTimeout(() => { if (!link.open && this.links.get(link.conn) === link) this.fail(link.conn) }, LINK_TIMEOUT_MS)
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' && this.links.get(link.conn) === link) this.fail(link.conn)
+    }
+    link.timer = setTimeout(() => {
+      if (!link.open && this.links.get(link.conn) === link) this.fail(link.conn)
+    }, LINK_TIMEOUT_MS)
     return link
   }
 
@@ -223,7 +248,9 @@ export class PeerMesh {
     const attempts = (link?.attempts ?? 0) + 1
     this.drop(conn)
     if (this.closed || !this.wanted.has(conn) || !isInitiator(this.me, conn) || attempts >= MAX_ATTEMPTS) return
-    setTimeout(() => { if (!this.closed && this.wanted.has(conn) && !this.links.has(conn)) void this.call(conn, attempts) }, 1_000 * attempts)
+    setTimeout(() => {
+      if (!this.closed && this.wanted.has(conn) && !this.links.has(conn)) void this.call(conn, attempts)
+    }, 1_000 * attempts)
   }
 
   private drop(conn: string): void {
@@ -232,7 +259,13 @@ export class PeerMesh {
     this.links.delete(conn)
     clearTimeout(link.timer)
     clearTimeout(link.held)
-    try { link.rb?.close(); link.live?.close(); link.pc.close() } catch { /* already closed */ }
+    try {
+      link.rb?.close()
+      link.live?.close()
+      link.pc.close()
+    } catch {
+      /* already closed */
+    }
     if (link.open) this.o.onClose(conn)
   }
 }

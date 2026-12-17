@@ -2,14 +2,16 @@ import { expect, test } from '@playwright/test'
 import { createBoard } from './helpers'
 
 type P = import('@playwright/test').Page
-const settingsOf = (page: P) => page.evaluate(() => JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>)
+const settingsOf = (page: P) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>)
 /** The browser of the suite is French: the settings are merged once (not on a reload) with what the test needs. */
-const seed = (page: P, extra: Record<string, unknown> = {}) => page.addInitScript((init) => {
-  if (sessionStorage.getItem('seeded')) return
-  sessionStorage.setItem('seeded', '1')
-  const now = JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>
-  localStorage.setItem('retroboard:settings', JSON.stringify({ ...now, ...init }))
-}, extra)
+const seed = (page: P, extra: Record<string, unknown> = {}) =>
+  page.addInitScript((init) => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    const now = JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>
+    localStorage.setItem('retroboard:settings', JSON.stringify({ ...now, ...init }))
+  }, extra)
 async function openCentre(page: P, extra: Record<string, unknown> = {}, lang: 'en' | 'fr' = 'en') {
   await seed(page, extra)
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })

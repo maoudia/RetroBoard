@@ -9,7 +9,10 @@ async function link(page: import('@playwright/test').Page) {
   return url
 }
 
-test('everyone facilitates by default: a participant runs the timer and the facilitator link is advanced', async ({ page, browser }) => {
+test('everyone facilitates by default: a participant runs the timer and the facilitator link is advanced', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const bob = await join(browser, await link(page), 'Bob')
   await bob.page.getByTestId('agenda-ring').click()

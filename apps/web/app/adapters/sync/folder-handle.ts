@@ -22,7 +22,10 @@ type Picker = (options: { mode: 'readwrite'; id: string }) => Promise<DirectoryH
  * Downloads, a drive root) and reports it as an abort or a security error, the same abort as a person closing the picker: both come back
  * as `refused`, and the screen explains and proposes a subfolder.
  */
-export type FolderPick = { readonly kind: 'picked'; readonly handle: DirectoryHandleLike } | { readonly kind: 'refused' } | { readonly kind: 'unavailable' }
+export type FolderPick =
+  | { readonly kind: 'picked'; readonly handle: DirectoryHandleLike }
+  | { readonly kind: 'refused' }
+  | { readonly kind: 'unavailable' }
 
 /** The name suggested when a folder is refused: a subfolder the person makes first, inside the one they wanted. */
 export const SUGGESTED_SUBFOLDER = 'RetroBoard Sync'
@@ -34,7 +37,8 @@ export async function pickFolder(scope: object = globalThis): Promise<FolderPick
   try {
     return { kind: 'picked', handle: await pick.call(scope, { mode: 'readwrite', id: 'retroboard-sync' }) }
   } catch (e) {
-    if (['AbortError', 'SecurityError', 'NotAllowedError'].includes((e as { name?: string } | null)?.name ?? '')) return { kind: 'refused' }
+    if (['AbortError', 'SecurityError', 'NotAllowedError'].includes((e as { name?: string } | null)?.name ?? ''))
+      return { kind: 'refused' }
     throw e
   }
 }

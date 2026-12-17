@@ -10,7 +10,10 @@ function keysOf(source: string, name: string): string[] {
   const start = text.indexOf(`interface ${name} {`)
   if (start < 0) throw new Error(`interface ${name} not found`)
   const open = start + `interface ${name} {`.length
-  const end = text.indexOf('\n}', open) > -1 && text.slice(open).startsWith('\n') ? text.indexOf('\n}', open) : text.indexOf('}', open)
+  const end =
+    text.indexOf('\n}', open) > -1 && text.slice(open).startsWith('\n')
+      ? text.indexOf('\n}', open)
+      : text.indexOf('}', open)
   return [...text.slice(open, end).matchAll(/(?:^|[\n;{])\s*(\w+)\??:/g)].map((m) => m[1]!)
 }
 

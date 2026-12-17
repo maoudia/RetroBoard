@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { AMBIENT, createFrameBudget, FRAME_BUDGET_MS, makeParticle, stepParticle } from '../app/utils/ambient'
 
-const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]! }
+const seq = (...v: number[]) => {
+  let i = 0
+  return () => v[i++ % v.length]!
+}
 
 describe('ambient kit', () => {
   it('has a row for every effect with sprites, a bounded count and a visible alpha', () => {
@@ -39,7 +42,8 @@ describe('ambient kit', () => {
     expect(AMBIENT.rain.vy[0]).toBeGreaterThanOrEqual(3)
     expect(AMBIENT.streaks.entersLeft).toBe(true)
     expect(AMBIENT.streaks.vx[0]).toBeGreaterThan(AMBIENT.streaks.vy[0] + 1)
-    for (const kind of ['sparks', 'leaves', 'dust', 'embers'] as const) expect(Math.abs(AMBIENT[kind].vy[0]), kind).toBeLessThan(1)
+    for (const kind of ['sparks', 'leaves', 'dust', 'embers'] as const)
+      expect(Math.abs(AMBIENT[kind].vy[0]), kind).toBeLessThan(1)
   })
 
   it('draws the speed, size and glyph from the spec', () => {
@@ -56,7 +60,7 @@ describe('ambient kit', () => {
     stepParticle({ ...AMBIENT.matrix, swayX: 0, swayY: 0 }, still, 1234)
     expect(still).toMatchObject({ x: 1, y: 2, r: 0.01 })
     const swaying = { ...still, x: 0, y: 0, r: 0 }
-    stepParticle({ ...AMBIENT.matrix, swayX: 0.4, swayY: 0.8 }, swaying, 900 * Math.PI / 2)
+    stepParticle({ ...AMBIENT.matrix, swayX: 0.4, swayY: 0.8 }, swaying, (900 * Math.PI) / 2)
     expect(swaying.x).toBeCloseTo(1.4, 5)
     expect(swaying.y).not.toBe(2)
   })

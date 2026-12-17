@@ -16,10 +16,16 @@ const panel = async (page: Page, testid: string) => {
 }
 const row = (page: Page, kind: string) => page.getByTestId('opt-phases').locator(`[data-kind="${kind}"]`)
 
-test('advanced mode: publish during Vote, freeze, reset to recommended; simple mode shows no switch', async ({ page, browser }) => {
+test('advanced mode: publish during Vote, freeze, reset to recommended; simple mode shows no switch', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   const bob = await join(browser, await shareLink(page), 'Bob')
-  const colId = (await bob.page.locator('section[data-testid^="column-"]').first().getAttribute('data-testid'))!.replace('column-', '')
+  const colId = (await bob.page
+    .locator('section[data-testid^="column-"]')
+    .first()
+    .getAttribute('data-testid'))!.replace('column-', '')
   const area = bob.page.getByTestId(`draft-${colId}`)
 
   // Simple mode: no per-phase switch.
@@ -46,7 +52,9 @@ test('advanced mode: publish during Vote, freeze, reset to recommended; simple m
   await phase.locator('[data-testid$="-publish"]').check()
   await expect(phase.getByTestId('phase-custom')).toBeVisible()
   await expect(area).toBeEnabled()
-  expect((await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  expect(
+    (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
+  ).toEqual([])
 
   // Freeze on in Vote: nothing for Bob again.
   await phase.locator('[data-testid$="-freeze"]').check()
@@ -72,7 +80,10 @@ test('advanced mode: publish during Vote, freeze, reset to recommended; simple m
 
 test('the creation agenda editor carries a custom plan to the board, and the team reuses it', async ({ page }) => {
   await createBoard(page, {
-    template: 'start-stop-continue', title: 'Plan', name: 'Alice', autoAgenda: false,
+    template: 'start-stop-continue',
+    title: 'Plan',
+    name: 'Alice',
+    autoAgenda: false,
     onFormat: async (p) => {
       // Phase 4 is Vote: publish on there, saved with the agenda.
       const pol = p.getByTestId('agenda-policy-4')

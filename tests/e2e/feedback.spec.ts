@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { createBoard } from './helpers'
 
-test('landing and help offer bug, idea, discussion and the owner profiles (change community-feedback)', async ({ page }) => {
+test('landing and help offer bug, idea, discussion and the owner profiles (change community-feedback)', async ({
+  page,
+}) => {
   await page.goto('/')
   const block = page.getByTestId('landing-community')
   await block.scrollIntoViewIfNeeded()

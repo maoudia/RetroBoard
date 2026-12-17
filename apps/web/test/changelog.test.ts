@@ -72,7 +72,13 @@ describe('parseChangelog', () => {
 
 describe('sectionSlug', () => {
   it('maps the release-please sections and leaves an unknown one to the page', () => {
-    expect(['Features', 'Bug Fixes', 'Performance', 'Refactoring', 'BREAKING CHANGES'].map(sectionSlug)).toEqual(['features', 'fixes', 'perf', 'refactor', 'breaking'])
+    expect(['Features', 'Bug Fixes', 'Performance', 'Refactoring', 'BREAKING CHANGES'].map(sectionSlug)).toEqual([
+      'features',
+      'fixes',
+      'perf',
+      'refactor',
+      'breaking',
+    ])
     expect(sectionSlug('Something else')).toBeNull()
   })
 })

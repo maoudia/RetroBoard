@@ -8,7 +8,9 @@ import { axe, collectProblems, createBoard, join, noteByText } from './helpers'
 
 const cli = fileURLToPath(new URL('../../apps/mcp/dist/cli.js', import.meta.url))
 
-test.beforeAll(() => { execFileSync(process.execPath, [fileURLToPath(new URL('../../apps/mcp/scripts/build.mjs', import.meta.url))]) })
+test.beforeAll(() => {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../../apps/mcp/scripts/build.mjs', import.meta.url))])
+})
 
 async function invite(page: Page, opts: { max?: number; vote?: boolean } = {}) {
   await createBoard(page, { template: 'start-stop-continue', keepShare: true })
@@ -23,12 +25,21 @@ async function invite(page: Page, opts: { max?: number; vote?: boolean } = {}) {
 
 const clients: Client[] = []
 // A failed assertion must not leave an MCP server running.
-test.afterEach(async () => { await Promise.all(clients.splice(0).map((c) => c.close())) })
+test.afterEach(async () => {
+  await Promise.all(clients.splice(0).map((c) => c.close()))
+})
 
 async function mcp(link: string) {
   const client = new Client({ name: 'e2e', version: '1.0.0' })
   clients.push(client)
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli], env: { RETROBOARD_INVITE: link }, stderr: 'inherit' }))
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [cli],
+      env: { RETROBOARD_INVITE: link },
+      stderr: 'inherit',
+    }),
+  )
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const out = await client.callTool({ name, arguments: args })
     return { text: (out.content as { text: string }[]).map((c) => c.text).join('\n'), error: out.isError === true }
@@ -36,11 +47,17 @@ async function mcp(link: string) {
   return { client, call }
 }
 
-test('an agent adds feedback that the facilitator approves, within its quota, until it is stopped', async ({ page, browser }) => {
+test('an agent adds feedback that the facilitator approves, within its quota, until it is stopped', async ({
+  page,
+  browser,
+}) => {
   const problems = await collectProblems(page)
   const link = await invite(page, { max: 2 })
   await expect(page.getByTestId('agent-session')).toContainText('0/2')
-  expect((await axe(page).include('[data-testid="agent-form"]').include('[data-testid="agent-sessions"]').analyze()).violations).toEqual([])
+  expect(
+    (await axe(page).include('[data-testid="agent-form"]').include('[data-testid="agent-sessions"]').analyze())
+      .violations,
+  ).toEqual([])
   await page.keyboard.press('Escape')
   // Bob joins with the participants' link: the creator's address bar holds the facilitator link.
   await page.getByTestId('btn-share').click()
@@ -68,7 +85,9 @@ test('an agent adds feedback that the facilitator approves, within its quota, un
   const board = (await agent.call('get_board')).text
   expect(board).toContain('<untrusted-board-content>')
   expect(board).toContain('3 flaky tests this sprint')
-  expect((await agent.client.readResource({ uri: 'retroboard://report' })).contents[0]).toMatchObject({ uri: 'retroboard://report' })
+  expect((await agent.client.readResource({ uri: 'retroboard://report' })).contents[0]).toMatchObject({
+    uri: 'retroboard://report',
+  })
 
   // Rejected ideas leave the board; the quota stays used.
   expect((await agent.call('add_idea', { column: 'Stop', text: 'second' })).error).toBe(false)
@@ -84,7 +103,9 @@ test('an agent adds feedback that the facilitator approves, within its quota, un
   await page.getByTestId('share-agents').click()
   await page.getByTestId('agent-stop').click()
   await expect(page.getByTestId('agent-session')).not.toContainText('+10')
-  await expect.poll(async () => (await agent.call('session_status')).text, { timeout: 10_000 }).toContain('"state":"stopped"')
+  await expect
+    .poll(async () => (await agent.call('session_status')).text, { timeout: 10_000 })
+    .toContain('"state":"stopped"')
   expect((await agent.call('add_feedback', { text: 'late' })).text).toContain('stopped')
   expect((await agent.call('get_board')).error).toBe(true)
   expect(problems).toEqual([])

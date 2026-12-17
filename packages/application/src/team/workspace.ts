@@ -16,11 +16,32 @@ export interface TeamDefaults {
   at?: number
 }
 /** A poker deck a team keeps on this device (change poker-deck-studio, S8). */
-export interface SavedDeck { id: string; name: string; look: DeckLook; cards: string[]; at: number }
-export interface Team { id: string; name: string; emoji: string; color: string; defaults?: TeamDefaults; decks?: SavedDeck[] }
-export interface SavedAction { text: string; owner: string; status: string; due?: string }
+export interface SavedDeck {
+  id: string
+  name: string
+  look: DeckLook
+  cards: string[]
+  at: number
+}
+export interface Team {
+  id: string
+  name: string
+  emoji: string
+  color: string
+  defaults?: TeamDefaults
+  decks?: SavedDeck[]
+}
+export interface SavedAction {
+  text: string
+  owner: string
+  status: string
+  due?: string
+}
 /** What a saved retro keeps for trends (change results-trends): the people on the board and its few recurring words. */
-export interface RetroStats { participants: number; keywords: string[] }
+export interface RetroStats {
+  participants: number
+  keywords: string[]
+}
 export interface SavedRetro {
   /** Board room id, so saving the same board again replaces its entry. */
   boardId: string
@@ -50,33 +71,67 @@ export const TEAM_EMOJIS = ['🚀', '🛠️', '🌱', '🎯', '🧪', '🧭'] a
 
 export function addTeam(ws: Workspace, name: string, id: string): { ws: Workspace; team: Team } {
   const n = ws.teams.length
-  const team: Team = { id, name: name.trim().slice(0, 40) || 'Team', emoji: TEAM_EMOJIS[n % TEAM_EMOJIS.length]!, color: TEAM_COLORS[n % TEAM_COLORS.length]! }
+  const team: Team = {
+    id,
+    name: name.trim().slice(0, 40) || 'Team',
+    emoji: TEAM_EMOJIS[n % TEAM_EMOJIS.length]!,
+    color: TEAM_COLORS[n % TEAM_COLORS.length]!,
+  }
   return { ws: { ...ws, teams: [...ws.teams, team], lastTeamId: team.id }, team }
 }
 
 /** The team to use when none is chosen: the last one used, else the first. */
-export const currentTeam = (ws: Workspace): Team | null => ws.teams.find((t) => t.id === ws.lastTeamId) ?? ws.teams[0] ?? null
+export const currentTeam = (ws: Workspace): Team | null =>
+  ws.teams.find((t) => t.id === ws.lastTeamId) ?? ws.teams[0] ?? null
 
 export const projectsOf = (ws: Workspace, teamId: string): string[] =>
-  [...new Set(ws.retros.filter((r) => r.teamId === teamId && r.project).map((r) => r.project!))].sort((a, b) => a.localeCompare(b))
+  [...new Set(ws.retros.filter((r) => r.teamId === teamId && r.project).map((r) => r.project!))].sort((a, b) =>
+    a.localeCompare(b),
+  )
 
 /** Makes a known team the one the next board belongs to; an unknown id changes nothing. */
-export const switchTeam = (ws: Workspace, teamId: string): Workspace => (ws.teams.some((t) => t.id === teamId) ? { ...ws, lastTeamId: teamId } : ws)
+export const switchTeam = (ws: Workspace, teamId: string): Workspace =>
+  ws.teams.some((t) => t.id === teamId) ? { ...ws, lastTeamId: teamId } : ws
 
 /** Remembers how the team created its latest board, so the next one starts the same way. */
 export function setDefaults(ws: Workspace, teamId: string, defaults: TeamDefaults): Workspace {
   // The default deck is chosen on the poker pages: creating a board, which knows nothing of it, keeps it.
-  return { ...ws, teams: ws.teams.map((t) => (t.id === teamId ? { ...t, defaults: { ...(t.defaults?.pokerDeck !== undefined ? { pokerDeck: t.defaults.pokerDeck } : {}), ...defaults } } : t)) }
+  return {
+    ...ws,
+    teams: ws.teams.map((t) =>
+      t.id === teamId
+        ? {
+            ...t,
+            defaults: {
+              ...(t.defaults?.pokerDeck !== undefined ? { pokerDeck: t.defaults.pokerDeck } : {}),
+              ...defaults,
+            },
+          }
+        : t,
+    ),
+  }
 }
 
 /** The decks of a team that are decks: a record that came through a file or a sync is read as carefully as an event. */
 export function decksOf(ws: Workspace, teamId: string): SavedDeck[] {
   const list = ws.teams.find((t) => t.id === teamId)?.decks
   if (!Array.isArray(list)) return []
-  return list.filter((d) => !!d && typeof d.id === 'string' && typeof d.name === 'string' && DECK_LOOKS.includes(d.look) && isValidDeck(d.cards)).slice(0, MAX_DECKS)
+  return list
+    .filter(
+      (d) =>
+        !!d &&
+        typeof d.id === 'string' &&
+        typeof d.name === 'string' &&
+        DECK_LOOKS.includes(d.look) &&
+        isValidDeck(d.cards),
+    )
+    .slice(0, MAX_DECKS)
 }
 
-const withDecks = (ws: Workspace, teamId: string, change: (team: Team) => Team): Workspace => ({ ...ws, teams: ws.teams.map((t) => (t.id === teamId ? change(t) : t)) })
+const withDecks = (ws: Workspace, teamId: string, change: (team: Team) => Team): Workspace => ({
+  ...ws,
+  teams: ws.teams.map((t) => (t.id === teamId ? change(t) : t)),
+})
 
 /**
  * Saves a deck to a team: a new one is added at the end, one with a known id is replaced in its place. Null when the team is unknown, the cards are
@@ -87,8 +142,17 @@ export function saveDeck(ws: Workspace, teamId: string, deck: SavedDeck): Worksp
   const held = decksOf(ws, teamId)
   const known = held.some((d) => d.id === deck.id)
   if (!known && held.length >= MAX_DECKS) return null
-  const clean: SavedDeck = { id: deck.id, name: [...deck.name.trim()].slice(0, DECK_NAME_MAX).join(''), look: deck.look, cards: [...deck.cards], at: deck.at }
-  return withDecks(ws, teamId, (t) => ({ ...t, decks: known ? held.map((d) => (d.id === deck.id ? clean : d)) : [...held, clean] }))
+  const clean: SavedDeck = {
+    id: deck.id,
+    name: [...deck.name.trim()].slice(0, DECK_NAME_MAX).join(''),
+    look: deck.look,
+    cards: [...deck.cards],
+    at: deck.at,
+  }
+  return withDecks(ws, teamId, (t) => ({
+    ...t,
+    decks: known ? held.map((d) => (d.id === deck.id ? clean : d)) : [...held, clean],
+  }))
 }
 
 /** Removes a saved deck; a team whose default it was has no default left. */
@@ -105,7 +169,11 @@ export function setDefaultDeck(ws: Workspace, teamId: string, id: string): Works
 }
 
 export function assignBoard(ws: Workspace, boardId: string, teamId: string, project: string | null): Workspace {
-  return { ...ws, lastTeamId: teamId, boards: { ...ws.boards, [boardId]: { teamId, project: project?.trim() || null } } }
+  return {
+    ...ws,
+    lastTeamId: teamId,
+    boards: { ...ws.boards, [boardId]: { teamId, project: project?.trim() || null } },
+  }
 }
 
 export function rememberOwner(ws: Workspace, name: string): Workspace {
@@ -117,11 +185,17 @@ export function rememberOwner(ws: Workspace, name: string): Workspace {
 /** "Save actions for next time": replaces this board's entry, keeps the newest retros per team. */
 export function saveRetro(ws: Workspace, retro: SavedRetro): Workspace {
   const others = ws.retros.filter((r) => r.boardId !== retro.boardId)
-  const sameTeam = [...others.filter((r) => r.teamId === retro.teamId), retro].sort((a, b) => b.at - a.at).slice(0, MAX_RETROS_PER_TEAM)
+  const sameTeam = [...others.filter((r) => r.teamId === retro.teamId), retro]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, MAX_RETROS_PER_TEAM)
   return { ...ws, retros: [...others.filter((r) => r.teamId !== retro.teamId), ...sameTeam] }
 }
 
-export interface CarryCandidate extends SavedAction { from: string; at: number; project: string | null }
+export interface CarryCandidate extends SavedAction {
+  from: string
+  at: number
+  project: string | null
+}
 
 const isOpen = (a: SavedAction) => a.status !== 'done' && a.status !== 'dropped'
 
@@ -132,7 +206,9 @@ const isOpen = (a: SavedAction) => a.status !== 'done' && a.status !== 'dropped'
 export function carryOver(ws: Workspace, teamId: string, project?: string | null): CarryCandidate[] {
   const seen = new Set<string>()
   const out: CarryCandidate[] = []
-  for (const r of ws.retros.filter((x) => x.teamId === teamId && (!project || x.project === project)).sort((a, b) => b.at - a.at)) {
+  for (const r of ws.retros
+    .filter((x) => x.teamId === teamId && (!project || x.project === project))
+    .sort((a, b) => b.at - a.at)) {
     for (const a of r.actions) {
       // Stryker disable next-line MethodExpression: upper- and lower-casing both fold the same texts together
       const key = `${a.text.trim().toLowerCase()}|${a.owner.trim().toLowerCase()}`

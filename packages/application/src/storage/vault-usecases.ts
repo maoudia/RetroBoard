@@ -5,7 +5,15 @@
  */
 import type { ClockPort } from '../ports/device'
 import { TargetError, type SyncTargetPort } from '../ports/sync-target'
-import type { AttentionReason, RecoveryKeyView, UnlockSecret, UnlockedVault, VaultCryptoPort, VaultStatus, VaultSyncReport } from '../ports/vault'
+import type {
+  AttentionReason,
+  RecoveryKeyView,
+  UnlockSecret,
+  UnlockedVault,
+  VaultCryptoPort,
+  VaultStatus,
+  VaultSyncReport,
+} from '../ports/vault'
 
 export interface VaultDeps {
   readonly target: SyncTargetPort
@@ -30,14 +38,22 @@ const attention = (reason: AttentionReason): SyncOutcome => ({ status: 'needs-at
 export function statusOfError(error: unknown): SyncOutcome {
   if (error instanceof TargetError) {
     switch (error.code) {
-      case 'permission-needed': return { status: 'allow-folder' }
-      case 'not-found': return { status: 'folder-not-found' }
-      case 'unreachable': return { status: 'offline' }
-      case 'target-full': return { status: 'target-full' }
-      case 'throttled': return { status: 'offline', ...(error.retryAfterMs === undefined ? {} : { retryAfterMs: error.retryAfterMs }) }
-      case 'auth-expired': return { status: 'sign-in-again' }
-      case 'forbidden': return attention('forbidden')
-      default: return attention('refused')
+      case 'permission-needed':
+        return { status: 'allow-folder' }
+      case 'not-found':
+        return { status: 'folder-not-found' }
+      case 'unreachable':
+        return { status: 'offline' }
+      case 'target-full':
+        return { status: 'target-full' }
+      case 'throttled':
+        return { status: 'offline', ...(error.retryAfterMs === undefined ? {} : { retryAfterMs: error.retryAfterMs }) }
+      case 'auth-expired':
+        return { status: 'sign-in-again' }
+      case 'forbidden':
+        return attention('forbidden')
+      default:
+        return attention('refused')
     }
   }
   // The engine's own errors live in a package this layer may not import: they are told by name.
@@ -77,7 +93,11 @@ export async function createVault(deps: VaultDeps, password: string): Promise<Cr
 
 export type UnlockVaultResult =
   | { readonly ok: true; readonly vault: UnlockedVault }
-  | { readonly ok: false; readonly error: 'no-vault' | 'unreadable' | 'newer-reader' | 'wrong-secret' | 'malformed-key' | 'target'; readonly outcome?: SyncOutcome }
+  | {
+      readonly ok: false
+      readonly error: 'no-vault' | 'unreadable' | 'newer-reader' | 'wrong-secret' | 'malformed-key' | 'target'
+      readonly outcome?: SyncOutcome
+    }
 
 /** Opens the vault the target holds with the password or the recovery key. A wrong secret says so and changes nothing. */
 export async function unlockVault(deps: VaultDeps, secret: UnlockSecret): Promise<UnlockVaultResult> {
@@ -95,7 +115,11 @@ export async function unlockVault(deps: VaultDeps, secret: UnlockSecret): Promis
 }
 
 /** One pass of the engine. Never throws: whatever goes wrong becomes the status the person sees. */
-export async function syncVault(deps: Pick<VaultDeps, 'clock'>, vault: UnlockedVault, request?: Parameters<UnlockedVault['engine']['sync']>[0]): Promise<SyncOutcome> {
+export async function syncVault(
+  deps: Pick<VaultDeps, 'clock'>,
+  vault: UnlockedVault,
+  request?: Parameters<UnlockedVault['engine']['sync']>[0],
+): Promise<SyncOutcome> {
   try {
     const report = await vault.engine.sync(request)
     const stale = report.waiting.some((w) => deps.clock.now() - w.since >= WAITING_FOR_FILE_MS)
@@ -112,16 +136,24 @@ export interface DisconnectOptions {
   readonly clearLocal: () => Promise<void>
 }
 
-export type DisconnectResult = { readonly ok: true } | { readonly ok: false; readonly error: 'locked' | 'target'; readonly outcome?: SyncOutcome }
+export type DisconnectResult =
+  { readonly ok: true } | { readonly ok: false; readonly error: 'locked' | 'target'; readonly outcome?: SyncOutcome }
 
 /**
  * Stops sync and forgets the connection. Local boards stay. When the files are to go too and cannot be deleted, nothing is
  * forgotten, so the person can try again or disconnect without deleting.
  */
-export async function disconnectAndForget(vault: UnlockedVault | null, opts: DisconnectOptions): Promise<DisconnectResult> {
+export async function disconnectAndForget(
+  vault: UnlockedVault | null,
+  opts: DisconnectOptions,
+): Promise<DisconnectResult> {
   if (opts.deleteFiles) {
     if (!vault) return { ok: false, error: 'locked' }
-    try { await vault.engine.deleteVault() } catch (e) { return { ok: false, error: 'target', outcome: statusOfError(e) } }
+    try {
+      await vault.engine.deleteVault()
+    } catch (e) {
+      return { ok: false, error: 'target', outcome: statusOfError(e) }
+    }
   }
   await opts.clearLocal()
   return { ok: true }

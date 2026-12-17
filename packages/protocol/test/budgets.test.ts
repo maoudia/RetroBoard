@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { admit, allow, CLOSE_RATE_LIMIT, CLOSE_TOO_LARGE, checkFrame, EPH_MAX, FRAME_MAX, FramePacer, isRefusalCode, MAX_FRAME_BYTES, PUB_PACE_MAX, SIG_MAX } from '../src'
+import {
+  admit,
+  allow,
+  CLOSE_RATE_LIMIT,
+  CLOSE_TOO_LARGE,
+  checkFrame,
+  EPH_MAX,
+  FRAME_MAX,
+  FramePacer,
+  isRefusalCode,
+  MAX_FRAME_BYTES,
+  PUB_PACE_MAX,
+  SIG_MAX,
+} from '../src'
 
 const ROOM = 'Ab3dEfGhIjKlMnOpQrStUv'
 const env = (i: number) => ({ v: 2, room: ROOM, id: `01J${String(i).padStart(23, '0')}`, hlc: i, ct: 'AAAA' })
@@ -48,7 +61,11 @@ describe('admit (per-socket budgets)', () => {
 describe('checkFrame', () => {
   it('closes with 1009 on a frame over the size limit, and on a binary frame', () => {
     expect(CLOSE_TOO_LARGE).toEqual({ code: 1009, reason: 'Message too large' })
-    expect(checkFrame(fresh(), 'x'.repeat(MAX_FRAME_BYTES + 1), 0, 10_000)).toEqual({ verdict: 'close', code: 1009, reason: 'Message too large' })
+    expect(checkFrame(fresh(), 'x'.repeat(MAX_FRAME_BYTES + 1), 0, 10_000)).toEqual({
+      verdict: 'close',
+      code: 1009,
+      reason: 'Message too large',
+    })
     expect(checkFrame(fresh(), new ArrayBuffer(4), 0, 10_000)).toMatchObject({ verdict: 'close', code: 1009 })
   })
 
@@ -89,7 +106,10 @@ describe('FramePacer (what a client sends)', () => {
 
   it('lets PUB_PACE_MAX frames go at once, then waits for the oldest to leave the window', () => {
     const p = new FramePacer()
-    for (let i = 0; i < PUB_PACE_MAX; i++) { expect(p.wait(1_000 + i)).toBe(0); p.record(1_000 + i) }
+    for (let i = 0; i < PUB_PACE_MAX; i++) {
+      expect(p.wait(1_000 + i)).toBe(0)
+      p.record(1_000 + i)
+    }
     // The window is inclusive, as in `allow`: exactly one window after the first frame is still the same window.
     expect(p.wait(1_000 + PUB_PACE_MAX)).toBe(10_001 - PUB_PACE_MAX)
     expect(p.wait(11_000)).toBe(1)

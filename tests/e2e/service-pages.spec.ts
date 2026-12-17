@@ -25,7 +25,11 @@ test('an unexpected error shows an error id and a way back', async ({ page }) =>
   await expect(page.getByTestId('link-check')).toBeVisible()
   // What Nuxt's showError() does, reached through the app instance (no test-only code in the product).
   await page.evaluate(() => {
-    const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $nuxt: { payload: { error: unknown } } } } } }).__vue_app__
+    const app = (
+      document.getElementById('__nuxt') as unknown as {
+        __vue_app__: { config: { globalProperties: { $nuxt: { payload: { error: unknown } } } } }
+      }
+    ).__vue_app__
     app.config.globalProperties.$nuxt.payload.error = { statusCode: 500, message: 'boom', fatal: true }
   })
   await expect(page.getByTestId('service-500')).toBeVisible()

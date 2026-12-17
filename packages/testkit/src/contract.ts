@@ -32,12 +32,18 @@ export interface ContractCheck {
 const bytesOf = (n: number, seed = 7): Uint8Array => {
   const out = new Uint8Array(n)
   let x = seed
-  for (let i = 0; i < n; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; out[i] = x >> 16 }
+  for (let i = 0; i < n; i++) {
+    x = (x * 1103515245 + 12345) & 0x7fffffff
+    out[i] = x >> 16
+  }
   return out
 }
 
 const rejectsWith = async (p: Promise<unknown>, code: TargetErrorCode) => {
-  const err = await p.then(() => null, (e: unknown) => e)
+  const err = await p.then(
+    () => null,
+    (e: unknown) => e,
+  )
   expect(err, `expected a TargetError "${code}"`).toBeInstanceOf(TargetError)
   expect((err as TargetError).code).toBe(code)
 }
@@ -112,7 +118,8 @@ export const contractChecks: readonly ContractCheck[] = [
     name: 'list returns only the prefix, with sizes and etags, across 1,200 objects',
     async run({ target }) {
       const total = 1200
-      for (let i = 0; i < total; i++) await target.put(`s/many/o${String(i).padStart(5, '0')}.rbs`, new Uint8Array(i % 7 + 1))
+      for (let i = 0; i < total; i++)
+        await target.put(`s/many/o${String(i).padStart(5, '0')}.rbs`, new Uint8Array((i % 7) + 1))
       await target.put('s/other/x.rbs', bytesOf(9))
       await target.put('m/dev.rbm', bytesOf(9))
       const listed = await collect(target.list('s/many/'))
@@ -120,7 +127,7 @@ export const contractChecks: readonly ContractCheck[] = [
       expect(new Set(listed.map((o) => o.path)).size).toBe(total)
       for (const o of listed) {
         expect(o.path.startsWith('s/many/')).toBe(true)
-        expect(o.size).toBe(Number(o.path.slice(8, 13)) % 7 + 1)
+        expect(o.size).toBe((Number(o.path.slice(8, 13)) % 7) + 1)
         expect(o.etag).toBeTruthy()
       }
       expect(await collect(target.list('s/nothing/'))).toEqual([])
@@ -141,7 +148,16 @@ export const contractChecks: readonly ContractCheck[] = [
     name: 'names are lowercase ASCII, so two names differing by case cannot coexist',
     async run({ target }) {
       await target.put('s/case/name.rbs', bytesOf(3))
-      for (const bad of ['s/case/Name.rbs', 'S/case/name.rbs', 's/case/näme.rbs', 's/case/a b.rbs', '../x', 's/a/b/c/d.rbs', `s/${'a'.repeat(100)}`, '']) {
+      for (const bad of [
+        's/case/Name.rbs',
+        'S/case/name.rbs',
+        's/case/näme.rbs',
+        's/case/a b.rbs',
+        '../x',
+        's/a/b/c/d.rbs',
+        `s/${'a'.repeat(100)}`,
+        '',
+      ]) {
         await rejectsWith(target.put(bad, bytesOf(3)), 'unsupported')
       }
       expect((await collect(target.list('s/case/'))).map((o) => o.path)).toEqual(['s/case/name.rbs'])
@@ -165,10 +181,18 @@ export const faultChecks: readonly ContractCheck[] = (Object.keys(FAULT_CODES) a
 export function runSyncTargetContract(name: string, make: () => ContractHarness | Promise<ContractHarness>): void {
   describe(`SyncTargetPort contract: ${name}`, () => {
     for (const check of contractChecks) {
-      it(check.name, async () => {
-        const h = await make()
-        try { await check.run(h) } finally { await h.dispose?.() }
-      }, 60_000)
+      it(
+        check.name,
+        async () => {
+          const h = await make()
+          try {
+            await check.run(h)
+          } finally {
+            await h.dispose?.()
+          }
+        },
+        60_000,
+      )
     }
     for (const [i, check] of faultChecks.entries()) {
       const fault = (Object.keys(FAULT_CODES) as ContractFault[])[i]!
@@ -181,7 +205,9 @@ export function runSyncTargetContract(name: string, make: () => ContractHarness 
             return
           }
           await check.run(h)
-        } finally { await h.dispose?.() }
+        } finally {
+          await h.dispose?.()
+        }
       })
     }
   })

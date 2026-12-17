@@ -8,8 +8,15 @@ async function shareUrl(page: import('@playwright/test').Page) {
   return url
 }
 
-test('pointers: the other participant sees mine over the same note with a different window size', async ({ page, browser, isMobile }) => {
-  test.skip(!cursorsOn, 'shared pointers are paused (change cursors-off-for-now); cursors-off.spec.ts covers the flag off')
+test('pointers: the other participant sees mine over the same note with a different window size', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  test.skip(
+    !cursorsOn,
+    'shared pointers are paused (change cursors-off-for-now); cursors-off.spec.ts covers the flag off',
+  )
   test.skip(isMobile, 'touch screens share focus, not a pointer (next test)')
   await page.setViewportSize({ width: 1100, height: 760 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
@@ -30,10 +37,12 @@ test('pointers: the other participant sees mine over the same note with a differ
   await expect(cursor).toContainText('Alice')
   // Same spot of the note in Bob's (wider) layout, once the easing settles.
   const bobBox = (await noteByText(bob.page, 'Pointer target').boundingBox())!
-  await expect.poll(async () => {
-    const c = (await cursor.boundingBox())!
-    return Math.abs(c.x - (bobBox.x + bobBox.width / 2)) < 6 && Math.abs(c.y - (bobBox.y + bobBox.height / 4)) < 6
-  }).toBe(true)
+  await expect
+    .poll(async () => {
+      const c = (await cursor.boundingBox())!
+      return Math.abs(c.x - (bobBox.x + bobBox.width / 2)) < 6 && Math.abs(c.y - (bobBox.y + bobBox.height / 4)) < 6
+    })
+    .toBe(true)
 
   // Turning "Share my pointer" off removes it for the others.
   await page.getByTestId('btn-profile').click()
@@ -59,7 +68,11 @@ test('"Show others\' pointers" off hides them on my screen', async ({ page, brow
   await bob.ctx.close()
 })
 
-test('touch screens: no floating pointers; who is editing shows on the note itself', async ({ page, browser, isMobile }) => {
+test('touch screens: no floating pointers; who is editing shows on the note itself', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(!isMobile, 'phone project only')
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const bob = await join(browser, await shareUrl(page), 'Bob')

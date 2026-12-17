@@ -1,15 +1,44 @@
 import { describe, expect, it } from 'vitest'
-import { AGENT_MAX_IDEAS_LIMIT, LIMITS, type AgentInviteBody, type Command, emptyLedger, type EventBody, foldAll, foldEvent, type Ledger, type VerifiedEvent } from '../src'
+import {
+  AGENT_MAX_IDEAS_LIMIT,
+  LIMITS,
+  type AgentInviteBody,
+  type Command,
+  emptyLedger,
+  type EventBody,
+  foldAll,
+  foldEvent,
+  type Ledger,
+  type VerifiedEvent,
+} from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const key = (c: string) => c.repeat(42) + 'A'
-const FAC = key('f'); const CO = key('c'); const AGENT = key('g'); const ALICE = key('a'); const OTHER = key('h')
+const FAC = key('f')
+const CO = key('c')
+const AGENT = key('g')
+const ALICE = key('a')
+const OTHER = key('h')
 
 let seq = 0
 const T0 = 1_000_000
-const ev = (author: string, body: EventBody, at = T0 + ++seq): VerifiedEvent => ({ id: `01J${String(seq).padStart(23, '0')}`, at, author, body })
-const cmd = (author: string, c: Command, at?: number) => ev(author, { t: 'cmd', cmd: c, name: null, showName: false }, at)
-const invite = (over: Partial<AgentInviteBody> = {}): EventBody => ({ t: 'agent.invite', key: AGENT, name: 'CI bot', scopes: ['idea', 'feedback'], maxIdeas: 2, exp: T0 + 60_000, ...over })
+const ev = (author: string, body: EventBody, at = T0 + ++seq): VerifiedEvent => ({
+  id: `01J${String(seq).padStart(23, '0')}`,
+  at,
+  author,
+  body,
+})
+const cmd = (author: string, c: Command, at?: number) =>
+  ev(author, { t: 'cmd', cmd: c, name: null, showName: false }, at)
+const invite = (over: Partial<AgentInviteBody> = {}): EventBody => ({
+  t: 'agent.invite',
+  key: AGENT,
+  name: 'CI bot',
+  scopes: ['idea', 'feedback'],
+  maxIdeas: 2,
+  exp: T0 + 60_000,
+  ...over,
+})
 let BASE_REF: Ledger | undefined
 const base = (): Ledger => (BASE_REF ??= makeBase())
 const makeBase = (): Ledger => {
@@ -23,7 +52,13 @@ const noteCount = (l: Ledger) => Object.keys(l.board.notes).length
 
 describe('agent invitation', () => {
   it('records the grant of an invited agent', () => {
-    expect(withAgent().agents?.[AGENT]).toEqual({ name: 'CI bot', scopes: ['idea', 'feedback'], maxIdeas: 2, exp: T0 + 60_000, used: 0 })
+    expect(withAgent().agents?.[AGENT]).toEqual({
+      name: 'CI bot',
+      scopes: ['idea', 'feedback'],
+      maxIdeas: 2,
+      exp: T0 + 60_000,
+      used: 0,
+    })
   })
   it('trims the name and keeps a board without agents free of the field', () => {
     expect(withAgent({ name: '  Bot  ' }).agents?.[AGENT]?.name).toBe('Bot')
@@ -33,9 +68,7 @@ describe('agent invitation', () => {
     const l = foldAll(base(), [ev(FAC, { t: 'role.delegate', key: CO }), ev(CO, invite())])
     expect(l.agents?.[AGENT]).toBeDefined()
   })
-  it.each([
-    ['a participant', ALICE],
-  ])('is ignored from %s', (_, who) => {
+  it.each([['a participant', ALICE]])('is ignored from %s', (_, who) => {
     expect(foldEvent(base(), ev(who, invite()))).toMatchObject({ ok: false, reason: 'not-facilitator' })
   })
   it('is ignored from a participant even on an open board', () => {
@@ -61,11 +94,15 @@ describe('agent invitation', () => {
   })
   it('accepts the largest quota, a zero quota and every scope', () => {
     expect(withAgent({ maxIdeas: AGENT_MAX_IDEAS_LIMIT }).agents?.[AGENT]).toBeDefined()
-    expect(withAgent({ maxIdeas: 0, scopes: ['read', 'idea', 'feedback', 'vote', 'action'] }).agents?.[AGENT]).toBeDefined()
+    expect(
+      withAgent({ maxIdeas: 0, scopes: ['read', 'idea', 'feedback', 'vote', 'action'] }).agents?.[AGENT],
+    ).toBeDefined()
   })
   it('accepts a name of the longest length and rejects a list holding one unknown scope', () => {
     expect(withAgent({ name: 'x'.repeat(24) }).agents?.[AGENT]).toBeDefined()
-    expect(foldEvent(base(), ev(FAC, invite({ scopes: ['idea', 'admin'] as unknown as AgentInviteBody['scopes'] })))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(
+      foldEvent(base(), ev(FAC, invite({ scopes: ['idea', 'admin'] as unknown as AgentInviteBody['scopes'] }))),
+    ).toMatchObject({ ok: false, reason: 'invalid' })
   })
   it('needs an expiry after the event, not at it', () => {
     const at = T0 + 500
@@ -74,7 +111,10 @@ describe('agent invitation', () => {
   })
   it('gives one grant per key, for good', () => {
     const l = withAgent()
-    expect(foldEvent(l, ev(FAC, invite({ name: 'Other', maxIdeas: 50 })))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(foldEvent(l, ev(FAC, invite({ name: 'Other', maxIdeas: 50 })))).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+    })
     const revoked = foldAll(l, [ev(FAC, { t: 'agent.revoke', key: AGENT })])
     expect(foldEvent(revoked, ev(FAC, invite()))).toMatchObject({ ok: false, reason: 'invalid' })
   })
@@ -87,7 +127,10 @@ describe('agent invitation', () => {
   it('lets an agent do nothing about invitations or roles', () => {
     const l = withAgent({ scopes: ['read'] })
     expect(foldEvent(l, ev(AGENT, invite({ key: OTHER })))).toMatchObject({ ok: false, reason: 'agent-scope' })
-    expect(foldEvent(l, ev(AGENT, { t: 'participant.self', name: 'Me' }))).toMatchObject({ ok: false, reason: 'agent-scope' })
+    expect(foldEvent(l, ev(AGENT, { t: 'participant.self', name: 'Me' }))).toMatchObject({
+      ok: false,
+      reason: 'agent-scope',
+    })
   })
 })
 
@@ -109,8 +152,15 @@ describe('agent scope, quota and expiry', () => {
     expect(noteCount(out.ledger)).toBe(2)
   })
   it('refuses a batch that would pass the quota as a whole', () => {
-    const items = [{ columnId: col(), text: 'a' }, { columnId: col(), text: 'b' }, { columnId: col(), text: 'c' }]
-    expect(foldEvent(withAgent(), cmd(AGENT, { t: 'note.addMany', items }))).toMatchObject({ ok: false, reason: 'agent-quota' })
+    const items = [
+      { columnId: col(), text: 'a' },
+      { columnId: col(), text: 'b' },
+      { columnId: col(), text: 'c' },
+    ]
+    expect(foldEvent(withAgent(), cmd(AGENT, { t: 'note.addMany', items }))).toMatchObject({
+      ok: false,
+      reason: 'agent-quota',
+    })
     const ok = foldAll(withAgent(), [cmd(AGENT, { t: 'note.addMany', items: items.slice(0, 2) })])
     expect(ok.agents?.[AGENT]?.used).toBe(2)
   })
@@ -134,8 +184,14 @@ describe('agent scope, quota and expiry', () => {
   })
   it('ignores events from the expiry on, accepts them just before', () => {
     expect(foldEvent(withAgent(), add(AGENT, 'in time', T0 + 60_000 - 1)).ok).toBe(true)
-    expect(foldEvent(withAgent(), add(AGENT, 'late', T0 + 60_000))).toMatchObject({ ok: false, reason: 'agent-expired' })
-    expect(foldEvent(withAgent(), add(AGENT, 'later', T0 + 90_000))).toMatchObject({ ok: false, reason: 'agent-expired' })
+    expect(foldEvent(withAgent(), add(AGENT, 'late', T0 + 60_000))).toMatchObject({
+      ok: false,
+      reason: 'agent-expired',
+    })
+    expect(foldEvent(withAgent(), add(AGENT, 'later', T0 + 90_000))).toMatchObject({
+      ok: false,
+      reason: 'agent-expired',
+    })
   })
   it.each([
     ['vote', { t: 'vote.toggle', id: 'x' }],
@@ -146,11 +202,16 @@ describe('agent scope, quota and expiry', () => {
     expect(foldEvent(withAgent(), cmd(AGENT, c))).toMatchObject({ ok: false, reason: 'agent-scope' })
   })
   it('keeps privileged commands from an agent even on an open board', () => {
-    const open = foldAll(withAgent({ scopes: ['idea', 'vote', 'action'] }), [cmd(FAC, { t: 'settings.update', openFacilitation: true })])
+    const open = foldAll(withAgent({ scopes: ['idea', 'vote', 'action'] }), [
+      cmd(FAC, { t: 'settings.update', openFacilitation: true }),
+    ])
     expect(foldEvent(open, cmd(AGENT, { t: 'vote.reset' }))).toMatchObject({ ok: false, reason: 'agent-scope' })
   })
   it('lets an agent with only the read scope change nothing', () => {
-    expect(foldEvent(withAgent({ scopes: ['read'] }), add(AGENT, 'x'))).toMatchObject({ ok: false, reason: 'agent-scope' })
+    expect(foldEvent(withAgent({ scopes: ['read'] }), add(AGENT, 'x'))).toMatchObject({
+      ok: false,
+      reason: 'agent-scope',
+    })
   })
   it.each([['idea'], ['feedback']] as const)('lets the %s scope add ideas', (scope) => {
     expect(foldEvent(withAgent({ scopes: [scope] }), add(AGENT, 'x')).ok).toBe(true)
@@ -203,16 +264,34 @@ describe('agent revocation', () => {
   it('is a no-op to revoke twice and ignored for an unknown key or from a participant', () => {
     const l = foldAll(withAgent(), [ev(FAC, { t: 'agent.revoke', key: AGENT })])
     expect(foldEvent(l, ev(FAC, { t: 'agent.revoke', key: AGENT })).ok).toBe(true)
-    expect(foldEvent(base(), ev(FAC, { t: 'agent.revoke', key: AGENT }))).toMatchObject({ ok: false, reason: 'not-found' })
-    expect(foldEvent(withAgent(), ev(ALICE, { t: 'agent.revoke', key: AGENT }))).toMatchObject({ ok: false, reason: 'not-facilitator' })
-    expect(foldEvent(withAgent(), ev(FAC, { t: 'agent.revoke', key: 'short' }))).toMatchObject({ ok: false, reason: 'invalid' })
+    expect(foldEvent(base(), ev(FAC, { t: 'agent.revoke', key: AGENT }))).toMatchObject({
+      ok: false,
+      reason: 'not-found',
+    })
+    expect(foldEvent(withAgent(), ev(ALICE, { t: 'agent.revoke', key: AGENT }))).toMatchObject({
+      ok: false,
+      reason: 'not-facilitator',
+    })
+    expect(foldEvent(withAgent(), ev(FAC, { t: 'agent.revoke', key: 'short' }))).toMatchObject({
+      ok: false,
+      reason: 'invalid',
+    })
   })
   it('is signed by a co-facilitator too', () => {
-    const l = foldAll(withAgent(), [ev(FAC, { t: 'role.delegate', key: CO }), ev(CO, { t: 'agent.revoke', key: AGENT })])
+    const l = foldAll(withAgent(), [
+      ev(FAC, { t: 'role.delegate', key: CO }),
+      ev(CO, { t: 'agent.revoke', key: AGENT }),
+    ])
     expect(l.agents?.[AGENT]?.revoked).toBe(true)
   })
   it('reaches the same state on every replica', () => {
-    const events = [ev(FAC, invite()), add(AGENT, 'a'), add(AGENT, 'b'), add(AGENT, 'c'), ev(FAC, { t: 'agent.revoke', key: AGENT })]
+    const events = [
+      ev(FAC, invite()),
+      add(AGENT, 'a'),
+      add(AGENT, 'b'),
+      add(AGENT, 'c'),
+      ev(FAC, { t: 'agent.revoke', key: AGENT }),
+    ]
     expect(foldAll(base(), events)).toEqual(foldAll(base(), events))
     expect(foldAll(base(), events).agents?.[AGENT]).toMatchObject({ used: 2, revoked: true })
   })

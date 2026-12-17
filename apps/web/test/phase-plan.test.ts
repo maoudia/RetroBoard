@@ -12,7 +12,12 @@ describe('phase plan', () => {
     expect(doableIn({ kind: 'vote', policy: { freeze: true } })).toEqual([])
   })
   it('lists the capabilities no phase allows', () => {
-    const plan = [{ kind: 'write' as const }, { kind: 'group' as const }, { kind: 'vote' as const, policy: { vote: false } }, { kind: 'actions' as const }]
+    const plan = [
+      { kind: 'write' as const },
+      { kind: 'group' as const },
+      { kind: 'vote' as const, policy: { vote: false } },
+      { kind: 'actions' as const },
+    ]
     expect(neverAllowed(plan)).toEqual(['vote'])
     expect(neverAllowed([{ kind: 'write' }, { kind: 'group' }, { kind: 'vote' }, { kind: 'actions' }])).toEqual([])
     expect(neverAllowed([])).toEqual([])
@@ -23,6 +28,8 @@ describe('phase plan', () => {
     expect(hasCustomPlan([])).toBe(false)
   })
   it('lists the phases that carry a policy', () => {
-    expect(customPhaseIds([{ id: 'a' }, { id: 'b', policy: { vote: true } }, { id: 'c', policy: { freeze: true } }])).toEqual(['b', 'c'])
+    expect(
+      customPhaseIds([{ id: 'a' }, { id: 'b', policy: { vote: true } }, { id: 'c', policy: { freeze: true } }]),
+    ).toEqual(['b', 'c'])
   })
 })

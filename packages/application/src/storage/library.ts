@@ -84,11 +84,15 @@ export const getEntry = (library: Library, boardId: string): LibraryEntry | unde
   return r && !isTombstone(r) ? r : undefined
 }
 
-export type NewEntry = Omit<LibraryEntry, 'stamp' | 'createdAt' | 'lastActivityAt' | 'archived' | 'keepOffline' | 'solo'> &
+export type NewEntry = Omit<
+  LibraryEntry,
+  'stamp' | 'createdAt' | 'lastActivityAt' | 'archived' | 'keepOffline' | 'solo'
+> &
   Partial<Pick<LibraryEntry, 'createdAt' | 'lastActivityAt' | 'archived' | 'keepOffline' | 'solo'>>
 
 const put = (library: Library, record: LibraryRecord): Library => ({ ...library, [record.boardId]: record })
-const previousStamp = (library: Library, boardId: string): Stamp | undefined => (Object.hasOwn(library, boardId) ? library[boardId]!.stamp : undefined)
+const previousStamp = (library: Library, boardId: string): Stamp | undefined =>
+  Object.hasOwn(library, boardId) ? library[boardId]!.stamp : undefined
 
 /**
  * Adds a board, or updates the one with the same id: what the person already decided there (archived, keep offline,
@@ -112,10 +116,20 @@ export function saveEntry(library: Library, input: NewEntry, now: number, device
 export function touchEntry(library: Library, boardId: string, at: number, now: number, device: string): Library {
   const entry = getEntry(library, boardId)
   if (!entry) return library
-  return put(library, { ...entry, lastActivityAt: Math.max(entry.lastActivityAt, at), stamp: nextStamp(entry.stamp, now, device) })
+  return put(library, {
+    ...entry,
+    lastActivityAt: Math.max(entry.lastActivityAt, at),
+    stamp: nextStamp(entry.stamp, now, device),
+  })
 }
 
-export function archiveEntry(library: Library, boardId: string, archived: boolean, now: number, device: string): Library {
+export function archiveEntry(
+  library: Library,
+  boardId: string,
+  archived: boolean,
+  now: number,
+  device: string,
+): Library {
   const entry = getEntry(library, boardId)
   return entry ? put(library, { ...entry, archived, stamp: nextStamp(entry.stamp, now, device) }) : library
 }
@@ -125,17 +139,29 @@ export function forgetEntry(library: Library, boardId: string, now: number, devi
   if (!Object.hasOwn(library, boardId)) return library
   const old = library[boardId]!
   if (isTombstone(old)) return library
-  return put(library, { boardId, forgotten: true, lastActivityAt: old.lastActivityAt, stamp: nextStamp(old.stamp, now, device) })
+  return put(library, {
+    boardId,
+    forgotten: true,
+    lastActivityAt: old.lastActivityAt,
+    stamp: nextStamp(old.stamp, now, device),
+  })
 }
 
-const isStamp = (v: unknown): v is Stamp => Number.isFinite((v as Stamp | null)?.at) && typeof (v as Stamp).device === 'string'
+const isStamp = (v: unknown): v is Stamp =>
+  Number.isFinite((v as Stamp | null)?.at) && typeof (v as Stamp).device === 'string'
 const num = (v: unknown) => Number.isFinite(v)
 
 /** Reads a record from storage or from a synced segment: untrusted shape, so every field is checked. */
 export function parseLibraryRecord(value: unknown): LibraryRecord | null {
   const v = value as Record<string, unknown> | null
   if (typeof v?.boardId !== 'string' || !v.boardId || !isStamp(v.stamp) || !num(v.lastActivityAt)) return null
-  if (v.forgotten === true) return { boardId: v.boardId, forgotten: true, lastActivityAt: v.lastActivityAt as number, stamp: { at: v.stamp.at, device: v.stamp.device } }
+  if (v.forgotten === true)
+    return {
+      boardId: v.boardId,
+      forgotten: true,
+      lastActivityAt: v.lastActivityAt as number,
+      stamp: { at: v.stamp.at, device: v.stamp.device },
+    }
   if (typeof v.title !== 'string' || typeof v.fragment !== 'string' || !num(v.createdAt)) return null
   if (v.role !== 'facilitator' && v.role !== 'participant') return null
   if (v.origin !== 'created' && v.origin !== 'joined') return null
@@ -145,8 +171,21 @@ export function parseLibraryRecord(value: unknown): LibraryRecord | null {
   if (v.kind !== undefined && v.kind !== 'poker') return null
   if (v.phase !== undefined && v.phase !== 'paused' && v.phase !== 'finished') return null
   return {
-    boardId: v.boardId, title: v.title, ...(v.themeId === undefined ? {} : { themeId: v.themeId }), ...(v.teamId === undefined ? {} : { teamId: v.teamId }), ...(v.kind === undefined ? {} : { kind: v.kind }), ...(v.phase === undefined ? {} : { phase: v.phase }), role: v.role, origin: v.origin, fragment: v.fragment,
-    hasPasscode: v.hasPasscode as boolean, solo: v.solo as boolean, createdAt: v.createdAt as number, lastActivityAt: v.lastActivityAt as number,
-    archived: v.archived as boolean, keepOffline: v.keepOffline as boolean, stamp: { at: v.stamp.at, device: v.stamp.device },
+    boardId: v.boardId,
+    title: v.title,
+    ...(v.themeId === undefined ? {} : { themeId: v.themeId }),
+    ...(v.teamId === undefined ? {} : { teamId: v.teamId }),
+    ...(v.kind === undefined ? {} : { kind: v.kind }),
+    ...(v.phase === undefined ? {} : { phase: v.phase }),
+    role: v.role,
+    origin: v.origin,
+    fragment: v.fragment,
+    hasPasscode: v.hasPasscode as boolean,
+    solo: v.solo as boolean,
+    createdAt: v.createdAt as number,
+    lastActivityAt: v.lastActivityAt as number,
+    archived: v.archived as boolean,
+    keepOffline: v.keepOffline as boolean,
+    stamp: { at: v.stamp.at, device: v.stamp.device },
   }
 }

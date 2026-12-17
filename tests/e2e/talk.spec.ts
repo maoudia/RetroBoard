@@ -9,7 +9,10 @@ async function setTalk(page: import('@playwright/test').Page, mode: 'ring' | 'po
   await page.keyboard.press('Escape')
 }
 
-test('the facilitator gives the floor; everyone sees the ring; overtime shows; the turn ends', async ({ page, browser }) => {
+test('the facilitator gives the floor; everyone sees the ring; overtime shows; the turn ends', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await setTalk(page, 'popup', 1)
   await page.getByTestId('btn-share').click()
@@ -62,7 +65,10 @@ test('participants take the floor themselves when allowed; the report shows the 
   await bob.ctx.close()
 })
 
-test('three contexts: hands queue in order, the mic passes in order, the ring and the balance follow, axe is clean', async ({ page, browser }) => {
+test('three contexts: hands queue in order, the mic passes in order, the ring and the balance follow, axe is clean', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await setTalk(page, 'ring', 2)
   await page.getByTestId('btn-share').click()
@@ -77,7 +83,8 @@ test('three contexts: hands queue in order, the mic passes in order, the ring an
   await expect(page.getByTestId('talk-hands').locator('li')).toHaveText([/1\s*Bob/, /2\s*Carol/])
 
   await page.getByTestId('talk-pass').click()
-  for (const p of [page, bob.page, carol.page]) await expect(p.getByTestId('talk-banner')).toContainText('Bob a la parole')
+  for (const p of [page, bob.page, carol.page])
+    await expect(p.getByTestId('talk-banner')).toContainText('Bob a la parole')
   await expect(page.getByTestId('talk-hands').locator('li')).toHaveText([/1\s*Carol/])
 
   // The ring is on the speaker's avatar and the facilitator sees the balance once Bob is done.
@@ -99,5 +106,6 @@ test('three contexts: hands queue in order, the mic passes in order, the ring an
   await bob.page.getByTestId('talk-raise').click()
   await bob.page.getByTestId('talk-raise').click()
   await expect(page.getByTestId('talk-hands')).toHaveCount(0)
-  await bob.ctx.close(); await carol.ctx.close()
+  await bob.ctx.close()
+  await carol.ctx.close()
 })

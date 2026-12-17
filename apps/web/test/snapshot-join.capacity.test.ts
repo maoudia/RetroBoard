@@ -1,4 +1,10 @@
-import { type EventBody, type SignedSnapshot, type SignerPort, signEvent, snapshotMessage } from '@retroboard/application'
+import {
+  type EventBody,
+  type SignedSnapshot,
+  type SignerPort,
+  signEvent,
+  snapshotMessage,
+} from '@retroboard/application'
 import { deriveContentKey, fromBase64Url, open, randomKey, seal, toBase64Url, utf8 } from '@retroboard/crypto'
 import { envelopeAad, PROTOCOL_VERSION, SNAP_CHUNK_CHARS } from '@retroboard/protocol'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -40,12 +46,19 @@ async function longBoard(relayHistory = false): Promise<{ alice: Peer; from: num
 /** Frames of the snapshot Alice sends to whoever asks (recorded on its data channels). */
 function recordSnapshotFrames(): string[] {
   const frames: string[] = []
-  world.rtc.tap = (owner, text) => { if (owner === 'alice' && text.startsWith('{"t":"snap"')) frames.push(text); return [text] }
+  world.rtc.tap = (owner, text) => {
+    if (owner === 'alice' && text.startsWith('{"t":"snap"')) frames.push(text)
+    return [text]
+  }
   return frames
 }
 
 /** A participant with the link rewrites Alice's snapshot: `edit` changes it (the signature then no longer matches unless `signer` signs it again). */
-async function forge(frames: string[], edit: (s: SignedSnapshot) => SignedSnapshot, signer?: SignerPort): Promise<string[]> {
+async function forge(
+  frames: string[],
+  edit: (s: SignedSnapshot) => SignedSnapshot,
+  signer?: SignerPort,
+): Promise<string[]> {
   const key = await deriveContentKey(fromBase64Url(world.roomKey)!, world.roomId)
   const parsed = frames.map((f) => JSON.parse(f) as { sid: string; hlc: number; part: string })
   const head = { v: PROTOCOL_VERSION, room: world.roomId, id: parsed[0]!.sid, hlc: parsed[0]!.hlc } as const
@@ -57,7 +70,16 @@ async function forge(frames: string[], edit: (s: SignedSnapshot) => SignedSnapsh
   }
   const ct = toBase64Url(await seal(key, utf8(JSON.stringify(snap)), utf8(envelopeAad(head))))
   const n = Math.ceil(ct.length / SNAP_CHUNK_CHARS)
-  return Array.from({ length: n }, (_, i) => JSON.stringify({ t: 'snap', sid: head.id, hlc: head.hlc, i, n, part: ct.slice(i * SNAP_CHUNK_CHARS, (i + 1) * SNAP_CHUNK_CHARS) }))
+  return Array.from({ length: n }, (_, i) =>
+    JSON.stringify({
+      t: 'snap',
+      sid: head.id,
+      hlc: head.hlc,
+      i,
+      n,
+      part: ct.slice(i * SNAP_CHUNK_CHARS, (i + 1) * SNAP_CHUNK_CHARS),
+    }),
+  )
 }
 
 /** Alice answers a joiner with `replacement` instead of her snapshot (the frames of the chunks after the first are swallowed). */
@@ -68,7 +90,9 @@ function serve(replacement: string[]): void {
   }
 }
 
-const boardsMatch = (a: Peer, b: Peer) => JSON.stringify([a.notes, a.snapshot?.chat?.map((m) => m.text)]) === JSON.stringify([b.notes, b.snapshot?.chat?.map((m) => m.text)])
+const boardsMatch = (a: Peer, b: Peer) =>
+  JSON.stringify([a.notes, a.snapshot?.chat?.map((m) => m.text)]) ===
+  JSON.stringify([b.notes, b.snapshot?.chat?.map((m) => m.text)])
 
 describe('snapshot-based join of a board of 3,000 events', { timeout: 300_000 }, () => {
   it('a late joiner starts from the facilitator snapshot and verifies a handful of signatures', async () => {
@@ -107,7 +131,15 @@ describe('snapshot-based join of a board of 3,000 events', { timeout: 300_000 },
     spy.close()
     expect(frames.length).toBeGreaterThan(0)
     // The ledger is rewritten, the signature kept.
-    serve(await forge(frames, (s) => ({ ...s, ledger: { ...s.ledger, board: { ...s.ledger.board, settings: { ...s.ledger.board.settings, title: 'hijacked' } } } })))
+    serve(
+      await forge(frames, (s) => ({
+        ...s,
+        ledger: {
+          ...s.ledger,
+          board: { ...s.ledger.board, settings: { ...s.ledger.board.settings, title: 'hijacked' } },
+        },
+      })),
+    )
     const bob = await world.join('bob')
     expect(await world.until(() => boardsMatch(alice, bob), 60_000)).toBe(true)
     expect(bob.snapshot?.settings.title).not.toBe('hijacked')
@@ -121,7 +153,13 @@ describe('snapshot-based join of a board of 3,000 events', { timeout: 300_000 },
     expect(await world.until(() => lastLine(spy) === `line ${EVENTS - 1}`, 30_000)).toBe(true)
     spy.close()
     const attacker = await signerFor(toBase64Url(randomKey(32)))
-    serve(await forge(frames, (s) => ({ ...s, author: attacker!.publicKey, ledger: { ...s.ledger, lead: attacker!.publicKey } }), attacker!))
+    serve(
+      await forge(
+        frames,
+        (s) => ({ ...s, author: attacker!.publicKey, ledger: { ...s.ledger, lead: attacker!.publicKey } }),
+        attacker!,
+      ),
+    )
     const bob = await world.join('bob')
     expect(await world.until(() => boardsMatch(alice, bob), 60_000)).toBe(true)
     expect(bob.verifies).toBeGreaterThanOrEqual(EVENTS)
@@ -147,11 +185,40 @@ describe('snapshot-based join of a board of 3,000 events', { timeout: 300_000 },
     expect(frames.length).toBeGreaterThan(0)
     // An attacker with the link builds a consistent snapshot of its own board: its own genesis, its own key.
     const attacker = await signerFor(toBase64Url(randomKey(32)))
-    const genesis = await signEvent(attacker!, world.roomId, { id: hex(26), at: 1, body: { t: 'genesis', roomId: world.roomId, facilitatorKey: attacker!.publicKey } })
-    const own = await forge(frames, (s) => ({ ...s, author: attacker!.publicKey, genesis, cut: { ...s.cut, at: s.cut.at + 1_000 }, ids: [genesis.id, hex(26), ...s.ids.filter((i) => i !== s.genesis.id)], ledger: { ...s.ledger, facilitatorKey: attacker!.publicKey, lead: attacker!.publicKey, facilitators: [attacker!.publicKey] } }), attacker!)
+    const genesis = await signEvent(attacker!, world.roomId, {
+      id: hex(26),
+      at: 1,
+      body: { t: 'genesis', roomId: world.roomId, facilitatorKey: attacker!.publicKey },
+    })
+    const own = await forge(
+      frames,
+      (s) => ({
+        ...s,
+        author: attacker!.publicKey,
+        genesis,
+        cut: { ...s.cut, at: s.cut.at + 1_000 },
+        ids: [genesis.id, hex(26), ...s.ids.filter((i) => i !== s.genesis.id)],
+        ledger: {
+          ...s.ledger,
+          facilitatorKey: attacker!.publicKey,
+          lead: attacker!.publicKey,
+          facilitators: [attacker!.publicKey],
+        },
+      }),
+      attacker!,
+    )
     const first = JSON.parse(own[0]!) as { sid: string; hlc: number }
-    const env = { v: PROTOCOL_VERSION, room: world.roomId, id: first.sid, hlc: first.hlc, ct: own.map((f) => (JSON.parse(f) as { part: string }).part).join('') }
-    const inner = bob.transport as unknown as { onSnapshot(conn: string, env: unknown): Promise<void>; latest: { snap: { author: string } } | null }
+    const env = {
+      v: PROTOCOL_VERSION,
+      room: world.roomId,
+      id: first.sid,
+      hlc: first.hlc,
+      ct: own.map((f) => (JSON.parse(f) as { part: string }).part).join(''),
+    }
+    const inner = bob.transport as unknown as {
+      onSnapshot(conn: string, env: unknown): Promise<void>
+      latest: { snap: { author: string } } | null
+    }
     const before = inner.latest?.snap.author
     expect(before).toBeTruthy()
     await inner.onSnapshot('c00000000099', env)
@@ -168,13 +235,25 @@ describe('snapshot-based join of a board of 3,000 events', { timeout: 300_000 },
     const key = await deriveContentKey(fromBase64Url(world.roomKey)!, world.roomId)
     let seed: string | null = null
     const { createSessionSigner } = await import('../app/adapters/signing')
-    const writer = await createSessionSigner({ get: () => seed, set: (v) => { seed = v } })
-    const body: EventBody = { t: 'cmd', cmd: { t: 'note.add', columnId: alice.columnIds[0]!, text: 'written offline' }, name: null, showName: true }
+    const writer = await createSessionSigner({
+      get: () => seed,
+      set: (v) => {
+        seed = v
+      },
+    })
+    const body: EventBody = {
+      t: 'cmd',
+      cmd: { t: 'note.add', columnId: alice.columnIds[0]!, text: 'written offline' },
+      name: null,
+      showName: true,
+    }
     const event = await signEvent(writer, world.roomId, { id: hex(26), at: from + 5_000, body })
     const head = { v: PROTOCOL_VERSION, room: world.roomId, id: event.id, hlc: event.at } as const
     const env = { ...head, ct: toBase64Url(await seal(key, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))) }
     for (const conn of world.relay.sockets.keys()) world.relay.deliver(conn, { t: 'env', envs: [env] })
-    expect(await world.until(() => alice.notes.includes('written offline') && bob.notes.includes('written offline'), 30_000)).toBe(true)
+    expect(
+      await world.until(() => alice.notes.includes('written offline') && bob.notes.includes('written offline'), 30_000),
+    ).toBe(true)
     await world.run(5_000)
     expect(boardsMatch(alice, bob)).toBe(true)
     expect((bob.transport as unknown as { log: { base: unknown } }).log.base).toBeNull()

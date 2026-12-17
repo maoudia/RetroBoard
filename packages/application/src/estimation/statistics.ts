@@ -10,7 +10,10 @@
  */
 import { isSpecialCard, PASS_CARD, SPECIAL_CARDS, type SpecialId } from './decks'
 
-export interface CardCount { readonly card: string; readonly votes: number }
+export interface CardCount {
+  readonly card: string
+  readonly votes: number
+}
 
 export interface Statistics {
   /** Cards cast, special ones included, Pass left out. */
@@ -51,7 +54,20 @@ export const isNumericDeck = (deck: readonly string[]): boolean => {
 
 const noSignals = (): Record<SpecialId, number> => ({ info: 0, pass: 0, split: 0, known: 0 })
 
-const nothing = (ordinal: boolean): Statistics => ({ cast: 0, signals: noSignals(), counted: 0, counts: [], ordinal, average: null, median: null, mode: [], spread: null, consensus: 0, unanimous: false, suggestion: null })
+const nothing = (ordinal: boolean): Statistics => ({
+  cast: 0,
+  signals: noSignals(),
+  counted: 0,
+  counts: [],
+  ordinal,
+  average: null,
+  median: null,
+  mode: [],
+  spread: null,
+  consensus: 0,
+  unanimous: false,
+  suggestion: null,
+})
 
 /** `picks` are deck indexes (what a ballot opens to); an index outside the deck is not a card and is left out. */
 export function roundStatistics(deck: readonly string[], picks: readonly number[]): Statistics {
@@ -70,12 +86,25 @@ export function roundStatistics(deck: readonly string[], picks: readonly number[
 
   // Ranks: the value of a numeric card, the place in the deck of a card of an ordinal deck. Special cards have none.
   const rankOf = (i: number): number | null => (ordinal ? (isSpecialCard(deck[i]!) ? null : i) : cardValue(deck[i]!))
-  const ranked = cards.map((i) => ({ i, rank: rankOf(i) })).filter((c): c is { i: number; rank: number } => c.rank !== null).sort((a, b) => a.rank - b.rank)
-  const base = { cast, signals, counts, ordinal, consensus: cast === 0 ? 0 : top / cast, unanimous: estimates.length === 1 }
+  const ranked = cards
+    .map((i) => ({ i, rank: rankOf(i) }))
+    .filter((c): c is { i: number; rank: number } => c.rank !== null)
+    .sort((a, b) => a.rank - b.rank)
+  const base = {
+    cast,
+    signals,
+    counts,
+    ordinal,
+    consensus: cast === 0 ? 0 : top / cast,
+    unanimous: estimates.length === 1,
+  }
   if (ranked.length === 0) return { ...nothing(ordinal), ...base }
 
   const modeTop = Math.max(...[...tally].filter(([i]) => rankOf(i) !== null).map(([, n]) => n))
-  const mode = [...tally].filter(([i, n]) => rankOf(i) !== null && n === modeTop).sort(([a], [b]) => a - b).map(([i]) => deck[i]!)
+  const mode = [...tally]
+    .filter(([i, n]) => rankOf(i) !== null && n === modeTop)
+    .sort(([a], [b]) => a - b)
+    .map(([i]) => deck[i]!)
   const low = ranked[0]!
   const high = ranked[ranked.length - 1]!
   const spread = { low: deck[low.i]!, high: deck[high.i]!, steps: stepsBetween(deck, low.i, high.i) }
@@ -83,7 +112,15 @@ export function roundStatistics(deck: readonly string[], picks: readonly number[
 
   if (ordinal) {
     // The middle card of an even count is the upper one.
-    return { ...base, counted: ranked.length, average: null, median: null, mode, spread, suggestion: deck[ranked[mid]!.i]! }
+    return {
+      ...base,
+      counted: ranked.length,
+      average: null,
+      median: null,
+      mode,
+      spread,
+      suggestion: deck[ranked[mid]!.i]!,
+    }
   }
   const values = ranked.map((c) => c.rank)
   const median = ranked.length % 2 === 1 ? values[mid]! : (values[mid - 1]! + values[mid]!) / 2
@@ -98,7 +135,10 @@ function stepsBetween(deck: readonly string[], from: number, to: number): number
 
 /** The numeric card nearest to `value` (a deck with a counted numeric card has one); the higher one when two are as near, the first of the deck when they are the same number. */
 function nearestCard(deck: readonly string[], value: number): string {
-  const numeric = deck.flatMap((card) => { const v = cardValue(card); return v === null ? [] : [{ card, v }] })
+  const numeric = deck.flatMap((card) => {
+    const v = cardValue(card)
+    return v === null ? [] : [{ card, v }]
+  })
   return numeric.sort((a, b) => Math.abs(a.v - value) - Math.abs(b.v - value) || b.v - a.v)[0]!.card
 }
 
@@ -114,8 +154,14 @@ export function consensusLevel(stats: Pick<Statistics, 'cast' | 'consensus'>): C
 }
 
 /** A card far from the others and the people who played it, in the order they sit. */
-export interface Outlier { readonly card: string; readonly voters: readonly string[] }
-export interface Outliers { readonly lowest: Outlier | null; readonly highest: Outlier | null }
+export interface Outlier {
+  readonly card: string
+  readonly voters: readonly string[]
+}
+export interface Outliers {
+  readonly lowest: Outlier | null
+  readonly highest: Outlier | null
+}
 const noOutliers: Outliers = { lowest: null, highest: null }
 
 /**
@@ -123,10 +169,14 @@ const noOutliers: Outliers = { lowest: null, highest: null }
  * `played` is every card cast with its voter, in seat order; special cards never count (they are not on the scale). With one voter, a
  * unanimous round or two neighbouring cards there are none. On a tie for the most chosen card, each tied card is a most chosen card.
  */
-export function outliers(stats: Statistics, played: readonly { readonly voter: string; readonly card: string }[]): Outliers {
+export function outliers(
+  stats: Statistics,
+  played: readonly { readonly voter: string; readonly card: string }[],
+): Outliers {
   const { spread } = stats
   if (!spread || spread.steps <= 1) return noOutliers
-  const of = (card: string): Outlier | null => (stats.mode.includes(card) ? null : { card, voters: played.filter((p) => p.card === card).map((p) => p.voter) })
+  const of = (card: string): Outlier | null =>
+    stats.mode.includes(card) ? null : { card, voters: played.filter((p) => p.card === card).map((p) => p.voter) }
   return { lowest: of(spread.low), highest: of(spread.high) }
 }
 

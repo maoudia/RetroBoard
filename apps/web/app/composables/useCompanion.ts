@@ -1,7 +1,10 @@
 import { type CompanionLine, companionLine, resolvePersona } from '@retroboard/application'
 import type { AgendaState, PhaseKind } from '@retroboard/domain'
 
-export interface CompanionMessage extends CompanionLine { id: number; persona: string }
+export interface CompanionMessage extends CompanionLine {
+  id: number
+  persona: string
+}
 
 /** A model that does not answer in this time leaves the fixed line (the bubble must not lag behind the phase). */
 const MODEL_WAIT_MS = 8000
@@ -36,10 +39,18 @@ export function useCompanion() {
     const persona = resolvePersona(settings.s.companion, theme.themeId)
     if (!persona) return
     const kind = now.split(':')[2] as PhaseKind
-    const voice = { system: t(`companion.${persona}.tone` as never), fallback: t(`companion.${persona}.line.${kind}` as never) }
+    const voice = {
+      system: t(`companion.${persona}.tone` as never),
+      fallback: t(`companion.${persona}.line.${kind}` as never),
+    }
     const lang = locale.value === 'fr' ? 'fr' : 'en'
-    const wait = new Promise<CompanionLine>((resolve) => setTimeout(() => resolve({ text: voice.fallback, source: 'fixed' }), MODEL_WAIT_MS))
-    const line = await Promise.race([companionLine(llm.port.value, voice, t(`agenda.phase.${kind}` as never), lang), wait])
+    const wait = new Promise<CompanionLine>((resolve) =>
+      setTimeout(() => resolve({ text: voice.fallback, source: 'fixed' }), MODEL_WAIT_MS),
+    )
+    const line = await Promise.race([
+      companionLine(llm.port.value, voice, t(`agenda.phase.${kind}` as never), lang),
+      wait,
+    ])
     // Muted or moved on while the model was thinking: nothing to show.
     if (!resolvePersona(settings.s.companion, theme.themeId) || key.value !== now || typing()) return
     message.value = { ...line, id: ++seq, persona }
@@ -51,5 +62,11 @@ export function useCompanion() {
     board.commands.postChat(t('companion.shared', { name: t(`companion.${m.persona}.name` as never), text: m.text }))
     message.value = null
   }
-  return { message, share, dismiss: () => { message.value = null } }
+  return {
+    message,
+    share,
+    dismiss: () => {
+      message.value = null
+    },
+  }
 }

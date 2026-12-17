@@ -13,13 +13,17 @@ export const MAX_REVEAL_ITEMS = 150
 export const SEALED_VOTER = '~sealed'
 
 /** Counts are hidden: until voting closes with hidden counts, and until the reveal with a sealed ballot. */
-export const countsHidden = (s: Pick<BoardSettings, 'secretVoting' | 'votingClosed' | 'sealedBallot' | 'sealedRevealed'>): boolean =>
-  s.sealedBallot ? !s.sealedRevealed : s.secretVoting && !s.votingClosed
+export const countsHidden = (
+  s: Pick<BoardSettings, 'secretVoting' | 'votingClosed' | 'sealedBallot' | 'sealedRevealed'>,
+): boolean => (s.sealedBallot ? !s.sealedRevealed : s.secretVoting && !s.votingClosed)
 
 export const sealedBallotsBy = (s: BoardState, cid: string): number => ballotsOf(s).filter((b) => b.cid === cid).length
 
 /** A ballot the facilitator device could open: its voter (public) and the vote inside, null when it did not open. */
-export interface OpenedBallot { readonly cid: string; readonly choice: { readonly kind: VotableKind; readonly id: string } | null }
+export interface OpenedBallot {
+  readonly cid: string
+  readonly choice: { readonly kind: VotableKind; readonly id: string } | null
+}
 
 /**
  * Counts opened ballots under the board's policy, in log order: unknown or unvotable items and votes beyond the budget
@@ -47,7 +51,10 @@ export function tallyBallots(s: BoardState, opened: readonly OpenedBallot[]): Re
  */
 export function revealIsPlausible(s: BoardState, counts: readonly RevealCount[]): boolean {
   const ballots = ballotsOf(s)
-  const perItemMax = [...new Set(ballots.map((b) => b.cid))].reduce((n, cid) => n + Math.min(s.settings.maxVotesPerItem, sealedBallotsBy(s, cid)), 0)
+  const perItemMax = [...new Set(ballots.map((b) => b.cid))].reduce(
+    (n, cid) => n + Math.min(s.settings.maxVotesPerItem, sealedBallotsBy(s, cid)),
+    0,
+  )
   const seen = new Set<string>()
   let total = 0
   for (const c of counts) {

@@ -52,7 +52,9 @@ export class TargetError extends Error {
 export type TargetKind = 'idb' | 'folder' | 'onedrive' | 'github' | 'gdrive' | 'dropbox' | 'webdav' | 's3' | 'http'
 
 /** What an adapter needs of an `AbortSignal` (the application layer has no DOM types). */
-export interface CancelSignal { readonly aborted: boolean }
+export interface CancelSignal {
+  readonly aborted: boolean
+}
 
 export interface PutOptions {
   /** An etag the object must currently have, or 'absent' for a create-only write. */

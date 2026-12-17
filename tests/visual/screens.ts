@@ -4,11 +4,25 @@
  * baseline it names is committed, and no other.
  */
 export const SCREENS = [
-  'landing', 'new-board', 'join', 'board', 'composer', 'draft-tray', 'toolbar-count', 'masonry', 'reduced-motion',
-  'export-panel', 'share-panel', 'options-panel',
+  'landing',
+  'new-board',
+  'join',
+  'board',
+  'composer',
+  'draft-tray',
+  'toolbar-count',
+  'masonry',
+  'reduced-motion',
+  'export-panel',
+  'share-panel',
+  'options-panel',
 ] as const
 export const VARIANTS = ['light', 'dark'] as const
 export const LOCALES = ['fr', 'en', 'pseudo'] as const
 export type Screen = (typeof SCREENS)[number]
 
-export const baseline = (screen: Screen, locale: (typeof LOCALES)[number], variant: (typeof VARIANTS)[number]): string => `${screen}-${locale}-${variant}.png`
+export const baseline = (
+  screen: Screen,
+  locale: (typeof LOCALES)[number],
+  variant: (typeof VARIANTS)[number],
+): string => `${screen}-${locale}-${variant}.png`

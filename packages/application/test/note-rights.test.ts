@@ -13,7 +13,10 @@ describe('editRights', () => {
   })
   it('is disabled for a frozen idea, with the reason, for everyone', () => {
     expect(editRights({ mine: true, frozen: true }, ctx)).toEqual({ shown: true, reason: 'frozen' })
-    expect(editRights({ mine: false, frozen: true }, { ...ctx, moderator: true })).toEqual({ shown: true, reason: 'frozen' })
+    expect(editRights({ mine: false, frozen: true }, { ...ctx, moderator: true })).toEqual({
+      shown: true,
+      reason: 'frozen',
+    })
   })
   it('is disabled on a locked board except for a facilitator', () => {
     expect(editRights(mine, { ...ctx, locked: true })).toEqual({ shown: true, reason: 'locked' })
@@ -71,11 +74,19 @@ describe('unpublishVotes', () => {
   })
   it('ignores the clusters of the board when the idea is in none', () => {
     const lone = note('a', null, 2)
-    expect(unpublishVotes(lone, [lone, note('b', 'g', 0), note('c', 'g', 0)], [{ id: 'g', votes: 9 }])).toEqual({ removed: 2, held: 2 })
+    expect(unpublishVotes(lone, [lone, note('b', 'g', 0), note('c', 'g', 0)], [{ id: 'g', votes: 9 }])).toEqual({
+      removed: 2,
+      held: 2,
+    })
   })
   it('only counts the ideas of the cluster, not the others of the board', () => {
     const notes = [note('a', 'g', 1), note('b', 'g', 0), note('x', null, 5), note('y', 'h', 7)]
-    expect(unpublishVotes(notes[0]!, notes, [{ id: 'g', votes: 4 }, { id: 'h', votes: 7 }])).toEqual({ removed: 4, held: 4 })
+    expect(
+      unpublishVotes(notes[0]!, notes, [
+        { id: 'g', votes: 4 },
+        { id: 'h', votes: 7 },
+      ]),
+    ).toEqual({ removed: 4, held: 4 })
   })
   it('never counts negative cluster votes and ignores an unknown cluster', () => {
     const notes = [note('a', 'g', 3), note('b', 'g', 3)]
@@ -86,7 +97,7 @@ describe('unpublishVotes', () => {
 })
 
 describe('unpublishNeedsConfirm', () => {
-  it('asks for votes, a pin, or someone else\'s idea; not for a plain idea of mine', () => {
+  it("asks for votes, a pin, or someone else's idea; not for a plain idea of mine", () => {
     expect(unpublishNeedsConfirm({ mine: true }, 0)).toBe(false)
     expect(unpublishNeedsConfirm({ mine: true }, 1)).toBe(true)
     expect(unpublishNeedsConfirm({ mine: true, pinned: 'x' as never }, 0)).toBe(true)

@@ -6,7 +6,12 @@
  */
 import { type KdfParams, deriveWrapKey } from '@retroboard/crypto'
 
-interface Request { id: number; secret: Uint8Array; salt: Uint8Array; kdf: KdfParams }
+interface Request {
+  id: number
+  secret: Uint8Array
+  salt: Uint8Array
+  kdf: KdfParams
+}
 
 self.onmessage = async (event: MessageEvent<Request>) => {
   const { id, secret, salt, kdf } = event.data

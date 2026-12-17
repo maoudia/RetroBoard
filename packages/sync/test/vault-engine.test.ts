@@ -4,7 +4,13 @@ import { type MemoryTarget, createMemoryTarget } from '@retroboard/testkit'
 import { COMPACT_SEGMENTS, RETIRE_AFTER_MS, VaultError, boardStream } from '../src'
 import { INFO, fleet } from './vault-helpers'
 
-const CANARIES = ['CANARY-title-7f3a', 'CANARY-note-91bc', 'CANARY-name-c04e', 'CANARY-team-5d21', 'CANARY-setting-a8f6']
+const CANARIES = [
+  'CANARY-title-7f3a',
+  'CANARY-note-91bc',
+  'CANARY-name-c04e',
+  'CANARY-team-5d21',
+  'CANARY-setting-a8f6',
+]
 
 async function started(target: MemoryTarget = createMemoryTarget()) {
   const f = await fleet(target)
@@ -25,7 +31,10 @@ describe('two devices on one target', () => {
     const seen = await b.sync()
     expect(seen.pulled).toBe(1)
     expect(b.local.get('library')).toEqual(a.local.get('library'))
-    expect(seen.devices.map((d) => [d.device, d.self])).toEqual([['bbbbbbbbbbbbb', true], ['aaaaaaaaaaaaa', false]])
+    expect(seen.devices.map((d) => [d.device, d.self])).toEqual([
+      ['bbbbbbbbbbbbb', true],
+      ['aaaaaaaaaaaaa', false],
+    ])
     expect(seen.streams).toEqual(['library'])
   })
 
@@ -40,7 +49,10 @@ describe('two devices on one target', () => {
     expect(b.local.applied).toHaveLength(1)
   })
 
-  for (const order of [['a', 'b'], ['b', 'a']] as const) {
+  for (const order of [
+    ['a', 'b'],
+    ['b', 'a'],
+  ] as const) {
     it(`two devices that edit offline end with the same state whichever syncs first (${order.join(' then ')})`, async () => {
       const { a, b } = await started()
       const devices = { a, b }
@@ -48,7 +60,11 @@ describe('two devices on one target', () => {
       b.local.set('library', 'shared', 'from b', '0010-b')
       a.local.set('library', 'only-a', 'a', '0001')
       b.local.set('settings', 'locale', 'fr', '0002')
-      for (const round of [0, 1, 2]) for (const who of order) await devices[who].sync().catch((e: unknown) => { throw new Error(`round ${round}: ${String(e)}`) })
+      for (const round of [0, 1, 2])
+        for (const who of order)
+          await devices[who].sync().catch((e: unknown) => {
+            throw new Error(`round ${round}: ${String(e)}`)
+          })
       expect(a.local.get('library')).toEqual(b.local.get('library'))
       expect(a.local.get('settings')).toEqual(b.local.get('settings'))
       expect(a.local.get('library').shared?.value).toBe('from b')
@@ -60,12 +76,22 @@ describe('two devices on one target', () => {
     const target = createMemoryTarget()
     const f = await fleet(target)
     let lose = true
-    const lossy = { ...target, capabilities: target.capabilities, list: target.list, get: target.get, delete: target.delete, stat: target.stat,
+    const lossy = {
+      ...target,
+      capabilities: target.capabilities,
+      list: target.list,
+      get: target.get,
+      delete: target.delete,
+      stat: target.stat,
       put: async (path: string, bytes: Uint8Array, opts?: { ifMatch?: string }) => {
         const r = await target.put(path, bytes, opts)
-        if (lose && path.startsWith('s/')) { lose = false; throw new TargetError('unreachable') }
+        if (lose && path.startsWith('s/')) {
+          lose = false
+          throw new TargetError('unreachable')
+        }
         return r
-      } }
+      },
+    }
     const a = f.device('aaaaaaaaaaaaa', { target: lossy as never })
     await a.engine.publishInfo(INFO)
     a.local.set('library', 'k', 'v', '0001')
@@ -117,7 +143,11 @@ describe('two devices on one target', () => {
     a.local.set('library', 'one', '1', '0001')
     await a.sync()
     const [path, bytes] = [...target.objects()].find(([p]) => p.endsWith('.rbs'))!
-    for (const broken of [new Uint8Array(0), bytes.slice(0, bytes.length - 1), bytes.map((x, i) => (i === bytes.length - 3 ? x ^ 1 : x))]) {
+    for (const broken of [
+      new Uint8Array(0),
+      bytes.slice(0, bytes.length - 1),
+      bytes.map((x, i) => (i === bytes.length - 3 ? x ^ 1 : x)),
+    ]) {
       await target.put(path, broken)
       const report = await b.sync()
       expect(report.waiting.map((w) => w.path)).toEqual([path])
@@ -140,13 +170,19 @@ describe('two devices on one target', () => {
     a.local.set('identity', 'name', name, '0001')
     a.local.set('workspace', 'team-1', team, '0001')
     a.local.data.set(boardStream('b1'), [{ id: 'e1', data: `sealed:${note}`.split('').reverse().join('') }])
-    for (let i = 0; i < COMPACT_SEGMENTS + 2; i++) { a.local.set('library', `k${i}`, title, `1${String(i).padStart(4, '0')}`); await a.sync() }
+    for (let i = 0; i < COMPACT_SEGMENTS + 2; i++) {
+      a.local.set('library', `k${i}`, title, `1${String(i).padStart(4, '0')}`)
+      await a.sync()
+    }
     b.local.eagerStreams = a.local.eagerStreams
     await b.sync()
     expect(target.objects().size).toBeGreaterThan(10)
     expect([...target.objects().keys()].some((p) => p.endsWith('.rbc'))).toBe(true)
     expect(() => target.assertNoPlaintext(CANARIES)).not.toThrow()
-    for (const path of target.objects().keys()) expect(path).toMatch(/^(info\.json|m\/[a-z0-9]+\.rbm|s\/[a-z2-7]{26}\/([a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs|c-[0-9a-f]{8}\.rbc))$/)
+    for (const path of target.objects().keys())
+      expect(path).toMatch(
+        /^(info\.json|m\/[a-z0-9]+\.rbm|s\/[a-z2-7]{26}\/([a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs|c-[0-9a-f]{8}\.rbc))$/,
+      )
   })
 })
 
@@ -203,26 +239,40 @@ describe('info.json in a pass', () => {
     expect(report.info.settings.extra?.value).toBe(true)
     expect(target.objects().has('info.copy-0a1b2c3d.json')).toBe(false)
     expect(target.objects().has('info.copy-ffffffff.json')).toBe(true) // empty: not ready, left alone
-    expect(JSON.parse(new TextDecoder().decode((await target.get('info.json'))!.bytes))).toMatchObject({ settings: { extra: { value: true } } })
+    expect(JSON.parse(new TextDecoder().decode((await target.get('info.json'))!.bytes))).toMatchObject({
+      settings: { extra: { value: true } },
+    })
   })
 
   it('writes info.json again on a precondition failure after another device wrote it between read and write', async () => {
     const { a, target } = await started()
     await a.sync()
     a.memory.current!.info = { ...INFO, settings: { x: { value: 0, updatedTime: 3 } } }
-    await target.put('info.json', new TextEncoder().encode(JSON.stringify({ ...INFO, settings: { n: { value: 1, updatedTime: 7 } } })))
+    await target.put(
+      'info.json',
+      new TextEncoder().encode(JSON.stringify({ ...INFO, settings: { n: { value: 1, updatedTime: 7 } } })),
+    )
     const real = target.put.bind(target)
     let raced = false
     target.put = async (path, bytes, opts) => {
       if (path === 'info.json' && !raced) {
         raced = true
-        await real('info.json', new TextEncoder().encode(JSON.stringify({ ...INFO, settings: { n: { value: 1, updatedTime: 7 }, m: { value: 2, updatedTime: 8 } } })))
+        await real(
+          'info.json',
+          new TextEncoder().encode(
+            JSON.stringify({ ...INFO, settings: { n: { value: 1, updatedTime: 7 }, m: { value: 2, updatedTime: 8 } } }),
+          ),
+        )
         throw new TargetError('precondition-failed')
       }
       return real(path, bytes, opts)
     }
     await a.engine.sync()
-    expect(Object.keys(JSON.parse(new TextDecoder().decode((await target.get('info.json'))!.bytes)).settings)).toEqual(['m', 'n', 'x'])
+    expect(Object.keys(JSON.parse(new TextDecoder().decode((await target.get('info.json'))!.bytes)).settings)).toEqual([
+      'm',
+      'n',
+      'x',
+    ])
   })
 })
 
@@ -264,7 +314,9 @@ describe('streams and checkpoints', () => {
     a.local.eagerStreams = b.local.eagerStreams = [boardStream('b1')]
     a.local.addEvents('b1', 'e1', 'e2')
     b.local.addEvents('b1', 'e2', 'e3')
-    await a.sync(); await b.sync(); await a.sync()
+    await a.sync()
+    await b.sync()
+    await a.sync()
     expect(a.local.events('b1')).toEqual(['e1', 'e2', 'e3'])
     expect(b.local.events('b1')).toEqual(['e1', 'e2', 'e3'])
   })
@@ -282,7 +334,10 @@ describe('streams and checkpoints', () => {
   })
 
   async function manySegments(a: Awaited<ReturnType<typeof started>>['a'], count: number, from = 0) {
-    for (let i = from; i < from + count; i++) { a.local.set('library', `k${i}`, `v${i}`, `1${String(i).padStart(4, '0')}`); await a.sync() }
+    for (let i = from; i < from + count; i++) {
+      a.local.set('library', `k${i}`, `v${i}`, `1${String(i).padStart(4, '0')}`)
+      await a.sync()
+    }
   }
 
   it('compacts its own segments into a checkpoint, keeps them 24 hours, then deletes them and the manifest stops naming them', async () => {
@@ -318,7 +373,11 @@ describe('streams and checkpoints', () => {
 
   it('keeps the previous checkpoint beside the new one and deletes the one before', async () => {
     const { a, target, clock } = await started()
-    for (let round = 0; round < 3; round++) { await manySegments(a, COMPACT_SEGMENTS + 1, round * 100); clock.now += RETIRE_AFTER_MS + 1; await a.sync() }
+    for (let round = 0; round < 3; round++) {
+      await manySegments(a, COMPACT_SEGMENTS + 1, round * 100)
+      clock.now += RETIRE_AFTER_MS + 1
+      await a.sync()
+    }
     expect([...target.objects().keys()].filter((p) => p.endsWith('.rbc'))).toHaveLength(2)
     expect(a.memory.current?.own.checkpoints).toHaveLength(2)
   })
@@ -390,9 +449,17 @@ describe('a target that commits a whole pass at once (change user-drive-storage,
     let flushes = 0
     const target: MemoryTarget = {
       ...inner,
-      objects: inner.objects.bind(inner), list: inner.list.bind(inner), get: inner.get.bind(inner), stat: inner.stat.bind(inner),
-      async put(path, bytes, opts) { staged.push(() => inner.put(path, bytes, opts)); return { etag: 'staged' } },
-      async delete(path) { staged.push(() => inner.delete(path)) },
+      objects: inner.objects.bind(inner),
+      list: inner.list.bind(inner),
+      get: inner.get.bind(inner),
+      stat: inner.stat.bind(inner),
+      async put(path, bytes, opts) {
+        staged.push(() => inner.put(path, bytes, opts))
+        return { etag: 'staged' }
+      },
+      async delete(path) {
+        staged.push(() => inner.delete(path))
+      },
       async flush() {
         flushes += 1
         const writes = staged.splice(0)
@@ -400,7 +467,14 @@ describe('a target that commits a whole pass at once (change user-drive-storage,
         for (const write of writes) await write()
       },
     }
-    return { target, inner, refuse: (on: boolean) => { refuse = on }, flushes: () => flushes }
+    return {
+      target,
+      inner,
+      refuse: (on: boolean) => {
+        refuse = on
+      },
+      flushes: () => flushes,
+    }
   }
 
   it('flushes after publishing and after each pass, and forgets a pass whose commit was refused', async () => {

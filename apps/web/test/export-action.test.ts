@@ -6,7 +6,13 @@ import { dayOf, FILE_KINDS, fileName, kindOf, slugOf } from '../app/utils/file-k
 import { openSealedFile, parseSealed, unsealText } from '../app/utils/sealed-file'
 
 const FAST = { id: 'pbkdf2-sha256', iterations: 600_000 } as const
-const words = { saved: (n: string) => `saved ${n}`, saveFailed: 'save failed', copied: 'copied', copyFailed: 'copy failed', weakPassphrase: 'too short' }
+const words = {
+  saved: (n: string) => `saved ${n}`,
+  saveFailed: 'save failed',
+  copied: 'copied',
+  copyFailed: 'copy failed',
+  weakPassphrase: 'too short',
+}
 const setup = (ports: Partial<ExportPorts> = {}) => {
   const all = { save: vi.fn(), writeText: vi.fn(async () => {}), writeRich: vi.fn(async () => {}), ...ports }
   const notify = vi.fn()
@@ -42,7 +48,11 @@ describe('the shared export action', () => {
   })
 
   it('says a save that failed', () => {
-    const { notify, actions } = setup({ save: () => { throw new Error('no') } })
+    const { notify, actions } = setup({
+      save: () => {
+        throw new Error('no')
+      },
+    })
     expect(actions.save(file)).toBe(false)
     expect(notify).toHaveBeenCalledWith('save failed', 'warn')
   })
@@ -56,7 +66,12 @@ describe('the shared export action', () => {
     expect(notify).toHaveBeenNthCalledWith(1, 'copied', 'ok')
     expect(notify).toHaveBeenNthCalledWith(2, 'link copied', 'ok')
 
-    const refused = setup({ writeText: async () => { throw new Error('denied') }, writeRich: undefined })
+    const refused = setup({
+      writeText: async () => {
+        throw new Error('denied')
+      },
+      writeRich: undefined,
+    })
     expect(await refused.actions.copy({ text: 't', html: '<b>t</b>' })).toBe(false)
     expect(refused.notify).toHaveBeenCalledWith('copy failed', 'warn')
   })
@@ -92,7 +107,10 @@ describe('the shared export action', () => {
   it('seals binary files byte for byte', async () => {
     const { actions } = setup()
     const bytes = new Uint8Array([0, 255, 1, 128])
-    const sealed = (await actions.protect({ name: 'a.sqlite', content: bytes, mime: 'application/vnd.sqlite3' }, 'a long passphrase'))!
+    const sealed = (await actions.protect(
+      { name: 'a.sqlite', content: bytes, mime: 'application/vnd.sqlite3' },
+      'a long passphrase',
+    ))!
     const opened = await openSealedFile(parseSealed(sealed.content as string)!, 'a long passphrase')
     expect([...opened!.content]).toEqual([...bytes])
   }, 30_000)
@@ -100,14 +118,25 @@ describe('the shared export action', () => {
   it('reads a text that is not sealed as itself, and refuses parameters below the floor', async () => {
     expect(await unsealText('{"a":1}', '')).toBe('{"a":1}')
     expect(parseSealed('nope')).toBeNull()
-    const weak = { format: 'retroboard-sealed', version: 1, name: 'a', mime: 'b', salt: 'c', data: 'd', kdf: { id: 'pbkdf2-sha256', iterations: 1 } }
+    const weak = {
+      format: 'retroboard-sealed',
+      version: 1,
+      name: 'a',
+      mime: 'b',
+      salt: 'c',
+      data: 'd',
+      kdf: { id: 'pbkdf2-sha256', iterations: 1 },
+    }
     expect(parseSealed(JSON.stringify(weak))).toBeNull()
   })
 })
 
 describe('guard: one save path (change export-consolidation)', () => {
   const root = join(import.meta.dirname, '..', 'app')
-  const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(join(dir, e.name)) : /\.(ts|vue)$/.test(e.name) ? [join(dir, e.name)] : []))
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? sources(join(dir, e.name)) : /\.(ts|vue)$/.test(e.name) ? [join(dir, e.name)] : [],
+    )
   /** The composable that is the shared action, and the composition root that builds the ports. */
   const ALLOWED = ['composables/useExportAction.ts', 'plugins/ports.client.ts']
 

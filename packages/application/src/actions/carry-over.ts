@@ -7,13 +7,21 @@ import { type ActionStatusName, type ImportedAction, LIMITS } from '@retroboard/
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
 
-export interface OwnerSuggestion { name: string; source: 'present' | 'history' | 'custom' }
+export interface OwnerSuggestion {
+  name: string
+  source: 'present' | 'history' | 'custom'
+}
 
 /**
  * Connected participants first, then owners used before, then the typed text ("Use 'Carla'")
  * when it matches nobody exactly. Matching ignores case and accents.
  */
-export function suggestOwners(query: string, present: readonly string[], history: readonly string[], max = 8): OwnerSuggestion[] {
+export function suggestOwners(
+  query: string,
+  present: readonly string[],
+  history: readonly string[],
+  max = 8,
+): OwnerSuggestion[] {
   const q = fold(query)
   const seen = new Set<string>()
   const out: OwnerSuggestion[] = []
@@ -57,13 +65,21 @@ export function parseCsv(text: string): string[][] {
   for (let i = 0; i < src.length; i++) {
     const c = src[i]!
     if (quoted) {
-      if (c === '"' && src[i + 1] === '"') { field += '"'; i++ }
-      else if (c === '"') quoted = false
+      if (c === '"' && src[i + 1] === '"') {
+        field += '"'
+        i++
+      } else if (c === '"') quoted = false
       else field += c
     } else if (c === '"') quoted = true
-    else if (c === ',' || c === ';') { row.push(field); field = '' }
-    else if (c === '\n' || c === '\r') { // CRLF makes one blank row, dropped below
-      row.push(field); rows.push(row); row = []; field = ''
+    else if (c === ',' || c === ';') {
+      row.push(field)
+      field = ''
+    } else if (c === '\n' || c === '\r') {
+      // CRLF makes one blank row, dropped below
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
     } else field += c
   }
   row.push(field)
@@ -75,16 +91,33 @@ export function parseCsv(text: string): string[][] {
 const unprotect = (v: string) => (/^'[=+\-@]/.test(v) ? v.slice(1) : v)
 // The text is cut to 10 characters first, so a match is the whole text.
 const DATE = /\d{4}-\d{2}-\d{2}/
-const clean = (text: string, owner: string, status: ActionStatusName, due: string | undefined, from?: string): ImportedAction | null => {
+const clean = (
+  text: string,
+  owner: string,
+  status: ActionStatusName,
+  due: string | undefined,
+  from?: string,
+): ImportedAction | null => {
   const t = unprotect(text).trim().slice(0, LIMITS.actionText)
   if (!t) return null
   const d = due?.trim().slice(0, 10)
-  return { text: t, owner: unprotect(owner).trim().slice(0, LIMITS.actionOwner), status, ...(d && DATE.test(d) ? { due: d } : {}), ...(from ? { from: from.slice(0, LIMITS.boardTitle) } : {}) }
+  return {
+    text: t,
+    owner: unprotect(owner).trim().slice(0, LIMITS.actionOwner),
+    status,
+    ...(d && DATE.test(d) ? { due: d } : {}),
+    ...(from ? { from: from.slice(0, LIMITS.boardTitle) } : {}),
+  }
 }
 
-export interface CarryOverOptions { openOnly?: boolean; from?: string }
+export interface CarryOverOptions {
+  openOnly?: boolean
+  from?: string
+}
 const finish = (items: (ImportedAction | null)[], o: CarryOverOptions) =>
-  items.filter((i): i is ImportedAction => !!i && (!o.openOnly || (i.status !== 'done' && i.status !== 'dropped'))).slice(0, LIMITS.maxImport)
+  items
+    .filter((i): i is ImportedAction => !!i && (!o.openOnly || (i.status !== 'done' && i.status !== 'dropped')))
+    .slice(0, LIMITS.maxImport)
 
 const HEADERS = {
   text: ['summary', 'action', 'actions', 'text', 'titre', 'resume', 'title'],
@@ -100,19 +133,39 @@ export function actionsFromCsv(text: string, o: CarryOverOptions = {}): Imported
   const idx = (names: string[]) => head.findIndex((h) => names.includes(fold(h)))
   const col = { text: idx(HEADERS.text), owner: idx(HEADERS.owner), status: idx(HEADERS.status), due: idx(HEADERS.due) }
   if (col.text < 0) return null
-  return finish(rows.map((r) => clean(r[col.text] ?? '', r[col.owner] ?? '', mapStatus(r[col.status]), r[col.due], o.from)), o)
+  return finish(
+    rows.map((r) => clean(r[col.text] ?? '', r[col.owner] ?? '', mapStatus(r[col.status]), r[col.due], o.from)),
+    o,
+  )
 }
 
 /** Actions from our JSON export (or a bare array of actions). Null when the shape is not recognised. */
 export function actionsFromJson(text: string, o: CarryOverOptions = {}): ImportedAction[] | null {
   let raw: unknown = null
-  try { raw = JSON.parse(text) } catch { /* not JSON: raw stays null and nothing is recognised */ }
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    /* not JSON: raw stays null and nothing is recognised */
+  }
   const list = Array.isArray(raw) ? raw : (raw as { actions?: unknown } | null)?.actions
   if (!Array.isArray(list)) return null
-  const from = o.from ?? (typeof (raw as { settings?: { title?: unknown } }).settings?.title === 'string' ? (raw as { settings: { title: string } }).settings.title : undefined)
-  return finish(list.map((a: Record<string, unknown>) => {
-    if (!a || typeof a.text !== 'string') return null
-    const status = typeof a.status === 'string' ? mapStatus(a.status) : a.done === true ? 'done' : 'todo'
-    return clean(a.text, typeof a.owner === 'string' ? a.owner : '', status, typeof a.due === 'string' ? a.due : undefined, from)
-  }), { ...o, from })
+  const from =
+    o.from ??
+    (typeof (raw as { settings?: { title?: unknown } }).settings?.title === 'string'
+      ? (raw as { settings: { title: string } }).settings.title
+      : undefined)
+  return finish(
+    list.map((a: Record<string, unknown>) => {
+      if (!a || typeof a.text !== 'string') return null
+      const status = typeof a.status === 'string' ? mapStatus(a.status) : a.done === true ? 'done' : 'todo'
+      return clean(
+        a.text,
+        typeof a.owner === 'string' ? a.owner : '',
+        status,
+        typeof a.due === 'string' ? a.due : undefined,
+        from,
+      )
+    }),
+    { ...o, from },
+  )
 }

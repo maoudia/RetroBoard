@@ -4,7 +4,13 @@
  * and the library persists here before any target is connected. The same documents are what group 2 mirrors to a target.
  */
 import {
-  EMPTY_LIBRARY, type Library, type LibraryRecord, type LibraryStorePort, type SyncTargetPort, TargetError, parseLibraryRecord,
+  EMPTY_LIBRARY,
+  type Library,
+  type LibraryRecord,
+  type LibraryStorePort,
+  type SyncTargetPort,
+  TargetError,
+  parseLibraryRecord,
 } from '@retroboard/application'
 import { type Bytes, type VaultKeys, deriveVaultKeys, fromUtf8, openObject, sealObject, utf8 } from '@retroboard/crypto'
 
@@ -27,7 +33,11 @@ export function createLocalVault(target: SyncTargetPort, localKey: () => Promise
   async function place(name: string) {
     const ks = await vaultKeys()
     const id = await ks.streamId(name)
-    return { path: `s/${id}/local.rbs`, binding: { pathClass: 'seg', stream: id } as const, key: name === 'library' ? await ks.library() : await ks.stream(id) }
+    return {
+      path: `s/${id}/local.rbs`,
+      binding: { pathClass: 'seg', stream: id } as const,
+      key: name === 'library' ? await ks.library() : await ks.stream(id),
+    }
   }
   async function read(name: string) {
     const { path, binding, key } = await place(name)
@@ -35,7 +45,11 @@ export function createLocalVault(target: SyncTargetPort, localKey: () => Promise
     if (!got) return null
     const opened = await openObject(key, binding, got.bytes)
     if (!opened) return { value: null, etag: got.etag }
-    try { return { value: JSON.parse(fromUtf8(opened)) as unknown, etag: got.etag } } catch { return { value: null, etag: got.etag } }
+    try {
+      return { value: JSON.parse(fromUtf8(opened)) as unknown, etag: got.etag }
+    } catch {
+      return { value: null, etag: got.etag }
+    }
   }
   return {
     read,
@@ -70,7 +84,9 @@ export function toLibrary(value: unknown): Library {
 /** The library port over the local vault. */
 export function createLibraryStore(vault: LocalVault): LibraryStorePort {
   return {
-    async load() { return toLibrary((await vault.read('library'))?.value) },
+    async load() {
+      return toLibrary((await vault.read('library'))?.value)
+    },
     async update(fn) {
       let result: Library = EMPTY_LIBRARY
       await vault.update('library', (current) => {

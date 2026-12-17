@@ -22,7 +22,11 @@ test.describe('operable without dragging (WCAG 2.5.7)', () => {
     await page.keyboard.press('Enter')
     await page.getByTestId('group-bulk-go').click()
 
-    await expect(page.locator('[data-testid^="group-"]:not([data-testid^="group-with-"]):not([data-testid^="group-onto-"])').first()).toBeVisible()
+    await expect(
+      page
+        .locator('[data-testid^="group-"]:not([data-testid^="group-with-"]):not([data-testid^="group-onto-"])')
+        .first(),
+    ).toBeVisible()
     await expect(noteByText(page, 'Gamma')).toBeVisible()
     await expect(noteByText(page, 'Alpha')).toHaveCount(0) // stacked in the cluster
   })
@@ -38,7 +42,9 @@ test.describe('operable without dragging (WCAG 2.5.7)', () => {
       await page.locator('[data-testid^="group-with-"]').click({ timeout: 2000 })
     }).toPass({ timeout: 10_000 })
     await expect(page.locator('[data-testid^="group-onto-"]').first()).toBeVisible()
-    const found = (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
     await page.locator('[data-testid^="group-onto-"]').filter({ hasText: 'Two' }).click()
     await page.getByTestId('group-bulk-go').click()
@@ -54,7 +60,10 @@ test.describe('operable without dragging (WCAG 2.5.7)', () => {
     await toGroup.click()
     await page.getByTestId('group-bulk-go').click()
     await expect(noteByText(page, 'Three')).toHaveCount(0)
-    await page.locator('[data-testid^="group-"]:not([data-testid^="group-with-"]):not([data-testid^="group-onto-"])').first().click()
+    await page
+      .locator('[data-testid^="group-"]:not([data-testid^="group-with-"]):not([data-testid^="group-onto-"])')
+      .first()
+      .click()
     await expect(page.getByTestId('group-panel').locator('article.note')).toHaveCount(3)
   })
 
@@ -65,7 +74,10 @@ test.describe('operable without dragging (WCAG 2.5.7)', () => {
     const menu = noteByText(page, 'Mover').locator('[data-testid^="note-menu-"]')
     await menu.focus()
     await page.keyboard.press('Enter')
-    const toColumn = page.getByRole('menuitem').filter({ hasText: /^\s*Stop\s*$/ }).first()
+    const toColumn = page
+      .getByRole('menuitem')
+      .filter({ hasText: /^\s*Stop\s*$/ })
+      .first()
     await expect(toColumn).toBeVisible()
     await toColumn.focus()
     await page.keyboard.press('Enter')
@@ -74,7 +86,10 @@ test.describe('operable without dragging (WCAG 2.5.7)', () => {
     const title0 = await column(page, 0).locator('h2, h3').first().innerText()
     await column(page, 0).locator('[data-testid^="col-menu-"]').focus()
     await page.keyboard.press('Enter')
-    const right = page.getByRole('menuitem').filter({ hasText: /droite|right/i }).first()
+    const right = page
+      .getByRole('menuitem')
+      .filter({ hasText: /droite|right/i })
+      .first()
     await right.focus()
     await page.keyboard.press('Enter')
     await expect(column(page, 1).locator('h2, h3').first()).toHaveText(title0)

@@ -103,10 +103,50 @@ const KEY = 'retroboard:settings'
 
 export const AVATAR_HUES = [8, 32, 52, 140, 175, 210, 260, 320] as const
 export const DEFAULTS: LocalSettings = {
-  ambient: true, presentGroups: true, linkColumns: true, collapseButtons: false, motion: 'auto', density: 'comfortable', sound: false, celebrations: true,
-  variant: 'theme', defaultTheme: null, avatarHue: 210, locale: 'auto', browserAgents: false,
-  retentionDays: -1, shareCursor: true, showCursors: true, p2p: true, shortcuts: true, keyHints: true,
-  phaseWarning: true, notifyPos: 'center', uiMode: 'simple', presenterHideMenus: true, stepperTime: 'elapsed', ringTime: 'remaining', systemNotify: false, notifyOffer: 'new', attnCats: {}, attnDndUntil: 0, attnPrivacy: 'private', attentionBlink: false, chatSide: 'right', chatDock: 'snap', chatPlace: DEFAULT_PLACE, chatStatus: true, votedSort: 'votes', saveJoinedBoards: false, announcePublish: false, persona: '', gravatar: '', slackWebhook: '', aiProvider: '', aiUrl: '', companion: '',
+  ambient: true,
+  presentGroups: true,
+  linkColumns: true,
+  collapseButtons: false,
+  motion: 'auto',
+  density: 'comfortable',
+  sound: false,
+  celebrations: true,
+  variant: 'theme',
+  defaultTheme: null,
+  avatarHue: 210,
+  locale: 'auto',
+  browserAgents: false,
+  retentionDays: -1,
+  shareCursor: true,
+  showCursors: true,
+  p2p: true,
+  shortcuts: true,
+  keyHints: true,
+  phaseWarning: true,
+  notifyPos: 'center',
+  uiMode: 'simple',
+  presenterHideMenus: true,
+  stepperTime: 'elapsed',
+  ringTime: 'remaining',
+  systemNotify: false,
+  notifyOffer: 'new',
+  attnCats: {},
+  attnDndUntil: 0,
+  attnPrivacy: 'private',
+  attentionBlink: false,
+  chatSide: 'right',
+  chatDock: 'snap',
+  chatPlace: DEFAULT_PLACE,
+  chatStatus: true,
+  votedSort: 'votes',
+  saveJoinedBoards: false,
+  announcePublish: false,
+  persona: '',
+  gravatar: '',
+  slackWebhook: '',
+  aiProvider: '',
+  aiUrl: '',
+  companion: '',
 }
 
 /** Personal, local-only preferences. Nothing here is sent to the server. */
@@ -137,6 +177,8 @@ export const useSettingsStore = defineStore('settings', () => {
     apply()
   }
   /** Back to the default place of the chat button: the right edge, in the lower third, snapping. */
-  function resetChatPlace() { patch({ chatDock: 'snap', chatPlace: { ...DEFAULT_PLACE } }) }
+  function resetChatPlace() {
+    patch({ chatDock: 'snap', chatPlace: { ...DEFAULT_PLACE } })
+  }
   return { s, apply, applyLocale, patch, resetChatPlace }
 })

@@ -4,9 +4,28 @@ import { axe, createBoard, enterName, setOneFacilitator, settle } from './helper
 /** One-minute phases (the protocol minimum); the tests move the page clock instead of waiting. */
 async function startShortAgenda(page: Page, firstMinutes = 1) {
   await page.evaluate((first) => {
-    const app = (document.getElementById('__nuxt') as unknown as { __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }> } } } } }).__vue_app__
+    const app = (
+      document.getElementById('__nuxt') as unknown as {
+        __vue_app__: {
+          config: {
+            globalProperties: {
+              $pinia: {
+                _s: Map<string, { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void } }>
+              }
+            }
+          }
+        }
+      }
+    ).__vue_app__
     const board = app.config.globalProperties.$pinia._s.get('board')!
-    board.commands.setAgenda([{ kind: 'write', minutes: first }, { kind: 'group', minutes: 5 }, { kind: 'vote', minutes: 5 }], { rules: false, autoPublish: false })
+    board.commands.setAgenda(
+      [
+        { kind: 'write', minutes: first },
+        { kind: 'group', minutes: 5 },
+        { kind: 'vote', minutes: 5 },
+      ],
+      { rules: false, autoPublish: false },
+    )
     board.commands.startAgenda()
   }, firstMinutes)
 }
@@ -53,7 +72,9 @@ test.describe('phase end popup', () => {
 
     await expect(page.getByTestId('phase-end')).toBeVisible()
     await settle(page) // contrast on settled frames: a transition in flight blends colours
-    expect((await axe(page).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+    expect(
+      (await axe(page).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([])
 
     await page.getByTestId('phase-end-next').click()
     await expect(page.getByTestId('phase-end')).toHaveCount(0)
@@ -99,7 +120,7 @@ test.describe('phase end popup', () => {
     await expect(page.getByTestId('agenda-phase')).toHaveText('Écriture')
     await page.waitForTimeout(1200)
     await page.clock.fastForward(2 * 60_000 + 5_000)
-    await expect(page.locator('.toasts')).toContainText('Plus qu\'une minute pour Écriture')
+    await expect(page.locator('.toasts')).toContainText("Plus qu'une minute pour Écriture")
     await expect(page.getByTestId('phase-end')).toHaveCount(0)
 
     await page.getByTestId('btn-profile').click()
@@ -111,7 +132,7 @@ test.describe('phase end popup', () => {
     await page.waitForTimeout(1200)
     await page.clock.fastForward(4 * 60_000 + 5_000)
     await page.waitForTimeout(800)
-    await expect(page.locator('.toasts')).not.toContainText('Plus qu\'une minute')
+    await expect(page.locator('.toasts')).not.toContainText("Plus qu'une minute")
   })
 
   test('a started phase is announced on open boards only', async ({ page, browser }) => {
@@ -141,9 +162,14 @@ test.describe('phase end popup', () => {
       const calls: string[][] = []
       class FakeNotification {
         static permission: NotificationPermission = 'default'
-        static requestPermission = async () => { FakeNotification.permission = 'granted'; return 'granted' as NotificationPermission }
+        static requestPermission = async () => {
+          FakeNotification.permission = 'granted'
+          return 'granted' as NotificationPermission
+        }
         onclick: (() => void) | null = null
-        constructor(title: string, opts?: { body?: string }) { calls.push([title, opts?.body ?? '']) }
+        constructor(title: string, opts?: { body?: string }) {
+          calls.push([title, opts?.body ?? ''])
+        }
         close() {}
       }
       ;(window as unknown as { Notification: unknown; __notes: string[][] }).Notification = FakeNotification
@@ -173,7 +199,10 @@ test.describe('phase end popup', () => {
     await page.clock.fastForward(6 * 60_000)
     // The attention model groups by category (timer, phase) and keeps the text generic (change attention-and-notifications).
     await expect.poll(() => page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes.length)).toBe(2)
-    expect(await page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes.map((n) => n[0]))).toEqual(['La phase a changé', 'Point sur le minuteur'])
+    expect(await page.evaluate(() => (window as unknown as { __notes: string[][] }).__notes.map((n) => n[0]))).toEqual([
+      'La phase a changé',
+      'Point sur le minuteur',
+    ])
   })
 })
 

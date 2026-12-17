@@ -7,11 +7,30 @@
  * Objects other devices wrote are never trusted: a file that is empty, of another size than its manifest says, or that does
  * not authenticate is "not ready" (a sync client may still be writing it) and is retried with a backoff, never deleted.
  */
-import { INFO_PATH, checkpointPath, isInfoCopy, manifestPath, parseManifestPath, segmentPath, streamPrefix } from './names'
+import {
+  INFO_PATH,
+  checkpointPath,
+  isInfoCopy,
+  manifestPath,
+  parseManifestPath,
+  segmentPath,
+  streamPrefix,
+} from './names'
 import { type InfoDoc, READER_VERSION, infoTime, mergeInfo, parseInfo, sameInfo } from './info'
 import {
-  type CheckpointRef, type EngineMemory, type Manifest, type MemoryPort, type PendingSegment, type SegmentRef, type StreamCodec,
-  type VaultCrypto, VaultError, type VaultLocal, type VaultObject, type VaultTarget, emptyMemory,
+  type CheckpointRef,
+  type EngineMemory,
+  type Manifest,
+  type MemoryPort,
+  type PendingSegment,
+  type SegmentRef,
+  type StreamCodec,
+  type VaultCrypto,
+  VaultError,
+  type VaultLocal,
+  type VaultObject,
+  type VaultTarget,
+  emptyMemory,
 } from './types'
 
 export const COMPACT_SEGMENTS = 20
@@ -42,7 +61,12 @@ export interface EngineOptions {
   readonly random: () => string
 }
 
-export interface DeviceInfo { readonly device: string; readonly name: string; readonly updatedAt: number; readonly self: boolean }
+export interface DeviceInfo {
+  readonly device: string
+  readonly name: string
+  readonly updatedAt: number
+  readonly self: boolean
+}
 
 export type SyncWarning = 'rollback' | 'duplicate-manifest' | 'unreadable-manifest'
 
@@ -96,26 +120,60 @@ const byPath = (a: { path: string }, b: { path: string }): number => (a.path < b
 /** What every caller does with it is look for fields, so a value that is not an object (a number, an array, null) has none and is refused there. */
 function parseJson(text: string): Record<string, unknown> | null {
   // Stryker disable next-line BlockStatement: undefined and null are both refused by every caller
-  try { return JSON.parse(text) as Record<string, unknown> | null } catch { return null }
+  try {
+    return JSON.parse(text) as Record<string, unknown> | null
+  } catch {
+    return null
+  }
 }
 
 const isNum = (v: unknown): v is number => Number.isFinite(v)
 
 export function parseManifest(text: string): Manifest | null {
   const v = parseJson(text)
-  if (!v || v.v !== 1 || typeof v.device !== 'string' || typeof v.name !== 'string' || !isNum(v.seq) || !isNum(v.updatedAt)) return null
+  if (
+    !v ||
+    v.v !== 1 ||
+    typeof v.device !== 'string' ||
+    typeof v.name !== 'string' ||
+    !isNum(v.seq) ||
+    !isNum(v.updatedAt)
+  )
+    return null
   if (!Array.isArray(v.segments) || !Array.isArray(v.checkpoints)) return null
   const segments: SegmentRef[] = []
   for (const s of v.segments as Record<string, unknown>[]) {
-    if (typeof s?.path !== 'string' || typeof s.stream !== 'string' || !isNum(s.size) || !isNum(s.seq) || !isNum(s.at)) return null
-    segments.push({ path: s.path, stream: s.stream, size: s.size, seq: s.seq, at: s.at, ...(isNum(s.retiredAt) ? { retiredAt: s.retiredAt } : {}) })
+    if (typeof s?.path !== 'string' || typeof s.stream !== 'string' || !isNum(s.size) || !isNum(s.seq) || !isNum(s.at))
+      return null
+    segments.push({
+      path: s.path,
+      stream: s.stream,
+      size: s.size,
+      seq: s.seq,
+      at: s.at,
+      ...(isNum(s.retiredAt) ? { retiredAt: s.retiredAt } : {}),
+    })
   }
   const checkpoints: CheckpointRef[] = []
   for (const c of v.checkpoints as Record<string, unknown>[]) {
     const covers = c?.covers as Record<string, unknown> | undefined
-    if (typeof c?.path !== 'string' || typeof c.stream !== 'string' || !isNum(c.size) || !isNum(c.at) || typeof covers !== 'object' || covers === null) return null
+    if (
+      typeof c?.path !== 'string' ||
+      typeof c.stream !== 'string' ||
+      !isNum(c.size) ||
+      !isNum(c.at) ||
+      typeof covers !== 'object' ||
+      covers === null
+    )
+      return null
     if (!Object.values(covers).every(isNum)) return null
-    checkpoints.push({ path: c.path, stream: c.stream, size: c.size, at: c.at, covers: covers as Record<string, number> })
+    checkpoints.push({
+      path: c.path,
+      stream: c.stream,
+      size: c.size,
+      at: c.at,
+      covers: covers as Record<string, number>,
+    })
   }
   return { v: 1, device: v.device, name: v.name, seq: v.seq, updatedAt: v.updatedAt, segments, checkpoints }
 }
@@ -146,7 +204,8 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
   function absorb(mem: EngineMemory, stream: string, tokens: Readonly<Record<string, string>>): void {
     const known = (mem.known[stream] ??= {})
     // Stryker disable next-line EqualityOperator: storing an equal token changes nothing
-    for (const [key, token] of Object.entries(tokens)) if (known[key] === undefined || token > known[key]) known[key] = token
+    for (const [key, token] of Object.entries(tokens))
+      if (known[key] === undefined || token > known[key]) known[key] = token
   }
 
   // ---- info.json ----
@@ -158,7 +217,10 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       const main = listed.find((o) => o.path === INFO_PATH)
       const copies = listed.filter((o) => isInfoCopy(o.path))
       if (!main && copies.length === 0) throw new VaultError('missing')
-      if (main && copies.length === 0 && mem.info && main.etag === mem.infoEtag) { report.info = base; return }
+      if (main && copies.length === 0 && mem.info && main.etag === mem.infoEtag) {
+        report.info = base
+        return
+      }
       const accepted: { path: string; info: InfoDoc }[] = []
       let remoteMain: InfoDoc | null = null
       for (const o of main ? [main, ...copies] : copies) {
@@ -167,7 +229,10 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
         if (!doc) continue
         if (doc.minReader > READER_VERSION) throw new VaultError('min-reader')
         if (doc.vaultId !== base.vaultId) throw new VaultError('wrong-vault')
-        if (infoTime(doc) < mem.highestInfoTime) { if (!report.warnings.includes('rollback')) report.warnings.push('rollback'); continue }
+        if (infoTime(doc) < mem.highestInfoTime) {
+          if (!report.warnings.includes('rollback')) report.warnings.push('rollback')
+          continue
+        }
         accepted.push({ path: o.path, info: doc })
         if (o === main) remoteMain = doc
       }
@@ -177,7 +242,11 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       if (stale) {
         try {
           const body = new TextEncoder().encode(JSON.stringify(merged))
-          const put = await target.put(INFO_PATH, body, target.capabilities.conditionalPut === 'etag' ? { ifMatch: main ? main.etag : 'absent' } : undefined)
+          const put = await target.put(
+            INFO_PATH,
+            body,
+            target.capabilities.conditionalPut === 'etag' ? { ifMatch: main ? main.etag : 'absent' } : undefined,
+          )
           etag = put.etag
         } catch (e) {
           // Another device changed it between the read and the write: read again and merge again.
@@ -225,12 +294,21 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       if (mine && !report.warnings.includes('duplicate-manifest')) report.warnings.push('duplicate-manifest')
       if (!mine || doc.seq > mem.manifests[mine]!.doc.seq) newest.set(doc.device, path)
     }
-    for (const path of Object.keys(mem.manifests)) if (![...newest.values()].includes(path)) Reflect.deleteProperty(mem.manifests, path)
+    for (const path of Object.keys(mem.manifests))
+      if (![...newest.values()].includes(path)) Reflect.deleteProperty(mem.manifests, path)
   }
 
-  const remoteDocs = (mem: EngineMemory): Manifest[] => Object.values(mem.manifests).map((m) => m.doc).filter((d) => d.device !== device)
+  const remoteDocs = (mem: EngineMemory): Manifest[] =>
+    Object.values(mem.manifests)
+      .map((m) => m.doc)
+      .filter((d) => d.device !== device)
 
-  function parseBody(text: string, name: string, codec: StreamCodec, key: 'delta' | 'state'): { value: unknown; covers: Record<string, number> } | null {
+  function parseBody(
+    text: string,
+    name: string,
+    codec: StreamCodec,
+    key: 'delta' | 'state',
+  ): { value: unknown; covers: Record<string, number> } | null {
     const v = parseJson(text)
     if (!v || v.v !== 1 || v.stream !== name) return null
     const value = codec.parse(v[key])
@@ -239,13 +317,22 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     return covers ? { value, covers } : null
   }
 
-  async function fetchOpened(mem: EngineMemory, path: string, size: number, cls: 'seg' | 'chk', name: string): Promise<string | null> {
+  async function fetchOpened(
+    mem: EngineMemory,
+    path: string,
+    size: number,
+    cls: 'seg' | 'chk',
+    name: string,
+  ): Promise<string | null> {
     if (backing(mem, path)) return null
     const got = await target.get(path)
     // Not there (the sync client has not delivered it, or a compaction removed it), empty or of another size than the
     // manifest says (half written), or not authentic: not ready, retried later.
     const text = got && got.bytes.length === size ? await crypto.open(cls, await streamId(name), got.bytes) : null
-    if (text === null) { failed(mem, path); return null }
+    if (text === null) {
+      failed(mem, path)
+      return null
+    }
     return text
   }
 
@@ -255,7 +342,9 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     const sm = (mem.streams[name] ??= { covers: {}, applied: [] })
     const docs = remoteDocs(mem)
     // Stryker disable next-line EqualityOperator: paths are unique, so `<` and `<=` give the same order
-    const checkpoints = docs.flatMap((d) => d.checkpoints.filter((c) => c.stream === name)).sort((a, b) => b.at - a.at || (a.path < b.path ? 1 : -1))
+    const checkpoints = docs
+      .flatMap((d) => d.checkpoints.filter((c) => c.stream === name))
+      .sort((a, b) => b.at - a.at || (a.path < b.path ? 1 : -1))
     // The newest checkpoint that can be read; the one before it is kept on the target for exactly this.
     for (const cp of checkpoints) {
       if (cp.path === sm.checkpoint) break
@@ -272,7 +361,9 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       break
     }
     const applied = new Set(sm.applied)
-    const refs = docs.flatMap((d) => d.segments.filter((s) => s.stream === name).map((s) => ({ ...s, device: d.device })))
+    const refs = docs.flatMap((d) =>
+      d.segments.filter((s) => s.stream === name).map((s) => ({ ...s, device: d.device })),
+    )
     // Stryker disable next-line EqualityOperator: paths are unique, so `<` and `<=` give the same order
     refs.sort((a, b) => a.at - b.at || (a.path < b.path ? -1 : 1))
     for (const ref of refs) {
@@ -280,7 +371,10 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       const text = await fetchOpened(mem, ref.path, ref.size, 'seg', name)
       // Stryker disable next-line ConditionalExpression: JSON.parse(null) is null, which parseBody refuses as well
       const body = text === null ? null : parseBody(text, name, codec, 'delta')
-      if (!body) { if (text !== null) failed(mem, ref.path); continue }
+      if (!body) {
+        if (text !== null) failed(mem, ref.path)
+        continue
+      }
       await local.apply(name, body.value)
       absorb(mem, name, codec.index(body.value))
       sm.applied.push(ref.path)
@@ -295,8 +389,13 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
 
   async function writeManifest(mem: EngineMemory): Promise<void> {
     const doc: Manifest = {
-      v: 1, device, name: options.deviceName, seq: mem.own.manifestSeq + 1, updatedAt: options.now(),
-      segments: mem.own.segments, checkpoints: mem.own.checkpoints,
+      v: 1,
+      device,
+      name: options.deviceName,
+      seq: mem.own.manifestSeq + 1,
+      updatedAt: options.now(),
+      segments: mem.own.segments,
+      checkpoints: mem.own.checkpoints,
     }
     await target.put(manifestPath(device), await crypto.seal('man', '', JSON.stringify(doc)))
     mem.own.manifestSeq = doc.seq
@@ -332,7 +431,14 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
       const seq = ++mem.seq
       const at = options.now()
       const body = await crypto.seal('seg', sid, JSON.stringify({ v: 1, stream: name, device, seq, delta: part }))
-      const pending: PendingSegment = { path: segmentPath(sid, device, seq, options.random()), stream: name, seq, size: body.length, at, tokens: codec.index(part) }
+      const pending: PendingSegment = {
+        path: segmentPath(sid, device, seq, options.random()),
+        stream: name,
+        seq,
+        size: body.length,
+        at,
+        tokens: codec.index(part),
+      }
       mem.pending.push(pending)
       await options.memory.save(mem)
       await target.put(pending.path, body, create)
@@ -355,7 +461,8 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     const sm = mem.streams[name]
     if (Object.keys(mem.waiting).some((p) => p.startsWith(streamPrefix(sid)))) return false
     for (const d of remoteDocs(mem)) {
-      for (const s of d.segments) if (s.stream === name && !sm?.applied.includes(s.path) && (sm?.covers[d.device] ?? 0) < s.seq) return false
+      for (const s of d.segments)
+        if (s.stream === name && !sm?.applied.includes(s.path) && (sm?.covers[d.device] ?? 0) < s.seq) return false
     }
     return true
   }
@@ -365,17 +472,26 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     const sid = await streamId(name)
     if (!codec || !fullyApplied(mem, name, sid)) return
     const covers: Record<string, number> = { ...(mem.streams[name]?.covers ?? {}) }
-    for (const d of remoteDocs(mem)) for (const s of d.segments) if (s.stream === name) covers[d.device] = Math.max(covers[d.device] ?? 0, s.seq)
+    for (const d of remoteDocs(mem))
+      for (const s of d.segments) if (s.stream === name) covers[d.device] = Math.max(covers[d.device] ?? 0, s.seq)
     for (const s of mem.own.segments) if (s.stream === name) covers[device] = Math.max(covers[device] ?? 0, s.seq)
-    const body = await crypto.seal('chk', sid, JSON.stringify({ v: 1, stream: name, state: await local.read(name), covers }))
+    const body = await crypto.seal(
+      'chk',
+      sid,
+      JSON.stringify({ v: 1, stream: name, state: await local.read(name), covers }),
+    )
     if (body.length > target.capabilities.maxObjectBytes) return
     const path = checkpointPath(sid, options.random())
     await target.put(path, body, create)
     const now = options.now()
     mem.own.checkpoints.push({ path, stream: name, size: body.length, at: now, covers })
-    mem.own.segments = mem.own.segments.map((s) => (s.stream === name && s.retiredAt === undefined ? { ...s, retiredAt: now } : s))
+    mem.own.segments = mem.own.segments.map((s) =>
+      s.stream === name && s.retiredAt === undefined ? { ...s, retiredAt: now } : s,
+    )
     // Stryker disable next-line EqualityOperator: paths are unique, so `<` and `<=` give the same order
-    const mine = mem.own.checkpoints.filter((c) => c.stream === name).sort((a, b) => a.at - b.at || (a.path < b.path ? -1 : 1))
+    const mine = mem.own.checkpoints
+      .filter((c) => c.stream === name)
+      .sort((a, b) => a.at - b.at || (a.path < b.path ? -1 : 1))
     const dropped = new Set(mine.slice(0, Math.max(0, mine.length - KEPT_CHECKPOINTS)).map((c) => c.path))
     mem.own.checkpoints = mem.own.checkpoints.filter((c) => !dropped.has(c.path))
     await writeManifest(mem)
@@ -393,7 +509,12 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     }
     for (const name of new Set([...streams, ...forced])) {
       const live = mem.own.segments.filter((s) => s.stream === name && s.retiredAt === undefined)
-      if (forced.includes(name) ? live.length > 0 : live.length > COMPACT_SEGMENTS || live.reduce((n, s) => n + s.size, 0) > COMPACT_BYTES) await compactStream(mem, name)
+      if (
+        forced.includes(name)
+          ? live.length > 0
+          : live.length > COMPACT_SEGMENTS || live.reduce((n, s) => n + s.size, 0) > COMPACT_BYTES
+      )
+        await compactStream(mem, name)
     }
   }
 
@@ -403,7 +524,13 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     let mem = await load()
     // A target that commits at the end can lose the whole pass: what it remembered of it must go with it.
     const before = target.flush ? structuredClone(mem) : null
-    const report: PassReport = { pushed: 0, pulled: 0, warnings: [], info: (mem.info ?? options.info) as InfoDoc, infoChanged: false }
+    const report: PassReport = {
+      pushed: 0,
+      pulled: 0,
+      warnings: [],
+      info: (mem.info ?? options.info) as InfoDoc,
+      infoChanged: false,
+    }
     try {
       await infoPhase(mem, report)
       await readManifests(mem, report)
@@ -421,9 +548,13 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     } finally {
       await options.memory.save(mem)
     }
-    const waiting = Object.entries(mem.waiting).map(([path, w]) => ({ path, since: w.since })).sort(byPath)
+    const waiting = Object.entries(mem.waiting)
+      .map(([path, w]) => ({ path, since: w.since }))
+      .sort(byPath)
     // Stryker disable next-line EqualityOperator: device ids are unique, so `<` and `<=` give the same order
-    const others = remoteDocs(mem).map((d) => ({ device: d.device, name: d.name, updatedAt: d.updatedAt, self: false })).sort((a, b) => (a.device < b.device ? -1 : 1))
+    const others = remoteDocs(mem)
+      .map((d) => ({ device: d.device, name: d.name, updatedAt: d.updatedAt, self: false }))
+      .sort((a, b) => (a.device < b.device ? -1 : 1))
     const devices = [{ device, name: options.deviceName, updatedAt: options.now(), self: true }, ...others]
     const streams = [...new Set(remoteDocs(mem).flatMap((d) => d.segments.map((s) => s.stream)))].sort()
     return { ...report, streams, waiting, devices }

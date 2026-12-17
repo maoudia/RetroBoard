@@ -30,7 +30,10 @@ export interface NodeServer {
   close(): Promise<void>
 }
 
-interface Room { sockets: Set<WebSocket>; core: RoomCore<WebSocket> }
+interface Room {
+  sockets: Set<WebSocket>
+  core: RoomCore<WebSocket>
+}
 
 const log = consoleLogger
 
@@ -56,7 +59,9 @@ async function refuseUpgrade(socket: Duplex, res: Response): Promise<void> {
 
 async function writeResponse(out: ServerResponse, res: Response, head: boolean): Promise<void> {
   const headers: Record<string, string> = {}
-  res.headers.forEach((value, name) => { headers[name] = value })
+  res.headers.forEach((value, name) => {
+    headers[name] = value
+  })
   out.writeHead(res.status, headers)
   if (head || !res.body) return void out.end()
   const reader = res.body.getReader()
@@ -133,13 +138,18 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
   }
 
   async function upgrade(req: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> {
-    socket.on('error', () => { /* the peer went away */ })
+    socket.on('error', () => {
+      /* the peer went away */
+    })
     const request = toRequest(req)
     const address = clientIp(request, settings, req.socket.remoteAddress ?? null) ?? 'unknown'
     const admission = book.admit(address, Date.now())
     if (admission !== 'ok') {
       log.warn('ws.reject', { reason: admission })
-      return void (await refuseUpgrade(socket, new Response('Too many connections', { status: 429, headers: { 'Retry-After': '30' } })))
+      return void (await refuseUpgrade(
+        socket,
+        new Response('Too many connections', { status: 429, headers: { 'Retry-After': '30' } }),
+      ))
     }
     let admitted: { room: string; rh: string; cap: number | undefined } | null = null
     const res = await handleHttp(request, {
@@ -184,18 +194,21 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
     })
   })
 
-  const sweep = setInterval(() => {
-    const now = Date.now()
-    book.sweep(now)
-    for (const ws of wss.clients) {
-      const action = idleAction(lastSeen.get(ws)!, now, idle)
-      if (action === 'ping') ws.ping()
-      else if (action === 'close') {
-        ws.close(1001, 'Idle')
-        setTimeout(() => ws.terminate(), 2000).unref()
+  const sweep = setInterval(
+    () => {
+      const now = Date.now()
+      book.sweep(now)
+      for (const ws of wss.clients) {
+        const action = idleAction(lastSeen.get(ws)!, now, idle)
+        if (action === 'ping') ws.ping()
+        else if (action === 'close') {
+          ws.close(1001, 'Idle')
+          setTimeout(() => ws.terminate(), 2000).unref()
+        }
       }
-    }
-  }, Math.max(20, Math.min(10_000, Math.floor(idle.pingMs / 3))))
+    },
+    Math.max(20, Math.min(10_000, Math.floor(idle.pingMs / 3))),
+  )
   sweep.unref()
 
   await new Promise<void>((resolve, reject) => {
@@ -223,14 +236,27 @@ export async function startServer(options: NodeOptions): Promise<NodeServer> {
 export function settingsFromEnv(env: NodeJS.ProcessEnv): Settings {
   const pick = <K extends keyof Settings>(key: K) => (env[key] ? { [key]: env[key] } : {})
   return {
-    ...pick('ALLOWED_ORIGINS'), ...pick('MAINTENANCE'), ...pick('RATE_LIMIT_PER_MIN'), ...pick('SELF_HOSTED'),
-    ...pick('CLIENT_IP_HEADER'), ...pick('TRUSTED_PROXIES'),
-    ...pick('OPERATOR_NAME'), ...pick('OPERATOR_ADDRESS'), ...pick('OPERATOR_CONTACT'), ...pick('ONEDRIVE_CLIENT_ID'), ...pick('DROPBOX_CLIENT_ID'), ...pick('GDRIVE_CLIENT_ID'), ...pick('FAKE_PROVIDER_ORIGINS'),
-    ...(env.ORIGIN_TRIAL_TOKENS ? { ORIGIN_TRIAL_TOKENS: JSON.parse(env.ORIGIN_TRIAL_TOKENS) as Record<string, string> } : {}),
+    ...pick('ALLOWED_ORIGINS'),
+    ...pick('MAINTENANCE'),
+    ...pick('RATE_LIMIT_PER_MIN'),
+    ...pick('SELF_HOSTED'),
+    ...pick('CLIENT_IP_HEADER'),
+    ...pick('TRUSTED_PROXIES'),
+    ...pick('OPERATOR_NAME'),
+    ...pick('OPERATOR_ADDRESS'),
+    ...pick('OPERATOR_CONTACT'),
+    ...pick('ONEDRIVE_CLIENT_ID'),
+    ...pick('DROPBOX_CLIENT_ID'),
+    ...pick('GDRIVE_CLIENT_ID'),
+    ...pick('FAKE_PROVIDER_ORIGINS'),
+    ...(env.ORIGIN_TRIAL_TOKENS
+      ? { ORIGIN_TRIAL_TOKENS: JSON.parse(env.ORIGIN_TRIAL_TOKENS) as Record<string, string> }
+      : {}),
   }
 }
 
-const intFrom = (value: string | undefined): number | undefined => (value === undefined || value === '' ? undefined : Number(value))
+const intFrom = (value: string | undefined): number | undefined =>
+  value === undefined || value === '' ? undefined : Number(value)
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const env = process.env

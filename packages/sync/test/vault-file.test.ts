@@ -2,7 +2,16 @@
 import { describe, expect, it } from 'vitest'
 import { deriveVaultKeys, randomKey, sealObject, utf8 } from '@retroboard/crypto'
 import {
-  VAULT_FILE_EXTENSION, VAULT_FILE_MAX_BYTES, VAULT_FILE_MAX_OBJECTS, VAULT_FILE_MIME, VAULT_FILE_VERSION, VaultFileError, type VaultFileErrorCode, crc32, readVaultFile, writeVaultFile,
+  VAULT_FILE_EXTENSION,
+  VAULT_FILE_MAX_BYTES,
+  VAULT_FILE_MAX_OBJECTS,
+  VAULT_FILE_MIME,
+  VAULT_FILE_VERSION,
+  VaultFileError,
+  type VaultFileErrorCode,
+  crc32,
+  readVaultFile,
+  writeVaultFile,
 } from '../src'
 
 const bytes = (...n: number[]) => Uint8Array.from(n)
@@ -13,7 +22,11 @@ const OBJECTS = [
 ]
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
 const codeOf = (fn: () => unknown): VaultFileErrorCode | null => {
-  try { fn() } catch (e) { return e instanceof VaultFileError ? e.code : null }
+  try {
+    fn()
+  } catch (e) {
+    return e instanceof VaultFileError ? e.code : null
+  }
   return null
 }
 /** Rewrites the end marker's checksum so the damage under test is the structure, not the checksum. */
@@ -35,7 +48,16 @@ describe('the layout', () => {
   it('matches a fixed vector', () => {
     const file = writeVaultFile('v1', [{ path: 'info.json', bytes: bytes(7, 7) }])
     expect(hex(file)).toBe(
-      `${hex(utf8('RBVF'))}01` + '02' + hex(utf8('v1')) + '00000001' + '09' + hex(utf8('info.json')) + '00000002' + '0707' + hex(utf8('RBVE')) + hex(file.slice(-4)),
+      `${hex(utf8('RBVF'))}01` +
+        '02' +
+        hex(utf8('v1')) +
+        '00000001' +
+        '09' +
+        hex(utf8('info.json')) +
+        '00000002' +
+        '0707' +
+        hex(utf8('RBVE')) +
+        hex(file.slice(-4)),
     )
     expect(file.length).toBe(4 + 1 + 1 + 2 + 4 + 1 + 9 + 4 + 2 + 8)
     expect(VAULT_FILE_VERSION).toBe(1)
@@ -45,7 +67,11 @@ describe('the layout', () => {
     const file = writeVaultFile('vault-1', [...OBJECTS].reverse())
     const back = readVaultFile(file)
     expect(back.vaultId).toBe('vault-1')
-    expect(back.objects.map((o) => o.path)).toEqual(['info.json', 'm/dev1.rbm', 's/aaaaaaaaaaaaaaaaaaaaaaaaaa/dev1-00000001-abcd.rbs'])
+    expect(back.objects.map((o) => o.path)).toEqual([
+      'info.json',
+      'm/dev1.rbm',
+      's/aaaaaaaaaaaaaaaaaaaaaaaaaa/dev1-00000001-abcd.rbs',
+    ])
     expect(Array.from(back.objects[0]!.bytes)).toEqual([1, 2, 3])
     expect(back.objects[1]!.bytes.length).toBe(0)
     expect(Array.from(back.objects[2]!.bytes)).toEqual([9, 8])
@@ -91,27 +117,42 @@ describe('what the reader refuses', () => {
   })
 
   it('a newer version, and version zero', () => {
-    const newer = file.slice(); newer[4] = 2
+    const newer = file.slice()
+    newer[4] = 2
     expect(codeOf(() => readVaultFile(newer))).toBe('newer-version')
-    const zero = file.slice(); zero[4] = 0
+    const zero = file.slice()
+    zero[4] = 0
     expect(codeOf(() => readVaultFile(zero))).toBe('newer-version')
   })
 
   it('a truncated file at every length', () => {
-    for (let n = 4; n < file.length; n++) expect(codeOf(() => readVaultFile(file.subarray(0, n))), `length ${n}`).toBe('truncated')
+    for (let n = 4; n < file.length; n++)
+      expect(
+        codeOf(() => readVaultFile(file.subarray(0, n))),
+        `length ${n}`,
+      ).toBe('truncated')
   })
 
   it('a flipped byte anywhere after the header, caught by the checksum', () => {
     for (let i = 6; i < file.length - 8; i++) {
-      const bad = file.slice(); bad[i] = bad[i]! ^ 0xff
-      expect(codeOf(() => readVaultFile(bad)), `byte ${i}`).not.toBeNull()
+      const bad = file.slice()
+      bad[i] = bad[i]! ^ 0xff
+      expect(
+        codeOf(() => readVaultFile(bad)),
+        `byte ${i}`,
+      ).not.toBeNull()
     }
-    const bad = file.slice(); bad[file.length - 1] = bad[file.length - 1]! ^ 1
+    const bad = file.slice()
+    bad[file.length - 1] = bad[file.length - 1]! ^ 1
     expect(codeOf(() => readVaultFile(bad))).toBe('damaged')
   })
 
   it('objects out of order, even with a good checksum', () => {
-    const swapped = writeVaultFile('v1', [OBJECTS[0]!, { path: 'm/a.rbm', bytes: bytes() }, { path: 'm/b.rbm', bytes: bytes() }])
+    const swapped = writeVaultFile('v1', [
+      OBJECTS[0]!,
+      { path: 'm/a.rbm', bytes: bytes() },
+      { path: 'm/b.rbm', bytes: bytes() },
+    ])
     // Index starts after: magic 4 + version 1 + id length 1 + id 2 + count 4 = 12. Entries: info.json (14), m/a.rbm (12), m/b.rbm (12).
     const at = 12 + 14
     const bad = swapped.slice()
@@ -125,31 +166,38 @@ describe('what the reader refuses', () => {
 
   it('a size in the index that does not match the bytes, and a count that does not match the index', () => {
     const one = writeVaultFile('v1', [OBJECTS[0]!])
-    const long = one.slice(); new DataView(long.buffer).setUint32(6 + 2 + 4 + 1 + 9, 99)
+    const long = one.slice()
+    new DataView(long.buffer).setUint32(6 + 2 + 4 + 1 + 9, 99)
     expect(codeOf(() => readVaultFile(reseal(long)))).toBe('damaged')
-    const short = one.slice(); new DataView(short.buffer).setUint32(6 + 2 + 4 + 1 + 9, 1)
+    const short = one.slice()
+    new DataView(short.buffer).setUint32(6 + 2 + 4 + 1 + 9, 1)
     expect(codeOf(() => readVaultFile(reseal(short)))).toBe('damaged')
-    const more = one.slice(); new DataView(more.buffer).setUint32(6 + 2, 5)
+    const more = one.slice()
+    new DataView(more.buffer).setUint32(6 + 2, 5)
     expect(codeOf(() => readVaultFile(reseal(more)))).toBe('bad-path')
-    const huge = one.slice(); new DataView(huge.buffer).setUint32(6 + 2, 20001)
+    const huge = one.slice()
+    new DataView(huge.buffer).setUint32(6 + 2, 20001)
     expect(codeOf(() => readVaultFile(reseal(huge)))).toBe('too-large')
   })
 
   it('a path that is not a vault path, with a good checksum', () => {
     const one = writeVaultFile('v1', [OBJECTS[0]!])
-    const bad = one.slice(); bad[6 + 2 + 4 + 1] = 'I'.charCodeAt(0)
+    const bad = one.slice()
+    bad[6 + 2 + 4 + 1] = 'I'.charCodeAt(0)
     expect(codeOf(() => readVaultFile(reseal(bad)))).toBe('bad-path')
   })
 
   it('a file with no info.json, with a good checksum', () => {
     const one = writeVaultFile('v1', [OBJECTS[0]!])
-    const renamed = one.slice(); renamed[6 + 2 + 4 + 1] = 'x'.charCodeAt(0)
+    const renamed = one.slice()
+    renamed[6 + 2 + 4 + 1] = 'x'.charCodeAt(0)
     expect(codeOf(() => readVaultFile(reseal(renamed)))).toBe('no-info')
   })
 
   it('a vault id that is not an id, with a good checksum', () => {
     const one = writeVaultFile('v1', [OBJECTS[0]!])
-    const bad = one.slice(); bad[6] = ' '.charCodeAt(0)
+    const bad = one.slice()
+    bad[6] = ' '.charCodeAt(0)
     expect(codeOf(() => readVaultFile(reseal(bad)))).toBe('damaged')
   })
 
@@ -166,9 +214,14 @@ describe('nothing readable', () => {
   const forms = (s: string): Uint8Array[] => {
     const b64 = btoa(s)
     const u16 = new Uint8Array(s.length * 2)
-    for (let i = 0; i < s.length; i++) { u16[2 * i] = s.charCodeAt(i); u16[2 * i + 1] = 0 }
+    for (let i = 0; i < s.length; i++) {
+      u16[2 * i] = s.charCodeAt(i)
+      u16[2 * i + 1] = 0
+    }
     const u16be = new Uint8Array(s.length * 2)
-    for (let i = 0; i < s.length; i++) { u16be[2 * i + 1] = s.charCodeAt(i) }
+    for (let i = 0; i < s.length; i++) {
+      u16be[2 * i + 1] = s.charCodeAt(i)
+    }
     return [utf8(s), u16, u16be, utf8(b64), utf8(encodeURIComponent(s)), utf8(s.toLowerCase())]
   }
   const contains = (hay: Uint8Array, needle: Uint8Array): boolean => {
@@ -182,10 +235,18 @@ describe('nothing readable', () => {
   it('finds no canary, in any encoding, in a file of sealed objects', async () => {
     const keys = await deriveVaultKeys(randomKey(), 'vault-1')
     const stream = await keys.streamId('board:CANARY-board-id-b7a9')
-    const seal = async (text: string) => sealObject(await keys.stream(stream), '0000000000000001', { pathClass: 'seg', stream }, utf8(JSON.stringify({ text })))
+    const seal = async (text: string) =>
+      sealObject(
+        await keys.stream(stream),
+        '0000000000000001',
+        { pathClass: 'seg', stream },
+        utf8(JSON.stringify({ text })),
+      )
     const objects = [
       { path: 'info.json', bytes: utf8('{"vaultId":"vault-1"}') },
-      ...(await Promise.all(CANARIES.map(async (c, i) => ({ path: `s/${stream}/dev1-0000000${i}-abcd.rbs`, bytes: await seal(c) })))),
+      ...(await Promise.all(
+        CANARIES.map(async (c, i) => ({ path: `s/${stream}/dev1-0000000${i}-abcd.rbs`, bytes: await seal(c) })),
+      )),
     ]
     const file = writeVaultFile('vault-1', objects)
     for (const c of CANARIES) for (const form of forms(c)) expect(contains(file, form), c).toBe(false)
@@ -223,14 +284,28 @@ describe('the edges, one by one', () => {
 
   it('a wrong byte in the magic is refused wherever it is', () => {
     const good = writeVaultFile('v1', [OBJECTS[0]!])
-    for (let i = 0; i < 4; i++) { const bad = good.slice(); bad[i] = bad[i]! ^ 1; expect(codeOf(() => readVaultFile(bad)), `byte ${i}`).toBe('not-a-vault-file') }
+    for (let i = 0; i < 4; i++) {
+      const bad = good.slice()
+      bad[i] = bad[i]! ^ 1
+      expect(
+        codeOf(() => readVaultFile(bad)),
+        `byte ${i}`,
+      ).toBe('not-a-vault-file')
+    }
     expect(codeOf(() => readVaultFile(good.subarray(0, 4)))).toBe('truncated')
     expect(codeOf(() => readVaultFile(good.subarray(0, 5)))).toBe('truncated')
   })
 
   it('a damaged end marker is a truncated file, whichever byte of it is wrong', () => {
     const good = writeVaultFile('v1', [OBJECTS[0]!])
-    for (let i = 0; i < 4; i++) { const bad = good.slice(); bad[good.length - 8 + i] = bad[good.length - 8 + i]! ^ 1; expect(codeOf(() => readVaultFile(bad)), `marker byte ${i}`).toBe('truncated') }
+    for (let i = 0; i < 4; i++) {
+      const bad = good.slice()
+      bad[good.length - 8 + i] = bad[good.length - 8 + i]! ^ 1
+      expect(
+        codeOf(() => readVaultFile(bad)),
+        `marker byte ${i}`,
+      ).toBe('truncated')
+    }
   })
 
   it('the shortest possible file is read as what it is, and one byte less is truncated', () => {
@@ -248,7 +323,9 @@ describe('the edges, one by one', () => {
     expect(codeOf(() => readVaultFile(raw({ count: 1, index: [5] })))).toBe('damaged')
     expect(codeOf(() => readVaultFile(raw({ count: 20000, index: [] })))).toBe('damaged')
     expect(codeOf(() => readVaultFile(raw({ count: 20001, index: [] })))).toBe('too-large')
-    expect(codeOf(() => readVaultFile(raw({ count: 1, index: [9, 0x69, 0x6e, 0x66, 0x6f, 0x2e, 0x6a, 0x73, 0x6f, 0x6e] })))).toBe('damaged')
+    expect(
+      codeOf(() => readVaultFile(raw({ count: 1, index: [9, 0x69, 0x6e, 0x66, 0x6f, 0x2e, 0x6a, 0x73, 0x6f, 0x6e] }))),
+    ).toBe('damaged')
   })
 
   it('an object that fills the file to the last byte is fine, and one byte of slack is not', () => {
@@ -262,7 +339,9 @@ describe('the edges, one by one', () => {
     expect(ninety.length).toBe(90)
     const ok = raw({ count: 2, index: [...entry('info.json', 0), ...entry(ninety, 0)] })
     expect(readVaultFile(ok).objects.map((o) => o.path)).toEqual(['info.json', ninety])
-    expect(codeOf(() => readVaultFile(raw({ count: 2, index: [...entry('info.json', 0), ...entry(ninetyOne, 0)] })))).toBe('bad-path')
+    expect(
+      codeOf(() => readVaultFile(raw({ count: 2, index: [...entry('info.json', 0), ...entry(ninetyOne, 0)] }))),
+    ).toBe('bad-path')
     expect(codeOf(() => writeVaultFile('v1', [OBJECTS[0]!, { path: ninety, bytes: bytes() }]))).toBeNull()
     expect(codeOf(() => writeVaultFile('v1', [OBJECTS[0]!, { path: ninetyOne, bytes: bytes() }]))).toBe('bad-path')
   })
@@ -275,7 +354,14 @@ describe('the edges, one by one', () => {
   })
 
   it('whatever the input order, the file is the same', () => {
-    const six = ['info.json', 'm/a.rbm', 'm/b.rbm', 's/aaaaaaaaaaaaaaaaaaaaaaaaaa/x.rbs', 's/aaaaaaaaaaaaaaaaaaaaaaaaaa/y.rbs', 's/bbbbbbbbbbbbbbbbbbbbbbbbbb/x.rbs'].map((path, i) => ({ path, bytes: bytes(i) }))
+    const six = [
+      'info.json',
+      'm/a.rbm',
+      'm/b.rbm',
+      's/aaaaaaaaaaaaaaaaaaaaaaaaaa/x.rbs',
+      's/aaaaaaaaaaaaaaaaaaaaaaaaaa/y.rbs',
+      's/bbbbbbbbbbbbbbbbbbbbbbbbbb/x.rbs',
+    ].map((path, i) => ({ path, bytes: bytes(i) }))
     const expected = hex(writeVaultFile('v1', six))
     for (let shift = 0; shift < 6; shift++) {
       const rotated = [...six.slice(shift), ...six.slice(0, shift)]

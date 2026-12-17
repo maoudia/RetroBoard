@@ -17,7 +17,10 @@ describe('mutation shards', () => {
   })
 
   it('lists each package with its score and escapes its name', () => {
-    const html = indexHtml([{ pkg: 'domain', detected: 99, undetected: 1 }, { pkg: 'a<b', detected: 0, undetected: 0 }])
+    const html = indexHtml([
+      { pkg: 'domain', detected: 99, undetected: 1 },
+      { pkg: 'a<b', detected: 0, undetected: 0 },
+    ])
     expect(html).toContain('<a href="domain/index.html">domain</a>: 99% (1 undetected of 100)')
     expect(html).toContain('a&lt;b')
     expect(html).toContain(': 100% (0 undetected of 0)')

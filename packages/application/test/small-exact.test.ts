@@ -1,15 +1,60 @@
 import type { AgendaState, Snapshot, SnapshotGroup, SnapshotNote } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
-import { buildRanking, canonicalJson, chatInvite, cloneSpec, connectionState, emailInvite, groupByAuthorPlan, mmss, nameConflict, nameKey, ownerChoices, podium, publishedNotes, ringProgress, votedIdeas, votingState } from '../src'
+import {
+  buildRanking,
+  canonicalJson,
+  chatInvite,
+  cloneSpec,
+  connectionState,
+  emailInvite,
+  groupByAuthorPlan,
+  mmss,
+  nameConflict,
+  nameKey,
+  ownerChoices,
+  podium,
+  publishedNotes,
+  ringProgress,
+  votedIdeas,
+  votingState,
+} from '../src'
 
 const note = (id: string, votes: number | null, over: Partial<SnapshotNote> = {}): SnapshotNote => ({
-  id, columnId: 'c1', text: `idea ${id}`, color: 0, author: null, groupId: null, votes, voted: false, myVotes: 0, votable: true, mine: false, createdAt: 0, ...over,
+  id,
+  columnId: 'c1',
+  text: `idea ${id}`,
+  color: 0,
+  author: null,
+  groupId: null,
+  votes,
+  voted: false,
+  myVotes: 0,
+  votable: true,
+  mine: false,
+  createdAt: 0,
+  ...over,
 })
-const cluster = (id: string, votes: number | null): SnapshotGroup => ({ id, columnId: 'c1', title: null, votes, myVotes: 0, votable: true })
+const cluster = (id: string, votes: number | null): SnapshotGroup => ({
+  id,
+  columnId: 'c1',
+  title: null,
+  votes,
+  myVotes: 0,
+  votable: true,
+})
 const MIN = 60_000
 const agenda = (current: number, over: Partial<AgendaState> = {}): AgendaState => ({
-  phases: [{ id: 'a', kind: 'write', plannedMs: 10 * MIN }, { id: 'b', kind: 'vote', plannedMs: 10 * MIN }, { id: 'c', kind: 'close', plannedMs: 5 * MIN }],
-  current, startedAt: 0, pausedAt: null, rules: true, autoPublish: true, ...over,
+  phases: [
+    { id: 'a', kind: 'write', plannedMs: 10 * MIN },
+    { id: 'b', kind: 'vote', plannedMs: 10 * MIN },
+    { id: 'c', kind: 'close', plannedMs: 5 * MIN },
+  ],
+  current,
+  startedAt: 0,
+  pausedAt: null,
+  rules: true,
+  autoPublish: true,
+  ...over,
 })
 
 describe('ranking, exactly', () => {
@@ -18,7 +63,10 @@ describe('ranking, exactly', () => {
     const r = buildRanking({ notes, groups: [cluster('g', 2)] })!
     expect(r.map((x) => x.id)).toEqual(['n0', 'n1', 'g', 'n3'])
     expect(r.map((x) => x.rank)).toEqual([1, 1, 1, 1])
-    const later = buildRanking({ notes: [note('x', 3), note('y', 3, { groupId: 'g' }), note('z', 3)], groups: [cluster('g', 3)] })!
+    const later = buildRanking({
+      notes: [note('x', 3), note('y', 3, { groupId: 'g' }), note('z', 3)],
+      groups: [cluster('g', 3)],
+    })!
     expect(later.map((x) => x.id)).toEqual(['x', 'g', 'z'])
   })
 
@@ -37,19 +85,61 @@ describe('names, exactly', () => {
 
   it('finds the earlier person called like me, and never me, nobody unnamed, nor a newcomer', () => {
     const earlier = new Set(['k1'])
-    expect(nameConflict([{ name: 'Ann', me: true, key: 'k2' }, { name: 'ann', me: false, key: 'k1' }], earlier)).toBe('ann')
+    expect(
+      nameConflict(
+        [
+          { name: 'Ann', me: true, key: 'k2' },
+          { name: 'ann', me: false, key: 'k1' },
+        ],
+        earlier,
+      ),
+    ).toBe('ann')
     expect(nameConflict([{ name: 'ann', me: false, key: 'k1' }], earlier)).toBeNull()
-    expect(nameConflict([{ name: 'Ann', me: true, key: 'k1' }, { name: 'Bob', me: false, key: 'k3' }], earlier)).toBeNull()
+    expect(
+      nameConflict(
+        [
+          { name: 'Ann', me: true, key: 'k1' },
+          { name: 'Bob', me: false, key: 'k3' },
+        ],
+        earlier,
+      ),
+    ).toBeNull()
     expect(nameConflict([{ name: 'Ann', me: true, key: 'k1' }], earlier)).toBeNull()
-    expect(nameConflict([{ name: '', me: true }, { name: null, me: false, key: 'k1' }], earlier)).toBeNull()
-    expect(nameConflict([{ name: ' ', me: true }, { name: '', me: false, key: 'k1' }], earlier)).toBeNull()
-    expect(nameConflict([{ name: 'Ann', me: true }, { name: 'Ann', me: false, key: 'late' }], earlier)).toBeNull()
+    expect(
+      nameConflict(
+        [
+          { name: '', me: true },
+          { name: null, me: false, key: 'k1' },
+        ],
+        earlier,
+      ),
+    ).toBeNull()
+    expect(
+      nameConflict(
+        [
+          { name: ' ', me: true },
+          { name: '', me: false, key: 'k1' },
+        ],
+        earlier,
+      ),
+    ).toBeNull()
+    expect(
+      nameConflict(
+        [
+          { name: 'Ann', me: true },
+          { name: 'Ann', me: false, key: 'late' },
+        ],
+        earlier,
+      ),
+    ).toBeNull()
   })
 })
 
 describe('canonical JSON, exactly', () => {
   it('sorts the keys whatever the order they were written in, and drops undefined', () => {
-    expect(canonicalJson({ c: 1, a: { z: 1, y: undefined, b: [3, undefined] }, b: 'x' })).toBe('{"a":{"b":[3,null],"z":1},"b":"x","c":1}')
+    expect(canonicalJson({ c: 1, a: { z: 1, y: undefined, b: [3, undefined] }, b: 'x' })).toBe(
+      '{"a":{"b":[3,null],"z":1},"b":"x","c":1}',
+    )
     expect(canonicalJson({ b: 1, c: 2, a: 3 })).toBe('{"a":3,"b":1,"c":2}')
     expect(canonicalJson({ a: 1, c: 2, b: 3 })).toBe('{"a":1,"b":3,"c":2}')
     expect(canonicalJson({ c: 1, b: 2, a: 3 })).toBe('{"a":3,"b":2,"c":1}')
@@ -57,7 +147,10 @@ describe('canonical JSON, exactly', () => {
 })
 
 describe('voting state, exactly', () => {
-  const view = (a: AgendaState | null, votingClosed = false) => ({ settings: { votingClosed } as Snapshot['settings'], agenda: a })
+  const view = (a: AgendaState | null, votingClosed = false) => ({
+    settings: { votingClosed } as Snapshot['settings'],
+    agenda: a,
+  })
   it('is open in the vote phase even when the override is on, and overridden elsewhere', () => {
     expect(votingState(view(agenda(1, { voteOpen: true })))).toBe('open')
     expect(votingState(view(agenda(0, { voteOpen: true })))).toBe('overridden')
@@ -70,10 +163,18 @@ describe('voting state, exactly', () => {
 describe('invitations, exactly', () => {
   const t = (key: string, params?: Record<string, string | number>) => `${key}${params ? JSON.stringify(params) : ''}`
   it('squeezes every run of blanks in the title to one space, and names an empty title', () => {
-    expect(chatInvite({ title: 'a  b\n\tc', url: 'u', passcodeProtected: false }, t).body).toContain('{"title":"a b c"}')
-    expect(chatInvite({ title: ' ', url: 'u', passcodeProtected: false }, t).body).toContain('{"title":"invite.untitled"}')
-    expect(emailInvite({ title: '   ', url: 'u', passcodeProtected: false }, t).subject).toBe('invite.email.subject{"title":"invite.untitled"}')
-    expect(emailInvite({ title: '', url: 'u', passcodeProtected: false }, t).body).toContain('{"title":"invite.untitled"}')
+    expect(chatInvite({ title: 'a  b\n\tc', url: 'u', passcodeProtected: false }, t).body).toContain(
+      '{"title":"a b c"}',
+    )
+    expect(chatInvite({ title: ' ', url: 'u', passcodeProtected: false }, t).body).toContain(
+      '{"title":"invite.untitled"}',
+    )
+    expect(emailInvite({ title: '   ', url: 'u', passcodeProtected: false }, t).subject).toBe(
+      'invite.email.subject{"title":"invite.untitled"}',
+    )
+    expect(emailInvite({ title: '', url: 'u', passcodeProtected: false }, t).body).toContain(
+      '{"title":"invite.untitled"}',
+    )
   })
 })
 
@@ -94,8 +195,17 @@ describe('connection and authors, exactly', () => {
   })
 
   it('groups the same author in any case, but not two different names', () => {
-    const notes = [note('a', 0, { author: 'Straße' }), note('b', 0, { author: 'STRASSE' }), note('c', 0, { author: 'Straße' }), note('d', 0, { author: 'strasse' }), note('e', 0, { author: 'Straße' })]
-    expect(groupByAuthorPlan({ notes }, 'c1').map((p) => p.noteIds)).toEqual([['a', 'c', 'e'], ['b', 'd']])
+    const notes = [
+      note('a', 0, { author: 'Straße' }),
+      note('b', 0, { author: 'STRASSE' }),
+      note('c', 0, { author: 'Straße' }),
+      note('d', 0, { author: 'strasse' }),
+      note('e', 0, { author: 'Straße' }),
+    ]
+    expect(groupByAuthorPlan({ notes }, 'c1').map((p) => p.noteIds)).toEqual([
+      ['a', 'c', 'e'],
+      ['b', 'd'],
+    ])
   })
 })
 
@@ -108,24 +218,33 @@ describe('undoing a publication, exactly', () => {
 })
 
 describe('cloning, exactly', () => {
-  const snap = (over: object = {}) => ({
-    settings: { title: '  Sprint  ', themeId: 'noel' },
-    columns: [{ id: 'c1', title: 'A', subtitle: 's', icon: 'smile' }, { id: 'c2', title: 'B', subtitle: '', icon: 'frown', color: 3, votable: false }],
-    agenda: null,
-    actions: [
-      { id: '1', text: 'open', owner: 'x', status: 'open', due: null },
-      { id: '2', text: 'doing', owner: 'x', status: 'doing', due: '2027-01-01' },
-      { id: '3', text: 'done', owner: 'x', status: 'done', due: null },
-      { id: '4', text: 'dropped', owner: 'x', status: 'dropped', due: null },
-    ],
-    ...over,
-  }) as unknown as Snapshot
+  const snap = (over: object = {}) =>
+    ({
+      settings: { title: '  Sprint  ', themeId: 'noel' },
+      columns: [
+        { id: 'c1', title: 'A', subtitle: 's', icon: 'smile' },
+        { id: 'c2', title: 'B', subtitle: '', icon: 'frown', color: 3, votable: false },
+      ],
+      agenda: null,
+      actions: [
+        { id: '1', text: 'open', owner: 'x', status: 'open', due: null },
+        { id: '2', text: 'doing', owner: 'x', status: 'doing', due: '2027-01-01' },
+        { id: '3', text: 'done', owner: 'x', status: 'done', due: null },
+        { id: '4', text: 'dropped', owner: 'x', status: 'dropped', due: null },
+      ],
+      ...over,
+    }) as unknown as Snapshot
 
   it('trims the title, builds exact columns, leaves out the agenda when there is none', () => {
     const c = cloneSpec(snap(), 'board', 'copy')
     expect(c).toStrictEqual({
-      kind: 'board', title: 'Sprint - copy', themeId: 'noel',
-      columns: [{ title: 'A', subtitle: 's', icon: 'smile' }, { title: 'B', subtitle: '', icon: 'frown', color: 3, votable: false }],
+      kind: 'board',
+      title: 'Sprint - copy',
+      themeId: 'noel',
+      columns: [
+        { title: 'A', subtitle: 's', icon: 'smile' },
+        { title: 'B', subtitle: '', icon: 'frown', color: 3, votable: false },
+      ],
     })
   })
 
@@ -149,8 +268,26 @@ describe('cloning, exactly', () => {
   })
 
   it('rounds the phases to minutes, at least one, and keeps the chain unless it is off', () => {
-    const s = snap({ agenda: { phases: [{ id: 'p', kind: 'write', plannedMs: 10_000 }, { id: 'q', kind: 'vote', plannedMs: 150_000 }], rules: false, autoPublish: true, chain: false } })
-    expect(cloneSpec(s, 'board', 'c').agenda).toStrictEqual({ phases: [{ kind: 'write', minutes: 1 }, { kind: 'vote', minutes: 3 }], rules: false, autoPublish: true, chain: false })
+    const s = snap({
+      agenda: {
+        phases: [
+          { id: 'p', kind: 'write', plannedMs: 10_000 },
+          { id: 'q', kind: 'vote', plannedMs: 150_000 },
+        ],
+        rules: false,
+        autoPublish: true,
+        chain: false,
+      },
+    })
+    expect(cloneSpec(s, 'board', 'c').agenda).toStrictEqual({
+      phases: [
+        { kind: 'write', minutes: 1 },
+        { kind: 'vote', minutes: 3 },
+      ],
+      rules: false,
+      autoPublish: true,
+      chain: false,
+    })
     const old = snap({ agenda: { phases: [], rules: true, autoPublish: true } })
     expect(cloneSpec(old, 'board', 'c').agenda!.chain).toBe(true)
   })
@@ -189,18 +326,41 @@ describe('voted ideas and owners, exactly', () => {
   const view = (notes: SnapshotNote[]) => ({ settings, agenda: null, notes, groups: [] })
 
   it('sorts by author ignoring case and accents, anonymous last, equals keeping their rank', () => {
-    const ideas = votedIdeas(view([note('1', 9, { author: 'A' }), note('2', 8, { author: 'á' }), note('3', 7, { author: 'a' }), note('4', 6, { author: 'b' }), note('5', 5), note('6', 4)]), 'author')!
+    const ideas = votedIdeas(
+      view([
+        note('1', 9, { author: 'A' }),
+        note('2', 8, { author: 'á' }),
+        note('3', 7, { author: 'a' }),
+        note('4', 6, { author: 'b' }),
+        note('5', 5),
+        note('6', 4),
+      ]),
+      'author',
+    )!
     expect(ideas.map((i) => i.id)).toEqual(['1', '2', '3', '4', '5', '6'])
   })
 
   it('offers the first column of the order when none is given', () => {
-    const ideas = votedIdeas(view([note('1', 9, { columnId: 'x' }), note('2', 8, { columnId: 'c1' })]), 'column', ['c1'])!
+    const ideas = votedIdeas(view([note('1', 9, { columnId: 'x' }), note('2', 8, { columnId: 'c1' })]), 'column', [
+      'c1',
+    ])!
     expect(ideas.map((i) => i.id)).toEqual(['2', '1'])
   })
 
   it('filters owners without caring about case, accents or blanks, and trims what it offers', () => {
-    const peers = [{ name: ' Émile ', hidden: false }, { name: 'emile', hidden: false }, { name: 'Zoé', hidden: true }, { name: null, hidden: false }] as unknown as Snapshot['peers']
-    const actions = [{ owner: '  Bob  ' }, { owner: 'bob' }, { owner: 'Élodie' }, { owner: 'Carl' }, { owner: undefined }] as unknown as Snapshot['actions']
+    const peers = [
+      { name: ' Émile ', hidden: false },
+      { name: 'emile', hidden: false },
+      { name: 'Zoé', hidden: true },
+      { name: null, hidden: false },
+    ] as unknown as Snapshot['peers']
+    const actions = [
+      { owner: '  Bob  ' },
+      { owner: 'bob' },
+      { owner: 'Élodie' },
+      { owner: 'Carl' },
+      { owner: undefined },
+    ] as unknown as Snapshot['actions']
     const s = { peers, actions }
     expect(ownerChoices(s)).toEqual({ connected: ['Émile'], used: ['Bob', 'Élodie', 'Carl'] })
     expect(ownerChoices(s, 'ELO').used).toEqual(['Élodie'])

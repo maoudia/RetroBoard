@@ -8,7 +8,10 @@ function load(hash: string): Promise<string> {
   if (!hit) {
     hit = new Promise<string>((resolve) => {
       const worker = new Worker('/sync/gravatar.js')
-      const done = (url: string) => { worker.terminate(); resolve(url) }
+      const done = (url: string) => {
+        worker.terminate()
+        resolve(url)
+      }
       worker.onerror = () => done('')
       worker.onmessage = (event: MessageEvent<{ blob: Blob | null }>) => {
         if (!event.data.blob) return done('')
@@ -34,13 +37,22 @@ export function useGravatar() {
   async function refresh() {
     wanted = settings.s.gravatar
     missing.value = false
-    if (!isGravatarHash(wanted)) { src.value = undefined; return }
+    if (!isGravatarHash(wanted)) {
+      src.value = undefined
+      return
+    }
     const hash = wanted
     const url = await load(hash)
     if (hash !== wanted) return
     src.value = url || undefined
     missing.value = !url
   }
-  onMounted(() => { void refresh(); watch(() => settings.s.gravatar, () => void refresh()) })
+  onMounted(() => {
+    void refresh()
+    watch(
+      () => settings.s.gravatar,
+      () => void refresh(),
+    )
+  })
   return { src, missing }
 }

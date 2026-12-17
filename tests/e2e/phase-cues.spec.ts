@@ -14,10 +14,16 @@ const panel = async (page: Page, testid: string) => {
   await page.keyboard.press('Escape')
 }
 
-test('phases that do not allow writing grey the composer with the reason; facilitators keep it open', async ({ page, browser }) => {
+test('phases that do not allow writing grey the composer with the reason; facilitators keep it open', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   const bob = await join(browser, await shareLink(page), 'Bob')
-  const colId = (await bob.page.locator('section[data-testid^="column-"]').first().getAttribute('data-testid'))!.replace('column-', '')
+  const colId = (await bob.page
+    .locator('section[data-testid^="column-"]')
+    .first()
+    .getAttribute('data-testid'))!.replace('column-', '')
   const area = (p: Page) => p.getByTestId(`draft-${colId}`)
   const hint = (p: Page) => p.getByTestId(`gated-${colId}`)
 
@@ -50,7 +56,10 @@ test('phases that do not allow writing grey the composer with the reason; facili
   await bob.ctx.close()
 })
 
-test('votes and actions get the same closed cue; a phase change says what opened and closed', async ({ page, browser }) => {
+test('votes and actions get the same closed cue; a phase change says what opened and closed', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await publishNote(page, 0, 'Cue me')
   const bob = await join(browser, await shareLink(page), 'Bob')
@@ -78,7 +87,10 @@ test('votes and actions get the same closed cue; a phase change says what opened
   await bob.ctx.close()
 })
 
-test('the lock on a post-it: a facilitator opens and closes voting with an icon-only button, a participant sees none', async ({ page, browser }) => {
+test('the lock on a post-it: a facilitator opens and closes voting with an icon-only button, a participant sees none', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await publishNote(page, 0, 'Lock me')
   const bob = await join(browser, await shareLink(page), 'Bob')
@@ -92,7 +104,14 @@ test('the lock on a post-it: a facilitator opens and closes voting with an icon-
   const open = mine.locator('[data-testid^="open-voting-"]')
   await expect(open).toHaveAccessibleName(/Open voting now|Ouvrir le vote maintenant/)
   await expect(open).toHaveText('')
-  expect((await axe(page).include('article.note').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  expect(
+    (
+      await axe(page)
+        .include('article.note')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([])
   await expect(theirs.locator('[data-testid^="gated-vote-"]')).toBeDisabled()
   await expect(theirs.locator('[data-testid^="open-voting-"], [data-testid^="close-voting-"]')).toHaveCount(0)
 
@@ -100,7 +119,14 @@ test('the lock on a post-it: a facilitator opens and closes voting with an icon-
   await expect(theirs.locator('[data-testid^="vote-"]').first()).toBeEnabled()
   const close = mine.locator('[data-testid^="close-voting-"]')
   await expect(close).toHaveAccessibleName(/Close voting|Clore le vote/)
-  expect((await axe(page).include('article.note').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
+  expect(
+    (
+      await axe(page)
+        .include('article.note')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([])
   await expect(theirs.locator('[data-testid^="close-voting-"]')).toHaveCount(0)
 
   await close.click()
@@ -109,11 +135,17 @@ test('the lock on a post-it: a facilitator opens and closes voting with an icon-
   await bob.ctx.close()
 })
 
-test('a simple board applies the recommended presets: through every phase, each one opens only what it is about', async ({ page, browser }) => {
+test('a simple board applies the recommended presets: through every phase, each one opens only what it is about', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await publishNote(page, 0, 'Preset me')
   const bob = await join(browser, await shareLink(page), 'Bob')
-  const colId = (await bob.page.locator('section[data-testid^="column-"]').first().getAttribute('data-testid'))!.replace('column-', '')
+  const colId = (await bob.page
+    .locator('section[data-testid^="column-"]')
+    .first()
+    .getAttribute('data-testid'))!.replace('column-', '')
   const theirs = noteByText(bob.page, 'Preset me')
   await expect(theirs).toBeVisible()
   await panel(page, 'agenda-start')

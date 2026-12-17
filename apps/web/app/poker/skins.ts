@@ -17,7 +17,13 @@ export interface CardSkin {
   readonly stroke: 'round' | 'square'
 }
 
-const skin = (edge: CardEdge, corner: CardSkin['corner'], back: CardBack, tint: number, stroke: CardSkin['stroke'] = 'round'): CardSkin => ({ edge, corner, back, tint, stroke })
+const skin = (
+  edge: CardEdge,
+  corner: CardSkin['corner'],
+  back: CardBack,
+  tint: number,
+  stroke: CardSkin['stroke'] = 'round',
+): CardSkin => ({ edge, corner, back, tint, stroke })
 
 export const DEFAULT_SKIN = skin('solid', 1, 'lattice', 0)
 

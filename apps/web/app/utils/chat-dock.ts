@@ -5,16 +5,30 @@
  */
 
 export type Edge = 'left' | 'right' | 'top' | 'bottom'
-export type Place =
-  | { mode: 'snap'; edge: Edge; at: number }
-  | { mode: 'free'; x: number; y: number }
+export type Place = { mode: 'snap'; edge: Edge; at: number } | { mode: 'free'; x: number; y: number }
 export type DockMode = 'snap' | 'free'
 export type Dir = 'left' | 'right' | 'up' | 'down'
 
-export interface Size { w: number; h: number }
-export interface Insets { top: number; right: number; bottom: number; left: number }
-export interface Box { x: number; y: number; w: number; h: number }
-export interface Point { x: number; y: number }
+export interface Size {
+  w: number
+  h: number
+}
+export interface Insets {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+export interface Point {
+  x: number
+  y: number
+}
 
 /** The button is 48 px (target size, WCAG 2.5.8) and keeps 8 px from the edge of the safe area. */
 export const BUTTON = 48
@@ -31,9 +45,14 @@ export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /** The eight places of the profile picker: four corners, four edge middles (a corner is `at` 0 or 1 on an edge). */
 export const PLACES = [
-  { key: 'top-left', edge: 'top', at: 0 }, { key: 'top', edge: 'top', at: 0.5 }, { key: 'top-right', edge: 'top', at: 1 },
-  { key: 'left', edge: 'left', at: 0.5 }, { key: 'right', edge: 'right', at: 0.5 },
-  { key: 'bottom-left', edge: 'bottom', at: 0 }, { key: 'bottom', edge: 'bottom', at: 0.5 }, { key: 'bottom-right', edge: 'bottom', at: 1 },
+  { key: 'top-left', edge: 'top', at: 0 },
+  { key: 'top', edge: 'top', at: 0.5 },
+  { key: 'top-right', edge: 'top', at: 1 },
+  { key: 'left', edge: 'left', at: 0.5 },
+  { key: 'right', edge: 'right', at: 0.5 },
+  { key: 'bottom-left', edge: 'bottom', at: 0 },
+  { key: 'bottom', edge: 'bottom', at: 0.5 },
+  { key: 'bottom-right', edge: 'bottom', at: 1 },
 ] as const satisfies readonly { key: string; edge: Edge; at: number }[]
 export type PlaceKey = (typeof PLACES)[number]['key']
 
@@ -58,7 +77,12 @@ export function validPlace(raw: unknown, fallback: Place = DEFAULT_PLACE): Place
   if (!raw || typeof raw !== 'object') return fallback
   const p = raw as Record<string, unknown>
   const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-  if (p.mode === 'snap' && (p.edge === 'left' || p.edge === 'right' || p.edge === 'top' || p.edge === 'bottom') && num(p.at)) return { mode: 'snap', edge: p.edge, at: clamp01(p.at) }
+  if (
+    p.mode === 'snap' &&
+    (p.edge === 'left' || p.edge === 'right' || p.edge === 'top' || p.edge === 'bottom') &&
+    num(p.at)
+  )
+    return { mode: 'snap', edge: p.edge, at: clamp01(p.at) }
   if (p.mode === 'free' && num(p.x) && num(p.y)) return { mode: 'free', x: clamp01(p.x), y: clamp01(p.y) }
   return fallback
 }
@@ -83,7 +107,9 @@ export function dock(point: Point, size: Size, insets: Insets, mode: DockMode = 
   const fx = frac(x, s.minX, s.maxX)
   const fy = frac(y, s.minY, s.maxY)
   if (nearX <= CORNER_ZONE && nearY <= CORNER_ZONE) {
-    return nearX <= nearY ? { mode: 'snap', edge: dl <= dr ? 'left' : 'right', at: dt <= db ? 0 : 1 } : { mode: 'snap', edge: dt <= db ? 'top' : 'bottom', at: dl <= dr ? 0 : 1 }
+    return nearX <= nearY
+      ? { mode: 'snap', edge: dl <= dr ? 'left' : 'right', at: dt <= db ? 0 : 1 }
+      : { mode: 'snap', edge: dt <= db ? 'top' : 'bottom', at: dl <= dr ? 0 : 1 }
   }
   if (nearX <= nearY) return { mode: 'snap', edge: dl <= dr ? 'left' : 'right', at: fy }
   return { mode: 'snap', edge: dt <= db ? 'top' : 'bottom', at: fx }
@@ -101,7 +127,8 @@ export function position(place: Place, size: Size, insets: Insets, keyboard = 0)
   return { x: along(at, s.minX, s.maxX), y: Math.max(s.minY, s.maxY) }
 }
 
-const overlaps = (p: Point, b: Box) => p.x < b.x + b.w + GAP && p.x + BUTTON > b.x - GAP && p.y < b.y + b.h + GAP && p.y + BUTTON > b.y - GAP
+const overlaps = (p: Point, b: Box) =>
+  p.x < b.x + b.w + GAP && p.x + BUTTON > b.x - GAP && p.y < b.y + b.h + GAP && p.y + BUTTON > b.y - GAP
 const hits = (p: Point, avoid: readonly Box[]) => avoid.some((b) => overlaps(p, b))
 
 /** The nearest position to `p` on the line of its edge that touches no avoided box, or null when the line is full. */
@@ -115,7 +142,9 @@ function slide(p: Point, axis: 'x' | 'y', lo: number, hi: number, avoid: readonl
     const len = axis === 'x' ? b.w : b.h
     candidates.push(start - GAP - BUTTON, start + len + GAP)
   }
-  const free = candidates.filter((v) => v >= lo && v <= hi && !hits(at(v), avoid)).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))
+  const free = candidates
+    .filter((v) => v >= lo && v <= hi && !hits(at(v), avoid))
+    .sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur))
   return free.length ? at(free[0]!) : null
 }
 
@@ -151,7 +180,9 @@ export function fromPixels(old: unknown, size: Size, insets: Insets, mode: DockM
 
 /** The side the drawer opens on: the edge of the button when it rests on the left or right, else the chosen side. */
 export function drawerSide(mode: DockMode, place: Place, chosen: 'left' | 'right'): 'left' | 'right' {
-  return mode === 'snap' && place.mode === 'snap' && (place.edge === 'left' || place.edge === 'right') ? place.edge : chosen
+  return mode === 'snap' && place.mode === 'snap' && (place.edge === 'left' || place.edge === 'right')
+    ? place.edge
+    : chosen
 }
 
 /** The same place on the other side of the screen (the drawer's flip button follows the button). */
@@ -178,7 +209,10 @@ export function placeKey(place: Place): PlaceKey | null {
   for (const p of PLACES) {
     if (p.edge !== place.edge) continue
     const d = Math.abs(p.at - place.at)
-    if (d < bestD) { best = p.key; bestD = d }
+    if (d < bestD) {
+      best = p.key
+      bestD = d
+    }
   }
   return best
 }
@@ -189,7 +223,16 @@ export const placeOf = (key: PlaceKey): Place => {
 
 /** The place as fractions of the window (0 left/top .. 1 right/bottom), to find its cell in the 3x3 grid of eight places. */
 function cell(place: Place): { cx: number; cy: number } {
-  const [fx, fy] = place.mode === 'free' ? [place.x, place.y] : place.edge === 'left' ? [0, place.at] : place.edge === 'right' ? [1, place.at] : place.edge === 'top' ? [place.at, 0] : [place.at, 1]
+  const [fx, fy] =
+    place.mode === 'free'
+      ? [place.x, place.y]
+      : place.edge === 'left'
+        ? [0, place.at]
+        : place.edge === 'right'
+          ? [1, place.at]
+          : place.edge === 'top'
+            ? [place.at, 0]
+            : [place.at, 1]
   return { cx: Math.round(fx * 2), cy: Math.round(fy * 2) }
 }
 
@@ -200,7 +243,10 @@ export function nextPlace(place: Place, dir: Dir): Place {
   const dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0
   cx += dx
   cy += dy
-  if (cx === 1 && cy === 1) { cx += dx; cy += dy }
+  if (cx === 1 && cy === 1) {
+    cx += dx
+    cy += dy
+  }
   if (cx < 0 || cx > 2 || cy < 0 || cy > 2) return place
   const edge: Edge = cy === 0 ? 'top' : cy === 2 ? 'bottom' : cx === 0 ? 'left' : 'right'
   const at = edge === 'left' || edge === 'right' ? cy / 2 : cx / 2

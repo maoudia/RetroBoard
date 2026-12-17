@@ -3,7 +3,10 @@ import { axe, createBoard, join, noteByText, publishNote } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'facilitator menus are covered on desktop')
 
-test('a pinned note comes first for everyone under any sort, stays editable and votable, and unpins', async ({ page, browser }) => {
+test('a pinned note comes first for everyone under any sort, stays editable and votable, and unpins', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()
@@ -18,7 +21,8 @@ test('a pinned note comes first for everyone under any sort, stays editable and 
   await late.getByTestId(`note-menu-${id}`).click()
   await page.getByTestId(`pin-${id}`).click()
 
-  const first = (p: typeof page) => p.locator('section[data-testid^="column-"]').first().locator('[data-testid^="note-"][data-source-id]').first()
+  const first = (p: typeof page) =>
+    p.locator('section[data-testid^="column-"]').first().locator('[data-testid^="note-"][data-source-id]').first()
   await expect(first(page)).toContainText('Release is late')
   await expect(first(bob.page)).toContainText('Release is late')
   await expect(noteByText(bob.page, 'Release is late').getByTestId(`pinned-${id}`)).toBeVisible()
@@ -27,7 +31,10 @@ test('a pinned note comes first for everyone under any sort, stays editable and 
   expect(scan.violations).toEqual([])
 
   // A personal sort applies below the pinned item.
-  const colId = (await bob.page.locator('section[data-testid^="column-"]').first().getAttribute('data-testid'))!.replace('column-', '')
+  const colId = (await bob.page
+    .locator('section[data-testid^="column-"]')
+    .first()
+    .getAttribute('data-testid'))!.replace('column-', '')
   await bob.page.getByTestId(`col-sort-${colId}`).click()
   await bob.page.getByTestId(`sort-alpha-${colId}`).click()
   await expect(first(bob.page)).toContainText('Release is late')
@@ -42,7 +49,10 @@ test('a pinned note comes first for everyone under any sort, stays editable and 
   await expect(first(page)).toContainText('Alpha idea')
 })
 
-test('deleting a pinned note asks first, an unpinned one goes at once (change ux-irritants-wave-2)', async ({ page, browser }) => {
+test('deleting a pinned note asks first, an unpinned one goes at once (change ux-irritants-wave-2)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()
@@ -60,7 +70,10 @@ test('deleting a pinned note asks first, an unpinned one goes at once (change ux
   await noteByText(bob.page, 'Pinned by Alice').getByTestId(`note-menu-${id}`).click()
   await bob.page.getByTestId(`delete-${id}`).click()
   await expect(bob.page.getByRole('dialog')).toBeVisible()
-  await bob.page.getByRole('dialog').getByRole('button', { name: /Annuler|Cancel/ }).click()
+  await bob.page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Annuler|Cancel/ })
+    .click()
   await expect(noteByText(bob.page, 'Pinned by Alice')).toBeVisible()
   await noteByText(bob.page, 'Pinned by Alice').getByTestId(`note-menu-${id}`).click()
   await bob.page.getByTestId(`delete-${id}`).click()

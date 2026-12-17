@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { formatInvite, isFacilitatorRing, isHybridId, meetsFloor, isSealKey, KEY_RE, upgradedRing, type KeyRing, movedRing, parseInvite, participantRing, signingRoom } from '../src'
+import {
+  formatInvite,
+  isFacilitatorRing,
+  isHybridId,
+  meetsFloor,
+  isSealKey,
+  KEY_RE,
+  upgradedRing,
+  type KeyRing,
+  movedRing,
+  parseInvite,
+  participantRing,
+  signingRoom,
+} from '../src'
 
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
 const roomKey = 'k'.repeat(42) + 'A'
@@ -33,9 +46,18 @@ describe('invite links', () => {
   })
 
   it.each([
-    '', '#', 'r=short&k=' + roomKey, `r=${roomId}`, `r=${roomId}&k=short`, `r=${roomId}&k=${roomKey}&f=bad`,
-    `r=${roomId}&k=${roomKey}&x=1`, `r=${roomId}&k=${roomKey}&k=${roomKey}`, `r=${roomId}&&k=${roomKey}`,
-    `r=${roomId}&k=${roomKey.slice(1)}+`, '=abc', `r=${roomId}/../x&k=${roomKey}`,
+    '',
+    '#',
+    'r=short&k=' + roomKey,
+    `r=${roomId}`,
+    `r=${roomId}&k=short`,
+    `r=${roomId}&k=${roomKey}&f=bad`,
+    `r=${roomId}&k=${roomKey}&x=1`,
+    `r=${roomId}&k=${roomKey}&k=${roomKey}`,
+    `r=${roomId}&&k=${roomKey}`,
+    `r=${roomId}&k=${roomKey.slice(1)}+`,
+    '=abc',
+    `r=${roomId}/../x&k=${roomKey}`,
   ])('rejects malformed fragment %j', (fragment) => {
     expect(parseInvite(fragment)).toBeNull()
   })
@@ -82,7 +104,9 @@ describe('compact links (ADR-0029)', () => {
     const long: KeyRing = { roomId: 'x'.repeat(30), roomKey: key128 }
     expect(formatInvite(long)).toBe(`r=${'x'.repeat(30)}&k=${key128}`)
     expect(parseInvite(formatInvite(long))).toEqual({ kind: 'encrypted', ring: long })
-    expect(formatInvite({ roomId, roomKey: key128, facilitatorSecret: roomKey }, 'facilitator')).toBe(`r=${roomId}&k=${key128}&f=${roomKey}`)
+    expect(formatInvite({ roomId, roomKey: key128, facilitatorSecret: roomKey }, 'facilitator')).toBe(
+      `r=${roomId}&k=${key128}&f=${roomKey}`,
+    )
     expect(parseInvite(`r=${roomId}&k=${key128}&f=${secret128}`)).toEqual({ kind: 'encrypted', ring: compact })
   })
 
@@ -92,9 +116,18 @@ describe('compact links (ADR-0029)', () => {
   })
 
   it.each([
-    'c=', `c=${roomId}`, `c=${roomId}${key128}x`, `c=${roomId}${key128}${secret128}x`, `c=${roomId}${key128}${secret128}${secret128}`,
-    `c=${roomId}${key128.slice(1)}+`, `c=${roomId}${key128}&k=${key128}`, `c=${roomId}${key128}&r=${roomId}`, `c=${roomId}${key128}&x=1`,
-    `c=${roomId}${key128}&c=${roomId}${key128}`, `c=${roomId}${key128}&p=0`, `c=${roomId}/${key128.slice(1)}`,
+    'c=',
+    `c=${roomId}`,
+    `c=${roomId}${key128}x`,
+    `c=${roomId}${key128}${secret128}x`,
+    `c=${roomId}${key128}${secret128}${secret128}`,
+    `c=${roomId}${key128.slice(1)}+`,
+    `c=${roomId}${key128}&k=${key128}`,
+    `c=${roomId}${key128}&r=${roomId}`,
+    `c=${roomId}${key128}&x=1`,
+    `c=${roomId}${key128}&c=${roomId}${key128}`,
+    `c=${roomId}${key128}&p=0`,
+    `c=${roomId}/${key128.slice(1)}`,
   ])('rejects malformed compact fragment %j', (fragment) => {
     expect(parseInvite(fragment)).toBeNull()
   })
@@ -104,7 +137,8 @@ describe('keys and links, exactly', () => {
   it('a 256-bit key is exactly 43 base64url characters', () => {
     const k = 'k'.repeat(43)
     expect(KEY_RE.test(k)).toBe(true)
-    for (const bad of [`!${k}`, `${k}!`, k.slice(1), `${k}k`, `${k.slice(1)}+`]) expect(KEY_RE.test(bad), bad).toBe(false)
+    for (const bad of [`!${k}`, `${k}!`, k.slice(1), `${k}k`, `${k.slice(1)}+`])
+      expect(KEY_RE.test(bad), bad).toBe(false)
   })
 
   it('names the problem when a ring cannot be turned into a link', () => {
@@ -120,10 +154,10 @@ describe('keys and links, exactly', () => {
   })
 
   it('refuses a part with no name or no equals sign', () => {
-    for (const bad of [`=${roomKey}`, `r=${roomId}&${roomKey}`, `r=${roomId}&k=${roomKey}&f`, `${roomId}&k=${roomKey}`]) expect(parseInvite(bad), bad).toBeNull()
+    for (const bad of [`=${roomKey}`, `r=${roomId}&${roomKey}`, `r=${roomId}&k=${roomKey}&f`, `${roomId}&k=${roomKey}`])
+      expect(parseInvite(bad), bad).toBeNull()
   })
 })
-
 
 describe('moved board (ADR-0035)', () => {
   const room2 = 'Zz9dEfGhIjKlMnOpQrStUv'
@@ -137,11 +171,21 @@ describe('moved board (ADR-0035)', () => {
 
   it('moves to a new room and key, keeping the facilitator secret, the passcode flag and the signing room of the first room', () => {
     const moved = movedRing({ ...compactFull, passcode: true }, { roomId: room2, roomKey: key2 })
-    expect(moved).toEqual({ roomId: room2, roomKey: key2, facilitatorSecret: compactFull.facilitatorSecret, passcode: true, signRoomId: roomId })
+    expect(moved).toEqual({
+      roomId: room2,
+      roomKey: key2,
+      facilitatorSecret: compactFull.facilitatorSecret,
+      passcode: true,
+      signRoomId: roomId,
+    })
     // Moving again keeps the first room as the signing room, however many times the board moves.
     const third = movedRing(moved, { roomId: 'Yy9dEfGhIjKlMnOpQrStUv', roomKey: 'n'.repeat(21) + 'C' })
     expect(third.signRoomId).toBe(roomId)
-    expect(Object.keys(movedRing({ roomId, roomKey }, { roomId: room2, roomKey: key2 })).sort()).toEqual(['roomId', 'roomKey', 'signRoomId'])
+    expect(Object.keys(movedRing({ roomId, roomKey }, { roomId: room2, roomKey: key2 })).sort()).toEqual([
+      'roomId',
+      'roomKey',
+      'signRoomId',
+    ])
   })
 
   it('writes the signing room as d and reads it back, for participants and facilitators, with a passcode too', () => {
@@ -149,7 +193,10 @@ describe('moved board (ADR-0035)', () => {
     const link = formatInvite(participantRing(moved))
     expect(link).toBe(`r=${room2}&k=${key2}&d=${roomId}&p=1`)
     expect(link).not.toContain(compactFull.facilitatorSecret!)
-    expect(parseInvite(link)).toEqual({ kind: 'encrypted', ring: { roomId: room2, roomKey: key2, passcode: true, signRoomId: roomId } })
+    expect(parseInvite(link)).toEqual({
+      kind: 'encrypted',
+      ring: { roomId: room2, roomKey: key2, passcode: true, signRoomId: roomId },
+    })
     expect(parseInvite(formatInvite(moved, 'facilitator'))).toEqual({ kind: 'encrypted', ring: moved })
     expect(participantRing(moved)).not.toHaveProperty('facilitatorSecret')
     expect(participantRing(moved).signRoomId).toBe(roomId)
@@ -174,18 +221,31 @@ describe('participant cap in the link (change board-creation-v2)', () => {
 
   it('adds &m=<n> to the long and the compact link, for the facilitator and for the participant', () => {
     expect(formatInvite({ ...full, maxParticipants: 12 })).toBe(`r=${roomId}&k=${roomKey}&m=12`)
-    expect(formatInvite({ ...full, maxParticipants: 12 }, 'facilitator')).toBe(`r=${roomId}&k=${roomKey}&f=${facilitatorSecret}&m=12`)
+    expect(formatInvite({ ...full, maxParticipants: 12 }, 'facilitator')).toBe(
+      `r=${roomId}&k=${roomKey}&f=${facilitatorSecret}&m=12`,
+    )
     expect(formatInvite({ ...ring128, maxParticipants: 5 })).toBe(`c=${roomId}${'k'.repeat(22)}&m=5`)
-    expect(formatInvite({ ...ring128, maxParticipants: 5, passcode: true }, 'facilitator')).toBe(`c=${roomId}${'k'.repeat(22)}${'f'.repeat(22)}&p=1&m=5`)
+    expect(formatInvite({ ...ring128, maxParticipants: 5, passcode: true }, 'facilitator')).toBe(
+      `c=${roomId}${'k'.repeat(22)}${'f'.repeat(22)}&p=1&m=5`,
+    )
   })
 
   it('round-trips in every form and keeps the cap through participantRing and movedRing', () => {
-    for (const ring of [{ ...full, maxParticipants: 30 }, { ...ring128, maxParticipants: 2 }, { ...full, maxParticipants: 9, passcode: true, signRoomId: 'Zz3dEfGhIjKlMnOpQrStUv' }]) {
+    for (const ring of [
+      { ...full, maxParticipants: 30 },
+      { ...ring128, maxParticipants: 2 },
+      { ...full, maxParticipants: 9, passcode: true, signRoomId: 'Zz3dEfGhIjKlMnOpQrStUv' },
+    ]) {
       expect(parseInvite(`#${formatInvite(ring, 'facilitator')}`)).toEqual({ kind: 'encrypted', ring })
     }
     expect(participantRing({ ...full, maxParticipants: 7 })).toEqual({ roomId, roomKey, maxParticipants: 7 })
-    expect(movedRing({ ...full, maxParticipants: 7 }, { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'z'.repeat(22) }).maxParticipants).toBe(7)
-    expect(movedRing(full, { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'z'.repeat(22) })).not.toHaveProperty('maxParticipants')
+    expect(
+      movedRing({ ...full, maxParticipants: 7 }, { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'z'.repeat(22) })
+        .maxParticipants,
+    ).toBe(7)
+    expect(movedRing(full, { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'z'.repeat(22) })).not.toHaveProperty(
+      'maxParticipants',
+    )
   })
 
   it('leaves a link without a cap as it was', () => {
@@ -198,10 +258,13 @@ describe('participant cap in the link (change board-creation-v2)', () => {
     expect(() => formatInvite({ ...full, maxParticipants })).toThrow('invalid key ring')
   })
 
-  it.each(['&m=', '&m=1', '&m=31', '&m=abc', '&m=012', '&m=2.5', '&m=-3', '&m=100', '&m=5&m=6'])('rejects the malformed cap fragment %j', (tail) => {
-    expect(parseInvite(`r=${roomId}&k=${roomKey}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
-    expect(parseInvite(`c=${roomId}${'k'.repeat(22)}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
-  })
+  it.each(['&m=', '&m=1', '&m=31', '&m=abc', '&m=012', '&m=2.5', '&m=-3', '&m=100', '&m=5&m=6'])(
+    'rejects the malformed cap fragment %j',
+    (tail) => {
+      expect(parseInvite(`r=${roomId}&k=${roomKey}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
+      expect(parseInvite(`c=${roomId}${'k'.repeat(22)}${tail.startsWith('&') ? tail : `&${tail}`}`)).toBeNull()
+    },
+  )
 })
 
 describe('post-quantum links (change post-quantum-encryption)', () => {
@@ -257,11 +320,24 @@ describe('post-quantum links (change post-quantum-encryption)', () => {
 })
 
 describe('the upgrade of an old board to post-quantum (group 5)', () => {
-  const old: KeyRing = { roomId: 'Ab3dEfGhIjKlMnOpQrStUv', roomKey: 'k'.repeat(22), facilitatorSecret: 'f'.repeat(22), passcode: true, maxParticipants: 9 }
+  const old: KeyRing = {
+    roomId: 'Ab3dEfGhIjKlMnOpQrStUv',
+    roomKey: 'k'.repeat(22),
+    facilitatorSecret: 'f'.repeat(22),
+    passcode: true,
+    maxParticipants: 9,
+  }
   const next = { roomId: 'Zz3dEfGhIjKlMnOpQrStUv', roomKey: 'm'.repeat(42) + 'B' }
   it('is a move to a new room under a 256-bit key that keeps the facilitator secret, the signing room, the passcode and the cap, with no s=2', () => {
     const ring = upgradedRing(old, next)
-    expect(ring).toEqual({ ...next, facilitatorSecret: old.facilitatorSecret, passcode: true, maxParticipants: 9, signRoomId: old.roomId, pq: true })
+    expect(ring).toEqual({
+      ...next,
+      facilitatorSecret: old.facilitatorSecret,
+      passcode: true,
+      maxParticipants: 9,
+      signRoomId: old.roomId,
+      pq: true,
+    })
     const link = formatInvite(ring, 'facilitator')
     expect(link).toHaveLength(2 + 22 + 43 + 22 + `&d=${old.roomId}&p=1&m=9`.length)
     expect(parseInvite(link)).toEqual({ kind: 'encrypted', ring })
@@ -277,7 +353,8 @@ describe('the keys something can be sealed to', () => {
   it('are a 43-character key or a hybrid bundle of exactly 2136 base64url characters, and nothing around either', () => {
     expect(isSealKey('k'.repeat(43))).toBe(true)
     expect(isSealKey('b'.repeat(2136))).toBe(true)
-    for (const bad of ['b'.repeat(2135), 'b'.repeat(2137), `!${'b'.repeat(2136)}`, `${'b'.repeat(2136)}!`]) expect(isSealKey(bad), bad.slice(0, 3)).toBe(false)
+    for (const bad of ['b'.repeat(2135), 'b'.repeat(2137), `!${'b'.repeat(2136)}`, `${'b'.repeat(2136)}!`])
+      expect(isSealKey(bad), bad.slice(0, 3)).toBe(false)
   })
 })
 

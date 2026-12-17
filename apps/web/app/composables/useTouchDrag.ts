@@ -9,7 +9,8 @@ const SCROLL_PX = 14
 /** Taps on these keep their own meaning (vote, menu, link) and never start a drag. */
 const OWN_TAP = 'button, a[href], input, textarea, select, [role="menuitem"]'
 
-const fire = (target: Element, type: 'dragover' | 'dragleave' | 'drop') => target.dispatchEvent(new Event(type, { bubbles: false, cancelable: true }))
+const fire = (target: Element, type: 'dragover' | 'dragleave' | 'drop') =>
+  target.dispatchEvent(new Event(type, { bubbles: false, cancelable: true }))
 
 /**
  * Touch drag and drop (change responsive-and-i18n-hardening, task 3.2). Native HTML5 drag and drop does not start from a
@@ -18,7 +19,10 @@ const fire = (target: Element, type: 'dragover' | 'dragleave' | 'drop') => targe
  * events a mouse drag sends, so grouping, merging and moving have one implementation. The "Group with..." menu stays
  * the way to do it without dragging (WCAG 2.5.7).
  */
-export function useTouchDrag(el: Ref<HTMLElement | null>, opts: { enabled: () => boolean; begin: () => void; end: () => void }) {
+export function useTouchDrag(
+  el: Ref<HTMLElement | null>,
+  opts: { enabled: () => boolean; begin: () => void; end: () => void },
+) {
   let pressed = false
   let active = false
   let pointerId = -1
@@ -69,7 +73,8 @@ export function useTouchDrag(el: Ref<HTMLElement | null>, opts: { enabled: () =>
     grabY = y0 - r.top
     ghost = node.cloneNode(true) as HTMLElement
     // The copy is only a picture: no second note for a test, a screen reader or a tab stop.
-    for (const a of [ghost, ...ghost.querySelectorAll('*')]) for (const n of ['data-testid', 'data-source-id', 'data-anchor', 'data-drop', 'id']) a.removeAttribute(n)
+    for (const a of [ghost, ...ghost.querySelectorAll('*')])
+      for (const n of ['data-testid', 'data-source-id', 'data-anchor', 'data-drop', 'id']) a.removeAttribute(n)
     ghost.className += ' touch-ghost'
     ghost.setAttribute('inert', '')
     ghost.style.width = `${r.width}px`
@@ -133,10 +138,14 @@ export function useTouchDrag(el: Ref<HTMLElement | null>, opts: { enabled: () =>
     timer = setTimeout(lift, LONG_PRESS_MS)
   }
 
-  watch(el, (node, old) => {
-    old?.removeEventListener('pointerdown', down)
-    node?.addEventListener('pointerdown', down)
-  }, { immediate: true, flush: 'post' })
+  watch(
+    el,
+    (node, old) => {
+      old?.removeEventListener('pointerdown', down)
+      node?.addEventListener('pointerdown', down)
+    },
+    { immediate: true, flush: 'post' },
+  )
   onBeforeUnmount(() => {
     el.value?.removeEventListener('pointerdown', down)
     if (active) opts.end()

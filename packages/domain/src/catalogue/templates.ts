@@ -28,7 +28,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'start-stop-continue',
     name: 'Start / Stop / Continue',
-    description: 'Le classique: ce qu\'on lance, ce qu\'on arrête, ce qu\'on garde.',
+    description: "Le classique: ce qu'on lance, ce qu'on arrête, ce qu'on garde.",
     goals: ['fix', 'ideas', 'quick'],
     mood: [2, 5],
     minutes: [15, 45],
@@ -41,14 +41,14 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'went-well',
     name: 'Bien / À améliorer',
-    description: 'Le format sobre pour un point d\'équipe: ce qui a marché, ce qui peut mieux faire, les questions.',
+    description: "Le format sobre pour un point d'équipe: ce qui a marché, ce qui peut mieux faire, les questions.",
     goals: ['fix', 'quick', 'learn'],
     mood: [2, 5],
     minutes: [15, 45],
     columns: [
       { title: 'Ce qui a bien marché', subtitle: 'À conserver', icon: 'thumbs-up', votable: false },
       { title: 'À améliorer', subtitle: 'Ce qui peut mieux faire', icon: 'wrench' },
-      { title: 'Questions', subtitle: 'Ce qu\'on veut éclaircir', icon: 'circle-question-mark' },
+      { title: 'Questions', subtitle: "Ce qu'on veut éclaircir", icon: 'circle-question-mark' },
     ],
   },
   {
@@ -68,7 +68,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'mad-sad-glad',
     name: 'Mad / Sad / Glad',
-    description: 'Met des mots sur les émotions de l\'équipe, utile après un sprint tendu.',
+    description: "Met des mots sur les émotions de l'équipe, utile après un sprint tendu.",
     goals: ['conflict', 'celebrate'],
     mood: [1, 3],
     minutes: [30, 60],
@@ -81,13 +81,13 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: '4ls',
     name: 'The 4 Ls',
-    description: 'Liked, Learned, Lacked, Longed for: un bilan équilibré avec une part d\'apprentissage.',
+    description: "Liked, Learned, Lacked, Longed for: un bilan équilibré avec une part d'apprentissage.",
     goals: ['learn', 'celebrate'],
     mood: [3, 5],
     minutes: [30, 60],
     columns: [
-      { title: 'Liked', subtitle: 'Ce qu\'on a aimé', icon: 'heart', votable: false },
-      { title: 'Learned', subtitle: 'Ce qu\'on a appris', icon: 'graduation-cap', votable: false },
+      { title: 'Liked', subtitle: "Ce qu'on a aimé", icon: 'heart', votable: false },
+      { title: 'Learned', subtitle: "Ce qu'on a appris", icon: 'graduation-cap', votable: false },
       { title: 'Lacked', subtitle: 'Ce qui a manqué', icon: 'hourglass' },
       { title: 'Longed for', subtitle: 'Ce dont on rêve', icon: 'telescope' },
     ],
@@ -95,7 +95,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'sailboat',
     name: 'Voilier',
-    description: 'Le vent pousse, les ancres freinent, les rochers menacent, l\'île est l\'objectif.',
+    description: "Le vent pousse, les ancres freinent, les rochers menacent, l'île est l'objectif.",
     goals: ['ideas', 'fix', 'learn'],
     mood: [2, 5],
     minutes: [30, 60],
@@ -109,7 +109,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'weather',
     name: 'Météo',
-    description: 'Ciel dégagé, air chaud, sacs de sable, tempête: un tour d\'horizon imagé.',
+    description: "Ciel dégagé, air chaud, sacs de sable, tempête: un tour d'horizon imagé.",
     goals: ['fix', 'celebrate', 'quick'],
     mood: [2, 5],
     minutes: [20, 45],
@@ -123,7 +123,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'starfish',
     name: 'Étoile de mer',
-    description: 'Cinq niveaux d\'intensité: plus fin que Start/Stop/Continue.',
+    description: "Cinq niveaux d'intensité: plus fin que Start/Stop/Continue.",
     goals: ['fix', 'ideas'],
     mood: [2, 4],
     minutes: [30, 60],
@@ -150,8 +150,8 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   },
   {
     id: 'halloween',
-    name: 'Crypte d\'Halloween',
-    description: 'Citrouilles, fantômes, toiles d\'araignée, potions et bonbons.',
+    name: "Crypte d'Halloween",
+    description: "Citrouilles, fantômes, toiles d'araignée, potions et bonbons.",
     goals: ['celebrate', 'fix', 'ideas'],
     mood: [2, 5],
     minutes: [30, 60],
@@ -159,7 +159,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
     columns: [
       { title: 'Citrouilles', subtitle: 'Ce qui a bien marché', icon: 'sparkles', votable: false },
       { title: 'Fantômes', subtitle: 'Ce qui nous hante', icon: 'ghost' },
-      { title: 'Toiles d\'araignée', subtitle: 'Ce qui nous bloque', icon: 'bug' },
+      { title: "Toiles d'araignée", subtitle: 'Ce qui nous bloque', icon: 'bug' },
       { title: 'Potions magiques', subtitle: 'Idées à tester', icon: 'lightbulb' },
       { title: 'Bonbons ou sort', subtitle: 'Remerciements', icon: 'candy', votable: false },
     ],
@@ -174,8 +174,8 @@ export const TEMPLATES: readonly RetroTemplate[] = [
     themeId: 'noel',
     columns: [
       { title: 'Cadeaux reçus', subtitle: 'Ce qui nous a fait plaisir', icon: 'gift', votable: false },
-      { title: 'Morceaux de charbon', subtitle: 'Ce qui s\'est mal passé', icon: 'flame' },
-      { title: 'Liste au Père Noël', subtitle: 'Ce qu\'on voudrait', icon: 'star' },
+      { title: 'Morceaux de charbon', subtitle: "Ce qui s'est mal passé", icon: 'flame' },
+      { title: 'Liste au Père Noël', subtitle: "Ce qu'on voudrait", icon: 'star' },
       { title: 'Merci les lutins', subtitle: 'Remerciements', icon: 'candy-cane', votable: false },
     ],
   },
@@ -293,8 +293,8 @@ export const TEMPLATES: readonly RetroTemplate[] = [
     minutes: [30, 60],
     themeId: 'studiolamp',
     columns: [
-      { title: 'Scènes réussies', subtitle: 'Ce qu\'on garde', icon: 'star', votable: false },
-      { title: 'Coupes au montage', subtitle: 'Ce qu\'on retire', icon: 'minus' },
+      { title: 'Scènes réussies', subtitle: "Ce qu'on garde", icon: 'star', votable: false },
+      { title: 'Coupes au montage', subtitle: "Ce qu'on retire", icon: 'minus' },
       { title: 'Prochaines séquences', subtitle: 'Les idées à tourner', icon: 'lightbulb' },
       { title: 'Générique', subtitle: 'Remerciements', icon: 'trophy', votable: false },
     ],
@@ -302,7 +302,7 @@ export const TEMPLATES: readonly RetroTemplate[] = [
   {
     id: 'kingdoms',
     name: 'Conseil du royaume',
-    description: 'Victoires, sièges, décrets et chevaliers: pour une rétro d\'équipe.',
+    description: "Victoires, sièges, décrets et chevaliers: pour une rétro d'équipe.",
     goals: ['fix', 'ideas', 'celebrate'],
     mood: [2, 5],
     minutes: [30, 60],
@@ -343,7 +343,13 @@ export function localizeTemplate(tpl: RetroTemplate, locale: TemplateLocale | un
   const en = TEMPLATES_EN[tpl.id]
   if (!en) return tpl
   return {
-    ...tpl, name: en.name, description: en.description,
-    columns: tpl.columns.map((c, i) => ({ ...c, title: en.columns[i]?.title ?? c.title, subtitle: en.columns[i]?.subtitle ?? c.subtitle })),
+    ...tpl,
+    name: en.name,
+    description: en.description,
+    columns: tpl.columns.map((c, i) => ({
+      ...c,
+      title: en.columns[i]?.title ?? c.title,
+      subtitle: en.columns[i]?.subtitle ?? c.subtitle,
+    })),
   }
 }

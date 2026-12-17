@@ -6,9 +6,15 @@ import { createIdbReplicaStore, openReplicaDb } from '../app/adapters/replica-id
 
 class MemStorage {
   m = new Map<string, string>()
-  getItem(k: string) { return this.m.get(k) ?? null }
-  setItem(k: string, v: string) { this.m.set(k, v) }
-  removeItem(k: string) { this.m.delete(k) }
+  getItem(k: string) {
+    return this.m.get(k) ?? null
+  }
+  setItem(k: string, v: string) {
+    this.m.set(k, v)
+  }
+  removeItem(k: string) {
+    this.m.delete(k)
+  }
 }
 
 describe('sealed storage (drafts at rest)', () => {
@@ -58,7 +64,10 @@ describe('sealed storage (drafts at rest)', () => {
     await replica.append('old', [{ id: '1', data: 'x' }])
     clock.t = 50_000
     await replica.append('fresh', [{ id: '1', data: 'y' }])
-    for (const room of ['old', 'fresh']) { await s.write(`retroboard:drafts:${room}`, ['d']); await s.write(`retroboard:compose:${room}`, { c: 't' }) }
+    for (const room of ['old', 'fresh']) {
+      await s.write(`retroboard:drafts:${room}`, ['d'])
+      await s.write(`retroboard:compose:${room}`, { c: 't' })
+    }
     // A later tab (start-up sweep): nothing it opened yet is in use.
     forgetDrafts(await createIdbReplicaStore(db, () => clock.t).purge(10_000), mem)
     expect(mem.getItem('retroboard:drafts:old')).toBeNull()

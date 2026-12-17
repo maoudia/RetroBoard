@@ -14,7 +14,10 @@ test.describe('the board survives history navigation (#222)', () => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Keep me')
     const board = page.url()
-    await page.getByRole('link', { name: /accueil/i }).first().click()
+    await page
+      .getByRole('link', { name: /accueil/i })
+      .first()
+      .click()
     await expect(page).not.toHaveURL(board)
     await page.goBack()
     await expect(page).toHaveURL(sameBoard(board))
@@ -44,7 +47,10 @@ test.describe('the board survives history navigation (#222)', () => {
     await alive(page, 'Keep me')
   })
 
-  test('the board link opened again in a new tab of the same browser, nobody else online', async ({ page, context }) => {
+  test('the board link opened again in a new tab of the same browser, nobody else online', async ({
+    page,
+    context,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Keep me')
     const board = page.url()
@@ -102,8 +108,12 @@ test('going back from the board to the creation page offers the way back to it (
   await alive(page, 'Keep me')
 })
 
-test('private mode without IndexedDB: a reload reopens the board from the tab copy (change board-recovery)', async ({ page }) => {
-  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }) })
+test('private mode without IndexedDB: a reload reopens the board from the tab copy (change board-recovery)', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true })
+  })
   await createBoard(page, { title: 'Private' })
   await publishNote(page, 0, 'Still here')
   await expect(noteByText(page, 'Still here')).toBeVisible()

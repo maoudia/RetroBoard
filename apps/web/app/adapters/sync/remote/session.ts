@@ -17,7 +17,11 @@ const PENDING = 'remote-oauth'
 const PENDING_MS = 15 * 60_000
 
 export interface RemoteSessionDeps {
-  readonly state: { get<T>(key: string): Promise<T | undefined>; set(key: string, value: unknown): Promise<void>; delete(key: string): Promise<void> }
+  readonly state: {
+    get<T>(key: string): Promise<T | undefined>
+    set(key: string, value: unknown): Promise<void>
+    delete(key: string): Promise<void>
+  }
   readonly sealer: { seal(text: string): Promise<string>; open(sealed: string): Promise<string | null> }
   readonly navigate: (url: string) => void
   readonly now?: () => number
@@ -33,7 +37,13 @@ export interface OauthProvider {
   readonly content?: string
 }
 
-interface Pending { state: string; provider: OauthProvider; verifier: string; returnTo: string; startedAt: number }
+interface Pending {
+  state: string
+  provider: OauthProvider
+  verifier: string
+  returnTo: string
+  startedAt: number
+}
 
 export type RemoteSignIn =
   | { readonly kind: 'signed-in'; readonly returnTo: string; readonly connection: RemoteConnection }
@@ -48,14 +58,27 @@ export function createRemoteSession(deps: RemoteSessionDeps) {
     const sealed = await deps.state.get<string>(key)
     const text = typeof sealed === 'string' ? await deps.sealer.open(sealed) : null
     if (text === null) return null
-    try { return JSON.parse(text) as T } catch { return null }
+    try {
+      return JSON.parse(text) as T
+    } catch {
+      return null
+    }
   }
 
   function use(connection: RemoteConnection): RemoteClient {
     client?.close()
     const next = createRemoteClient(connection, deps.makeWorker)
     next.onRefreshToken((refreshToken) => {
-      if (connection.kind === 'dropbox') void keep(SAVED, { kind: 'dropbox', settings: { clientId: connection.settings.clientId, refreshToken, api: connection.settings.api, content: connection.settings.content } }).catch(() => undefined)
+      if (connection.kind === 'dropbox')
+        void keep(SAVED, {
+          kind: 'dropbox',
+          settings: {
+            clientId: connection.settings.clientId,
+            refreshToken,
+            api: connection.settings.api,
+            content: connection.settings.content,
+          },
+        }).catch(() => undefined)
     })
     return (client = next)
   }
@@ -90,7 +113,15 @@ export function createRemoteSession(deps: RemoteSessionDeps) {
       await keep(PENDING, { state, provider, verifier, returnTo, startedAt: now() } satisfies Pending)
       if (provider.kind === 'gdrive') return deps.navigate(gdriveAuthorizeUrl({ ...provider, state }))
       const url = new URL(provider.authorize)
-      url.search = new URLSearchParams({ client_id: provider.clientId, response_type: 'code', redirect_uri: provider.redirectUri, state, code_challenge: await challengeOf(verifier), code_challenge_method: 'S256', token_access_type: 'offline' }).toString()
+      url.search = new URLSearchParams({
+        client_id: provider.clientId,
+        response_type: 'code',
+        redirect_uri: provider.redirectUri,
+        state,
+        code_challenge: await challengeOf(verifier),
+        code_challenge_method: 'S256',
+        token_access_type: 'offline',
+      }).toString()
       deps.navigate(url.toString())
     },
     /** The redirect back: the query of the code flow, or the fragment of the implicit one. Answered once. */
@@ -100,19 +131,36 @@ export function createRemoteSession(deps: RemoteSessionDeps) {
       const implicit = parseImplicit(hash, now())
       const query = new URLSearchParams(search)
       const state = implicit?.state ?? query.get('state')
-      if (!pending || pending.state !== state || now() - pending.startedAt > PENDING_MS) return { kind: 'failed', returnTo: '/boards', lost: true }
+      if (!pending || pending.state !== state || now() - pending.startedAt > PENDING_MS)
+        return { kind: 'failed', returnTo: '/boards', lost: true }
       const returnTo = safeReturn(pending.returnTo)
       const { provider } = pending
       let connection: RemoteConnection
       if (provider.kind === 'gdrive') {
         if (!implicit?.token) return { kind: 'failed', returnTo }
-        connection = { kind: 'gdrive', settings: { ...implicit.token, ...(provider.api ? { api: provider.api } : {}) } satisfies GdriveSettings }
+        connection = {
+          kind: 'gdrive',
+          settings: { ...implicit.token, ...(provider.api ? { api: provider.api } : {}) } satisfies GdriveSettings,
+        }
       } else {
         const code = query.get('code')
         if (!code) return { kind: 'failed', returnTo }
-        connection = { kind: 'dropbox', settings: { clientId: provider.clientId, code, verifier: pending.verifier, redirectUri: provider.redirectUri, ...(provider.api ? { api: provider.api, content: provider.content } : {}) } }
+        connection = {
+          kind: 'dropbox',
+          settings: {
+            clientId: provider.clientId,
+            code,
+            verifier: pending.verifier,
+            redirectUri: provider.redirectUri,
+            ...(provider.api ? { api: provider.api, content: provider.content } : {}),
+          },
+        }
       }
-      try { await connect(connection) } catch { return { kind: 'failed', returnTo } }
+      try {
+        await connect(connection)
+      } catch {
+        return { kind: 'failed', returnTo }
+      }
       return { kind: 'signed-in', returnTo, connection }
     },
     async forget(): Promise<void> {

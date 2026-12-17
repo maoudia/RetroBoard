@@ -15,7 +15,12 @@ function addVote(s: BoardState, kind: VotableKind, id: string, a: Actor): Outcom
   if (isUpDown(s)) return fail('forbidden')
   // A sealed ballot never lets a choice travel in clear.
   if (s.settings.sealedBallot) return fail('forbidden')
-  const blocked = guard(s) ?? (() => { const r = votability(s, kind, id); return r ? fail(r) : null })()
+  const blocked =
+    guard(s) ??
+    (() => {
+      const r = votability(s, kind, id)
+      return r ? fail(r) : null
+    })()
   if (blocked) return blocked
   if (votesUsedBy(s, a.cid) >= s.settings.voteLimit) return fail('vote-limit')
   const voters = kind === 'note' ? s.notes[id]!.voters : s.groups[id]!.voters
@@ -63,8 +68,8 @@ function setChoice(s: BoardState, kind: VotableKind, id: string, a: Actor, choic
   const { downVoters: _old, ...rest } = item
   const next = { ...rest, voters, ...(downVoters.length ? { downVoters } : {}) }
   return kind === 'note'
-    ? done({ ...s, notes: { ...s.notes, [id]: next as typeof s.notes[string] } }, { notes: [id] })
-    : done({ ...s, groups: { ...s.groups, [id]: next as typeof s.groups[string] } }, { groups: [id] })
+    ? done({ ...s, notes: { ...s.notes, [id]: next as (typeof s.notes)[string] } }, { notes: [id] })
+    : done({ ...s, groups: { ...s.groups, [id]: next as (typeof s.groups)[string] } }, { groups: [id] })
 }
 
 /** Casts one sealed ballot. Only public data is checked here (mode, budget, replay): the choice is readable by the ballot key alone. */
@@ -107,12 +112,28 @@ function revealTally(s: BoardState, counts: RevealCount[]): Outcome {
   }
   return done(
     { ...s, notes, groups, settings: { ...s.settings, votingClosed: true, sealedRevealed: true } },
-    { meta: true, notes: counts.filter((c) => c.kind === 'note').map((c) => c.id), groups: counts.filter((c) => c.kind === 'cluster').map((c) => c.id) },
+    {
+      meta: true,
+      notes: counts.filter((c) => c.kind === 'note').map((c) => c.id),
+      groups: counts.filter((c) => c.kind === 'cluster').map((c) => c.id),
+    },
   )
 }
 
 /** Voting context: dot votes with a per-person budget, a per-item cap, votes on notes or clusters, a closing phase. */
-export const votingHandlers: HandlerMap<'vote.toggle' | 'vote.add' | 'vote.remove' | 'vote.up' | 'vote.down' | 'vote.clear' | 'vote.seal' | 'vote.unseal' | 'vote.reveal' | 'vote.close' | 'vote.reopen'> = {
+export const votingHandlers: HandlerMap<
+  | 'vote.toggle'
+  | 'vote.add'
+  | 'vote.remove'
+  | 'vote.up'
+  | 'vote.down'
+  | 'vote.clear'
+  | 'vote.seal'
+  | 'vote.unseal'
+  | 'vote.reveal'
+  | 'vote.close'
+  | 'vote.reopen'
+> = {
   // Kept for clients of protocol v1: one vote per note, on or off.
   'vote.toggle': (s, c, a) => {
     const n = s.notes[c.id]
@@ -129,5 +150,8 @@ export const votingHandlers: HandlerMap<'vote.toggle' | 'vote.add' | 'vote.remov
   'vote.reveal': (s, c) => revealTally(s, c.counts),
   'vote.close': (s) => done({ ...s, settings: { ...s.settings, votingClosed: true } }, { meta: true }),
   // The tally of a sealed ballot is final: voting restarts with vote.reset (a new round).
-  'vote.reopen': (s) => (s.settings.sealedRevealed ? fail('forbidden') : done({ ...s, settings: { ...s.settings, votingClosed: false } }, { meta: true })),
+  'vote.reopen': (s) =>
+    s.settings.sealedRevealed
+      ? fail('forbidden')
+      : done({ ...s, settings: { ...s.settings, votingClosed: false } }, { meta: true }),
 }

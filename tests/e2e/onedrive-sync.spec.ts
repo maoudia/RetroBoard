@@ -19,9 +19,12 @@ let counter = 0
 const newAccount = () => `acct-${Date.now().toString(36)}-${(counter++).toString(36)}-${randomBytes(4).toString('hex')}`
 
 /** The next sign-in of this browser context is as this account (the fake reads it from a cookie on its authorize page). */
-const asAccount = (ctx: BrowserContext, id: string) => ctx.addCookies([{ name: 'rb_fake_account', value: id, url: GRAPH }])
-const remote = async (request: APIRequestContext, body: Record<string, unknown>) => (await request.post(`${GRAPH}/__fake/control`, { data: body })).json() as Promise<Record<string, unknown>>
-const objectsOf = async (request: APIRequestContext, account: string) => ((await remote(request, { action: 'objects', account })).paths as string[])
+const asAccount = (ctx: BrowserContext, id: string) =>
+  ctx.addCookies([{ name: 'rb_fake_account', value: id, url: GRAPH }])
+const remote = async (request: APIRequestContext, body: Record<string, unknown>) =>
+  (await request.post(`${GRAPH}/__fake/control`, { data: body })).json() as Promise<Record<string, unknown>>
+const objectsOf = async (request: APIRequestContext, account: string) =>
+  (await remote(request, { action: 'objects', account })).paths as string[]
 
 async function openSync(page: Page) {
   await page.getByTestId('btn-profile').click()
@@ -57,7 +60,11 @@ async function unlock(page: Page) {
   await expect(status(page)).toHaveAttribute('data-status', 'synced', { timeout: 30_000 })
 }
 
-test('sign in with Microsoft, create the vault, sync, lock after a reload, unlock, disconnect and forget', async ({ page, context, request }) => {
+test('sign in with Microsoft, create the vault, sync, lock after a reload, unlock, disconnect and forget', async ({
+  page,
+  context,
+  request,
+}) => {
   const account = newAccount()
   await asAccount(context, account)
   await createBoard(page, { template: 'start-stop-continue', name: NAME, title: TITLE })
@@ -76,19 +83,30 @@ test('sign in with Microsoft, create the vault, sync, lock after a reload, unloc
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
   await createVault(page)
   await expect(page.getByTestId('sync-section')).toContainText('Apps/RetroBoard')
-  await expect(page.getByTestId('sync-revoke-link')).toHaveAttribute('href', 'https://account.microsoft.com/privacy/app-access')
+  await expect(page.getByTestId('sync-revoke-link')).toHaveAttribute(
+    'href',
+    'https://account.microsoft.com/privacy/app-access',
+  )
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
 
   // OneDrive holds the vault and nothing readable: the canary test against the real provider path, URLs included.
-  await expect.poll(async () => (await objectsOf(request, account)).filter((p) => p.endsWith('.rbs')).length, { timeout: 20_000 }).toBeGreaterThan(2)
+  await expect
+    .poll(async () => (await objectsOf(request, account)).filter((p) => p.endsWith('.rbs')).length, { timeout: 20_000 })
+    .toBeGreaterThan(2)
   const paths = await objectsOf(request, account)
   expect(paths).toContain('info.json')
-  for (const p of paths) expect(p).toMatch(/^(info\.json|m\/[a-z0-9]+\.rbm|s\/[a-z2-7]{26}\/[a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs)$/)
+  for (const p of paths)
+    expect(p).toMatch(/^(info\.json|m\/[a-z0-9]+\.rbm|s\/[a-z2-7]{26}\/[a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs)$/)
   expect(await remote(request, { action: 'plaintext', canaries: CANARIES })).toEqual({ ok: true })
 
   // After a reload the sign-in is back from the sealed token, and the vault is locked: its key lives in memory only.
   await page.keyboard.press('Escape')
-  await page.locator('[data-testid^="library-row-"]').filter({ hasText: TITLE }).getByRole('link', { name: new RegExp(TITLE) }).first().click()
+  await page
+    .locator('[data-testid^="library-row-"]')
+    .filter({ hasText: TITLE })
+    .getByRole('link', { name: new RegExp(TITLE) })
+    .first()
+    .click()
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(page.getByTestId('sync-shield')).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
   await page.reload()
@@ -108,23 +126,32 @@ test('sign in with Microsoft, create the vault, sync, lock after a reload, unloc
   await expect(page.getByTestId('sync-path-onedrive')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('sync-shield')).toHaveAttribute('data-connected', 'false')
   expect(await objectsOf(request, account)).toEqual([])
-  const left = await page.evaluate(() => new Promise<unknown[]>((resolve) => {
-    const open = indexedDB.open('retroboard-sync')
-    open.onsuccess = () => {
-      const db = open.result
-      if (!db.objectStoreNames.contains('state')) { resolve([]); return }
-      const all = db.transaction('state').objectStore('state').getAllKeys()
-      all.onsuccess = () => resolve(all.result as unknown[])
-    }
-    open.onerror = () => resolve(['error'])
-  }))
+  const left = await page.evaluate(
+    () =>
+      new Promise<unknown[]>((resolve) => {
+        const open = indexedDB.open('retroboard-sync')
+        open.onsuccess = () => {
+          const db = open.result
+          if (!db.objectStoreNames.contains('state')) {
+            resolve([])
+            return
+          }
+          const all = db.transaction('state').objectStore('state').getAllKeys()
+          all.onsuccess = () => resolve(all.result as unknown[])
+        }
+        open.onerror = () => resolve(['error'])
+      }),
+  )
   expect(left).toEqual([])
   await page.keyboard.press('Escape')
   await page.goto('/boards')
   await expect(page.locator('[data-testid^="library-row-"]').filter({ hasText: TITLE })).toBeVisible()
 })
 
-test('a second device signs in to the same account, enters the password, sees the library, and opens a board whose events come from OneDrive', async ({ browser, request }) => {
+test('a second device signs in to the same account, enters the password, sees the library, and opens a board whose events come from OneDrive', async ({
+  browser,
+  request,
+}) => {
   test.setTimeout(120_000)
   const account = newAccount()
   const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'fr-FR' })
@@ -139,7 +166,9 @@ test('a second device signs in to the same account, enters the password, sees th
   await openSync(a)
   await signIn(a)
   await createVault(a)
-  await expect.poll(async () => (await objectsOf(request, account)).filter((p) => p.endsWith('.rbs')).length, { timeout: 20_000 }).toBeGreaterThan(2)
+  await expect
+    .poll(async () => (await objectsOf(request, account)).filter((p) => p.endsWith('.rbs')).length, { timeout: 20_000 })
+    .toBeGreaterThan(2)
 
   // The other device: sign in, and because a vault is there, the password (or the recovery key), not a new vault.
   await b.goto('/new')
@@ -150,14 +179,20 @@ test('a second device signs in to the same account, enters the password, sees th
   await b.keyboard.press('Escape')
   const row = b.locator('[data-testid^="library-row-"]').filter({ hasText: 'Shared retro' })
   await expect(row).toBeVisible({ timeout: 20_000 })
-  await row.getByRole('link', { name: /Shared retro/ }).first().click()
+  await row
+    .getByRole('link', { name: /Shared retro/ })
+    .first()
+    .click()
   await expect(noteByText(b, 'Seen on the other computer')).toBeVisible({ timeout: 30_000 })
   await ctxA.close()
   await ctxB.close()
 })
 
-
-test('a sign-in that ended says "Sign in again", one click renews it silently, and the vault asks for its password again', async ({ page: p, context, request }) => {
+test('a sign-in that ended says "Sign in again", one click renews it silently, and the vault asks for its password again', async ({
+  page: p,
+  context,
+  request,
+}) => {
   const account = newAccount()
   await asAccount(context, account)
   await p.goto('/new')
@@ -178,7 +213,11 @@ test('a sign-in that ended says "Sign in again", one click renews it silently, a
   await unlock(p)
 })
 
-test('a renewal with no Microsoft session left goes on to the sign-in page by itself, and a refused sign-in changes nothing', async ({ page: p, context, request }) => {
+test('a renewal with no Microsoft session left goes on to the sign-in page by itself, and a refused sign-in changes nothing', async ({
+  page: p,
+  context,
+  request,
+}) => {
   const account = newAccount()
   await asAccount(context, account)
   await p.goto('/new')
@@ -224,7 +263,11 @@ test('a redirect whose sign-in is gone says so, and a replayed link changes noth
   await expect(p.getByTestId('sync-create-form')).toBeVisible({ timeout: 20_000 })
 })
 
-test('throttling is waited out, not reported: a 429 with Retry-After still ends in "Synced"', async ({ page: p, context, request }) => {
+test('throttling is waited out, not reported: a 429 with Retry-After still ends in "Synced"', async ({
+  page: p,
+  context,
+  request,
+}) => {
   const account = newAccount()
   await asAccount(context, account)
   await p.goto('/new')
@@ -236,10 +279,16 @@ test('throttling is waited out, not reported: a 429 with Retry-After still ends 
   await expect(status(p)).toHaveAttribute('data-status', 'synced', { timeout: 40_000 })
 })
 
-test('the provider is not offered where the deployment has no client id, and the folder keeps working', async ({ page: p }) => {
+test('the provider is not offered where the deployment has no client id, and the folder keeps working', async ({
+  page: p,
+}) => {
   await p.route('**/providers.json', (route) => route.fulfill({ json: {} }))
   // Firefox and WebKit have no folder picker: give this page one so the folder card is what is left to see.
-  await p.addInitScript(() => { (window as unknown as Record<string, unknown>).showDirectoryPicker ??= async () => { throw new DOMException('stub', 'AbortError') } })
+  await p.addInitScript(() => {
+    ;(window as unknown as Record<string, unknown>).showDirectoryPicker ??= async () => {
+      throw new DOMException('stub', 'AbortError')
+    }
+  })
   await p.goto('/new')
   await openSync(p)
   await expect(p.getByTestId('sync-onedrive')).toHaveCount(0)
@@ -248,7 +297,9 @@ test('the provider is not offered where the deployment has no client id, and the
 })
 
 test('a browser without the folder picker is offered OneDrive, and says what the folder needs', async ({ page: p }) => {
-  await p.addInitScript(() => { delete (window as unknown as Record<string, unknown>).showDirectoryPicker })
+  await p.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+  })
   await p.goto('/new')
   await openSync(p)
   await expect(p.getByTestId('sync-onedrive-signin')).toBeVisible()
@@ -263,11 +314,15 @@ test('the sign-in screens fit a 360 px phone without sideways scrolling', async 
   await asAccount(ctx, newAccount())
   await p.goto('/new')
   await openSync(p)
-  const fits = () => p.evaluate(() => {
-    const section = document.querySelector('[data-testid="sync-section"]') as HTMLElement
-    const box = section.getBoundingClientRect()
-    return section.scrollWidth <= section.clientWidth + 1 && [...section.querySelectorAll<HTMLElement>('*')].every((e) => e.getBoundingClientRect().right <= box.right + 1)
-  })
+  const fits = () =>
+    p.evaluate(() => {
+      const section = document.querySelector('[data-testid="sync-section"]') as HTMLElement
+      const box = section.getBoundingClientRect()
+      return (
+        section.scrollWidth <= section.clientWidth + 1 &&
+        [...section.querySelectorAll<HTMLElement>('*')].every((e) => e.getBoundingClientRect().right <= box.right + 1)
+      )
+    })
   expect(await fits()).toBe(true)
   await signIn(p)
   expect(await fits()).toBe(true)

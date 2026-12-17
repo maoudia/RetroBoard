@@ -17,6 +17,21 @@ const route = useRoute()
 
 <style scoped>
 /* The look of the sections of the profile dialog. */
-.grp { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
-h3 { margin: 0; font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--f-body); font-weight: 800; }
+.grp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+h3 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-family: var(--f-body);
+  font-weight: 800;
+}
 </style>

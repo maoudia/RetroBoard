@@ -4,7 +4,12 @@ import { isQuarantined, problems } from '../quarantine.mjs'
 // @ts-expect-error plain ESM script without types
 import QuarantineReporter from '../quarantine-reporter.mjs'
 
-const entry = (over = {}) => ({ spec: 'toolbar-fold.spec.ts', projects: ['*'], reason: 'fails on the slow runner, fix the timing then remove', ...over })
+const entry = (over = {}) => ({
+  spec: 'toolbar-fold.spec.ts',
+  projects: ['*'],
+  reason: 'fails on the slow runner, fix the timing then remove',
+  ...over,
+})
 
 describe('nightly quarantine list', () => {
   it('matches a spec file in the listed projects only', () => {
@@ -17,11 +22,15 @@ describe('nightly quarantine list', () => {
   })
 
   it('accepts a sound list', () => {
-    expect(problems([entry(), entry({ spec: 'keyboard.spec.ts', projects: ['chromium', 'webkit'] })], () => true)).toEqual([])
+    expect(
+      problems([entry(), entry({ spec: 'keyboard.spec.ts', projects: ['chromium', 'webkit'] })], () => true),
+    ).toEqual([])
   })
 
   it('names every defect', () => {
-    expect(problems([entry({ spec: 'gone.spec.ts' })], () => false)).toEqual([expect.stringContaining('does not exist')])
+    expect(problems([entry({ spec: 'gone.spec.ts' })], () => false)).toEqual([
+      expect.stringContaining('does not exist'),
+    ])
     expect(problems([entry({ spec: '../x.ts' })], () => true)).toEqual([expect.stringContaining('file name')])
     expect(problems([entry(), entry()], () => true)).toEqual([expect.stringContaining('listed twice')])
     expect(problems([entry({ projects: [] })], () => true)).toEqual([expect.stringContaining('"projects"')])
@@ -32,7 +41,11 @@ describe('nightly quarantine list', () => {
 })
 
 describe('quarantine reporter', () => {
-  const test = (file: string, project: string, outcome: string) => ({ outcome: () => outcome, location: { file }, parent: { project: () => ({ name: project }) } })
+  const test = (file: string, project: string, outcome: string) => ({
+    outcome: () => outcome,
+    location: { file },
+    parent: { project: () => ({ name: project }) },
+  })
   const run = (tests: ReturnType<typeof test>[], status = 'failed', errors = 0) => {
     const reporter = new QuarantineReporter()
     reporter.onBegin({}, { allTests: () => tests })
@@ -43,11 +56,15 @@ describe('quarantine reporter', () => {
   const listed = '/repo/tests/e2e/toolbar-fold.spec.ts'
 
   it('turns a run whose only failures are quarantined into a pass', () => {
-    expect(run([test(listed, 'phone', 'unexpected'), test('/repo/tests/e2e/board.spec.ts', 'phone', 'expected')])).toEqual({ status: 'passed' })
+    expect(
+      run([test(listed, 'phone', 'unexpected'), test('/repo/tests/e2e/board.spec.ts', 'phone', 'expected')]),
+    ).toEqual({ status: 'passed' })
   })
 
   it('keeps the run red for any other failure, error or status', () => {
-    expect(run([test(listed, 'phone', 'unexpected'), test('/repo/tests/e2e/board.spec.ts', 'phone', 'unexpected')])).toBeUndefined()
+    expect(
+      run([test(listed, 'phone', 'unexpected'), test('/repo/tests/e2e/board.spec.ts', 'phone', 'unexpected')]),
+    ).toBeUndefined()
     expect(run([test(listed, 'phone', 'unexpected')], 'failed', 1)).toBeUndefined()
     expect(run([test(listed, 'phone', 'unexpected')], 'timedout')).toBeUndefined()
     expect(run([], 'failed')).toBeUndefined()

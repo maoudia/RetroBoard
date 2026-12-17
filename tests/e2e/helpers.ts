@@ -42,12 +42,32 @@ export async function enterName(page: Page, name: string, show = true) {
 /** The advanced creation flow shows one step at a time (change board-creation-v2): jumps to a step, a no-op in simple mode where the page is whole. */
 export async function goStep(page: Page, step: 'team' | 'format' | 'voting' | 'actions' | 'access' | 'review') {
   // The setup form is on the page in both modes: once it is there, the step tabs are too (advanced) or never (simple).
-  await page.getByTestId('setup-form').waitFor({ timeout: 10000 }).catch(() => {})
+  await page
+    .getByTestId('setup-form')
+    .waitFor({ timeout: 10000 })
+    .catch(() => {})
   const tab = page.getByTestId(`step-${step}`)
   if (await tab.count()) await tab.click()
 }
 
-export async function createBoard(page: Page, opts: { theme?: string; template?: string; name?: string; title?: string; keepShare?: boolean; oneFacilitator?: boolean; passcode?: string; progressBar?: boolean; autoAgenda?: boolean; voteStyle?: 'updown'; /** Runs on the format step once the template is chosen (the agenda editor is there). */ onFormat?: (page: Page) => Promise<void> } = {}) {
+export async function createBoard(
+  page: Page,
+  opts: {
+    theme?: string
+    template?: string
+    name?: string
+    title?: string
+    keepShare?: boolean
+    oneFacilitator?: boolean
+    passcode?: string
+    progressBar?: boolean
+    autoAgenda?: boolean
+    voteStyle?: 'updown'
+    /** Runs on the format step once the template is chosen (the agenda editor is there). */ onFormat?: (
+      page: Page,
+    ) => Promise<void>
+  } = {},
+) {
   await page.goto('/new')
   // Tests that replace the stored settings come back in simple mode (the default): the helper needs every option.
   await setMode(page, 'advanced')
@@ -111,12 +131,19 @@ export const column = (page: Page, i: number) => page.locator('section[data-test
 
 /** Waits for finite animations (flights, drops) so drag and drop targets stop moving. */
 export async function settle(page: Page) {
-  await page.evaluate(() => Promise.all(
-    document.getAnimations()
-      // Long countdowns (toast progress lines) are not motion to wait for.
-      .filter((a) => (a.effect?.getComputedTiming().iterations ?? 1) !== Infinity && Number(a.effect?.getComputedTiming().duration ?? 0) < 3000)
-      .map((a) => a.finished.catch(() => undefined)),
-  ))
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        // Long countdowns (toast progress lines) are not motion to wait for.
+        .filter(
+          (a) =>
+            (a.effect?.getComputedTiming().iterations ?? 1) !== Infinity &&
+            Number(a.effect?.getComputedTiming().duration ?? 0) < 3000,
+        )
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
 }
 
 /** Id of the column at this index (the part of its test id after `column-`). */
@@ -128,7 +155,8 @@ export async function columnId(page: Page, colIndex: number) {
 export const narrow = ({ viewport }: { viewport: { width: number } | null }) => (viewport?.width ?? 0) < 600
 
 /** A touch phone or a window in the phone class: the layout with the column pager and bottom sheets. For `test.skip(phoneLayout, reason)` or `phoneLayout({ isMobile, viewport: page.viewportSize() })`. */
-export const phoneLayout = ({ isMobile, viewport }: { isMobile: boolean; viewport: { width: number } | null }) => isMobile || narrow({ viewport })
+export const phoneLayout = ({ isMobile, viewport }: { isMobile: boolean; viewport: { width: number } | null }) =>
+  isMobile || narrow({ viewport })
 
 /** On a phone the menus fold away while the board scrolls down: bring them back before using one. */
 export async function showChrome(page: Page) {
@@ -189,7 +217,9 @@ export async function publishNote(page: Page, colIndex: number, text: string) {
 
 const FILLER = 'une idee qui prend de la place et qui revient souvent dans les retrospectives de toute equipe '
 /** 60 notes, from a few words to the longest text a new board accepts (160 characters). */
-export const sixtyNotes = Array.from({ length: 60 }, (_, i) => `Note ${i + 1} ${FILLER.repeat(1 + (i % 4)).slice(0, 8 + ((i * 37) % 140))}`.trim())
+export const sixtyNotes = Array.from({ length: 60 }, (_, i) =>
+  `Note ${i + 1} ${FILLER.repeat(1 + (i % 4)).slice(0, 8 + ((i * 37) % 140))}`.trim(),
+)
 
 /**
  * Publishes `texts` in one go. More than a few drafts are written straight into the private draft store of this browser (what the
@@ -200,10 +230,16 @@ export async function publishAll(page: Page, colIndex: number, texts: string[]) 
   else {
     await addDraft(page, colIndex, 'seed')
     const id = await columnId(page, colIndex)
-    await page.evaluate(([cid, all]) => {
-      const key = Object.keys(localStorage).find((k) => k.startsWith('retroboard:drafts:'))!
-      localStorage.setItem(key, JSON.stringify((all as string[]).map((text, i) => ({ id: `seed${i}`, columnId: cid, text, color: i % 8 }))))
-    }, [id, texts] as const)
+    await page.evaluate(
+      ([cid, all]) => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith('retroboard:drafts:'))!
+        localStorage.setItem(
+          key,
+          JSON.stringify((all as string[]).map((text, i) => ({ id: `seed${i}`, columnId: cid, text, color: i % 8 }))),
+        )
+      },
+      [id, texts] as const,
+    )
     await page.reload()
     await expect(page.getByTestId('board')).toBeVisible()
   }
@@ -213,15 +249,19 @@ export async function publishAll(page: Page, colIndex: number, texts: string[]) 
 }
 
 /** Envelopes held by this browser's local replica (ciphertext): what a reload or a new page load can still read. */
-export const replicaEnvelopes = (page: Page) => page.evaluate(() => new Promise<number>((resolve) => {
-  const open = indexedDB.open('retroboard-replica')
-  open.onerror = () => resolve(0)
-  open.onsuccess = () => {
-    const count = open.result.transaction('envelopes').objectStore('envelopes').count()
-    count.onsuccess = () => resolve(count.result)
-    count.onerror = () => resolve(0)
-  }
-}))
+export const replicaEnvelopes = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('retroboard-replica')
+        open.onerror = () => resolve(0)
+        open.onsuccess = () => {
+          const count = open.result.transaction('envelopes').objectStore('envelopes').count()
+          count.onsuccess = () => resolve(count.result)
+          count.onerror = () => resolve(0)
+        }
+      }),
+  )
 
 export const noteByText = (page: Page, text: string) => page.locator('article.note', { hasText: text })
 
@@ -247,25 +287,50 @@ export async function collectProblems(page: Page): Promise<string[]> {
     // Some engines (WebKit) report attribute violations without a sample: remember who wrote
     // inline styles recently so the report points at the call site.
     const writes: string[] = []
-    const remember = (what: string) => { writes.push(`${what} @ ${(new Error().stack ?? '').split('\n').slice(2, 5).join(' < ')}`); if (writes.length > 5) writes.shift() }
+    const remember = (what: string) => {
+      writes.push(`${what} @ ${(new Error().stack ?? '').split('\n').slice(2, 5).join(' < ')}`)
+      if (writes.length > 5) writes.shift()
+    }
     const setAttr = Element.prototype.setAttribute
     Element.prototype.setAttribute = function (name: string, value: string) {
       if (name.toLowerCase() === 'style') remember(`setAttribute(style) on <${this.tagName.toLowerCase()}>`)
       return setAttr.call(this, name, value)
     }
     const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!
-    Object.defineProperty(Element.prototype, 'innerHTML', { ...html, set(v: string) { if (/style\s*=/.test(String(v))) remember(`innerHTML with style= on <${(this as Element).tagName.toLowerCase()}>`); html.set!.call(this, v) } })
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...html,
+      set(v: string) {
+        if (/style\s*=/.test(String(v)))
+          remember(`innerHTML with style= on <${(this as Element).tagName.toLowerCase()}>`)
+        html.set!.call(this, v)
+      },
+    })
     const css = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'cssText')!
-    Object.defineProperty(CSSStyleDeclaration.prototype, 'cssText', { ...css, set(v: string) { remember('style.cssText'); css.set!.call(this, v) } })
+    Object.defineProperty(CSSStyleDeclaration.prototype, 'cssText', {
+      ...css,
+      set(v: string) {
+        remember('style.cssText')
+        css.set!.call(this, v)
+      },
+    })
     document.addEventListener('securitypolicyviolation', (e) => {
       // WebKit reports its own empty style attribute on native <select> elements (nothing is
       // blocked: the attribute is empty). Only that exact case is ignored.
-      if (e.effectiveDirective === 'style-src-attr' && e.target instanceof HTMLSelectElement && (e.target.getAttribute('style') ?? '') === '') return
+      if (
+        e.effectiveDirective === 'style-src-attr' &&
+        e.target instanceof HTMLSelectElement &&
+        (e.target.getAttribute('style') ?? '') === ''
+      )
+        return
       const report = (window as unknown as { __reportCsp: (s: string) => void }).__reportCsp
       // The event target is the offending element: name it (tag, classes, test id, style attribute).
       const el = e.target instanceof Element ? e.target : null
-      const who = el ? `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}" data-testid="${el.getAttribute('data-testid') ?? ''}" style="${el.getAttribute('style') ?? ''}"> in <${el.parentElement?.tagName.toLowerCase() ?? '?'} class="${el.parentElement?.getAttribute('class') ?? ''}">` : String(e.target)
-      report(`CSP ${e.effectiveDirective} blocked=${e.blockedURI} source=${e.sourceFile}:${e.lineNumber}:${e.columnNumber} sample=${e.sample} element=${who} recent inline style writes: ${writes.join(' | ') || 'none'}`)
+      const who = el
+        ? `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}" data-testid="${el.getAttribute('data-testid') ?? ''}" style="${el.getAttribute('style') ?? ''}"> in <${el.parentElement?.tagName.toLowerCase() ?? '?'} class="${el.parentElement?.getAttribute('class') ?? ''}">`
+        : String(e.target)
+      report(
+        `CSP ${e.effectiveDirective} blocked=${e.blockedURI} source=${e.sourceFile}:${e.lineNumber}:${e.columnNumber} sample=${e.sample} element=${who} recent inline style writes: ${writes.join(' | ') || 'none'}`,
+      )
     })
   })
   return problems
@@ -315,19 +380,42 @@ export async function saveFile(page: Page, buttonTestId: string): Promise<void> 
 
 /** Scrolls the notes of a column to its top or its end: the writing zone is at the foot, so a note just published has scrolled the list down (change writing-zone-at-column-bottom). */
 export async function scrollNotes(page: Page, colIndex: number, where: 'top' | 'end') {
-  await column(page, colIndex).locator('.notes').evaluate((e, to) => { e.scrollTop = to === 'top' ? 0 : e.scrollHeight }, where)
+  await column(page, colIndex)
+    .locator('.notes')
+    .evaluate((e, to) => {
+      e.scrollTop = to === 'top' ? 0 : e.scrollHeight
+    }, where)
 }
 
 /** Text that stays dark on dark (or light on light) in a state axe does not reach (#225): the ratio of every visible text against what is behind it. */
 export async function lowContrast(page: Page, edges?: string): Promise<string[]> {
   return page.evaluate((edgeSelector) => {
-    const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1]!.split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0]!, g: p[1]!, b: p[2]!, a: p[3] ?? 1 } }
-    const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+    const parse = (c: string) => {
+      const m = c.match(/rgba?\(([^)]+)\)/)
+      if (!m) return null
+      const p = m[1]!
+        .split(/[ ,/]+/)
+        .filter(Boolean)
+        .map(Number)
+      return { r: p[0]!, g: p[1]!, b: p[2]!, a: p[3] ?? 1 }
+    }
+    const lin = (v: number) => {
+      v /= 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    }
     const lum = (c: { r: number; g: number; b: number }) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
     const bgOf = (el: Element) => {
-      let acc = { r: 255, g: 255, b: 255 }; const layers: { r: number; g: number; b: number; a: number }[] = []
-      for (let e: Element | null = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a === 1) break } }
-      for (const l of layers.reverse()) acc = { r: acc.r * (1 - l.a) + l.r * l.a, g: acc.g * (1 - l.a) + l.g * l.a, b: acc.b * (1 - l.a) + l.b * l.a }
+      let acc = { r: 255, g: 255, b: 255 }
+      const layers: { r: number; g: number; b: number; a: number }[] = []
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor)
+        if (c && c.a > 0) {
+          layers.push(c)
+          if (c.a === 1) break
+        }
+      }
+      for (const l of layers.reverse())
+        acc = { r: acc.r * (1 - l.a) + l.r * l.a, g: acc.g * (1 - l.a) + l.g * l.a, b: acc.b * (1 - l.a) + l.b * l.a }
       return acc
     }
     const out: string[] = []
@@ -339,23 +427,36 @@ export async function lowContrast(page: Page, edges?: string): Promise<string[]>
       if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue
       const r = el.getBoundingClientRect()
       if (r.width < 2 || r.height < 2) continue
-      const fg = parse(cs.color); if (!fg) continue
+      const fg = parse(cs.color)
+      if (!fg) continue
       const bg = bgOf(el)
-      const f = { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) }
-      const L1 = lum(f), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
+      const f = {
+        r: fg.r * fg.a + bg.r * (1 - fg.a),
+        g: fg.g * fg.a + bg.g * (1 - fg.a),
+        b: fg.b * fg.a + bg.b * (1 - fg.a),
+      }
+      const L1 = lum(f),
+        L2 = lum(bg),
+        ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
       const big = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700)
       if (ratio < (big ? 3 : 4.5)) {
         const key = `${el.tagName.toLowerCase()}.${(el as HTMLElement).className}`
-        if (!seen.has(key)) { seen.add(key); out.push(`${key} "${el.textContent!.trim().slice(0, 24)}" ${ratio.toFixed(2)}`) }
+        if (!seen.has(key)) {
+          seen.add(key)
+          out.push(`${key} "${el.textContent!.trim().slice(0, 24)}" ${ratio.toFixed(2)}`)
+        }
       }
     }
     // The edge of a shape that carries a state (a card, an empty slot) is a graphic of its own: 3:1 against what is behind it (WCAG 1.4.11).
     for (const el of edgeSelector ? document.querySelectorAll(edgeSelector) : []) {
       const r = el.getBoundingClientRect()
       if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility === 'hidden') continue
-      const edge = parse(getComputedStyle(el).borderTopColor); if (!edge) continue
+      const edge = parse(getComputedStyle(el).borderTopColor)
+      if (!edge) continue
       const bg = bgOf(el.parentElement ?? el)
-      const L1 = lum(edge), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
+      const L1 = lum(edge),
+        L2 = lum(bg),
+        ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
       if (ratio < 3) out.push(`edge ${el.className} ${ratio.toFixed(2)}`)
     }
     return out
@@ -367,11 +468,18 @@ export async function overflowing(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const vw = document.documentElement.clientWidth
     const out: string[] = []
-    const name = (el: Element) => `${el.tagName.toLowerCase()}${el.getAttribute('data-testid') ? `[${el.getAttribute('data-testid')}]` : el.className && typeof el.className === 'string' ? `.${el.className.split(' ')[0]}` : ''}`
-    if (document.documentElement.scrollWidth > vw + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${vw}`)
+    const name = (el: Element) =>
+      `${el.tagName.toLowerCase()}${el.getAttribute('data-testid') ? `[${el.getAttribute('data-testid')}]` : el.className && typeof el.className === 'string' ? `.${el.className.split(' ')[0]}` : ''}`
+    if (document.documentElement.scrollWidth > vw + 1)
+      out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${vw}`)
     for (const el of document.querySelectorAll<HTMLElement>('body *')) {
       const cs = getComputedStyle(el)
-      if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[inert], [hidden], dialog:not([open]), [popover]:not(:popover-open)')) continue
+      if (
+        cs.display === 'none' ||
+        cs.visibility === 'hidden' ||
+        el.closest('[inert], [hidden], dialog:not([open]), [popover]:not(:popover-open)')
+      )
+        continue
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
       // The visually-hidden labels (1 px boxes) and the ambient canvas are not content.
@@ -379,20 +487,32 @@ export async function overflowing(page: Page): Promise<string[]> {
       // A strip that scrolls on purpose owns the overflow of what it holds; the other scrolling boxes (a column's notes) do not.
       const owned = !!el.parentElement?.closest('nav.tools, .votebar, main.board, .col-tabs, .stepper, .drafts')
       const interactive = el.matches('button, a[href], input, select, textarea, [role="tab"], [role="menuitem"]')
-      if (!owned && interactive && (r.right > vw + 1 || r.left < -1)) out.push(`${name(el)} leaves the screen: ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`)
+      if (!owned && interactive && (r.right > vw + 1 || r.left < -1))
+        out.push(`${name(el)} leaves the screen: ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`)
       // A control stays inside its note, column or writing area.
       const card = interactive ? el.parentElement?.closest('article.note, section.col, .composer') : null
       if (card) {
         const c = card.getBoundingClientRect()
-        if (r.left < c.left - 2 || r.right > c.right + 2) out.push(`${name(el)} escapes its ${name(card)}: ${Math.round(r.left)}..${Math.round(r.right)} of ${Math.round(c.left)}..${Math.round(c.right)}`)
+        if (r.left < c.left - 2 || r.right > c.right + 2)
+          out.push(
+            `${name(el)} escapes its ${name(card)}: ${Math.round(r.left)}..${Math.round(r.right)} of ${Math.round(c.left)}..${Math.round(c.right)}`,
+          )
       }
       // Text cut by its own box with no ellipsis: the clip hides words.
-      if (interactive && !el.matches('input, textarea') && cs.overflowX !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 1) out.push(`${name(el)} clips its content: ${el.scrollWidth} > ${el.clientWidth}`)
+      if (
+        interactive &&
+        !el.matches('input, textarea') &&
+        cs.overflowX !== 'visible' &&
+        cs.textOverflow !== 'ellipsis' &&
+        el.scrollWidth > el.clientWidth + 1
+      )
+        out.push(`${name(el)} clips its content: ${el.scrollWidth} > ${el.clientWidth}`)
     }
     // A scrolling strip must itself sit inside the screen.
     for (const el of document.querySelectorAll<HTMLElement>('nav.tools, .votebar, main.board, .stepper')) {
       const r = el.getBoundingClientRect()
-      if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) out.push(`${name(el)} strip is wider than the screen: ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`)
+      if (r.width > 0 && (r.right > vw + 1 || r.left < -1))
+        out.push(`${name(el)} strip is wider than the screen: ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`)
     }
     return out
   })

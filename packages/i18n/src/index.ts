@@ -44,7 +44,8 @@ function lookup(locale: Locale, key: string, params?: Params): string | undefine
   return dict[k] ?? (fr as Record<string, string>)[k]
 }
 
-const fill = (raw: string, params?: Params) => (params ? raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`)) : raw)
+const fill = (raw: string, params?: Params) =>
+  params ? raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`)) : raw
 
 export function translate(locale: Locale, key: string, params?: Params): string {
   return fill(lookup(locale, key, params) ?? key, params)

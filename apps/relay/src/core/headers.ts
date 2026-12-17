@@ -119,7 +119,13 @@ export function isIndexable(indexing: Indexing, pathname: string): boolean {
   return indexing === 'public' && !isPrivatePath(pathname)
 }
 
-export function withSecurityHeaders(res: Response, csp: string, originTrial: string | null = null, workerPolicy: string | null = null, indexable = false): Response {
+export function withSecurityHeaders(
+  res: Response,
+  csp: string,
+  originTrial: string | null = null,
+  workerPolicy: string | null = null,
+  indexable = false,
+): Response {
   const out = new Response(res.body, res)
   const type = out.headers.get('content-type') ?? ''
   if (type.includes('text/html')) {

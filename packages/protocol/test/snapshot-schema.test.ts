@@ -53,20 +53,36 @@ describe('schemas', () => {
 
   it('accepts the board display settings and rejects unknown values (change board-layout-v2)', () => {
     for (const size of ['small', 'normal', 'large']) {
-      expect(parseCommand({ t: 'settings.update', noteSize: size, noteText: size })).toMatchObject({ noteSize: size, noteText: size })
+      expect(parseCommand({ t: 'settings.update', noteSize: size, noteText: size })).toMatchObject({
+        noteSize: size,
+        noteText: size,
+      })
     }
     expect(parseCommand({ t: 'settings.update', noteSize: 'huge' })).toBeNull()
     expect(parseCommand({ t: 'settings.update', noteText: 'XL' })).toBeNull()
     expect(parseCommand({ t: 'settings.update', noteSize: 3 })).toBeNull()
-    expect(parseCommand({ t: 'settings.update', title: 'Only a title' })).toEqual({ t: 'settings.update', title: 'Only a title' })
+    expect(parseCommand({ t: 'settings.update', title: 'Only a title' })).toEqual({
+      t: 'settings.update',
+      title: 'Only a title',
+    })
   })
 
   it('accepts the optional publish announcement and keeps older commands valid (change publish-announcements)', () => {
-    expect(parseCommand({ t: 'settings.update', announcePublish: true })).toEqual({ t: 'settings.update', announcePublish: true })
-    expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel', announcePublish: false })).toMatchObject({ announcePublish: false })
-    expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel' })).not.toHaveProperty('announcePublish')
+    expect(parseCommand({ t: 'settings.update', announcePublish: true })).toEqual({
+      t: 'settings.update',
+      announcePublish: true,
+    })
+    expect(
+      parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel', announcePublish: false }),
+    ).toMatchObject({ announcePublish: false })
+    expect(parseCommand({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel' })).not.toHaveProperty(
+      'announcePublish',
+    )
     expect(parseCommand({ t: 'settings.update', announcePublish: 'yes' })).toBeNull()
-    expect(parseCommand({ t: 'settings.update', progressBar: false })).toEqual({ t: 'settings.update', progressBar: false })
+    expect(parseCommand({ t: 'settings.update', progressBar: false })).toEqual({
+      t: 'settings.update',
+      progressBar: false,
+    })
     expect(parseCommand({ t: 'settings.update', title: 'x' })).not.toHaveProperty('progressBar')
     expect(parseCommand({ t: 'settings.update', progressBar: 'no' })).toBeNull()
   })
@@ -125,13 +141,16 @@ describe('turn command (change ux-irritants-wave-3)', () => {
 describe('up and down vote commands', () => {
   it('accepts the three commands for a note or a cluster, and a known style only', () => {
     for (const t of ['vote.up', 'vote.down', 'vote.clear']) {
-      for (const kind of ['note', 'cluster']) expect(parseCommand({ t, kind, id: 'abcd1234' }), `${t} ${kind}`).toMatchObject({ t, kind })
+      for (const kind of ['note', 'cluster'])
+        expect(parseCommand({ t, kind, id: 'abcd1234' }), `${t} ${kind}`).toMatchObject({ t, kind })
       expect(parseCommand({ t, kind: 'other', id: 'abcd1234' }), t).toBeNull()
     }
-    for (const voteStyle of ['dots', 'updown']) expect(parseCommand({ t: 'settings.update', voteStyle })).toMatchObject({ voteStyle })
+    for (const voteStyle of ['dots', 'updown'])
+      expect(parseCommand({ t: 'settings.update', voteStyle })).toMatchObject({ voteStyle })
     expect(parseCommand({ t: 'settings.update', voteStyle: 'stars' })).toBeNull()
     const init = { t: 'board.init', templateId: 'start-stop-continue', themeId: 'clean' }
-    for (const voteStyle of ['dots', 'updown']) expect(parseCommand({ ...init, voteStyle })).toMatchObject({ voteStyle })
+    for (const voteStyle of ['dots', 'updown'])
+      expect(parseCommand({ ...init, voteStyle })).toMatchObject({ voteStyle })
     expect(parseCommand({ ...init, voteStyle: 'stars' })).toBeNull()
   })
 })

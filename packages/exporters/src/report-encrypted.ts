@@ -9,7 +9,8 @@ const VERSION = 2
 const HASH = 'SHA-512'
 const ITERATIONS = 210_000
 
-const FORM_CSS = 'form{display:grid;gap:.6rem;max-width:24rem;margin:3rem auto}input,button{font:inherit;padding:.6rem .8rem;border:1px solid #6e6e73;border-radius:8px}button{background:#1d1d1f;color:#fff;cursor:pointer}[hidden]{display:none}.err{color:#b00020}'
+const FORM_CSS =
+  'form{display:grid;gap:.6rem;max-width:24rem;margin:3rem auto}input,button{font:inherit;padding:.6rem .8rem;border:1px solid #6e6e73;border-radius:8px}button{background:#1d1d1f;color:#fff;cursor:pointer}[hidden]{display:none}.err{color:#b00020}'
 const STYLE = `${REPORT_CSS}${FORM_CSS}`
 
 /** Decrypts in the browser with WebCrypto; its sha256 goes in the CSP meta of the file, nothing else may run. */
@@ -56,7 +57,13 @@ export async function sealReportHtml(html: string, t: ReportLabels, passphrase: 
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
   const base = await webcrypto.importKey('raw', enc(passphrase), 'PBKDF2', false, ['deriveKey'])
-  const key = await webcrypto.deriveKey({ name: 'PBKDF2', hash: HASH, salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt'])
+  const key = await webcrypto.deriveKey(
+    { name: 'PBKDF2', hash: HASH, salt, iterations },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt'],
+  )
   const ct = new Uint8Array(await webcrypto.encrypt({ name: 'AES-GCM', iv }, key, enc(body)))
   const payload = JSON.stringify({ ver: VERSION, h: HASH, s: b64(salt), v: b64(iv), c: b64(ct), i: iterations })
   const csp = `default-src 'none'; script-src '${await sha256(DECRYPT_SCRIPT)}'; style-src '${await sha256(STYLE)}'`

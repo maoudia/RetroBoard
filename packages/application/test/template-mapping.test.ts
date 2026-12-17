@@ -11,7 +11,11 @@ describe('template mapping preview', () => {
   })
 
   it('leaves extra new columns empty when the new format has more columns', () => {
-    expect(templateMapping(['A', 'B'], ['X', 'Y', 'Z'])).toEqual([{ to: 'X', from: ['A'] }, { to: 'Y', from: ['B'] }, { to: 'Z', from: [] }])
+    expect(templateMapping(['A', 'B'], ['X', 'Y', 'Z'])).toEqual([
+      { to: 'X', from: ['A'] },
+      { to: 'Y', from: ['B'] },
+      { to: 'Z', from: [] },
+    ])
   })
 
   it('has no rows without new columns', () => {

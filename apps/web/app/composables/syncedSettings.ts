@@ -1,12 +1,26 @@
 import {
-  type Library, type StampedMap, type WorkspaceDoc, SYNCED_IDENTITY, SYNCED_SETTINGS, applyWorkspaceDoc, mergeIncoming, mergeWorkspace, pickKeys, recordEdits, valuesOf,
+  type Library,
+  type StampedMap,
+  type WorkspaceDoc,
+  SYNCED_IDENTITY,
+  SYNCED_SETTINGS,
+  applyWorkspaceDoc,
+  mergeIncoming,
+  mergeWorkspace,
+  pickKeys,
+  recordEdits,
+  valuesOf,
 } from '@retroboard/application'
 import { createSyncStateStore } from '~/adapters/sync/sync-state'
 import { deviceId } from '~/utils/device-id'
 
 /** The stamps of what this device last wrote, kept next to the vault connection (never synced as such). */
 const STAMPS = 'stamps'
-interface Stamps { settings: StampedMap; identity: StampedMap; teams: StampedMap }
+interface Stamps {
+  settings: StampedMap
+  identity: StampedMap
+  teams: StampedMap
+}
 const EMPTY: Stamps = { settings: {}, identity: {}, teams: {} }
 
 type State = ReturnType<typeof createSyncStateStore>
@@ -30,7 +44,17 @@ export function useSyncedSettings(state: State = createSyncStateStore(), now: ()
   const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
   const settingValues = (): Record<string, unknown> => plain(pickKeys({ ...settings.s }, SYNCED_SETTINGS))
-  const identityValues = (): Record<string, unknown> => pickKeys({ name: identity.name, showName: identity.showName, named: identity.named, nudgeOff: identity.nudgeOff, look: identity.chosenLook ?? '' }, SYNCED_IDENTITY)
+  const identityValues = (): Record<string, unknown> =>
+    pickKeys(
+      {
+        name: identity.name,
+        showName: identity.showName,
+        named: identity.named,
+        nudgeOff: identity.nudgeOff,
+        look: identity.chosenLook ?? '',
+      },
+      SYNCED_IDENTITY,
+    )
   const teamValues = (): Record<string, unknown> => plain(Object.fromEntries(team.ws.teams.map((t) => [t.id, t])))
 
   /** The doc for the workspace stream: each team with the stamp of its last edit, saved retros and owners as they are. */
@@ -53,7 +77,11 @@ export function useSyncedSettings(state: State = createSyncStateStore(), now: ()
       const map = mergeIncoming(recordEdits(stamps.settings, settingValues(), now(), device), delta, now())
       await save({ ...stamps, settings: map })
       const values = valuesOf(map, SYNCED_SETTINGS)
-      const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => JSON.stringify((settings.s as unknown as Record<string, unknown>)[k]) !== JSON.stringify(v)))
+      const changed = Object.fromEntries(
+        Object.entries(values).filter(
+          ([k, v]) => JSON.stringify((settings.s as unknown as Record<string, unknown>)[k]) !== JSON.stringify(v),
+        ),
+      )
       if (Object.keys(changed).length > 0) settings.patch(changed as Parameters<typeof settings.patch>[0])
     },
     async readIdentity(): Promise<StampedMap> {
@@ -80,4 +108,5 @@ export function useSyncedSettings(state: State = createSyncStateStore(), now: ()
 }
 
 /** Library entries to mirror: boards kept offline that are not forgotten. */
-export const keptOffline = (library: Library): string[] => Object.values(library).flatMap((r) => ('forgotten' in r || !r.keepOffline ? [] : [r.boardId]))
+export const keptOffline = (library: Library): string[] =>
+  Object.values(library).flatMap((r) => ('forgotten' in r || !r.keepOffline ? [] : [r.boardId]))

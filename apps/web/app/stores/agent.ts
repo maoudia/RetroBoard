@@ -1,6 +1,8 @@
 import type { BoardDraftConfig, Confirmation } from '@retroboard/application'
 
-interface PendingConfirmation extends Confirmation { resolve: (approved: boolean) => void }
+interface PendingConfirmation extends Confirmation {
+  resolve: (approved: boolean) => void
+}
 
 /** State shared between browser agent tools (WebMCP) and the UI. */
 export const useAgentStore = defineStore('agent', () => {
@@ -11,7 +13,9 @@ export const useAgentStore = defineStore('agent', () => {
   /** Asks the human; resolves false if another request replaces this one. */
   function ask(c: Confirmation): Promise<boolean> {
     pending.value?.resolve(false)
-    return new Promise((resolve) => { pending.value = { ...c, resolve } })
+    return new Promise((resolve) => {
+      pending.value = { ...c, resolve }
+    })
   }
   function answer(approved: boolean) {
     const p = pending.value

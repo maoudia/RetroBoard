@@ -6,7 +6,13 @@ test('the feature grid draws its pictograms with no request leaving the origin',
   const outside: string[] = []
   await page.route('**/*', (route) => {
     const url = route.request().url()
-    if (/^(data|blob|about):/.test(url) || new URL(url).origin === (process.env.E2E_ORIGIN ?? origin) || url.startsWith('http://localhost') || url.startsWith('http://127.0.0.1')) return route.continue()
+    if (
+      /^(data|blob|about):/.test(url) ||
+      new URL(url).origin === (process.env.E2E_ORIGIN ?? origin) ||
+      url.startsWith('http://localhost') ||
+      url.startsWith('http://127.0.0.1')
+    )
+      return route.continue()
     outside.push(url)
     return route.abort()
   })

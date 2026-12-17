@@ -10,7 +10,12 @@ const USED = 'retroboard:rep-used:'
 
 export function createSessionReplicaStore(storage: Storage, now: () => number = Date.now): ReplicaStorePort {
   const read = (room: string): ReplicaRecord[] => {
-    try { const v = JSON.parse(storage.getItem(PREFIX + room) ?? '[]') as unknown; return Array.isArray(v) ? (v as ReplicaRecord[]) : [] } catch { return [] }
+    try {
+      const v = JSON.parse(storage.getItem(PREFIX + room) ?? '[]') as unknown
+      return Array.isArray(v) ? (v as ReplicaRecord[]) : []
+    } catch {
+      return []
+    }
   }
   const write = (roomId: string, records: readonly ReplicaRecord[]) => {
     const have = new Map(read(roomId).map((r) => [r.id, r]))
@@ -19,21 +24,38 @@ export function createSessionReplicaStore(storage: Storage, now: () => number = 
     storage.setItem(USED + roomId, String(now()))
   }
   return {
-    async load(roomId) { return read(roomId) },
+    async load(roomId) {
+      return read(roomId)
+    },
     // Already synchronous: staging is the write itself.
-    stage(roomId, records) { try { write(roomId, records) } catch { /* best effort: append reports failures */ } },
-    async append(roomId, records) { write(roomId, records) },
+    stage(roomId, records) {
+      try {
+        write(roomId, records)
+      } catch {
+        /* best effort: append reports failures */
+      }
+    },
+    async append(roomId, records) {
+      write(roomId, records)
+    },
     async purge(before) {
       const purged: string[] = []
       for (let i = storage.length - 1; i >= 0; i--) {
         const key = storage.key(i)
         if (!key?.startsWith(USED)) continue
         const room = key.slice(USED.length)
-        if (Number(storage.getItem(key)) < before) { storage.removeItem(PREFIX + room); storage.removeItem(key); purged.push(room) }
+        if (Number(storage.getItem(key)) < before) {
+          storage.removeItem(PREFIX + room)
+          storage.removeItem(key)
+          purged.push(room)
+        }
       }
       return purged
     },
-    async delete(roomId) { storage.removeItem(PREFIX + roomId); storage.removeItem(USED + roomId) },
+    async delete(roomId) {
+      storage.removeItem(PREFIX + roomId)
+      storage.removeItem(USED + roomId)
+    },
   }
 }
 
@@ -45,19 +67,34 @@ export function withSessionFallback(primary: ReplicaStorePort | null, session: R
   if (!primary) return session
   const ids = (rs: ReplicaRecord[]) => new Set(rs.map((r) => r.id))
   return {
-    stage(roomId, records) { primary.stage?.(roomId, records); session.stage?.(roomId, records) },
+    stage(roomId, records) {
+      primary.stage?.(roomId, records)
+      session.stage?.(roomId, records)
+    },
     async load(roomId) {
-      const [a, b] = await Promise.all([primary.load(roomId).catch(() => [] as ReplicaRecord[]), session.load(roomId).catch(() => [] as ReplicaRecord[])])
+      const [a, b] = await Promise.all([
+        primary.load(roomId).catch(() => [] as ReplicaRecord[]),
+        session.load(roomId).catch(() => [] as ReplicaRecord[]),
+      ])
       const seen = ids(a)
       return [...a, ...b.filter((r) => !seen.has(r.id))]
     },
     async append(roomId, records) {
-      try { await primary.append(roomId, records) } catch { await session.append(roomId, records) }
+      try {
+        await primary.append(roomId, records)
+      } catch {
+        await session.append(roomId, records)
+      }
     },
     async purge(before) {
-      const [a, b] = await Promise.all([primary.purge(before).catch(() => [] as string[]), session.purge(before).catch(() => [] as string[])])
+      const [a, b] = await Promise.all([
+        primary.purge(before).catch(() => [] as string[]),
+        session.purge(before).catch(() => [] as string[]),
+      ])
       return [...new Set([...a, ...b])]
     },
-    async delete(roomId) { await Promise.all([primary.delete(roomId).catch(() => undefined), session.delete(roomId).catch(() => undefined)]) },
+    async delete(roomId) {
+      await Promise.all([primary.delete(roomId).catch(() => undefined), session.delete(roomId).catch(() => undefined)])
+    },
   }
 }

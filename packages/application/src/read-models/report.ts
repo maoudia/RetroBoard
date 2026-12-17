@@ -3,15 +3,32 @@
  * device from the board. No names beyond what the board already shows; anonymous authors are
  * aggregated under one bucket.
  */
-import { type ActionItem, type ActionStatus, type PhaseKind, type Snapshot, type SnapshotNote, talkShares } from '@retroboard/domain'
+import {
+  type ActionItem,
+  type ActionStatus,
+  type PhaseKind,
+  type Snapshot,
+  type SnapshotNote,
+  talkShares,
+} from '@retroboard/domain'
 import { type ColumnItem, buildColumnItems } from './column-items'
 import { buildRanking, podium, type RankedItem } from './ranking'
 import { buildInsights, type Insight } from './insights'
 import type { Trends } from './trends'
 
-export interface ReportColumn { id: string; title: string; items: ColumnItem[]; ideas: number; /** Hidden by the facilitator when the report is made (change column-visibility). */ hidden?: boolean }
+export interface ReportColumn {
+  id: string
+  title: string
+  items: ColumnItem[]
+  ideas: number
+  /** Hidden by the facilitator when the report is made (change column-visibility). */ hidden?: boolean
+}
 
-export interface ReportPhase { kind: PhaseKind; plannedMs: number; actualMs: number | null }
+export interface ReportPhase {
+  kind: PhaseKind
+  plannedMs: number
+  actualMs: number | null
+}
 
 export interface Report {
   title: string
@@ -45,15 +62,24 @@ export interface Report {
 }
 
 const sumVotes = (notes: readonly SnapshotNote[], s: Pick<Snapshot, 'groups'>): number =>
-  notes.reduce((n, x) => n + (x.votes ?? 0), 0) + s.groups.reduce((n, g) => n + Math.max(0, (g.votes ?? 0) - notes.filter((x) => x.groupId === g.id).reduce((m, x) => m + (x.votes ?? 0), 0)), 0)
+  notes.reduce((n, x) => n + (x.votes ?? 0), 0) +
+  s.groups.reduce(
+    (n, g) =>
+      n + Math.max(0, (g.votes ?? 0) - notes.filter((x) => x.groupId === g.id).reduce((m, x) => m + (x.votes ?? 0), 0)),
+    0,
+  )
 
 export function buildReport(s: Snapshot, date: Date, trends?: Trends | null): Report {
   const ranking = buildRanking(s)
   const votesHidden = ranking === null
   const byAuthor = new Map<string | null, number>()
   for (const n of s.notes) byAuthor.set(n.author, (byAuthor.get(n.author) ?? 0) + 1)
-  const ideasPerAuthor = [...byAuthor].map(([author, ideas]) => ({ author, ideas }))
-    .sort((a, b) => b.ideas - a.ideas || (a.author === null ? 1 : b.author === null ? -1 : a.author.localeCompare(b.author)))
+  const ideasPerAuthor = [...byAuthor]
+    .map(([author, ideas]) => ({ author, ideas }))
+    .sort(
+      (a, b) =>
+        b.ideas - a.ideas || (a.author === null ? 1 : b.author === null ? -1 : a.author.localeCompare(b.author)),
+    )
   const carriedList = s.actions.filter((a) => a.carriedFrom !== null)
   const byStatus: Partial<Record<ActionStatus, number>> = {}
   for (const a of carriedList) byStatus[a.status] = (byStatus[a.status] ?? 0) + 1
@@ -74,14 +100,28 @@ export function buildReport(s: Snapshot, date: Date, trends?: Trends | null): Re
     podium: ranking ? podium(ranking) : [],
     columns: s.columns.map((c) => {
       const items = buildColumnItems(s, c.id, votesHidden ? 'time' : 'votes')
-      return { id: c.id, title: c.title, items, ideas: s.notes.filter((n) => n.columnId === c.id).length, ...(c.hidden ? { hidden: true } : {}) }
+      return {
+        id: c.id,
+        title: c.title,
+        items,
+        ideas: s.notes.filter((n) => n.columnId === c.id).length,
+        ...(c.hidden ? { hidden: true } : {}),
+      }
     }),
     actions: s.actions,
     carried: { total: carriedList.length, byStatus },
-    agenda: s.agenda ? s.agenda.phases.map((p) => ({ kind: p.kind, plannedMs: p.plannedMs, actualMs: p.actualMs ?? null })) : null,
-    talk: (() => { const shares = talkShares(s.talk, s.now); return shares.length ? shares : null })(),
+    agenda: s.agenda
+      ? s.agenda.phases.map((p) => ({ kind: p.kind, plannedMs: p.plannedMs, actualMs: p.actualMs ?? null }))
+      : null,
+    talk: (() => {
+      const shares = talkShares(s.talk, s.now)
+      return shares.length ? shares : null
+    })(),
     insights: buildInsights(s, Math.max(s.peers.length, named.size, 1))?.list ?? [],
     ...(trends && !votesHidden ? { trends } : {}),
-    roti: s.roti && s.roti.total > 0 && s.roti.average !== null ? { counts: s.roti.counts, total: s.roti.total, average: s.roti.average } : null,
+    roti:
+      s.roti && s.roti.total > 0 && s.roti.average !== null
+        ? { counts: s.roti.counts, total: s.roti.total, average: s.roti.average }
+        : null,
   }
 }

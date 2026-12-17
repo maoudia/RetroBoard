@@ -26,7 +26,12 @@ export const ANNOUNCE_WINDOW_MS = 1500
 export function summarizeAnnouncements(items: readonly AnnounceItem[], say: AnnounceSay): string[] {
   const out: string[] = []
   const phase = [...items].reverse().find((i): i is Extract<AnnounceItem, { kind: 'phase' }> => i.kind === 'phase')
-  if (phase) out.push(phase.detail ? `${say('a11y.phase', { phase: phase.phase })}. ${phase.detail}` : say('a11y.phase', { phase: phase.phase }))
+  if (phase)
+    out.push(
+      phase.detail
+        ? `${say('a11y.phase', { phase: phase.phase })}. ${phase.detail}`
+        : say('a11y.phase', { phase: phase.phase }),
+    )
   if (items.some((i) => i.kind === 'revealed')) out.push(say('a11y.revealed', {}))
   if (items.some((i) => i.kind === 'done')) out.push(say('a11y.ideaDone', {}))
   const perColumn = new Map<string, number>()

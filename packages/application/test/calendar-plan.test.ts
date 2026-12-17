@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { AGENDA_PRESETS, LIMITS, PHASE_FLOOR_MS, presetPhases, type PhaseInput } from '@retroboard/domain'
-import { addTeam, bumpNumber, EMPTY_WORKSPACE, lastSeries, meetingMinutes, meetingTitle, reminderDelayMs, REMINDER_HORIZON_MS, REMINDER_LEAD_MS, saveRetro, scalePhases, setDefaults, type MeetingInfo } from '../src'
+import {
+  addTeam,
+  bumpNumber,
+  EMPTY_WORKSPACE,
+  lastSeries,
+  meetingMinutes,
+  meetingTitle,
+  reminderDelayMs,
+  REMINDER_HORIZON_MS,
+  REMINDER_LEAD_MS,
+  saveRetro,
+  scalePhases,
+  setDefaults,
+  type MeetingInfo,
+} from '../src'
 
 const MIN = 60_000
 const sum = (p: PhaseInput[]) => p.reduce((n, x) => n + x.minutes, 0)
@@ -25,14 +39,22 @@ describe('scalePhases', () => {
   })
 
   it('distributes the remainder to the largest fractions, earlier phases first on a tie', () => {
-    const three = (m: [number, number, number]): PhaseInput[] => [{ kind: 'checkin', minutes: m[0] }, { kind: 'write', minutes: m[1] }, { kind: 'close', minutes: m[2] }]
+    const three = (m: [number, number, number]): PhaseInput[] => [
+      { kind: 'checkin', minutes: m[0] },
+      { kind: 'write', minutes: m[1] },
+      { kind: 'close', minutes: m[2] },
+    ]
     expect(scalePhases(three([1, 1, 1]), 10 * MIN).map((p) => p.minutes)).toEqual([4, 3, 3])
     expect(scalePhases(three([3, 3, 4]), 11 * MIN).map((p) => p.minutes)).toEqual([3, 3, 5])
     expect(scalePhases(three([5, 3, 2]), 7 * MIN).map((p) => p.minutes)).toEqual([4, 2, 1])
   })
 
   it('pins a short phase at the floor and shares what is left among the others', () => {
-    const phases: PhaseInput[] = [{ kind: 'checkin', minutes: 1 }, { kind: 'write', minutes: 20 }, { kind: 'close', minutes: 20 }]
+    const phases: PhaseInput[] = [
+      { kind: 'checkin', minutes: 1 },
+      { kind: 'write', minutes: 20 },
+      { kind: 'close', minutes: 20 },
+    ]
     expect(scalePhases(phases, 10 * MIN).map((p) => p.minutes)).toEqual([1, 5, 4])
     expect(scalePhases(phases, 3 * MIN).map((p) => p.minutes)).toEqual([1, 1, 1])
   })
@@ -46,12 +68,17 @@ describe('scalePhases', () => {
   it('the floor is a parameter: phases never go under it', () => {
     expect(scalePhases(presetPhases(60), 10 * MIN, 2 * MIN).map((p) => p.minutes)).toEqual(Array(8).fill(2))
     expect(sum(scalePhases(presetPhases(60), 30 * MIN, 2 * MIN))).toBe(30)
-    expect(Math.min(...scalePhases(presetPhases(60), 30 * MIN, 2 * MIN).map((p) => p.minutes))).toBeGreaterThanOrEqual(2)
+    expect(Math.min(...scalePhases(presetPhases(60), 30 * MIN, 2 * MIN).map((p) => p.minutes))).toBeGreaterThanOrEqual(
+      2,
+    )
     expect(sum(scalePhases(presetPhases(60), 3 * MIN, 2 * MIN))).toBe(16)
   })
 
   it('gives the extra minutes to the largest fractions, not the largest phases', () => {
-    const two = (a: number, b: number): PhaseInput[] => [{ kind: 'write', minutes: a }, { kind: 'close', minutes: b }]
+    const two = (a: number, b: number): PhaseInput[] => [
+      { kind: 'write', minutes: a },
+      { kind: 'close', minutes: b },
+    ]
     expect(scalePhases(two(19, 31), 5 * MIN).map((p) => p.minutes)).toEqual([2, 3])
     const four = Array.from({ length: 4 }, (): PhaseInput => ({ kind: 'write', minutes: 1 }))
     expect(scalePhases(four, 6 * MIN).map((p) => p.minutes)).toEqual([2, 2, 1, 1])
@@ -65,11 +92,36 @@ describe('scalePhases', () => {
 
   it('keeps the other fields of a phase and spreads empty or zero phases evenly', () => {
     const policy = { write: false }
-    const out = scalePhases([{ kind: 'write', minutes: 10, policy }, { kind: 'close', minutes: 10 }], 30 * MIN)
-    expect(out).toEqual([{ kind: 'write', minutes: 15, policy }, { kind: 'close', minutes: 15 }])
+    const out = scalePhases(
+      [
+        { kind: 'write', minutes: 10, policy },
+        { kind: 'close', minutes: 10 },
+      ],
+      30 * MIN,
+    )
+    expect(out).toEqual([
+      { kind: 'write', minutes: 15, policy },
+      { kind: 'close', minutes: 15 },
+    ])
     expect(scalePhases([], 10 * MIN)).toEqual([])
-    expect(scalePhases([{ kind: 'write', minutes: 0 }, { kind: 'close', minutes: 0 }], 10 * MIN).map((p) => p.minutes)).toEqual([5, 5])
-    expect(scalePhases([{ kind: 'write', minutes: -4 }, { kind: 'close', minutes: 8 }], 10 * MIN).map((p) => p.minutes)).toEqual([1, 9])
+    expect(
+      scalePhases(
+        [
+          { kind: 'write', minutes: 0 },
+          { kind: 'close', minutes: 0 },
+        ],
+        10 * MIN,
+      ).map((p) => p.minutes),
+    ).toEqual([5, 5])
+    expect(
+      scalePhases(
+        [
+          { kind: 'write', minutes: -4 },
+          { kind: 'close', minutes: 8 },
+        ],
+        10 * MIN,
+      ).map((p) => p.minutes),
+    ).toEqual([1, 9])
   })
 
   it('a phase never exceeds the editor limit for a plausible meeting', () => {
@@ -115,7 +167,16 @@ describe('reminderDelayMs', () => {
 })
 
 const WEEK = 7 * 24 * 60 * MIN
-const meeting = (over: Partial<MeetingInfo>): MeetingInfo => ({ title: 'Team retro', start: 100 * WEEK, durationMs: 45 * MIN, timeZone: null, organizer: null, attendees: 0, recurrence: { freq: 'WEEKLY', interval: 2 }, ...over })
+const meeting = (over: Partial<MeetingInfo>): MeetingInfo => ({
+  title: 'Team retro',
+  start: 100 * WEEK,
+  durationMs: 45 * MIN,
+  timeZone: null,
+  organizer: null,
+  attendees: 0,
+  recurrence: { freq: 'WEEKLY', interval: 2 },
+  ...over,
+})
 const last = { title: 'Sprint 41', at: 98 * WEEK }
 
 describe('meetingTitle', () => {
@@ -125,7 +186,9 @@ describe('meetingTitle', () => {
 
   it('counts the sprints that went by when a retro was skipped', () => {
     expect(meetingTitle(meeting({ start: 102 * WEEK }), last)).toBe('Sprint 43')
-    expect(meetingTitle(meeting({ start: 100 * WEEK, recurrence: { freq: 'WEEKLY', interval: 1 } }), last)).toBe('Sprint 43')
+    expect(meetingTitle(meeting({ start: 100 * WEEK, recurrence: { freq: 'WEEKLY', interval: 1 } }), last)).toBe(
+      'Sprint 43',
+    )
     expect(meetingTitle(meeting({ start: 98 * WEEK + 3 * WEEK }), last)).toBe('Sprint 43')
     expect(meetingTitle(meeting({ start: 98 * WEEK + 2.9 * WEEK }), last)).toBe('Sprint 42')
   })
@@ -156,7 +219,14 @@ describe('meetingTitle', () => {
 })
 
 describe('series of a team', () => {
-  const retro = (title: string, at: number) => ({ boardId: `b${at}`, teamId: 't1', project: null, title, at, actions: [] })
+  const retro = (title: string, at: number) => ({
+    boardId: `b${at}`,
+    teamId: 't1',
+    project: null,
+    title,
+    at,
+    actions: [],
+  })
   const team = addTeam(EMPTY_WORKSPACE, 'Payments', 't1').ws
 
   it('is the latest saved retro, or the defaults the team last created with', () => {
@@ -164,11 +234,26 @@ describe('series of a team', () => {
     const saved = saveRetro(saveRetro(team, retro('Sprint 40', 5)), retro('Sprint 41', 9))
     expect(lastSeries(saved, 't1')).toEqual({ title: 'Sprint 41', at: 9 })
     expect(lastSeries(saved, 't2')).toBeNull()
-    expect(lastSeries(setDefaults(saved, 't1', { title: 'Sprint 42', at: 20 } as never), 't1')).toEqual({ title: 'Sprint 42', at: 20 })
-    expect(lastSeries(setDefaults(saved, 't1', { title: 'Sprint 42', at: 9 } as never), 't1')).toEqual({ title: 'Sprint 42', at: 9 })
-    expect(lastSeries(setDefaults(saved, 't1', { title: 'Sprint 42', at: 8 } as never), 't1')).toEqual({ title: 'Sprint 41', at: 9 })
-    expect(lastSeries(setDefaults(team, 't1', { title: 'Sprint 3' } as never), 't1')).toEqual({ title: 'Sprint 3', at: 0 })
-    expect(lastSeries(setDefaults(saved, 't1', { title: '', at: 99 } as never), 't1')).toEqual({ title: 'Sprint 41', at: 9 })
+    expect(lastSeries(setDefaults(saved, 't1', { title: 'Sprint 42', at: 20 } as never), 't1')).toEqual({
+      title: 'Sprint 42',
+      at: 20,
+    })
+    expect(lastSeries(setDefaults(saved, 't1', { title: 'Sprint 42', at: 9 } as never), 't1')).toEqual({
+      title: 'Sprint 42',
+      at: 9,
+    })
+    expect(lastSeries(setDefaults(saved, 't1', { title: 'Sprint 42', at: 8 } as never), 't1')).toEqual({
+      title: 'Sprint 41',
+      at: 9,
+    })
+    expect(lastSeries(setDefaults(team, 't1', { title: 'Sprint 3' } as never), 't1')).toEqual({
+      title: 'Sprint 3',
+      at: 0,
+    })
+    expect(lastSeries(setDefaults(saved, 't1', { title: '', at: 99 } as never), 't1')).toEqual({
+      title: 'Sprint 41',
+      at: 9,
+    })
     expect(lastSeries(saveRetro(team, retro('', 4)), 't1')).toBeNull()
   })
 
@@ -183,11 +268,26 @@ describe('series of a team', () => {
 describe('scalePhases ties', () => {
   it('hands the leftover minutes to the earliest phases', () => {
     const three = presetPhases(60).slice(0, 3)
-    expect(scalePhases(three.map((p) => ({ ...p, minutes: 10 })), 10 * MIN).map((p) => p.minutes)).toEqual([4, 3, 3])
+    expect(
+      scalePhases(
+        three.map((p) => ({ ...p, minutes: 10 })),
+        10 * MIN,
+      ).map((p) => p.minutes),
+    ).toEqual([4, 3, 3])
   })
   it('keeps the earliest phases first among equal remainders', () => {
     const five = presetPhases(60).slice(0, 5)
-    expect(scalePhases(five.map((p) => ({ ...p, minutes: 10 })), 12 * MIN).map((p) => p.minutes)).toEqual([3, 3, 2, 2, 2])
-    expect(scalePhases(five.map((p) => ({ ...p, minutes: 10 })), 13 * MIN).map((p) => p.minutes)).toEqual([3, 3, 3, 2, 2])
+    expect(
+      scalePhases(
+        five.map((p) => ({ ...p, minutes: 10 })),
+        12 * MIN,
+      ).map((p) => p.minutes),
+    ).toEqual([3, 3, 2, 2, 2])
+    expect(
+      scalePhases(
+        five.map((p) => ({ ...p, minutes: 10 })),
+        13 * MIN,
+      ).map((p) => p.minutes),
+    ).toEqual([3, 3, 3, 2, 2])
   })
 })

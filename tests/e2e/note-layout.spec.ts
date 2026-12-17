@@ -1,14 +1,32 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, column, composeField, createBoard, noteByText, publishAll, settle, sixtyNotes as fixture } from './helpers'
+import {
+  axe,
+  column,
+  composeField,
+  createBoard,
+  noteByText,
+  publishAll,
+  settle,
+  sixtyNotes as fixture,
+} from './helpers'
 
 /**
  * Notes at scale (change postit-visual-system, tasks 1.2 and 1.3): a column of 60 notes of every length packs into a masonry, the text
  * never goes under 14 px, long text is clipped with a "read more" and the density and zoom shortcuts change the look and stay on this device.
  * No screenshot baseline exists yet (a future visual-regression change): the checks are on the geometry and the sizes the specification promises.
  */
-const fontSizes = (page: Page) => page.getByTestId('note-text').evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+const fontSizes = (page: Page) =>
+  page.getByTestId('note-text').evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)))
 /** Layout boxes inside the grid: a note is tilted a degree or two, which moves its bounding box but not its place in the masonry. */
-const rects = (page: Page) => column(page, 0).locator('article.note').evaluateAll((els) => els.map((el) => { const n = el as HTMLElement; return { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight } }))
+const rects = (page: Page) =>
+  column(page, 0)
+    .locator('article.note')
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const n = el as HTMLElement
+        return { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight }
+      }),
+    )
 
 test.describe('60 notes in a column', () => {
   test.skip(({ isMobile }) => isMobile, 'laptop geometry')
@@ -30,20 +48,25 @@ test.describe('60 notes in a column', () => {
     // The column scrolls instead of growing the page.
     const notes = column(page, 0).locator('.notes')
     expect(await notes.evaluate((el) => el.scrollHeight > el.clientHeight + 50)).toBe(true)
-    expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeLessThanOrEqual(1)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight),
+    ).toBeLessThanOrEqual(1)
 
     // Masonry: the notes sit in several visual columns, none overlaps another, and a column has no hole (the next note starts right under the previous one).
     const boxes = await rects(page)
     const xs = [...new Set(boxes.map((b) => b.x))]
     expect(xs.length).toBeGreaterThanOrEqual(2)
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i]!, b = boxes[j]!
-      const apart = a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1
-      expect(apart, `notes ${i + 1} and ${j + 1} overlap`).toBe(true)
-    }
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]!,
+          b = boxes[j]!
+        const apart = a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1
+        expect(apart, `notes ${i + 1} and ${j + 1} overlap`).toBe(true)
+      }
     for (const x of xs) {
       const stack = boxes.filter((b) => b.x === x).sort((a, b) => a.y - b.y)
-      for (let k = 1; k < stack.length; k++) expect(stack[k]!.y - (stack[k - 1]!.y + stack[k - 1]!.h), 'gap between stacked notes').toBeLessThan(24)
+      for (let k = 1; k < stack.length; k++)
+        expect(stack[k]!.y - (stack[k - 1]!.y + stack[k - 1]!.h), 'gap between stacked notes').toBeLessThan(24)
     }
     // Different heights: a row grid would have given every note of a row the height of the tallest.
     expect(new Set(boxes.map((b) => b.h)).size).toBeGreaterThan(3)
@@ -60,7 +83,11 @@ test.describe('60 notes in a column', () => {
     expect(await more.count()).toBeLessThan(60)
     // The text fitting settles over several frames (slow software rendering in WebKit): the notes that are clipped keep changing until it is done, so wait for the first one to hold still and follow it by id.
     const firstMoreId = () => more.first().getAttribute('data-testid')
-    await expect(async () => { const id = await firstMoreId(); await page.waitForTimeout(400); expect(await firstMoreId()).toBe(id) }).toPass()
+    await expect(async () => {
+      const id = await firstMoreId()
+      await page.waitForTimeout(400)
+      expect(await firstMoreId()).toBe(id)
+    }).toPass()
     const toggle = page.getByTestId((await firstMoreId())!)
     const longNote = column(page, 0).locator('article.note').filter({ has: toggle })
     const text = longNote.getByTestId('note-text')
@@ -84,7 +111,13 @@ test.describe('60 notes in a column', () => {
   })
 
   test('an expanded cluster takes the whole width of the column, its notes inside', async ({ page }) => {
-    await page.addInitScript(() => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ collapseButtons: true })) } catch { /* ignore */ } })
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('retroboard:settings', JSON.stringify({ collapseButtons: true }))
+      } catch {
+        /* ignore */
+      }
+    })
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishAll(page, 0, ['Premiere', 'Deuxieme', 'Troisieme'])
     // A drop that lands while the column is still reflowing misses: drop again until the cluster is there.
@@ -96,7 +129,9 @@ test.describe('60 notes in a column', () => {
     await column(page, 0).locator('[data-testid^="expand-"]').click()
     const inline = column(page, 0).locator('[data-testid^="cluster-inline-"]')
     await expect(inline).toBeVisible()
-    const widths = await Promise.all([inline, column(page, 0).locator('.grid')].map((l) => l.evaluate((el) => el.getBoundingClientRect().width)))
+    const widths = await Promise.all(
+      [inline, column(page, 0).locator('.grid')].map((l) => l.evaluate((el) => el.getBoundingClientRect().width)),
+    )
     expect(widths[0]!).toBeGreaterThan(widths[1]! - 2)
   })
 
@@ -111,7 +146,15 @@ test.describe('60 notes in a column', () => {
     await expect(page.locator('[data-testid^="note-more-"]').first()).toBeVisible()
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
-      const found = (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
+      const found = (
+        await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      ).violations.map(
+        (v) =>
+          `${v.id}: ${v.nodes
+            .slice(0, 3)
+            .map((n) => n.target.join(' '))
+            .join(' | ')}`,
+      )
       expect(found, scheme).toEqual([])
     }
   })
@@ -122,12 +165,24 @@ test.describe('density and zoom shortcuts', () => {
 
   async function boardWithNotes(page: Page) {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
-    await publishAll(page, 0, ['Premiere idee un peu longue pour passer a la ligne', 'Deuxieme idee', 'Troisieme idee avec un texte plus long encore pour voir ce que fait la densite sur trois lignes'])
+    await publishAll(page, 0, [
+      'Premiere idee un peu longue pour passer a la ligne',
+      'Deuxieme idee',
+      'Troisieme idee avec un texte plus long encore pour voir ce que fait la densite sur trois lignes',
+    ])
     await page.locator('body').click({ position: { x: 5, y: 300 } })
   }
   const html = (page: Page, attr: string) => page.locator('html').getAttribute(attr)
-  const gridFont = (page: Page) => page.locator('.grid').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
-  const colWidth = (page: Page) => page.locator('.grid').first().evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('column-width')))
+  const gridFont = (page: Page) =>
+    page
+      .locator('.grid')
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const colWidth = (page: Page) =>
+    page
+      .locator('.grid')
+      .first()
+      .evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('column-width')))
 
   test('d cycles the density, + - 0 zoom the notes, and the choice survives a reload', async ({ page }) => {
     await boardWithNotes(page)
@@ -148,7 +203,10 @@ test.describe('density and zoom shortcuts', () => {
     await page.keyboard.press('+')
     await expect(page.locator('html')).toHaveAttribute('data-zoom', '115')
     await expect(page.getByText('Zoom des post-its : 115 %')).toBeVisible()
-    await expect(async () => { expect(await gridFont(page)).toBeGreaterThan(f0); expect(await colWidth(page)).toBeGreaterThan(w0) }).toPass()
+    await expect(async () => {
+      expect(await gridFont(page)).toBeGreaterThan(f0)
+      expect(await colWidth(page)).toBeGreaterThan(w0)
+    }).toPass()
     await page.keyboard.press('=')
     await expect(page.locator('html')).toHaveAttribute('data-zoom', '130')
     await page.keyboard.press('-')
@@ -180,7 +238,11 @@ test.describe('density and zoom shortcuts', () => {
     for (let i = 0; i < 8; i++) await page.keyboard.press('+')
     await expect(page.locator('html')).toHaveAttribute('data-zoom', '150')
     // Zoomed in, nothing overflows the column sideways.
-    expect(await column(page, 0).locator('.notes').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    expect(
+      await column(page, 0)
+        .locator('.notes')
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true)
   })
 
   test('typing + - 0 d in a field does not zoom; the keys are off when shortcuts are off', async ({ page }) => {
@@ -192,7 +254,9 @@ test.describe('density and zoom shortcuts', () => {
     expect(await html(page, 'data-zoom')).toBe('100')
     expect(await html(page, 'data-density')).toBe('comfortable')
     await page.keyboard.press('Escape')
-    await page.evaluate(() => localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced', shortcuts: false })))
+    await page.evaluate(() =>
+      localStorage.setItem('retroboard:settings', JSON.stringify({ uiMode: 'advanced', shortcuts: false })),
+    )
     await page.reload()
     await expect(page.getByTestId('board')).toBeVisible()
     await page.locator('body').click({ position: { x: 5, y: 300 } })

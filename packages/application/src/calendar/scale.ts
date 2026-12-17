@@ -14,7 +14,11 @@ export function meetingMinutes(durationMs: number | null): number | null {
  * The phases scaled in whole minutes to a total, in proportion to their length, none under the phase floor.
  * Phases too short for their share are pinned at the floor and the rest share what remains (largest remainder).
  */
-export function scalePhases(phases: readonly PhaseInput[], totalMs: number, floorMs: number = PHASE_FLOOR_MS): PhaseInput[] {
+export function scalePhases(
+  phases: readonly PhaseInput[],
+  totalMs: number,
+  floorMs: number = PHASE_FLOOR_MS,
+): PhaseInput[] {
   const floor = Math.ceil(floorMs / MIN)
   const total = Math.max(phases.length * floor, Math.round(totalMs / MIN))
   const raw = phases.map((p) => Math.max(p.minutes, 0))
@@ -28,7 +32,11 @@ export function scalePhases(phases: readonly PhaseInput[], totalMs: number, floo
     sum = weight.reduce((n, w, i) => n + (pinned.has(i) ? 0 : w), 0)
     for (const [i, w] of weight.entries()) {
       // Stryker disable next-line EqualityOperator: a share exactly at the floor gives the same minutes pinned or not
-      if (!pinned.has(i) && (budget * w) / sum < floor) { pinned.add(i); again = true; break }
+      if (!pinned.has(i) && (budget * w) / sum < floor) {
+        pinned.add(i)
+        again = true
+        break
+      }
     }
   }
   const ideal = weight.map((w, i) => (pinned.has(i) ? floor : (budget * w) / sum))

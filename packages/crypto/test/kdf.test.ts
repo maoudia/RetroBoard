@@ -2,9 +2,36 @@ import { hkdfSync } from 'node:crypto'
 import { argon2id } from '@noble/hashes/argon2.js'
 import { describe, expect, it } from 'vitest'
 import {
-  ARGON2ID_CEILING, ARGON2ID_FLOOR, DEFAULT_ARGON2ID, type KdfParams, type KeyWrap, PBKDF2_FALLBACK, RECOVERY_QR_PREFIX, addRecoveryWrap, acceptablePassword,
-  changePassword, createVaultInfo, deriveWrapKey, fromHex, generateRecoveryKey, isAcceptableKdf, parseRecoveryKey, passwordBytes,
-  passwordStrength, randomBytes, recoveryKeyFromBytes, strengthLevel, toBase32, toBase64Url, toHex, unlockWith, unlockWithPassword, unlockWithRecoveryKey, unwrapMasterKey, utf8, wrapMasterKey,
+  ARGON2ID_CEILING,
+  ARGON2ID_FLOOR,
+  DEFAULT_ARGON2ID,
+  type KdfParams,
+  type KeyWrap,
+  PBKDF2_FALLBACK,
+  RECOVERY_QR_PREFIX,
+  addRecoveryWrap,
+  acceptablePassword,
+  changePassword,
+  createVaultInfo,
+  deriveWrapKey,
+  fromHex,
+  generateRecoveryKey,
+  isAcceptableKdf,
+  parseRecoveryKey,
+  passwordBytes,
+  passwordStrength,
+  randomBytes,
+  recoveryKeyFromBytes,
+  strengthLevel,
+  toBase32,
+  toBase64Url,
+  toHex,
+  unlockWith,
+  unlockWithPassword,
+  unlockWithRecoveryKey,
+  unwrapMasterKey,
+  utf8,
+  wrapMasterKey,
 } from '../src'
 
 const FLOOR: KdfParams = { id: 'argon2id', ...ARGON2ID_FLOOR }
@@ -17,13 +44,27 @@ describe('KDF parameters', () => {
     expect(toHex(await deriveWrapKey(utf8('pw'), salt, FLOOR))).toBe(toHex(expected))
   })
   it('accepts the floor, the default and the PBKDF2 fallback; refuses anything below, above or unknown', () => {
-    for (const ok of [FLOOR, DEFAULT_ARGON2ID, PBKDF2_FALLBACK, { id: 'hkdf-sha256' } as const, { id: 'argon2id', m: 65_536, t: 4, p: 2 } as const]) expect(isAcceptableKdf(ok)).toBe(true)
+    for (const ok of [
+      FLOOR,
+      DEFAULT_ARGON2ID,
+      PBKDF2_FALLBACK,
+      { id: 'hkdf-sha256' } as const,
+      { id: 'argon2id', m: 65_536, t: 4, p: 2 } as const,
+    ])
+      expect(isAcceptableKdf(ok)).toBe(true)
     for (const bad of [
-      { id: 'argon2id', m: 19 * 1024 - 1, t: 2, p: 1 }, { id: 'argon2id', m: 19 * 1024, t: 1, p: 1 }, { id: 'argon2id', m: 19 * 1024, t: 2, p: 0 },
-      { id: 'argon2id', m: 1024 * 1024, t: 2, p: 1 }, { id: 'argon2id', m: 19 * 1024, t: 13, p: 1 }, { id: 'argon2id', m: 19 * 1024, t: 2, p: 5 },
-      { id: 'argon2id', m: 19 * 1024.5, t: 2, p: 1 }, { id: 'pbkdf2-sha256', iterations: 599_999 }, { id: 'pbkdf2-sha256', iterations: 10_000_001 },
+      { id: 'argon2id', m: 19 * 1024 - 1, t: 2, p: 1 },
+      { id: 'argon2id', m: 19 * 1024, t: 1, p: 1 },
+      { id: 'argon2id', m: 19 * 1024, t: 2, p: 0 },
+      { id: 'argon2id', m: 1024 * 1024, t: 2, p: 1 },
+      { id: 'argon2id', m: 19 * 1024, t: 13, p: 1 },
+      { id: 'argon2id', m: 19 * 1024, t: 2, p: 5 },
+      { id: 'argon2id', m: 19 * 1024.5, t: 2, p: 1 },
+      { id: 'pbkdf2-sha256', iterations: 599_999 },
+      { id: 'pbkdf2-sha256', iterations: 10_000_001 },
       { id: 'scrypt' },
-    ] as unknown as KdfParams[]) expect(isAcceptableKdf(bad), JSON.stringify(bad)).toBe(false)
+    ] as unknown as KdfParams[])
+      expect(isAcceptableKdf(bad), JSON.stringify(bad)).toBe(false)
   })
   it('accepts the ceilings exactly and refuses one step past them', () => {
     expect(isAcceptableKdf({ id: 'argon2id', ...ARGON2ID_CEILING })).toBe(true)
@@ -33,7 +74,9 @@ describe('KDF parameters', () => {
     expect(isAcceptableKdf({ id: 'argon2id', ...ARGON2ID_CEILING, p: ARGON2ID_CEILING.p + 1 })).toBe(false)
   })
   it('refuses to derive with parameters below the floor', async () => {
-    await expect(deriveWrapKey(utf8('pw'), randomBytes(16), { id: 'argon2id', m: 1024, t: 1, p: 1 })).rejects.toThrow('refused')
+    await expect(deriveWrapKey(utf8('pw'), randomBytes(16), { id: 'argon2id', m: 1024, t: 1, p: 1 })).rejects.toThrow(
+      'refused',
+    )
   })
   it('derives with the PBKDF2 fallback and with HKDF', async () => {
     const salt = randomBytes(16)
@@ -41,7 +84,9 @@ describe('KDF parameters', () => {
     expect(a).toHaveLength(32)
     expect(await deriveWrapKey(utf8('pw'), salt, PBKDF2_FALLBACK)).toEqual(a)
     expect(await deriveWrapKey(utf8('pw'), salt, { id: 'hkdf-sha256' })).not.toEqual(a)
-    expect(toHex(await deriveWrapKey(utf8('pw'), salt, { id: 'hkdf-sha256' }))).toBe(toHex(Buffer.from(hkdfSync('sha256', utf8('pw'), salt, 'rb/wrap/hkdf/v1', 32))))
+    expect(toHex(await deriveWrapKey(utf8('pw'), salt, { id: 'hkdf-sha256' }))).toBe(
+      toHex(Buffer.from(hkdfSync('sha256', utf8('pw'), salt, 'rb/wrap/hkdf/v1', 32))),
+    )
   })
   it('normalises a password, so one word typed two ways is one key', () => {
     expect(passwordBytes('été-pass')).toEqual(passwordBytes('été-pass'))
@@ -51,7 +96,13 @@ describe('KDF parameters', () => {
 describe('password wrap', () => {
   it('creates a vault info with no user data, wraps and unwraps, refuses a wrong password', async () => {
     const { info, master } = await createVaultInfo(PASSWORD, 1000, FLOOR)
-    expect(info).toMatchObject({ version: 1, minReader: 1, cipher: 'aes-256-gcm', settings: {}, activeKeyId: { updatedTime: 1000 } })
+    expect(info).toMatchObject({
+      version: 1,
+      minReader: 1,
+      cipher: 'aes-256-gcm',
+      settings: {},
+      activeKeyId: { updatedTime: 1000 },
+    })
     expect(info.vaultId).toMatch(/^[0-9a-f]{32}$/)
     expect(info.activeKeyId.value).toMatch(/^[0-9a-f]{16}$/)
     expect(info.wraps).toHaveLength(1)
@@ -88,14 +139,22 @@ describe('password wrap', () => {
     expect(changed.vaultId).toBe(info.vaultId)
     expect(changed.activeKeyId).toEqual(info.activeKeyId)
     expect(changed.wraps.map((w) => w.kind).sort()).toEqual(['password', 'recovery'])
-    expect(changed.wraps.find((w) => w.kind === 'recovery')).toEqual(withRecovery.info.wraps.find((w) => w.kind === 'recovery'))
+    expect(changed.wraps.find((w) => w.kind === 'recovery')).toEqual(
+      withRecovery.info.wraps.find((w) => w.kind === 'recovery'),
+    )
     expect(await unlockWithPassword(changed, PASSWORD)).toBeNull()
     expect((await unlockWithPassword(changed, 'a brand new passphrase'))?.master).toEqual(master)
     await expect(changePassword(changed, master, 'short', 4)).rejects.toThrow('too short')
   })
   it('tries the newest password wrap first and falls back to an older one', async () => {
     const { info, master } = await createVaultInfo(PASSWORD, 1, FLOOR)
-    const newer = await wrapMasterKey(master, passwordBytes('another long password'), { vaultId: info.vaultId, keyId: info.activeKeyId.value, kind: 'password', kdf: FLOOR, now: 9 })
+    const newer = await wrapMasterKey(master, passwordBytes('another long password'), {
+      vaultId: info.vaultId,
+      keyId: info.activeKeyId.value,
+      kind: 'password',
+      kdf: FLOOR,
+      now: 9,
+    })
     const both = { ...info, wraps: [...info.wraps, newer] }
     expect((await unlockWithPassword(both, 'another long password'))?.master).toEqual(master)
     expect((await unlockWithPassword(both, PASSWORD))?.master).toEqual(master)
@@ -120,7 +179,17 @@ describe('password strength hint', () => {
   const bitsOf = (n: number, pool: number) => Math.round(n * Math.log2(pool))
 
   it('names the level by thresholds of 40, 60 and 80 bits', () => {
-    for (const [bits, level] of [[0, 'weak'], [39, 'weak'], [40, 'fair'], [59, 'fair'], [60, 'good'], [79, 'good'], [80, 'strong'], [200, 'strong']] as const) expect(strengthLevel(bits), `${bits}`).toBe(level)
+    for (const [bits, level] of [
+      [0, 'weak'],
+      [39, 'weak'],
+      [40, 'fair'],
+      [59, 'fair'],
+      [60, 'good'],
+      [79, 'good'],
+      [80, 'strong'],
+      [200, 'strong'],
+    ] as const)
+      expect(strengthLevel(bits), `${bits}`).toBe(level)
   })
   it('counts the distinct characters times the bits of the pool they come from', () => {
     expect(passwordStrength('')).toEqual({ bits: 0, level: 'weak' })
@@ -168,7 +237,8 @@ describe('recovery key', () => {
     const parsed = parseRecoveryKey(old.text)
     expect(parsed.ok && parsed.key.bytes).toHaveLength(20)
     const chars = old.text.replaceAll('-', '')
-    for (const text of [chars.slice(1), `${chars}AA`, `${chars}${'A'.repeat(18)}`]) expect(parseRecoveryKey(text)).toEqual({ ok: false, reason: 'length' })
+    for (const text of [chars.slice(1), `${chars}AA`, `${chars}${'A'.repeat(18)}`])
+      expect(parseRecoveryKey(text)).toEqual({ ok: false, reason: 'length' })
   })
   it('prints a known key as a known text, so the check characters are what the format says', () => {
     const bytes = Uint8Array.from({ length: 20 }, (_, i) => i)
@@ -176,8 +246,11 @@ describe('recovery key', () => {
     expect(chars).toBe('aaaqeayeaudaocajbifqydiob4ibceqt')
     const printed = recoveryKeyFromBytes(bytes)
     expect(printed.text.replaceAll('-', '').slice(0, 32)).toBe(toBase32(bytes).toUpperCase())
-    const sum = [...toBase32(bytes)].reduce((n, c, i) => n + (i + 1) * 'abcdefghijklmnopqrstuvwxyz234567'.indexOf(c), 0) % 1009
-    expect(printed.text.slice(-2).toLowerCase()).toBe(`${'abcdefghijklmnopqrstuvwxyz234567'[sum >> 5]}${'abcdefghijklmnopqrstuvwxyz234567'[sum & 31]}`)
+    const sum =
+      [...toBase32(bytes)].reduce((n, c, i) => n + (i + 1) * 'abcdefghijklmnopqrstuvwxyz234567'.indexOf(c), 0) % 1009
+    expect(printed.text.slice(-2).toLowerCase()).toBe(
+      `${'abcdefghijklmnopqrstuvwxyz234567'[sum >> 5]}${'abcdefghijklmnopqrstuvwxyz234567'[sum & 31]}`,
+    )
     expect(printed.text).toMatch(/^AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4IB-CEQT-[A-Z2-7]{2}$/)
   })
   it('parses what was printed, in any case, with spaces, or from the QR payload', () => {
@@ -243,13 +316,20 @@ describe('off-thread derivation hook', () => {
   it('routes only Argon2id to the installed deriver, and goes back to this thread when it is removed', async () => {
     const { useWrapKeyDeriver } = await import('../src')
     const seen: string[] = []
-    useWrapKeyDeriver(async (_s, _salt, kdf) => { seen.push(kdf.id); return new Uint8Array(32).fill(7) })
+    useWrapKeyDeriver(async (_s, _salt, kdf) => {
+      seen.push(kdf.id)
+      return new Uint8Array(32).fill(7)
+    })
     try {
       expect(await deriveWrapKey(utf8('pw'), randomBytes(16), FLOOR)).toEqual(new Uint8Array(32).fill(7))
       await deriveWrapKey(utf8('pw'), randomBytes(16), { id: 'hkdf-sha256' })
-      await expect(deriveWrapKey(utf8('pw'), randomBytes(16), { id: 'argon2id', m: 1024, t: 1, p: 1 })).rejects.toThrow('refused')
+      await expect(deriveWrapKey(utf8('pw'), randomBytes(16), { id: 'argon2id', m: 1024, t: 1, p: 1 })).rejects.toThrow(
+        'refused',
+      )
       expect(seen).toEqual(['argon2id'])
-    } finally { useWrapKeyDeriver(null) }
+    } finally {
+      useWrapKeyDeriver(null)
+    }
     expect(await deriveWrapKey(utf8('pw'), randomBytes(16), FLOOR)).not.toEqual(new Uint8Array(32).fill(7))
   })
 })

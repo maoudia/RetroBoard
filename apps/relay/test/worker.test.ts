@@ -28,10 +28,24 @@ describe('admitUpgrade', () => {
   })
   it('names why a request is refused, in the order upgrade, origin, room', () => {
     expect(admitUpgrade(null, own, url(room), undefined)).toMatchObject({ ok: false, status: 426, reason: 'upgrade' })
-    expect(admitUpgrade('websocket', 'https://evil.example', url(room), undefined)).toMatchObject({ ok: false, status: 403, reason: 'origin' })
-    expect(admitUpgrade('websocket', null, url(room), undefined)).toMatchObject({ ok: false, status: 403, reason: 'origin' })
-    expect(admitUpgrade('websocket', own, url('short'), undefined)).toMatchObject({ ok: false, status: 400, reason: 'room' })
-    expect(admitUpgrade('websocket', own, new URL('https://retroboard.example.workers.dev/ws2'), undefined)).toMatchObject({ ok: false, status: 400, reason: 'room' })
+    expect(admitUpgrade('websocket', 'https://evil.example', url(room), undefined)).toMatchObject({
+      ok: false,
+      status: 403,
+      reason: 'origin',
+    })
+    expect(admitUpgrade('websocket', null, url(room), undefined)).toMatchObject({
+      ok: false,
+      status: 403,
+      reason: 'origin',
+    })
+    expect(admitUpgrade('websocket', own, url('short'), undefined)).toMatchObject({
+      ok: false,
+      status: 400,
+      reason: 'room',
+    })
+    expect(
+      admitUpgrade('websocket', own, new URL('https://retroboard.example.workers.dev/ws2'), undefined),
+    ).toMatchObject({ ok: false, status: 400, reason: 'room' })
   })
   it('keeps the origin and the room id out of every refusal', () => {
     const r = admitUpgrade('websocket', 'https://evil.example', url(room), undefined)
@@ -64,14 +78,23 @@ describe('security headers', () => {
     expect(csp).toContain("connect-src 'self' https://hooks.slack.com http://localhost:* http://127.0.0.1:*")
     expect(csp.split(/[\s;]+/).filter((token) => token.startsWith('https://'))).toEqual(['https://hooks.slack.com'])
     // Local AI providers (change local-ai-companion, ADR-0052): this machine only, never another host.
-    expect(csp.split(/[\s;]+/).filter((token) => token.startsWith('http://'))).toEqual(['http://localhost:*', 'http://127.0.0.1:*'])
+    expect(csp.split(/[\s;]+/).filter((token) => token.startsWith('http://'))).toEqual([
+      'http://localhost:*',
+      'http://127.0.0.1:*',
+    ])
     expect(csp).toContain("media-src 'self'")
     expect(csp.split('; ').filter((d) => d.startsWith('media-src'))).toEqual(["media-src 'self'"])
     expect(csp).not.toContain('unsafe-')
   })
   it('adds the CSP to html only, other headers to everything', () => {
-    const html = withSecurityHeaders(new Response('<p>', { headers: { 'content-type': 'text/html' } }), 'default-src none')
-    const js = withSecurityHeaders(new Response('x', { headers: { 'content-type': 'text/javascript' } }), 'default-src none')
+    const html = withSecurityHeaders(
+      new Response('<p>', { headers: { 'content-type': 'text/html' } }),
+      'default-src none',
+    )
+    const js = withSecurityHeaders(
+      new Response('x', { headers: { 'content-type': 'text/javascript' } }),
+      'default-src none',
+    )
     expect(html.headers.get('Content-Security-Policy')).toBe('default-src none')
     expect(js.headers.get('Content-Security-Policy')).toBeNull()
     for (const r of [html, js]) {
@@ -91,7 +114,12 @@ describe('security headers', () => {
     expect(res?.headers.get('Location')).toBe('https://retroboard.maoudia.com/board?x=1')
     expect(httpsRedirect(new URL('https://retroboard.maoudia.com/'))).toBeNull()
     expect(httpsRedirect(new URL('http://retro.example.com/'), true)).toBeNull()
-    for (const local of ['http://localhost:8787/', 'http://127.0.0.1:8787/', 'http://[::1]:8787/', 'http://a.localhost/']) {
+    for (const local of [
+      'http://localhost:8787/',
+      'http://127.0.0.1:8787/',
+      'http://[::1]:8787/',
+      'http://a.localhost/',
+    ]) {
       expect(httpsRedirect(new URL(local))).toBeNull()
     }
   })
@@ -108,8 +136,16 @@ describe('origin trial (WebMCP)', () => {
   })
 
   it('adds the Origin-Trial header to HTML only', () => {
-    const html = withSecurityHeaders(new Response('<p>', { headers: { 'content-type': 'text/html' } }), 'x', 'TOKEN-PROD')
-    const js = withSecurityHeaders(new Response('x', { headers: { 'content-type': 'text/javascript' } }), 'x', 'TOKEN-PROD')
+    const html = withSecurityHeaders(
+      new Response('<p>', { headers: { 'content-type': 'text/html' } }),
+      'x',
+      'TOKEN-PROD',
+    )
+    const js = withSecurityHeaders(
+      new Response('x', { headers: { 'content-type': 'text/javascript' } }),
+      'x',
+      'TOKEN-PROD',
+    )
     expect(html.headers.get('Origin-Trial')).toBe('TOKEN-PROD')
     expect(js.headers.get('Origin-Trial')).toBeNull()
   })
@@ -129,7 +165,8 @@ describe('origin trial (WebMCP)', () => {
 
 describe('error responses', () => {
   const html = new Response('<html>', { headers: { 'content-type': 'text/html' } })
-  const nav = (accept: string, extra: Record<string, string> = {}) => new Request('https://x.test/nope', { headers: { Accept: accept, ...extra } })
+  const nav = (accept: string, extra: Record<string, string> = {}) =>
+    new Request('https://x.test/nope', { headers: { Accept: accept, ...extra } })
   it('knows the app routes and flags only html answers for unknown ones', () => {
     expect(isUnknownAppPath('/new/', html)).toBe(false)
     expect(isUnknownAppPath('/boards', html)).toBe(false)
@@ -138,7 +175,9 @@ describe('error responses', () => {
     expect(isUnknownAppPath('/guide/en/create.html', html)).toBe(false)
     expect(isUnknownAppPath('/guide/', html)).toBe(false)
     expect(isUnknownAppPath('/guidebook', html)).toBe(true)
-    expect(isUnknownAppPath('/robots.txt', new Response('x', { headers: { 'content-type': 'text/plain' } }))).toBe(false)
+    expect(isUnknownAppPath('/robots.txt', new Response('x', { headers: { 'content-type': 'text/plain' } }))).toBe(
+      false,
+    )
   })
   it('sends html to browsers and text to scripts with the same status', async () => {
     const branded = pickErrorResponse(nav('text/html,*/*'), 404, new Response('<h1>404</h1>'), 'Not found')
@@ -156,7 +195,12 @@ describe('error responses', () => {
 describe('maintenance and rate limit', () => {
   const nav = (path: string) => new Request(`https://x.test${path}`, { headers: { Accept: 'text/html' } })
   it('reads the MAINTENANCE switch', () => {
-    expect([isMaintenance('1'), isMaintenance('true'), isMaintenance('0'), isMaintenance(undefined)]).toEqual([true, true, false, false])
+    expect([isMaintenance('1'), isMaintenance('true'), isMaintenance('0'), isMaintenance(undefined)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ])
   })
   it('blocks pages and sockets but spares health, legal pages and assets', () => {
     expect(maintenanceAction(nav('/board'), '/board')).toBe('page')
@@ -175,15 +219,27 @@ describe('maintenance and rate limit', () => {
 })
 
 describe('wrangler configuration', () => {
-  const strip = (text: string) => JSON.parse(text.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n').replace(/,(\s*[}\]])/g, '$1')) as Record<string, unknown>
-  const schema = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('../../../node_modules/wrangler/config-schema.json')), 'utf8')) as { definitions: { Observability: { properties: Record<string, { properties?: Record<string, unknown> }> } } }
+  const strip = (text: string) =>
+    JSON.parse(
+      text
+        .split('\n')
+        .filter((l) => !l.trim().startsWith('//'))
+        .join('\n')
+        .replace(/,(\s*[}\]])/g, '$1'),
+    ) as Record<string, unknown>
+  const schema = JSON.parse(
+    readFileSync(fileURLToPath(import.meta.resolve('../../../node_modules/wrangler/config-schema.json')), 'utf8'),
+  ) as { definitions: { Observability: { properties: Record<string, { properties?: Record<string, unknown> }> } } }
 
   it('uses only observability keys that wrangler knows (an unknown key is ignored with a warning)', () => {
     const known = schema.definitions.Observability.properties
-    const config = strip(readFileSync(fileURLToPath(import.meta.resolve('../../../wrangler.jsonc')), 'utf8')).observability as Record<string, unknown>
+    const config = strip(readFileSync(fileURLToPath(import.meta.resolve('../../../wrangler.jsonc')), 'utf8'))
+      .observability as Record<string, unknown>
     for (const [key, value] of Object.entries(config)) {
       expect(Object.keys(known), `observability.${key}`).toContain(key)
-      if (value && typeof value === 'object') for (const sub of Object.keys(value)) expect(Object.keys(known[key]?.properties ?? {}), `observability.${key}.${sub}`).toContain(sub)
+      if (value && typeof value === 'object')
+        for (const sub of Object.keys(value))
+          expect(Object.keys(known[key]?.properties ?? {}), `observability.${key}.${sub}`).toContain(sub)
     }
   })
 })

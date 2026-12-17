@@ -1,5 +1,29 @@
-import { agreementKeyPair, fromBase64Url, fromUtf8, type HybridKeyPair, hybridKeyPair, openFrom, openHybrid, parseBundle, randomBytes, randomKey, sealHybrid, sealTo, toBase64Url, utf8 } from '@retroboard/crypto'
-import { commitBundle, commitKey, committedNumber, committedNumberPq, type JoinMsg, JOIN_TTL_MS, newJoinCode, normalizeJoinCode } from './join-code'
+import {
+  agreementKeyPair,
+  fromBase64Url,
+  fromUtf8,
+  type HybridKeyPair,
+  hybridKeyPair,
+  openFrom,
+  openHybrid,
+  parseBundle,
+  randomBytes,
+  randomKey,
+  sealHybrid,
+  sealTo,
+  toBase64Url,
+  utf8,
+} from '@retroboard/crypto'
+import {
+  commitBundle,
+  commitKey,
+  committedNumber,
+  committedNumberPq,
+  type JoinMsg,
+  JOIN_TTL_MS,
+  newJoinCode,
+  normalizeJoinCode,
+} from './join-code'
 
 /**
  * The two sides of the join code (change short-links-and-join), free of Nuxt so they are unit tested:
@@ -10,14 +34,30 @@ export interface JoinChannel {
   send(msg: JoinMsg): void
   close(): void
 }
-export interface ChannelHandlers { onMessage(m: JoinMsg): void; onOpen?(): void; onClose?(): void }
+export interface ChannelHandlers {
+  onMessage(m: JoinMsg): void
+  onOpen?(): void
+  onClose?(): void
+}
 export type OpenChannel = (code: string, handlers: ChannelHandlers) => Promise<JoinChannel>
 
 /** A request whose key was committed before the holder's challenge (change join-code-drop-fallback: nothing else is listed). */
 /** `pq`: the key is a hybrid bundle (a post-quantum board), the link is sealed to it with the hybrid KEM. */
-export interface Knock { n: string; name: string; pub: string; number: string; pq?: true }
+export interface Knock {
+  n: string
+  name: string
+  pub: string
+  number: string
+  pq?: true
+}
 /** `imitation`: two requests showed the same safety number, so both were refused (someone tried to pass for another person). */
-export interface HostState { code: string | null; expiresAt: number; knocks: Knock[]; connected: boolean; imitation: boolean }
+export interface HostState {
+  code: string | null
+  expiresAt: number
+  knocks: Knock[]
+  connected: boolean
+  imitation: boolean
+}
 
 /** Role of the board-link hand-off in the hybrid seal (binds the blob to this use). */
 export const HANDOFF_PURPOSE = 'rb/join/handoff'
@@ -27,7 +67,12 @@ export const JOINER_WAIT_MS = 90_000
 export const COMMIT_WAIT_MS = 3_000
 export type JoinState = 'idle' | 'connecting' | 'waiting' | 'outdated' | 'denied' | 'timeout' | 'failed'
 
-export interface HostDeps { openChannel: OpenChannel; newCode?: () => string; now?: () => number; ttlMs?: number }
+export interface HostDeps {
+  openChannel: OpenChannel
+  newCode?: () => string
+  now?: () => number
+  ttlMs?: number
+}
 
 /** Holder side: any participant who has the board can show a code (valid 10 minutes) and let a knocker in. */
 export function createJoinHost(deps: HostDeps, state: HostState) {
@@ -78,11 +123,21 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
     state.expiresAt = now() + ttlMs
     timer = setTimeout(stop, ttlMs)
     const ch = await openChannel(c, {
-      onOpen: () => { state.connected = true },
-      onClose: () => { state.connected = false },
+      onOpen: () => {
+        state.connected = true
+      },
+      onClose: () => {
+        state.connected = false
+      },
       onMessage: (m) => {
         if (m.t === 'knock2') {
-          if (state.knocks.length + pending.size + commits.size >= MAX_KNOCKS || pending.has(m.n) || commits.has(m.n) || state.knocks.some((k) => k.n === m.n)) return
+          if (
+            state.knocks.length + pending.size + commits.size >= MAX_KNOCKS ||
+            pending.has(m.n) ||
+            commits.has(m.n) ||
+            state.knocks.some((k) => k.n === m.n)
+          )
+            return
           // The holder's value is chosen after the commitment, so a key cannot be searched for a number.
           // A post-quantum board never answers a knock that carries no commitment to a hybrid bundle: the person is told to update the app.
           if (pqBoard && !m.cq) return
@@ -101,7 +156,10 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
             commits.delete(m.n)
             pending.add(m.n)
             void (async () => {
-              const [ok, number] = await Promise.all([commitBundle(bundle, m.n).then((x) => x === held.cq), committedNumberPq(bundle, held.h, m.n)])
+              const [ok, number] = await Promise.all([
+                commitBundle(bundle, m.n).then((x) => x === held.cq),
+                committedNumberPq(bundle, held.h, m.n),
+              ])
               if (!pending.delete(m.n) || state.code !== c || !ok) return
               addKnock({ n: m.n, name: held.name, pub: m.bundle!, number, pq: true })
             })()
@@ -112,7 +170,10 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
           commits.delete(m.n)
           pending.add(m.n)
           void (async () => {
-            const [ok, number] = await Promise.all([commitKey(pub, m.n).then((x) => x === held.c), committedNumber(pub, held.h, m.n)])
+            const [ok, number] = await Promise.all([
+              commitKey(pub, m.n).then((x) => x === held.c),
+              committedNumber(pub, held.h, m.n),
+            ])
             if (!pending.delete(m.n) || state.code !== c || !ok) return
             addKnock({ n: m.n, name: held.name, pub: m.pub, number })
           })()
@@ -120,7 +181,10 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
         }
       },
     })
-    if (state.code !== c) { ch.close(); return }
+    if (state.code !== c) {
+      ch.close()
+      return
+    }
     channel = ch
     linkOf = link
   }
@@ -130,7 +194,9 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
     const pub = fromBase64Url(k.pub)
     if (!pub || !channel) return
     // A hybrid knock is sealed to its bundle with no fallback: a failure leaves the person waiting, never sends the link under X25519 alone.
-    const ct = k.pq ? await sealHybrid(pub, utf8(linkOf()), utf8(k.n), HANDOFF_PURPOSE) : await sealTo(pub, utf8(linkOf()), utf8(k.n))
+    const ct = k.pq
+      ? await sealHybrid(pub, utf8(linkOf()), utf8(k.n), HANDOFF_PURPOSE)
+      : await sealTo(pub, utf8(linkOf()), utf8(k.n))
     channel.send({ t: 'let', n: k.n, ct: toBase64Url(ct) })
     state.knocks = state.knocks.filter((x) => x.n !== k.n)
   }
@@ -143,20 +209,35 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
   return { start, stop, admit, refuse }
 }
 
-export interface JoinerState { state: JoinState; number: string }
-export interface JoinerDeps { openChannel: OpenChannel; origin: string; waitMs?: number }
+export interface JoinerState {
+  state: JoinState
+  number: string
+}
+export interface JoinerDeps {
+  openChannel: OpenChannel
+  origin: string
+  waitMs?: number
+}
 
 /** Joiner side: knocks with a one-time commitment and waits for the link, sealed to that key, or for a refusal. */
 export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
   const { openChannel, origin, waitMs = JOINER_WAIT_MS } = deps
   let cancel: (() => void) | null = null
 
-  function reset() { cancel?.(); cancel = null; ui.state = 'idle'; ui.number = '' }
+  function reset() {
+    cancel?.()
+    cancel = null
+    ui.state = 'idle'
+    ui.number = ''
+  }
 
   /** Resolves to the room path and hash (`/boards#...`, or `/board#...` from a holder on an older version, or `/poker/room#...` for a poker room), or null. */
   async function join(text: string, displayName: string): Promise<string | null> {
     const code = normalizeJoinCode(text)
-    if (!code) { ui.state = 'failed'; return null }
+    if (!code) {
+      ui.state = 'failed'
+      return null
+    }
     reset()
     ui.state = 'connecting'
     const me = await agreementKeyPair()
@@ -168,17 +249,30 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
       let ch: JoinChannel | null = null
       let unanswered: ReturnType<typeof setTimeout> | undefined
       let pqMode = false
-      const finish = (link: string | null, next: JoinState) => { if (done) return; done = true; clearTimeout(timer); clearTimeout(unanswered); ch?.close(); ui.state = next; resolve(link) }
+      const finish = (link: string | null, next: JoinState) => {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        clearTimeout(unanswered)
+        ch?.close()
+        ui.state = next
+        resolve(link)
+      }
       const pub = toBase64Url(me.publicKey)
       const name = displayName.slice(0, 40)
       /** An older holder ignores the committed knock: say so, and keep listening in case the answer is only slow. */
-      const noAnswer = () => { if (!done && !ui.number) ui.state = 'outdated' }
+      const noAnswer = () => {
+        if (!done && !ui.number) ui.state = 'outdated'
+      }
       const timer = setTimeout(() => finish(null, 'timeout'), waitMs)
       cancel = () => finish(null, 'idle')
       void openChannel(code, {
         onOpen: () => {
           ui.state = 'waiting'
-          void Promise.all([commitKey(me.publicKey, n), hy ? commitBundle(hy.bundle, n) : Promise.resolve(undefined)]).then(([c, cq]) => {
+          void Promise.all([
+            commitKey(me.publicKey, n),
+            hy ? commitBundle(hy.bundle, n) : Promise.resolve(undefined),
+          ]).then(([c, cq]) => {
             if (done) return
             ch?.send({ t: 'knock2', n, c, name, ...(cq ? { cq } : {}) })
             unanswered = setTimeout(noAnswer, COMMIT_WAIT_MS)
@@ -197,13 +291,21 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
             // The holder says its board is post-quantum: the number and the hand-off use the hybrid bundle.
             pqMode = m.pq === true && hy !== null
             ch?.send({ t: 'reveal', n, pub, ...(hy ? { bundle: toBase64Url(hy.bundle) } : {}) })
-            void (pqMode ? committedNumberPq(hy!.bundle, h, n) : committedNumber(me.publicKey, h, n)).then((number) => { if (!done) ui.number = number })
+            void (pqMode ? committedNumberPq(hy!.bundle, h, n) : committedNumber(me.publicKey, h, n)).then((number) => {
+              if (!done) ui.number = number
+            })
             return
           }
           if (m.t !== 'let') return
           const ct = fromBase64Url(m.ct)
           // A post-quantum holder's hand-off opens only with the hybrid key; a classical blob in that mode is refused, not tried.
-          void (ct ? (pqMode ? openHybrid(hy!, ct, utf8(n), HANDOFF_PURPOSE) : openFrom(me, ct, utf8(n))) : Promise.resolve(null)).then((pt) => {
+          void (
+            ct
+              ? pqMode
+                ? openHybrid(hy!, ct, utf8(n), HANDOFF_PURPOSE)
+                : openFrom(me, ct, utf8(n))
+              : Promise.resolve(null)
+          ).then((pt) => {
             const link = pt ? fromUtf8(pt) : ''
             // Only a link to this site's board page or poker room page is followed.
             const own = link.startsWith(origin) ? link.slice(origin.length) : link
@@ -211,7 +313,12 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
             else finish(null, 'failed')
           })
         },
-      }).then((c) => { ch = c; if (done) c.close() }).catch(() => finish(null, 'failed'))
+      })
+        .then((c) => {
+          ch = c
+          if (done) c.close()
+        })
+        .catch(() => finish(null, 'failed'))
     })
   }
 

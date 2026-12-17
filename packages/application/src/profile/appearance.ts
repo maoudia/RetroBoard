@@ -45,7 +45,11 @@ export function presenceLook(a: Appearance, name: string, hue: number | undefine
   }
 }
 
-export interface Seen { icon: boolean; name: string | null; neutral: boolean }
+export interface Seen {
+  icon: boolean
+  name: string | null
+  neutral: boolean
+}
 
 /** What the others draw for a participant, from the mode and the name that reached them (the preview uses it too). */
 export function seenAs(a: Appearance, name: string | null): Seen {

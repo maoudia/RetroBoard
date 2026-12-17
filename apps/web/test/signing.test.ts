@@ -5,7 +5,13 @@ import { randomKey, toBase64Url } from '@retroboard/crypto'
 import { createSessionSigner, ed25519Verifier, type SeedStore, signerFor } from '../app/adapters/signing'
 
 const memory = (): SeedStore & { value: string | null } => {
-  const s = { value: null as string | null, get: () => s.value, set: (v: string) => { s.value = v } }
+  const s = {
+    value: null as string | null,
+    get: () => s.value,
+    set: (v: string) => {
+      s.value = v
+    },
+  }
   return s
 }
 const roomId = 'Ab3dEfGhIjKlMnOpQrStUv'
@@ -22,12 +28,20 @@ describe('session signer', () => {
 
   it('facilitator genesis signed with the link secret verifies and roots the ledger', async () => {
     const fac = (await signerFor(toBase64Url(randomKey())))!
-    const g = await signEvent(fac, roomId, { id: '01A', at: 1, body: { t: 'genesis', roomId, facilitatorKey: fac.publicKey } })
+    const g = await signEvent(fac, roomId, {
+      id: '01A',
+      at: 1,
+      body: { t: 'genesis', roomId, facilitatorKey: fac.publicKey },
+    })
     const v = await verifyEvent(ed25519Verifier, roomId, g)
     expect(foldAll(emptyLedger(roomId), [v!]).facilitatorKey).toBe(fac.publicKey)
 
     const alice = await createSessionSigner(memory())
-    const forged = await signEvent(alice, roomId, { id: '01B', at: 2, body: { t: 'cmd', cmd: { t: 'board.reset' }, name: null, showName: false } })
+    const forged = await signEvent(alice, roomId, {
+      id: '01B',
+      at: 2,
+      body: { t: 'cmd', cmd: { t: 'board.reset' }, name: null, showName: false },
+    })
     expect(await verifyEvent(ed25519Verifier, roomId, { ...forged, author: fac.publicKey })).toBeNull()
     expect(await ed25519Verifier.verify('bad', 'bad', 'x')).toBe(false)
     expect(await signerFor('short')).toBeNull()

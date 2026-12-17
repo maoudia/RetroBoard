@@ -13,22 +13,46 @@ export interface ExportPorts {
   writeText(text: string): Promise<void>
   writeRich?(html: string, text: string): Promise<void>
 }
-export interface ExportWords { saved(name: string): string; saveFailed: string; copied: string; copyFailed: string; weakPassphrase: string }
+export interface ExportWords {
+  saved(name: string): string
+  saveFailed: string
+  copied: string
+  copyFailed: string
+  weakPassphrase: string
+}
 export type Notify = (text: string, tone: 'ok' | 'warn') => void
 
 /** Text for the clipboard, with its rich twin and the message that confirms it. */
-export interface Clip { text: string; html?: string; done?: string }
+export interface Clip {
+  text: string
+  html?: string
+  done?: string
+}
 
 export function createExportActions(ports: ExportPorts, notify: Notify, words: ExportWords, kdf?: KdfParams) {
   /** The file as it will be saved: sealed under the passphrase when one is given and the file is not encrypted already. */
   async function protect(file: StagedFile, passphrase = ''): Promise<StagedFile | null> {
     if (!passphrase || file.encrypted) return file
-    if (!acceptablePassword(passphrase)) { notify(words.weakPassphrase, 'warn'); return null }
+    if (!acceptablePassword(passphrase)) {
+      notify(words.weakPassphrase, 'warn')
+      return null
+    }
     const content = await sealFile(file, passphrase, kdf)
-    return { name: `${file.name}.${FILE_KINDS.sealed.ext}`, content, mime: FILE_KINDS.sealed.mime, encrypted: true, opaque: true }
+    return {
+      name: `${file.name}.${FILE_KINDS.sealed.ext}`,
+      content,
+      mime: FILE_KINDS.sealed.mime,
+      encrypted: true,
+      opaque: true,
+    }
   }
   function save(file: StagedFile): boolean {
-    try { ports.save(file.name, file.content, file.mime) } catch { notify(words.saveFailed, 'warn'); return false }
+    try {
+      ports.save(file.name, file.content, file.mime)
+    } catch {
+      notify(words.saveFailed, 'warn')
+      return false
+    }
     notify(words.saved(file.name), 'ok')
     return true
   }
@@ -36,7 +60,10 @@ export function createExportActions(ports: ExportPorts, notify: Notify, words: E
     try {
       if (clip.html && ports.writeRich) await ports.writeRich(clip.html, clip.text)
       else await ports.writeText(clip.text)
-    } catch { notify(words.copyFailed, 'warn'); return false }
+    } catch {
+      notify(words.copyFailed, 'warn')
+      return false
+    }
     notify(clip.done ?? words.copied, 'ok')
     return true
   }

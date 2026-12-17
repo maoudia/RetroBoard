@@ -5,7 +5,9 @@ import type { AgentTool, BrowserAgentPort, Confirmation } from '@retroboard/appl
  * from navigator.modelContext to document.modelContext, and registration handles changed
  * between drafts. Everything that depends on the draft shape lives in this file.
  */
-interface ModelContextClient { requestUserInteraction?: <T>(cb: () => Promise<T>) => Promise<T> }
+interface ModelContextClient {
+  requestUserInteraction?: <T>(cb: () => Promise<T>) => Promise<T>
+}
 interface WebMcpTool {
   name: string
   title: string
@@ -30,7 +32,10 @@ export function findModelContext(): ModelContext | null {
 const asText = (value: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] })
 
 /** `onCall` runs when an agent calls any tool, before the tool does: the board page declares the agent session there. */
-export function createWebMcpAdapter(askHuman: (c: Confirmation) => Promise<boolean>, onCall?: () => void): BrowserAgentPort {
+export function createWebMcpAdapter(
+  askHuman: (c: Confirmation) => Promise<boolean>,
+  onCall?: () => void,
+): BrowserAgentPort {
   return {
     available: () => findModelContext() !== null,
     register(tools: AgentTool[]) {
@@ -63,7 +68,15 @@ export function createWebMcpAdapter(askHuman: (c: Confirmation) => Promise<boole
           else mc.unregisterTool?.(tool.name)
         })
       }
-      return () => { for (const d of disposers.splice(0)) { try { d() } catch { /* already gone */ } } }
+      return () => {
+        for (const d of disposers.splice(0)) {
+          try {
+            d()
+          } catch {
+            /* already gone */
+          }
+        }
+      }
     },
   }
 }

@@ -11,8 +11,14 @@
  * Throttling (429, 503, 509) honours `Retry-After` and otherwise backs off; every failure leaves as a `TargetError`.
  */
 import {
-  type ObjectInfo, type ObjectPath, type PutOptions, type SyncTargetPort, type TargetCapabilities, TargetError,
-  isObjectPath, isObjectPrefix,
+  type ObjectInfo,
+  type ObjectPath,
+  type PutOptions,
+  type SyncTargetPort,
+  type TargetCapabilities,
+  TargetError,
+  isObjectPath,
+  isObjectPrefix,
 } from '@retroboard/application'
 
 export const FRAGMENT_UNIT = 320 * 1024
@@ -39,7 +45,12 @@ export interface GraphClientDeps {
   readonly attempts?: number
 }
 
-const CAPABILITIES: TargetCapabilities = { conditionalPut: 'etag', atomicPut: true, listsModifiedTime: true, maxObjectBytes: 64 * MIB }
+const CAPABILITIES: TargetCapabilities = {
+  conditionalPut: 'etag',
+  atomicPut: true,
+  listsModifiedTime: true,
+  maxObjectBytes: 64 * MIB,
+}
 
 /** A wait longer than this is not worth holding a pass for: the scheduler backs off for that long instead. */
 const MAX_AUTO_WAIT_MS = 30_000
@@ -77,17 +88,29 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
   const simpleMax = deps.simpleMaxBytes ?? 4 * MIB
   const attempts = deps.attempts ?? 5
   const graphOrigin = new URL(deps.graph).origin
-  if (fragmentBytes % FRAGMENT_UNIT !== 0 || fragmentBytes >= 60 * MIB) throw new Error('fragment size must be a multiple of 320 KiB below 60 MiB')
+  if (fragmentBytes % FRAGMENT_UNIT !== 0 || fragmentBytes >= 60 * MIB)
+    throw new Error('fragment size must be a multiple of 320 KiB below 60 MiB')
 
   // At most `maxInFlight` requests at a time: Graph throttles per user, and a vault pass is bursty.
   let free = deps.maxInFlight ?? 3
   const queue: (() => void)[] = []
-  const acquire = (): Promise<void> => (free > 0 ? (free -= 1, Promise.resolve()) : new Promise<void>((r) => queue.push(r)))
-  const release = () => { const next = queue.shift(); if (next) next(); else free += 1 }
+  const acquire = (): Promise<void> =>
+    free > 0 ? ((free -= 1), Promise.resolve()) : new Promise<void>((r) => queue.push(r))
+  const release = () => {
+    const next = queue.shift()
+    if (next) next()
+    else free += 1
+  }
 
-  const backoff = (attempt: number): number => Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS) * (0.5 + random() / 2)
+  const backoff = (attempt: number): number =>
+    Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS) * (0.5 + random() / 2)
 
-  interface Send { method: string; headers?: Record<string, string>; body?: BodyInit | null; auth?: boolean }
+  interface Send {
+    method: string
+    headers?: Record<string, string>
+    body?: BodyInit | null
+    auth?: boolean
+  }
 
   /** One request with the policy of the adapter: bearer token, one refresh after a 401, waits on throttling. */
   async function send(url: string, init: Send): Promise<Response> {
@@ -98,14 +121,28 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
       await acquire()
       let res: Response
       try {
-        res = await deps.fetch(url, { method: init.method, headers, body: init.body ?? null, credentials: 'omit', referrerPolicy: 'no-referrer' })
+        res = await deps.fetch(url, {
+          method: init.method,
+          headers,
+          body: init.body ?? null,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+        })
       } catch (e) {
         throw e instanceof TargetError ? e : new TargetError('unreachable', { cause: e })
-      } finally { release() }
-      if (res.status === 401 && init.auth !== false && !refreshed) { refreshed = true; deps.invalidate(); attempt -= 1; continue }
+      } finally {
+        release()
+      }
+      if (res.status === 401 && init.auth !== false && !refreshed) {
+        refreshed = true
+        deps.invalidate()
+        attempt -= 1
+        continue
+      }
       if (!THROTTLED.has(res.status)) return res
       const wait = parseRetryAfter(res.headers.get('Retry-After'), now()) ?? backoff(attempt)
-      if (attempt >= attempts || wait > MAX_AUTO_WAIT_MS) throw new TargetError('throttled', { retryAfterMs: Math.ceil(wait) })
+      if (attempt >= attempts || wait > MAX_AUTO_WAIT_MS)
+        throw new TargetError('throttled', { retryAfterMs: Math.ceil(wait) })
       await sleep(Math.ceil(wait))
     }
   }
@@ -113,25 +150,41 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
   /** What a refusal means to the engine. Never carries a body, a name or a path. */
   function refusal(res: Response): TargetError {
     switch (res.status) {
-      case 401: return new TargetError('auth-expired')
-      case 403: return new TargetError('forbidden')
-      case 404: return new TargetError('not-found')
-      case 409: case 412: return new TargetError('precondition-failed')
-      case 413: return new TargetError('too-large')
-      case 507: return new TargetError('target-full')
-      case 400: case 405: case 501: return new TargetError('unsupported')
-      default: return THROTTLED.has(res.status) ? new TargetError('throttled') : new TargetError('unreachable')
+      case 401:
+        return new TargetError('auth-expired')
+      case 403:
+        return new TargetError('forbidden')
+      case 404:
+        return new TargetError('not-found')
+      case 409:
+      case 412:
+        return new TargetError('precondition-failed')
+      case 413:
+        return new TargetError('too-large')
+      case 507:
+        return new TargetError('target-full')
+      case 400:
+      case 405:
+      case 501:
+        return new TargetError('unsupported')
+      default:
+        return THROTTLED.has(res.status) ? new TargetError('throttled') : new TargetError('unreachable')
     }
   }
 
   const reply = async <T>(res: Response): Promise<T> => {
-    try { return (await res.json()) as T } catch (e) { throw new TargetError('unreachable', { cause: e }) }
+    try {
+      return (await res.json()) as T
+    } catch (e) {
+      throw new TargetError('unreachable', { cause: e })
+    }
   }
 
   const enc = (path: string): string => path.split('/').map(encodeURIComponent).join('/')
   const root = `${deps.graph}/me/drive/special/approot`
   const itemUrl = (path: string): string => `${root}:/${enc(path)}`
-  const folderUrl = (folder: string): string => (folder === '' ? `${root}/children` : `${root}:/${enc(folder)}:/children`)
+  const folderUrl = (folder: string): string =>
+    folder === '' ? `${root}/children` : `${root}:/${enc(folder)}:/children`
 
   function checkPath(path: string, prefix = false): void {
     if (!(prefix ? isObjectPrefix(path) : isObjectPath(path))) throw new TargetError('unsupported')
@@ -145,7 +198,11 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
 
   /** An upload or download host is the provider's to choose (the worker policy names them), but never over a weaker scheme than Graph's. */
   function sameScheme(link: string): string {
-    try { if (new URL(link).protocol === new URL(deps.graph).protocol) return link } catch { /* not a URL */ }
+    try {
+      if (new URL(link).protocol === new URL(deps.graph).protocol) return link
+    } catch {
+      /* not a URL */
+    }
     throw new TargetError('unreachable')
   }
 
@@ -162,9 +219,15 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
         const name = entry.name ?? ''
         const path = folder === '' ? name : `${folder}/${name}`
         if (entry.folder) {
-          if (depth < 2 && isObjectPath(path) && (`${path}/`.startsWith(prefix) || prefix.startsWith(`${path}/`))) yield* walk(path, prefix, depth + 1)
+          if (depth < 2 && isObjectPath(path) && (`${path}/`.startsWith(prefix) || prefix.startsWith(`${path}/`)))
+            yield* walk(path, prefix, depth + 1)
         } else if (path.startsWith(prefix) && isObjectPath(path) && entry.eTag) {
-          yield { path, size: entry.size ?? 0, etag: entry.eTag, ...(entry.lastModifiedDateTime ? { modifiedAt: Date.parse(entry.lastModifiedDateTime) } : {}) }
+          yield {
+            path,
+            size: entry.size ?? 0,
+            etag: entry.eTag,
+            ...(entry.lastModifiedDateTime ? { modifiedAt: Date.parse(entry.lastModifiedDateTime) } : {}),
+          }
         }
       }
       url = page['@odata.nextLink'] ? sameHost(page['@odata.nextLink']) : null
@@ -227,7 +290,8 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
     for (let i = 0; i < parts.length; i++) {
       const parent = parts.slice(0, i).join('/')
       const res = await send(folderUrl(parent), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: parts[i], folder: {}, '@microsoft.graph.conflictBehavior': 'replace' }),
       })
       if (!res.ok && res.status !== 409) throw refusal(res)
@@ -238,7 +302,9 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
     const query = opts.ifMatch === 'absent' ? '?@microsoft.graph.conflictBehavior=fail' : ''
     const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' }
     if (opts.ifMatch !== undefined && opts.ifMatch !== 'absent') headers['If-Match'] = opts.ifMatch
-    const res = await writing(path, opts, () => send(`${itemUrl(path)}:/content${query}`, { method: 'PUT', headers, body: bytes as BodyInit }))
+    const res = await writing(path, opts, () =>
+      send(`${itemUrl(path)}:/content${query}`, { method: 'PUT', headers, body: bytes as BodyInit }),
+    )
     if (!res.ok) throw refusal(res)
     return { etag: await itemEtag(res, path) }
   }
@@ -247,10 +313,16 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
     for (let restart = 1; ; restart++) {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
       if (opts.ifMatch !== undefined && opts.ifMatch !== 'absent') headers['If-Match'] = opts.ifMatch
-      const created = await writing(path, opts, () => send(`${itemUrl(path)}:/createUploadSession`, {
-        method: 'POST', headers,
-        body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': opts.ifMatch === 'absent' ? 'fail' : 'replace' }, fileSize: bytes.length }),
-      }))
+      const created = await writing(path, opts, () =>
+        send(`${itemUrl(path)}:/createUploadSession`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            item: { '@microsoft.graph.conflictBehavior': opts.ifMatch === 'absent' ? 'fail' : 'replace' },
+            fileSize: bytes.length,
+          }),
+        }),
+      )
       if (!created.ok) throw refusal(created)
       const uploadUrl = sameScheme((await reply<{ uploadUrl?: string }>(created)).uploadUrl ?? '')
       const done = await uploadFragments(uploadUrl, bytes)
@@ -269,7 +341,12 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
         const last = Math.min(next + fragmentBytes, bytes.length) - 1
         let res: Response
         try {
-          res = await send(uploadUrl, { method: 'PUT', auth: false, headers: { 'Content-Range': `bytes ${next}-${last}/${bytes.length}` }, body: bytes.slice(next, last + 1) as BodyInit })
+          res = await send(uploadUrl, {
+            method: 'PUT',
+            auth: false,
+            headers: { 'Content-Range': `bytes ${next}-${last}/${bytes.length}` },
+            body: bytes.slice(next, last + 1) as BodyInit,
+          })
         } catch (e) {
           // The connection dropped mid-fragment: ask the session where it stands, then go on from there.
           if (!(e instanceof TargetError) || e.code !== 'unreachable' || (retries += 1) >= attempts) throw e
@@ -279,7 +356,10 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
           next = known
           continue
         }
-        if (res.status === 202) { next = firstExpected(await reply<{ nextExpectedRanges?: string[] }>(res), last + 1); continue }
+        if (res.status === 202) {
+          next = firstExpected(await reply<{ nextExpectedRanges?: string[] }>(res), last + 1)
+          continue
+        }
         if (res.status === 200 || res.status === 201) return res
         if (res.status === 404) return 'expired'
         if (res.status === 416 || (res.status >= 500 && res.status < 600 && (retries += 1) < attempts)) {
@@ -327,7 +407,8 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
       if (bytes.length > CAPABILITIES.maxObjectBytes) throw new TargetError('too-large')
       const conditional = opts.ifMatch !== undefined
       // An empty body cannot be sent as a fragment: it goes as a plain upload (the vault pads every object, so none is empty).
-      if (bytes.length === 0 || (bytes.length <= simpleMax && (!conditional || mode === 'simple'))) return simplePut(path, bytes, opts)
+      if (bytes.length === 0 || (bytes.length <= simpleMax && (!conditional || mode === 'simple')))
+        return simplePut(path, bytes, opts)
       return sessionPut(path, bytes, opts)
     },
     async delete(path) {
@@ -339,7 +420,12 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
       checkPath(path)
       const item = await metadata(path, SELECT_LIST)
       if (!item?.eTag) return null
-      return { path, size: item.size ?? 0, etag: item.eTag, ...(item.lastModifiedDateTime ? { modifiedAt: Date.parse(item.lastModifiedDateTime) } : {}) }
+      return {
+        path,
+        size: item.size ?? 0,
+        etag: item.eTag,
+        ...(item.lastModifiedDateTime ? { modifiedAt: Date.parse(item.lastModifiedDateTime) } : {}),
+      }
     },
   }
 }

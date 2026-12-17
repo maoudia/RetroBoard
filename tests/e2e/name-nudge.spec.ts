@@ -8,7 +8,10 @@ async function link(page: import('@playwright/test').Page) {
   return url
 }
 
-test('a participant without a name is invited once, can choose one, and the invitation can be dismissed', async ({ page, browser }) => {
+test('a participant without a name is invited once, can choose one, and the invitation can be dismissed', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   const url = await link(page)
   // Alice has a name: never nudged.

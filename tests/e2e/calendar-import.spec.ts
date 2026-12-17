@@ -1,12 +1,24 @@
 import { expect, type Page, test } from '@playwright/test'
 import { createBoard, setMode } from './helpers'
 
-const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-const ics = (opts: { title?: string; start: number; minutes: number; people?: number; rrule?: string }) => [
-  'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `DTSTART:${stamp(opts.start)}`, `DTEND:${stamp(opts.start + opts.minutes * 60_000)}`,
-  ...(opts.rrule ? [`RRULE:${opts.rrule}`] : []), `SUMMARY:${opts.title ?? 'Sprint 42 retro'}`,
-  ...Array.from({ length: opts.people ?? 0 }, (_, i) => `ATTENDEE;CN=Person ${i}:mailto:person${i}@example.org`), 'END:VEVENT', 'END:VCALENDAR',
-].join('\r\n')
+const stamp = (ms: number) =>
+  new Date(ms)
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
+const ics = (opts: { title?: string; start: number; minutes: number; people?: number; rrule?: string }) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VEVENT',
+    `DTSTART:${stamp(opts.start)}`,
+    `DTEND:${stamp(opts.start + opts.minutes * 60_000)}`,
+    ...(opts.rrule ? [`RRULE:${opts.rrule}`] : []),
+    `SUMMARY:${opts.title ?? 'Sprint 42 retro'}`,
+    ...Array.from({ length: opts.people ?? 0 }, (_, i) => `ATTENDEE;CN=Person ${i}:mailto:person${i}@example.org`),
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n')
 
 const open = async (page: Page) => {
   await page.goto('/new')
@@ -15,10 +27,15 @@ const open = async (page: Page) => {
     await expect(page.getByTestId('calendar-file')).toBeVisible({ timeout: 1500 })
   }).toPass({ timeout: 15_000 })
 }
-const drop = (page: Page, text: string) => page.getByTestId('calendar-file').setInputFiles({ name: 'invite.ics', mimeType: 'text/calendar', buffer: Buffer.from(text) })
+const drop = (page: Page, text: string) =>
+  page
+    .getByTestId('calendar-file')
+    .setInputFiles({ name: 'invite.ics', mimeType: 'text/calendar', buffer: Buffer.from(text) })
 
 test.describe('calendar import (change calendar-agenda-import)', () => {
-  test('an .ics file proposes the title, the length and the participants, and sizes the agenda; nothing is sent', async ({ page }) => {
+  test('an .ics file proposes the title, the length and the participants, and sizes the agenda; nothing is sent', async ({
+    page,
+  }) => {
     const sent: { url: string; body: string | null }[] = []
     page.on('request', (r) => sent.push({ url: r.url(), body: r.postData() }))
     await open(page)
@@ -33,16 +50,22 @@ test.describe('calendar import (change calendar-agenda-import)', () => {
     await expect(page.getByTestId('calendar-sized')).toContainText('45')
     await setMode(page, 'advanced')
     await expect(page.getByTestId('agenda-total')).toContainText('45')
-    const phases = await page.locator('[data-testid^="agenda-minutes-"]').evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))
+    const phases = await page
+      .locator('[data-testid^="agenda-minutes-"]')
+      .evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))
     expect(phases).toHaveLength(8)
     expect(Math.min(...phases)).toBeGreaterThanOrEqual(1)
     expect(phases.reduce((a, b) => a + b, 0)).toBe(45)
-    expect(sent.slice(before).filter((r) => /Sprint|person\d|BEGIN:VEVENT/.test(`${r.url} ${r.body ?? ''}`))).toEqual([])
+    expect(sent.slice(before).filter((r) => /Sprint|person\d|BEGIN:VEVENT/.test(`${r.url} ${r.body ?? ''}`))).toEqual(
+      [],
+    )
   })
 
   test('a pasted invitation is read and its uncertain fields are flagged for confirmation', async ({ page }) => {
     await open(page)
-    await page.getByTestId('calendar-paste').fill('Subject: Team retrospective\nWhen: Tuesday, November 3 2:00 PM-3:00 PM')
+    await page
+      .getByTestId('calendar-paste')
+      .fill('Subject: Team retrospective\nWhen: Tuesday, November 3 2:00 PM-3:00 PM')
     await page.getByTestId('calendar-read').click()
     await expect(page.getByTestId('calendar-f-title')).toHaveValue('Team retrospective')
     await expect(page.getByTestId('calendar-f-minutes')).toHaveValue('60')
@@ -82,10 +105,13 @@ test.describe('calendar import (change calendar-agenda-import)', () => {
     await expect(page.getByTestId('calendar-reminder')).toBeVisible()
   })
 
-  test('a recurring invitation numbers the title from the team\'s last sprint', async ({ page }) => {
+  test("a recurring invitation numbers the title from the team's last sprint", async ({ page }) => {
     await createBoard(page, { title: 'Sprint 41' })
     await open(page)
-    await drop(page, ics({ title: 'Team retro', start: Date.now() + 14 * 86_400_000, minutes: 45, rrule: 'FREQ=WEEKLY;INTERVAL=2' }))
+    await drop(
+      page,
+      ics({ title: 'Team retro', start: Date.now() + 14 * 86_400_000, minutes: 45, rrule: 'FREQ=WEEKLY;INTERVAL=2' }),
+    )
     await expect(page.getByTestId('calendar-f-repeat')).toBeVisible()
     await page.getByTestId('calendar-apply').click()
     await expect(page.getByTestId('setup-title')).toHaveValue('Sprint 42')

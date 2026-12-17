@@ -7,7 +7,7 @@ import { inflateSync } from 'node:zlib'
  */
 export interface PdfContent {
   /** Page boxes (width x height in points), one per page. */
-  pages: { width: number, height: number }[]
+  pages: { width: number; height: number }[]
   /** Text per page, lines in reading order. */
   text: string[]
   /** Structure tags of the tagged PDF (Table, TH, TR...), in document order. */
@@ -16,16 +16,31 @@ export interface PdfContent {
 
 const latin1 = (b: Uint8Array) => Buffer.from(b).toString('latin1')
 
-function objects(pdf: Buffer): Map<number, { dict: string, stream: string | null }> {
+function objects(pdf: Buffer): Map<number, { dict: string; stream: string | null }> {
   const src = latin1(pdf)
-  const out = new Map<number, { dict: string, stream: string | null }>()
+  const out = new Map<number, { dict: string; stream: string | null }>()
   for (const m of src.matchAll(/(\d+) 0 obj\s*([\s\S]*?)endobj/g)) {
     const body = m[2]!
     const at = body.indexOf('stream')
-    if (at < 0) { out.set(Number(m[1]), { dict: body, stream: null }); continue }
+    if (at < 0) {
+      out.set(Number(m[1]), { dict: body, stream: null })
+      continue
+    }
     const dict = body.slice(0, at)
-    let data = Buffer.from(body.slice(at + 6).replace(/^\r?\n/, '').replace(/\r?\nendstream\s*$/, ''), 'latin1')
-    if (/\/FlateDecode/.test(dict)) { try { data = inflateSync(data) } catch { /* keep raw */ } }
+    let data = Buffer.from(
+      body
+        .slice(at + 6)
+        .replace(/^\r?\n/, '')
+        .replace(/\r?\nendstream\s*$/, ''),
+      'latin1',
+    )
+    if (/\/FlateDecode/.test(dict)) {
+      try {
+        data = inflateSync(data)
+      } catch {
+        /* keep raw */
+      }
+    }
     out.set(Number(m[1]), { dict, stream: latin1(data) })
   }
   return out
@@ -44,7 +59,8 @@ function cmap(stream: string): Map<string, string> {
       const first = parseInt(m[1]!, 16)
       const last = parseInt(m[2]!, 16)
       const base = parseInt(m[3]!, 16)
-      for (let c = first; c <= last; c++) map.set(c.toString(16).toUpperCase().padStart(width, '0'), String.fromCodePoint(base + c - first))
+      for (let c = first; c <= last; c++)
+        map.set(c.toString(16).toUpperCase().padStart(width, '0'), String.fromCodePoint(base + c - first))
     }
   }
   return map
@@ -65,18 +81,26 @@ export function readPdf(pdf: Buffer): PdfContent {
   const text: string[] = []
   const tags: string[] = []
   for (const [, o] of objs) {
-    const box = o.dict.match(/\/Type \/Page\b[\s\S]*?\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/) ?? o.dict.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\][\s\S]*?\/Type \/Page\b/)
-    if (box && !/\/Type \/Pages\b/.test(o.dict)) pages.push({ width: Math.round(Number(box[1])), height: Math.round(Number(box[2])) })
+    const box =
+      o.dict.match(/\/Type \/Page\b[\s\S]*?\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/) ??
+      o.dict.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\][\s\S]*?\/Type \/Page\b/)
+    if (box && !/\/Type \/Pages\b/.test(o.dict))
+      pages.push({ width: Math.round(Number(box[1])), height: Math.round(Number(box[2])) })
     if (!o.stream || !/\bBT\b/.test(o.stream)) continue
     let font = new Map<string, string>()
     const lines: string[] = []
     let line = ''
-    for (const tok of o.stream.matchAll(/\/(\w+) <<\/MCID \d+ >>BDC|\/(F\d+) [\d.]+ Tf|<([0-9a-fA-F]+)> Tj|(\bBT\b)|(\bET\b)|\[([^\]]*)\] TJ/g)) {
+    for (const tok of o.stream.matchAll(
+      /\/(\w+) <<\/MCID \d+ >>BDC|\/(F\d+) [\d.]+ Tf|<([0-9a-fA-F]+)> Tj|(\bBT\b)|(\bET\b)|\[([^\]]*)\] TJ/g,
+    )) {
       if (tok[1]) tags.push(tok[1])
       else if (tok[2]) font = fonts.get(tok[2]) ?? new Map()
       else if (tok[3]) line += decode(font, tok[3])
       else if (tok[6]) for (const h of tok[6].matchAll(/<([0-9a-fA-F]+)>/g)) line += decode(font, h[1]!)
-      else if (tok[5]) { lines.push(line); line = '' }
+      else if (tok[5]) {
+        lines.push(line)
+        line = ''
+      }
     }
     text.push(lines.filter(Boolean).join('\n'))
   }

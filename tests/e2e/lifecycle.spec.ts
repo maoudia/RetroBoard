@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { createBoard, join, noteByText, openDanger, publishNote } from './helpers'
 
-test('destroy: confirmed by title, closes the board for everyone, including a participant who was offline', async ({ page, browser }) => {
+test('destroy: confirmed by title, closes the board for everyone, including a participant who was offline', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { title: 'Sprint 42' })
   await publishNote(page, 0, 'À garder ?')
   const bob = await join(browser, page.url(), 'Bob')
@@ -29,17 +32,21 @@ test('destroy: confirmed by title, closes the board for everyone, including a pa
   await expect(bob.page.getByTestId('board')).toHaveCount(0)
   // The encrypted local copy is gone on every device that saw the closing.
   for (const who of [bob, carol]) {
-    const stored = await who.page.evaluate((name) => new Promise<number>((resolve) => {
-      const open = indexedDB.open(name)
-      open.onerror = () => resolve(0)
-      open.onsuccess = () => {
-        const db = open.result
-        if (!db.objectStoreNames.contains('envelopes')) return resolve(0)
-        const count = db.transaction('envelopes').objectStore('envelopes').count()
-        count.onsuccess = () => resolve(count.result)
-        count.onerror = () => resolve(-1)
-      }
-    }), 'retroboard-replica')
+    const stored = await who.page.evaluate(
+      (name) =>
+        new Promise<number>((resolve) => {
+          const open = indexedDB.open(name)
+          open.onerror = () => resolve(0)
+          open.onsuccess = () => {
+            const db = open.result
+            if (!db.objectStoreNames.contains('envelopes')) return resolve(0)
+            const count = db.transaction('envelopes').objectStore('envelopes').count()
+            count.onsuccess = () => resolve(count.result)
+            count.onerror = () => resolve(-1)
+          }
+        }),
+      'retroboard-replica',
+    )
     expect(stored).toBe(0)
   }
 })
@@ -84,7 +91,9 @@ test('reset one column: others untouched, everyone is told', async ({ page, brow
   await expect(noteByText(page, 'Dans la première')).toHaveCount(0)
   await expect(noteByText(bob.page, 'Dans la première')).toHaveCount(0)
   await expect(noteByText(bob.page, 'Dans la seconde')).toBeVisible()
-  await expect(bob.page.locator('[data-testid="toast"], .toast').filter({ hasText: /Alice.*vidé la colonne/ })).toBeVisible()
+  await expect(
+    bob.page.locator('[data-testid="toast"], .toast').filter({ hasText: /Alice.*vidé la colonne/ }),
+  ).toBeVisible()
 })
 
 test('reset votes and clocks; step back to the previous phase', async ({ page, browser }) => {
@@ -106,7 +115,8 @@ test('reset votes and clocks; step back to the previous phase', async ({ page, b
     // The button is re-rendered while the clock state settles on large viewports: retry the click.
     await expect(async () => {
       if (!(await page.getByTestId('agenda-panel').isVisible())) await page.getByTestId('agenda-ring').click()
-      if (await page.getByTestId('agenda-start').count()) await page.getByTestId('agenda-start').click({ timeout: 2000 })
+      if (await page.getByTestId('agenda-start').count())
+        await page.getByTestId('agenda-start').click({ timeout: 2000 })
       await expect(page.getByTestId('agenda-prev')).toBeDisabled({ timeout: 3000 })
     }).toPass({ timeout: 20_000 })
     await page.getByTestId('agenda-next').click()

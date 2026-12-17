@@ -13,7 +13,11 @@ const LINKS = ['https://retroboard.maoudia.com/', 'https://github.com/maoudia/Re
 const guide = (lang: string): string => `https://retroboard.maoudia.com/guide/${lang}/`
 /** Feature names are the landing headings (`landing.f.*.h`) of the post language; nothing else may be bold. */
 const headings = (lang: (typeof langs)[number]): Set<string> =>
-  new Set(Object.entries(dict[lang]).filter(([k]) => /^landing\.f\.[a-z]+\.h$/.test(k)).map(([, v]) => v))
+  new Set(
+    Object.entries(dict[lang])
+      .filter(([k]) => /^landing\.f\.[a-z]+\.h$/.test(k))
+      .map(([, v]) => v),
+  )
 
 describe('the launch posts', () => {
   it('exist for every channel in both languages and nothing else', () => {

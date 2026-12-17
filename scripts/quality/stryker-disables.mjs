@@ -11,7 +11,12 @@ const MIN_REASON = 12
 const MUTATORS = '[A-Za-z]+(?:\\s*,\\s*[A-Za-z]+)*'
 const DISABLE = new RegExp(`^\\s*//\\s*Stryker\\s+disable\\s+(next-line\\s+)?(${MUTATORS})\\s*:\\s*(\\S.*)$`)
 const RESTORE = new RegExp(`^\\s*//\\s*Stryker\\s+restore\\s+(${MUTATORS})\\s*$`)
-const norm = (names) => names.split(',').map((n) => n.trim()).sort().join(',')
+const norm = (names) =>
+  names
+    .split(',')
+    .map((n) => n.trim())
+    .sort()
+    .join(',')
 
 /** Problems found in the text of one file; `file` only labels them. */
 export function checkDisables(file, text) {
@@ -29,9 +34,13 @@ export function checkDisables(file, text) {
       return
     }
     const m = DISABLE.exec(line)
-    if (!m) return void problems.push(`${at}: write "// Stryker disable [next-line] <Mutator>: <reason>", naming the mutator and giving a reason after a colon`)
+    if (!m)
+      return void problems.push(
+        `${at}: write "// Stryker disable [next-line] <Mutator>: <reason>", naming the mutator and giving a reason after a colon`,
+      )
     if (/^all$/i.test(m[2].trim())) return void problems.push(`${at}: name the mutators instead of "all"`)
-    if (m[3].trim().length < MIN_REASON) problems.push(`${at}: the reason is too short to explain why no test can tell the mutant apart`)
+    if (m[3].trim().length < MIN_REASON)
+      problems.push(`${at}: the reason is too short to explain why no test can tell the mutant apart`)
     if (!m[1]) open.push({ names: norm(m[2]), at })
   })
   for (const o of open) problems.push(`${o.at}: this block disable is never restored`)
@@ -43,8 +52,9 @@ export function sourceFiles(dir) {
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) { if (entry.name !== 'node_modules') out.push(...sourceFiles(path)) }
-    else if (/\.ts$/.test(entry.name) && !entry.name.endsWith('.d.ts')) out.push(path)
+    if (entry.isDirectory()) {
+      if (entry.name !== 'node_modules') out.push(...sourceFiles(path))
+    } else if (/\.ts$/.test(entry.name) && !entry.name.endsWith('.d.ts')) out.push(path)
   }
   return out
 }

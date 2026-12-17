@@ -17,14 +17,21 @@ describe('a relay deploy during a live board, capacity', { timeout: 180_000 }, (
     const holder = await holderOfBoardOf(9_000, 'small')
     world = holder.world
     const { held } = holder
-    expect(await world.until(() => world.relay.stats.pubFrames >= PUB_PACE_MAX || world.relay.closes.length > 0, 120_000)).toBe(true)
+    expect(
+      await world.until(() => world.relay.stats.pubFrames >= PUB_PACE_MAX || world.relay.closes.length > 0, 120_000),
+    ).toBe(true)
     const firstWindow = Date.now()
     expect([world.relay.closes, world.relay.stats.pubFrames]).toEqual([[], PUB_PACE_MAX])
-    expect(await world.until(() => world.relay.stats.pubEnvs >= held || world.relay.closes.length > 0, 120_000)).toBe(true)
+    expect(await world.until(() => world.relay.stats.pubEnvs >= held || world.relay.closes.length > 0, 120_000)).toBe(
+      true,
+    )
     expect(world.relay.closes).toEqual([])
     // The frames past the budget waited for the window to pass.
     expect(Date.now() - firstWindow).toBeGreaterThanOrEqual(9_000)
-    expect([world.relay.stats.pubEnvs, world.relay.stats.pubFrames]).toEqual([held, Math.ceil(held / MAX_ENVELOPES_PER_MESSAGE)])
+    expect([world.relay.stats.pubEnvs, world.relay.stats.pubFrames]).toEqual([
+      held,
+      Math.ceil(held / MAX_ENVELOPES_PER_MESSAGE),
+    ])
     // The relay keeps at most RELAY_BUFFER envelopes.
     expect(world.relay.buffered).toBe(RELAY_BUFFER)
   })

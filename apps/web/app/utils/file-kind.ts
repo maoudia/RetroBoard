@@ -24,10 +24,15 @@ export function kindOf(name: string): FileKind {
   return Object.hasOwn(FILE_KINDS, ext) ? (ext as FileKind) : 'txt'
 }
 
-export const slugOf = (title: string, fallback = 'retro'): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
+export const slugOf = (title: string, fallback = 'retro'): string =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || fallback
 
 /** The day of this device, YYYY-MM-DD. */
-export const dayOf = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export const dayOf = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 /** `<board>[-<qualifier>]-<date>.<ext>`: the same name for the same board and format, wherever it is saved from. */
 export function fileName(base: string, kind: FileKind, date: Date, qualifier = ''): string {

@@ -15,10 +15,18 @@ export function useExportAction() {
     push,
     {
       saved: (name) => t('exportAction.saved', { name }),
-      get saveFailed() { return t('exportAction.saveFailed') },
-      get copied() { return t('exportHub.copied') },
-      get copyFailed() { return t('exportAction.copyFailed') },
-      get weakPassphrase() { return t('exportAction.passphrase.short', { n: MIN_PASSWORD_LENGTH }) },
+      get saveFailed() {
+        return t('exportAction.saveFailed')
+      },
+      get copied() {
+        return t('exportHub.copied')
+      },
+      get copyFailed() {
+        return t('exportAction.copyFailed')
+      },
+      get weakPassphrase() {
+        return t('exportAction.passphrase.short', { n: MIN_PASSWORD_LENGTH })
+      },
     },
   )
 }

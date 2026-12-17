@@ -7,7 +7,11 @@ const read = (path: string): string => readFileSync(`${root}${path}`, 'utf8')
 type Json = { [key: string]: Json | string | boolean | undefined }
 const json = (path: string): Json => JSON.parse(read(path)) as Json
 /** The string at a path of keys inside a JSON file. */
-const at = (path: string, ...keys: string[]): string => keys.reduce<Json | string | boolean | undefined>((node, key) => (typeof node === 'object' ? node[key] : undefined), json(path)) as string
+const at = (path: string, ...keys: string[]): string =>
+  keys.reduce<Json | string | boolean | undefined>(
+    (node, key) => (typeof node === 'object' ? node[key] : undefined),
+    json(path),
+  ) as string
 const exact = (range: string): string => range.replace(/^[^0-9]*/, '')
 
 describe('container image pins (openspec scorecard-hardening)', () => {
@@ -38,7 +42,10 @@ describe('container image pins (openspec scorecard-hardening)', () => {
         native.add(name)
         continue
       }
-      const runs = stage.replace(/\\\n/g, ' ').split('\n').filter((l) => l.startsWith('RUN '))
+      const runs = stage
+        .replace(/\\\n/g, ' ')
+        .split('\n')
+        .filter((l) => l.startsWith('RUN '))
       for (const run of runs) expect(run).not.toMatch(/(^RUN|&&|;|\|)\s*(npm|npx|pnpm|corepack|node)\s/)
     }
     expect(native.has('build')).toBe(true)

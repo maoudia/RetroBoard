@@ -7,11 +7,19 @@ import { axe, collectProblems, createBoard, goStep, publishNote, settle } from '
  */
 async function installFakeModelContext(page: Page) {
   await page.addInitScript(() => {
-    type Tool = { name: string; annotations?: { readOnlyHint?: boolean }; execute: (input: unknown, client?: unknown) => Promise<{ content: { text: string }[] }> }
+    type Tool = {
+      name: string
+      annotations?: { readOnlyHint?: boolean }
+      execute: (input: unknown, client?: unknown) => Promise<{ content: { text: string }[] }>
+    }
     const tools = new Map<string, Tool>()
     const ctx = {
-      registerTool(tool: Tool) { tools.set(tool.name, tool) },
-      unregisterTool(name: string) { tools.delete(name) },
+      registerTool(tool: Tool) {
+        tools.set(tool.name, tool)
+      },
+      unregisterTool(name: string) {
+        tools.delete(name)
+      },
     }
     Object.defineProperty(Document.prototype, 'modelContext', { configurable: true, get: () => ctx })
     const w = window as unknown as Record<string, unknown>
@@ -26,9 +34,13 @@ async function installFakeModelContext(page: Page) {
   })
 }
 
-const toolNames = (page: Page) => page.evaluate(() => (window as unknown as { __toolNames: () => string[] }).__toolNames())
+const toolNames = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __toolNames: () => string[] }).__toolNames())
 const call = (page: Page, name: string, input: unknown = {}) =>
-  page.evaluate(([n, i]) => (window as unknown as { __call: (n: string, i: unknown) => Promise<unknown> }).__call(n as string, i), [name, input] as const)
+  page.evaluate(
+    ([n, i]) => (window as unknown as { __call: (n: string, i: unknown) => Promise<unknown> }).__call(n as string, i),
+    [name, input] as const,
+  )
 
 async function enableAgents(page: Page) {
   await page.getByTestId('btn-profile').click()
@@ -37,14 +49,20 @@ async function enableAgents(page: Page) {
 }
 
 test.describe('WebMCP browser agents', () => {
-  test.beforeEach(async ({ page }) => { await installFakeModelContext(page) })
+  test.beforeEach(async ({ page }) => {
+    await installFakeModelContext(page)
+  })
 
   test('no tool is registered until the participant opts in', async ({ page }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     expect(await toolNames(page)).toEqual([])
     await enableAgents(page)
     await expect.poll(() => toolNames(page)).toContain('retro_get_board')
-    expect(await page.evaluate(() => (window as unknown as { __readOnly: (n: string) => boolean }).__readOnly('retro_list_ideas'))).toBe(true)
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as { __readOnly: (n: string) => boolean }).__readOnly('retro_list_ideas'),
+      ),
+    ).toBe(true)
   })
 
   test('agent reads the board, drafts privately, and publishes only after human approval', async ({ page }) => {
@@ -53,9 +71,9 @@ test.describe('WebMCP browser agents', () => {
     await expect.poll(() => toolNames(page)).toContain('retro_write_draft')
     await publishNote(page, 0, 'Deploys are slow')
 
-    const board = await call(page, 'retro_get_board') as { ok: boolean; data: { columns: { id: string }[] } }
+    const board = (await call(page, 'retro_get_board')) as { ok: boolean; data: { columns: { id: string }[] } }
     expect(board.ok).toBe(true)
-    const ideas = await call(page, 'retro_list_ideas') as { data: { ideas: { text: string }[] } }
+    const ideas = (await call(page, 'retro_list_ideas')) as { data: { ideas: { text: string }[] } }
     expect(ideas.data.ideas.map((i) => i.text)).toContain('Deploys are slow')
 
     const columnId = board.data.columns[1]!.id
@@ -76,7 +94,9 @@ test.describe('WebMCP browser agents', () => {
     await expect(page.locator('article.note', { hasText: 'Pair on reviews' })).toHaveCount(1)
   })
 
-  test('a session worked through an agent is badged, and so are the ideas it publishes (change agents-first-class)', async ({ page }) => {
+  test('a session worked through an agent is badged, and so are the ideas it publishes (change agents-first-class)', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue' })
     await enableAgents(page)
     await expect.poll(() => toolNames(page)).toContain('retro_write_draft')
@@ -92,14 +112,18 @@ test.describe('WebMCP browser agents', () => {
     }
     expect(await agentBadges()).toBe(0)
 
-    const board = await call(page, 'retro_get_board') as { data: { columns: { id: string }[] } }
+    const board = (await call(page, 'retro_get_board')) as { data: { columns: { id: string }[] } }
     await expect.poll(agentBadges).toBe(1)
     await call(page, 'retro_write_draft', { columnId: board.data.columns[1]!.id, text: 'Pair on reviews' })
     const approved = call(page, 'retro_publish_drafts')
     await page.getByTestId('agent-approve').click()
     await approved
-    await expect(page.locator('article.note', { hasText: 'Pair on reviews' }).locator('[data-testid^="agent-"]')).toHaveCount(1)
-    await expect(page.locator('article.note', { hasText: 'Written by hand' }).locator('[data-testid^="agent-"]')).toHaveCount(0)
+    await expect(
+      page.locator('article.note', { hasText: 'Pair on reviews' }).locator('[data-testid^="agent-"]'),
+    ).toHaveCount(1)
+    await expect(
+      page.locator('article.note', { hasText: 'Written by hand' }).locator('[data-testid^="agent-"]'),
+    ).toHaveCount(0)
 
     // The badges pass the accessibility audit (WCAG 2.2 AA, ADR-0022) in both schemes, on a note and in the participants list.
     for (const scheme of ['light', 'dark'] as const) {
@@ -108,20 +132,33 @@ test.describe('WebMCP browser agents', () => {
       await expect(page.getByTestId('badge-agent')).toBeVisible()
       await settle(page)
       const found = await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-      expect(found.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
+      expect(
+        found.violations.map(
+          (v) =>
+            `${v.id}: ${v.nodes
+              .slice(0, 3)
+              .map((n) => n.target.join(' '))
+              .join(' | ')}`,
+        ),
+      ).toEqual([])
       await page.keyboard.press('Escape')
     }
 
     // Tool outputs tell humans from agents.
-    const ideas = await call(page, 'retro_list_ideas') as { data: { ideas: { text: string; authorKind: string }[] } }
-    expect(ideas.data.ideas.map((i) => [i.text, i.authorKind]).sort()).toEqual([['Pair on reviews', 'agent'], ['Written by hand', 'human']])
+    const ideas = (await call(page, 'retro_list_ideas')) as { data: { ideas: { text: string; authorKind: string }[] } }
+    expect(ideas.data.ideas.map((i) => [i.text, i.authorKind]).sort()).toEqual([
+      ['Pair on reviews', 'agent'],
+      ['Written by hand', 'human'],
+    ])
 
     // Switching the agent off ends the session: the badge goes, the idea keeps its mark.
     await page.getByTestId('btn-options').click()
     await page.getByTestId('opt-browser-agents').uncheck()
     await page.keyboard.press('Escape')
     await expect.poll(agentBadges).toBe(0)
-    await expect(page.locator('article.note', { hasText: 'Pair on reviews' }).locator('[data-testid^="agent-"]')).toHaveCount(1)
+    await expect(
+      page.locator('article.note', { hasText: 'Pair on reviews' }).locator('[data-testid^="agent-"]'),
+    ).toHaveCount(1)
   })
 
   test('facilitator policy removes the tools', async ({ page }) => {
@@ -137,7 +174,9 @@ test.describe('WebMCP browser agents', () => {
     await page.goto('/')
     await enableAgents(page)
     await expect.poll(() => toolNames(page)).toContain('retro_prepare_board')
-    expect(await call(page, 'retro_prepare_board', { formatId: 'daki', title: 'Team Atlas - Sprint 43' })).toMatchObject({ ok: true })
+    expect(
+      await call(page, 'retro_prepare_board', { formatId: 'daki', title: 'Team Atlas - Sprint 43' }),
+    ).toMatchObject({ ok: true })
     await expect(page).toHaveURL(/\/new/)
     await goStep(page, 'team')
     await expect(page.getByTestId('setup-title')).toHaveValue('Team Atlas - Sprint 43')
@@ -152,7 +191,9 @@ test('without native WebMCP, opting in loads the polyfill with no CSP or console
   await createBoard(page, { template: 'start-stop-continue' })
   expect(await page.evaluate(() => 'modelContext' in document || 'modelContext' in navigator)).toBe(false)
   await enableAgents(page)
-  await expect.poll(() => page.evaluate(() => typeof (document as unknown as { modelContext?: unknown }).modelContext)).toBe('object')
+  await expect
+    .poll(() => page.evaluate(() => typeof (document as unknown as { modelContext?: unknown }).modelContext))
+    .toBe('object')
   await page.waitForTimeout(300)
   expect(errors).toEqual([])
 })

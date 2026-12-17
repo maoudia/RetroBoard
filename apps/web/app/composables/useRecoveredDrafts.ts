@@ -15,7 +15,10 @@ export function useRecoveredDrafts() {
 
   async function sync() {
     // One pass at a time; a snapshot that lands meanwhile asks for one more pass.
-    if (running) { again = true; return }
+    if (running) {
+      again = true
+      return
+    }
     running = true
     try {
       do {
@@ -23,7 +26,9 @@ export function useRecoveredDrafts() {
         const fresh = await drafts.recover(board.recovered())
         for (const d of fresh) tell(d)
       } while (again)
-    } finally { running = false }
+    } finally {
+      running = false
+    }
   }
   function tell(d: RecoveredDraft) {
     if (d.byMe) return
@@ -31,5 +36,11 @@ export function useRecoveredDrafts() {
     push(text, 'info', 6000)
     announcer.polite(text)
   }
-  watch(() => board.snapshot, () => { void sync() }, { immediate: true })
+  watch(
+    () => board.snapshot,
+    () => {
+      void sync()
+    },
+    { immediate: true },
+  )
 }

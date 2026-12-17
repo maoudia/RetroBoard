@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cursorsEnabled } from '../app/utils/features'
 
-const withConfig = (cursorsEnabledValue: unknown) => vi.stubGlobal('useRuntimeConfig', () => ({ public: { cursorsEnabled: cursorsEnabledValue } }))
+const withConfig = (cursorsEnabledValue: unknown) =>
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { cursorsEnabled: cursorsEnabledValue } }))
 
 describe('cursorsEnabled (change cursors-off-for-now, 1.1)', () => {
   afterEach(() => vi.unstubAllGlobals())

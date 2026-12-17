@@ -41,9 +41,13 @@ test.describe('board on a 360 px phone', () => {
     expect(bar.y + bar.height).toBeGreaterThanOrEqual(740 - 1) // at the foot of the screen
     await tab.click()
     await expect(tab).toHaveAttribute('aria-current', 'true')
-    await expect.poll(async () => (await page.locator('section[data-testid^="column-"]').nth(2).boundingBox())!.x).toBeLessThan(40)
+    await expect
+      .poll(async () => (await page.locator('section[data-testid^="column-"]').nth(2).boundingBox())!.x)
+      .toBeLessThan(40)
 
-    const found = (await axe(page).withTags(WCAG).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+    const found = (await axe(page).withTags(WCAG).analyze()).violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    )
     expect(found).toEqual([])
   })
 
@@ -107,11 +111,15 @@ test.describe('primary actions in the thumb zone on a 360 px phone', () => {
     // Joining is as easy to hit.
     await page.getByTestId('join-go').scrollIntoViewIfNeeded()
     await expect.poll(async () => (await page.getByTestId('join-go').boundingBox())!.height).toBeGreaterThanOrEqual(48) // the form is revealed with a short zoom
-    const found = (await axe(page).withTags(WCAG).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+    const found = (await axe(page).withTags(WCAG).analyze()).violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    )
     expect(found).toEqual([])
   })
 
-  test('creation page: "Create board" is full width and stays at the bottom while the form scrolls', async ({ page }) => {
+  test('creation page: "Create board" is full width and stays at the bottom while the form scrolls', async ({
+    page,
+  }) => {
     await page.goto('/new')
     await goStep(page, 'review')
     const go = page.getByTestId('setup-submit')
@@ -124,11 +132,17 @@ test.describe('primary actions in the thumb zone on a 360 px phone', () => {
     expect(box.y + box.height).toBeLessThanOrEqual(740)
     // axe target-size on the button where it floats over the form, then the whole page at the end of the form, where it rests in place
     // (a floating bar always covers a little of what scrolls under it: that is not a page defect).
-    const onTop = (await axe(page).include('[data-testid="setup-submit"]').withRules(['target-size']).analyze()).violations.map((v) => v.id)
+    const onTop = (
+      await axe(page).include('[data-testid="setup-submit"]').withRules(['target-size']).analyze()
+    ).violations.map((v) => v.id)
     expect(onTop).toEqual([])
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-    await expect.poll(async () => (await go.boundingBox())!.y + (await go.boundingBox())!.height).toBeLessThanOrEqual(740)
-    const found = (await axe(page).withTags(WCAG).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+    await expect
+      .poll(async () => (await go.boundingBox())!.y + (await go.boundingBox())!.height)
+      .toBeLessThanOrEqual(740)
+    const found = (await axe(page).withTags(WCAG).analyze()).violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    )
     expect(found).toEqual([])
   })
 })

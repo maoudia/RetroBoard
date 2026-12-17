@@ -38,14 +38,21 @@ async function record(browser, base, locale, outDir) {
   const tmp = join(outDir, `.tmp-${locale}`)
   rmSync(tmp, { recursive: true, force: true })
   const context = await browser.newContext({
-    baseURL: base, locale: locale === 'fr' ? 'fr-FR' : 'en-US', colorScheme: 'light', reducedMotion: 'no-preference',
-    viewport: SIZE, bypassCSP: true, recordVideo: { dir: tmp, size: SIZE },
+    baseURL: base,
+    locale: locale === 'fr' ? 'fr-FR' : 'en-US',
+    colorScheme: 'light',
+    reducedMotion: 'no-preference',
+    viewport: SIZE,
+    bypassCSP: true,
+    recordVideo: { dir: tmp, size: SIZE },
   })
   const page = await context.newPage()
   await page.goto('/')
   await page.getByTestId('walkthrough').scrollIntoViewIfNeeded()
   // Hydration starts the loop on scene 1: wait for it, then film one full turn.
-  await page.waitForFunction(() => document.querySelector('[data-testid="walkthrough"]')?.getAttribute('data-scene') === '0')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="walkthrough"]')?.getAttribute('data-scene') === '0',
+  )
   await page.addStyleTag({ content: FRAME_CSS })
   await page.waitForTimeout(recordMs())
   const video = page.video()
@@ -60,6 +67,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   mkdirSync(outDir, { recursive: true })
   const browser = await chromium.launch()
   try {
-    for (const locale of pickLocales(process.argv.slice(2))) { await record(browser, base, locale, outDir); console.log(`wrote ${join(outDir, outputName(locale))}`) }
-  } finally { await browser.close() }
+    for (const locale of pickLocales(process.argv.slice(2))) {
+      await record(browser, base, locale, outDir)
+      console.log(`wrote ${join(outDir, outputName(locale))}`)
+    }
+  } finally {
+    await browser.close()
+  }
 }

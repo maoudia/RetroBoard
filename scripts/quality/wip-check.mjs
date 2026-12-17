@@ -34,7 +34,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const v = verdict(names.length, baseline)
   const list = names.map((n) => `  - ${n}`).join('\n')
   if (v === 'fail') {
-    console.error(`${names.length} changes are in progress, the ceiling is ${baseline.ceiling} (target ${baseline.target}). Finish or split one before starting another:\n${list}`)
+    console.error(
+      `${names.length} changes are in progress, the ceiling is ${baseline.ceiling} (target ${baseline.target}). Finish or split one before starting another:\n${list}`,
+    )
     process.exit(1)
   }
   console.log(`${names.length} changes in progress (ceiling ${baseline.ceiling}, target ${baseline.target}).`)

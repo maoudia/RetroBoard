@@ -79,8 +79,7 @@ export interface KeyRing {
 export const signingRoom = (ring: Pick<KeyRing, 'roomId' | 'signRoomId'>): string => ring.signRoomId ?? ring.roomId
 
 export type Invite =
-  | { readonly kind: 'encrypted'; readonly ring: KeyRing }
-  | { readonly kind: 'legacy'; readonly roomId: string }
+  { readonly kind: 'encrypted'; readonly ring: KeyRing } | { readonly kind: 'legacy'; readonly roomId: string }
 
 export const isFacilitatorRing = (ring: KeyRing): boolean => ring.facilitatorSecret !== undefined
 
@@ -89,18 +88,38 @@ export const isFacilitatorRing = (ring: KeyRing): boolean => ring.facilitatorSec
  * The floor the link sets for a board's root of trust: on a `&s=2` board the genesis names a hybrid facilitator, and a genesis that names a
  * classical key is refused whoever signed it (change post-quantum-encryption). Everything else is untouched.
  */
-export const meetsFloor = (ring: Pick<KeyRing, 'sig'>, body: { readonly t: string; readonly facilitatorKey?: string }): boolean =>
+export const meetsFloor = (
+  ring: Pick<KeyRing, 'sig'>,
+  body: { readonly t: string; readonly facilitatorKey?: string },
+): boolean =>
   // Stryker disable next-line StringLiteral: the fallback only has to be a string that is not a hybrid identity
   ring.sig === undefined || body.t !== 'genesis' || isHybridId(body.facilitatorKey ?? '')
 
-export const participantRing = ({ roomId, roomKey, passcode, signRoomId, maxParticipants, pq, sig }: KeyRing): KeyRing => ({ roomId, roomKey, ...(pq ? { pq } : {}), ...(sig ? { sig } : {}), ...(passcode ? { passcode } : {}), ...(maxParticipants !== undefined ? { maxParticipants } : {}), ...(signRoomId ? { signRoomId } : {}) })
+export const participantRing = ({
+  roomId,
+  roomKey,
+  passcode,
+  signRoomId,
+  maxParticipants,
+  pq,
+  sig,
+}: KeyRing): KeyRing => ({
+  roomId,
+  roomKey,
+  ...(pq ? { pq } : {}),
+  ...(sig ? { sig } : {}),
+  ...(passcode ? { passcode } : {}),
+  ...(maxParticipants !== undefined ? { maxParticipants } : {}),
+  ...(signRoomId ? { signRoomId } : {}),
+})
 
 /**
  * The ring of a board moved to a fresh room (ADR-0035): the new room and key, the facilitator secret and passcode flag of the old
  * ring, and the signing domain of the room it leaves. `roomId` and `roomKey` come from the caller (random, 128 bits each).
  */
 export const movedRing = (from: KeyRing, next: { roomId: string; roomKey: string }): KeyRing => ({
-  roomId: next.roomId, roomKey: next.roomKey,
+  roomId: next.roomId,
+  roomKey: next.roomKey,
   ...(from.facilitatorSecret ? { facilitatorSecret: from.facilitatorSecret } : {}),
   ...(from.passcode ? { passcode: from.passcode } : {}),
   ...(from.maxParticipants !== undefined ? { maxParticipants: from.maxParticipants } : {}),
@@ -114,13 +133,17 @@ export const movedRing = (from: KeyRing, next: { roomId: string; roomKey: string
  * under a 256-bit key. The facilitator secret and the signing room stay, so history, authors and votes verify as before; no `&s=2`, because the
  * genesis carried over was signed classically.
  */
-export const upgradedRing = (from: KeyRing, next: { roomId: string; roomKey: string }): KeyRing => ({ ...movedRing(from, next), pq: true })
+export const upgradedRing = (from: KeyRing, next: { roomId: string; roomKey: string }): KeyRing => ({
+  ...movedRing(from, next),
+  pq: true,
+})
 
 // Stryker disable next-line StringLiteral: any role other than 'facilitator' means participant, so the default's text never matters
 export function formatInvite(ring: KeyRing, role: 'participant' | 'facilitator' = 'participant'): string {
   if (!ROOM_ID_RE.test(ring.roomId) || !isSecret(ring.roomKey)) throw new Error('invalid key ring')
   const withSecret = role === 'facilitator'
-  if (withSecret && (!ring.facilitatorSecret || !isSecret(ring.facilitatorSecret))) throw new Error('missing facilitator secret')
+  if (withSecret && (!ring.facilitatorSecret || !isSecret(ring.facilitatorSecret)))
+    throw new Error('missing facilitator secret')
   if (ring.signRoomId !== undefined && !ROOM_ID_RE.test(ring.signRoomId)) throw new Error('invalid key ring')
   if (ring.maxParticipants !== undefined && !isParticipantCap(ring.maxParticipants)) throw new Error('invalid key ring')
   const tail = `${ring.signRoomId !== undefined ? `&d=${ring.signRoomId}` : ''}${ring.passcode ? '&p=1' : ''}${ring.maxParticipants !== undefined ? `&m=${ring.maxParticipants}` : ''}`
@@ -132,7 +155,13 @@ export function formatInvite(ring: KeyRing, role: 'participant' | 'facilitator' 
     return `q=${ring.roomId}${ring.roomKey}${secret}${tail}${ring.sig ? `&s=${ring.sig}` : ''}`
   }
   // Compact when every part has its fixed size (and nothing needs a label); anything else keeps the long, labelled form.
-  if (ring.signRoomId === undefined && ring.roomId.length === 22 && SECRET128_RE.test(ring.roomKey) && (!withSecret || SECRET128_RE.test(secret))) return `c=${ring.roomId}${ring.roomKey}${secret}${tail}`
+  if (
+    ring.signRoomId === undefined &&
+    ring.roomId.length === 22 &&
+    SECRET128_RE.test(ring.roomKey) &&
+    (!withSecret || SECRET128_RE.test(secret))
+  )
+    return `c=${ring.roomId}${ring.roomKey}${secret}${tail}`
   return `r=${ring.roomId}&k=${ring.roomKey}${withSecret ? `&f=${secret}` : ''}${tail}`
 }
 
@@ -141,7 +170,10 @@ export function formatInvite(ring: KeyRing, role: 'participant' | 'facilitator' 
  * Returns null for anything malformed: links are untrusted input.
  * `isLegacyRoom` lets the caller accept extra legacy ids (local rooms).
  */
-export function parseInvite(fragment: string, isLegacyRoom: (id: string) => boolean = (id) => ROOM_ID_RE.test(id)): Invite | null {
+export function parseInvite(
+  fragment: string,
+  isLegacyRoom: (id: string) => boolean = (id) => ROOM_ID_RE.test(id),
+): Invite | null {
   const raw = fragment.startsWith('#') ? fragment.slice(1) : fragment
   if (!raw.includes('=')) return isLegacyRoom(raw) ? { kind: 'legacy', roomId: raw } : null
 
@@ -174,7 +206,19 @@ export function parseInvite(fragment: string, isLegacyRoom: (id: string) => bool
     // 65: participant; 108: facilitator with a 256-bit secret; 87: facilitator of an upgraded board, whose secret is 128-bit.
     if (!COMPACT_RE.test(post) || ![65, 87, 108].includes(post.length)) return null
     const facilitatorSecret = post.slice(65)
-    return { kind: 'encrypted', ring: { roomId: post.slice(0, 22), roomKey: post.slice(22, 65), ...(facilitatorSecret ? { facilitatorSecret } : {}), pq: true, ...(s ? { sig: 2 as const } : {}), ...passcode, ...cap, ...domain } }
+    return {
+      kind: 'encrypted',
+      ring: {
+        roomId: post.slice(0, 22),
+        roomKey: post.slice(22, 65),
+        ...(facilitatorSecret ? { facilitatorSecret } : {}),
+        pq: true,
+        ...(s ? { sig: 2 as const } : {}),
+        ...passcode,
+        ...cap,
+        ...domain,
+      },
+    }
   }
 
   const compact = fields.get('c')
@@ -182,12 +226,33 @@ export function parseInvite(fragment: string, isLegacyRoom: (id: string) => bool
     for (const name of fields.keys()) if (name !== 'c' && name !== 'p' && name !== 'm') return null
     if (!COMPACT_RE.test(compact) || (compact.length !== 44 && compact.length !== 66)) return null
     const facilitatorSecret = compact.slice(44)
-    return { kind: 'encrypted', ring: { roomId: compact.slice(0, 22), roomKey: compact.slice(22, 44), ...(facilitatorSecret ? { facilitatorSecret } : {}), ...passcode, ...cap } }
+    return {
+      kind: 'encrypted',
+      ring: {
+        roomId: compact.slice(0, 22),
+        roomKey: compact.slice(22, 44),
+        ...(facilitatorSecret ? { facilitatorSecret } : {}),
+        ...passcode,
+        ...cap,
+      },
+    }
   }
 
-  const roomId = fields.get('r'); const roomKey = fields.get('k'); const secret = fields.get('f')
+  const roomId = fields.get('r')
+  const roomKey = fields.get('k')
+  const secret = fields.get('f')
   if (!roomId || !ROOM_ID_RE.test(roomId) || !roomKey || !isSecret(roomKey)) return null
   if (secret !== undefined && !isSecret(secret)) return null
   for (const name of fields.keys()) if (!['r', 'k', 'f', 'p', 'd', 'm'].includes(name)) return null
-  return { kind: 'encrypted', ring: { roomId, roomKey, ...(secret === undefined ? {} : { facilitatorSecret: secret }), ...passcode, ...cap, ...domain } }
+  return {
+    kind: 'encrypted',
+    ring: {
+      roomId,
+      roomKey,
+      ...(secret === undefined ? {} : { facilitatorSecret: secret }),
+      ...passcode,
+      ...cap,
+      ...domain,
+    },
+  }
 }

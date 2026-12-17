@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest'
 import type { Envelope } from '@retroboard/protocol'
 import { chunk, EnvelopeBuffer } from '@retroboard/protocol'
 
-const env = (i: number, ct = 'AAAA'): Envelope => ({ v: 2, room: 'Ab3dEfGhIjKlMnOpQrStUv', id: `01J${String(i).padStart(23, '0')}`, hlc: i, ct })
+const env = (i: number, ct = 'AAAA'): Envelope => ({
+  v: 2,
+  room: 'Ab3dEfGhIjKlMnOpQrStUv',
+  id: `01J${String(i).padStart(23, '0')}`,
+  hlc: i,
+  ct,
+})
 
 describe('EnvelopeBuffer', () => {
   it('dedups by id and returns only fresh envelopes', () => {

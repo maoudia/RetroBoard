@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { alice, bob, harness } from '@retroboard/testkit'
-import { allowedInPhase, buildSnapshot, CHAT_MAX_MESSAGES, CHAT_TEXT_MAX, isPrivileged, newAgenda, reduce } from '@retroboard/domain'
+import {
+  allowedInPhase,
+  buildSnapshot,
+  CHAT_MAX_MESSAGES,
+  CHAT_TEXT_MAX,
+  isPrivileged,
+  newAgenda,
+  reduce,
+} from '@retroboard/domain'
 
 describe('board chat (change board-chat)', () => {
   it('posts a trimmed line with the author name, or none for an anonymous author', () => {
@@ -8,7 +16,10 @@ describe('board chat (change board-chat)', () => {
     expect(h.run({ t: 'chat.post', text: '  hello team  ' }, alice).ok).toBe(true)
     h.tick(5)
     h.run({ t: 'chat.post', text: 'psst' }, bob)
-    expect(h.state.chat).toMatchObject([{ cid: alice.cid, name: 'Alice', text: 'hello team' }, { cid: bob.cid, name: null, text: 'psst' }])
+    expect(h.state.chat).toMatchObject([
+      { cid: alice.cid, name: 'Alice', text: 'hello team' },
+      { cid: bob.cid, name: null, text: 'psst' },
+    ])
     expect(h.state.chat![1]!.at).toBeGreaterThanOrEqual(h.state.chat![0]!.at)
     expect(new Set(h.state.chat!.map((m) => m.id)).size).toBe(2)
   })
@@ -18,7 +29,8 @@ describe('board chat (change board-chat)', () => {
     expect(h.run({ t: 'chat.post', text: '   ' })).toEqual({ ok: false, error: 'invalid' })
     expect(h.run({ t: 'chat.post', text: 'x'.repeat(CHAT_TEXT_MAX + 1) })).toEqual({ ok: false, error: 'invalid' })
     expect(h.run({ t: 'chat.post', text: 'x'.repeat(CHAT_TEXT_MAX) }).ok).toBe(true)
-    const direct = (text: string) => reduce(h.state, { t: 'chat.post', text }, alice, { now: h.now, newId: () => 'idchat001' })
+    const direct = (text: string) =>
+      reduce(h.state, { t: 'chat.post', text }, alice, { now: h.now, newId: () => 'idchat001' })
     expect(direct('   ')).toEqual({ ok: false, error: 'invalid' })
     expect(direct('x'.repeat(CHAT_TEXT_MAX + 1))).toEqual({ ok: false, error: 'invalid' })
     expect(h.state.chat).toHaveLength(1)
@@ -52,12 +64,15 @@ describe('board chat (change board-chat)', () => {
     expect(again.ok && again.dirty.meta).toBe(false)
   })
 
-  it('the snapshot lists the lines oldest first and marks the viewer\'s own', () => {
+  it("the snapshot lists the lines oldest first and marks the viewer's own", () => {
     const h = harness()
     h.run({ t: 'chat.post', text: 'from alice' }, alice)
     h.run({ t: 'chat.post', text: 'from bob' }, bob)
     const mine = buildSnapshot(h.state, { cid: alice.cid }, [], h.now)
-    expect(mine.chat?.map((m) => [m.text, m.mine, m.name])).toEqual([['from alice', true, 'Alice'], ['from bob', false, null]])
+    expect(mine.chat?.map((m) => [m.text, m.mine, m.name])).toEqual([
+      ['from alice', true, 'Alice'],
+      ['from bob', false, null],
+    ])
     const theirs = buildSnapshot(h.state, { cid: bob.cid }, [], h.now)
     expect(theirs.chat?.map((m) => m.mine)).toEqual([false, true])
     expect(buildSnapshot(harness().state, { cid: alice.cid }, [], 0).chat).toEqual([])
@@ -89,7 +104,10 @@ describe('board chat (change board-chat)', () => {
       const { h, a } = posted()
       expect(h.run({ t: 'chat.edit', id: a, text: 'x' }, mod)).toEqual({ ok: false, error: 'forbidden' })
       expect(h.run({ t: 'chat.edit', id: a, text: '   ' }, alice)).toEqual({ ok: false, error: 'invalid' })
-      expect(h.run({ t: 'chat.edit', id: a, text: 'x'.repeat(CHAT_TEXT_MAX + 1) }, alice)).toEqual({ ok: false, error: 'invalid' })
+      expect(h.run({ t: 'chat.edit', id: a, text: 'x'.repeat(CHAT_TEXT_MAX + 1) }, alice)).toEqual({
+        ok: false,
+        error: 'invalid',
+      })
       expect(h.run({ t: 'chat.edit', id: a, text: 'x'.repeat(CHAT_TEXT_MAX) }, alice).ok).toBe(true)
       expect(h.run({ t: 'chat.edit', id: 'nope', text: 'x' }, alice)).toEqual({ ok: false, error: 'not-found' })
       expect(h.state.chat![0]!.text).toBe('x'.repeat(CHAT_TEXT_MAX))
@@ -129,16 +147,20 @@ describe('board chat (change board-chat)', () => {
 
     it('the handlers check the text themselves when they skip the protocol', () => {
       const { h, a } = posted()
-      const direct = (text: string) => reduce(h.state, { t: 'chat.edit', id: a, text }, alice, { now: h.now, newId: () => 'idx' })
+      const direct = (text: string) =>
+        reduce(h.state, { t: 'chat.edit', id: a, text }, alice, { now: h.now, newId: () => 'idx' })
       expect(direct('   ')).toEqual({ ok: false, error: 'invalid' })
       expect(direct('x'.repeat(CHAT_TEXT_MAX + 1))).toEqual({ ok: false, error: 'invalid' })
       const trimmed = direct('  minutes  ')
       expect(trimmed.ok && trimmed.state.chat![0]!.text).toBe('minutes')
-      const unknown = (state: typeof h.state, id: string) => reduce(state, { t: 'chat.edit', id, text: 'x' }, alice, { now: h.now, newId: () => 'idx' })
+      const unknown = (state: typeof h.state, id: string) =>
+        reduce(state, { t: 'chat.edit', id, text: 'x' }, alice, { now: h.now, newId: () => 'idx' })
       expect(unknown(h.state, undefined as never)).toEqual({ ok: false, error: 'not-found' })
       const empty = { ...h.state, chat: undefined }
       expect(unknown(empty, undefined as never)).toEqual({ ok: false, error: 'not-found' })
-      expect(reduce(empty, { t: 'chat.delete', id: undefined as never }, alice, { now: h.now, newId: () => 'idx' })).toEqual({ ok: false, error: 'not-found' })
+      expect(
+        reduce(empty, { t: 'chat.delete', id: undefined as never }, alice, { now: h.now, newId: () => 'idx' }),
+      ).toEqual({ ok: false, error: 'not-found' })
     })
 
     it('tombstones count toward the cap and leave with the clear', () => {
@@ -159,7 +181,14 @@ describe('board chat (change board-chat)', () => {
       h.run({ t: 'chat.edit', id: a, text: 'minutes' }, alice)
       h.run({ t: 'chat.delete', id: b }, mod)
       const view = buildSnapshot(h.state, { cid: alice.cid }, [], h.now).chat!
-      expect(view[0]).toStrictEqual({ id: a, name: 'Alice', mine: true, at: view[0]!.at, text: 'minutes', edited: true })
+      expect(view[0]).toStrictEqual({
+        id: a,
+        name: 'Alice',
+        mine: true,
+        at: view[0]!.at,
+        text: 'minutes',
+        edited: true,
+      })
       expect(view[1]).toStrictEqual({ id: b, name: null, mine: false, at: view[1]!.at, text: '', removed: 'moderator' })
     })
 

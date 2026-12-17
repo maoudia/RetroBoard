@@ -84,25 +84,48 @@ export function setWriteHeight(book: LayoutBook, cls: ScreenClass, room: string,
 }
 
 /** Fold or unfold the writing area of one column. Never mutates the input. */
-export function setColumnWriteHidden(book: LayoutBook, cls: ScreenClass, room: string, columnId: string, hidden: boolean): LayoutBook {
+export function setColumnWriteHidden(
+  book: LayoutBook,
+  cls: ScreenClass,
+  room: string,
+  columnId: string,
+  hidden: boolean,
+): LayoutBook {
   const cur = layoutOf(book, cls)
   const rest = (cur.writeOff?.[room] ?? []).filter((id) => id !== columnId)
   return withLayout(book, cls, { writeOff: { ...(cur.writeOff ?? {}), [room]: hidden ? [...rest, columnId] : rest } })
 }
 
 /** Writing size of one column (null: follow the room size). A size of its own replaces a height dragged on that column. */
-export function setColumnWrite(book: LayoutBook, cls: ScreenClass, room: string, columnId: string, size: string | null): LayoutBook {
+export function setColumnWrite(
+  book: LayoutBook,
+  cls: ScreenClass,
+  room: string,
+  columnId: string,
+  size: string | null,
+): LayoutBook {
   const cur = layoutOf(book, cls)
-  const without = <T>(m: Record<string, T> | undefined) => Object.fromEntries(Object.entries(m ?? {}).filter(([k]) => k !== columnId))
+  const without = <T>(m: Record<string, T> | undefined) =>
+    Object.fromEntries(Object.entries(m ?? {}).filter(([k]) => k !== columnId))
   const sizes = size === null ? without(cur.writeCol?.[room]) : { ...without(cur.writeCol?.[room]), [columnId]: size }
-  return withLayout(book, cls, { writeCol: { ...(cur.writeCol ?? {}), [room]: sizes }, writeHCol: { ...(cur.writeHCol ?? {}), [room]: without(cur.writeHCol?.[room]) } })
+  return withLayout(book, cls, {
+    writeCol: { ...(cur.writeCol ?? {}), [room]: sizes },
+    writeHCol: { ...(cur.writeHCol ?? {}), [room]: without(cur.writeHCol?.[room]) },
+  })
 }
 
 /** Writing field height of one column set by dragging (null clears it). Clamped; never mutates the input. */
-export function setColumnWriteHeight(book: LayoutBook, cls: ScreenClass, room: string, columnId: string, px: number | null): LayoutBook {
+export function setColumnWriteHeight(
+  book: LayoutBook,
+  cls: ScreenClass,
+  room: string,
+  columnId: string,
+  px: number | null,
+): LayoutBook {
   const cur = layoutOf(book, cls)
   const rest = Object.fromEntries(Object.entries(cur.writeHCol?.[room] ?? {}).filter(([k]) => k !== columnId))
-  const next = px === null ? rest : { ...rest, [columnId]: Math.round(Math.max(MIN_WRITE_PX, Math.min(MAX_WRITE_PX, px))) }
+  const next =
+    px === null ? rest : { ...rest, [columnId]: Math.round(Math.max(MIN_WRITE_PX, Math.min(MAX_WRITE_PX, px))) }
   return withLayout(book, cls, { writeHCol: { ...(cur.writeHCol ?? {}), [room]: next } })
 }
 
@@ -110,7 +133,10 @@ export function setColumnWriteHeight(book: LayoutBook, cls: ScreenClass, room: s
 export function setAllWrite(book: LayoutBook, cls: ScreenClass, room: string, size: string): LayoutBook {
   const next = setWrite(book, cls, room, size)
   const cur = layoutOf(next, cls)
-  return withLayout(next, cls, { writeCol: { ...(cur.writeCol ?? {}), [room]: {} }, writeHCol: { ...(cur.writeHCol ?? {}), [room]: {} } })
+  return withLayout(next, cls, {
+    writeCol: { ...(cur.writeCol ?? {}), [room]: {} },
+    writeHCol: { ...(cur.writeHCol ?? {}), [room]: {} },
+  })
 }
 
 export const resetClass = (book: LayoutBook, cls: ScreenClass): LayoutBook => {
@@ -126,14 +152,26 @@ export const copyClass = (book: LayoutBook, from: ScreenClass, to: ScreenClass):
  * Migration: column and writing sizes saved before this change were per board only (`rb.colsize.<room>`,
  * `rb.writesize.<room>`). They are read as the layout of every class that has no choice of its own.
  */
-export function legacySizes(room: string, get: <T>(key: string, fallback: T) => T): { sizes: Record<string, string>, write: string | null } {
-  return { sizes: get<Record<string, string>>(`rb.colsize.${room}`, {}), write: get<string | null>(`rb.writesize.${room}`, null) }
+export function legacySizes(
+  room: string,
+  get: <T>(key: string, fallback: T) => T,
+): { sizes: Record<string, string>; write: string | null } {
+  return {
+    sizes: get<Record<string, string>>(`rb.colsize.${room}`, {}),
+    write: get<string | null>(`rb.writesize.${room}`, null),
+  }
 }
 
 /** Column width set by dragging; null removes it (a preset was picked). Clamped to a usable range. */
 export const MIN_COL_PX = 200
 export const MAX_COL_PX = 1400
-export function setWidth(book: LayoutBook, cls: ScreenClass, room: string, columnId: string, px: number | null): LayoutBook {
+export function setWidth(
+  book: LayoutBook,
+  cls: ScreenClass,
+  room: string,
+  columnId: string,
+  px: number | null,
+): LayoutBook {
   const cur = layoutOf(book, cls)
   const all = cur.widths ?? {}
   const rest = Object.fromEntries(Object.entries(all[room] ?? {}).filter(([k]) => k !== columnId))

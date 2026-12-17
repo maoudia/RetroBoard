@@ -1,7 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  type PairingCode, type PairingFailure, type PairingMessage, type PairingRole, type PairingSession, createPairingSession, createTransfer, formatPairingCode,
-  newPairingCode, pairingHash, parsePairingCode, parsePairingMessage, parseTransferMessage, PAIRING_WORDS, TRANSFER_CHUNK_BYTES, type Transfer, type TransferMessage,
+  type PairingCode,
+  type PairingFailure,
+  type PairingMessage,
+  type PairingRole,
+  type PairingSession,
+  createPairingSession,
+  createTransfer,
+  formatPairingCode,
+  newPairingCode,
+  pairingHash,
+  parsePairingCode,
+  parsePairingMessage,
+  parseTransferMessage,
+  PAIRING_WORDS,
+  TRANSFER_CHUNK_BYTES,
+  type Transfer,
+  type TransferMessage,
 } from '@retroboard/application'
 import { createMemoryTarget } from '@retroboard/testkit'
 import { pairingCrypto } from '../app/adapters/pairing/pairing-crypto'
@@ -16,21 +31,32 @@ function pair(options: { joinerCode?: PairingCode; expiresAt?: number; now?: () 
   }
   const sessions = {} as Record<PairingRole, PairingSession>
   const pending: Promise<void>[] = []
-  const make = (role: PairingRole, c: PairingCode) => createPairingSession({
-    role, code: c, crypto: pairingCrypto,
-    send: (m) => {
-      wire.push(JSON.stringify(m))
-      const to = sessions[role === 'issuer' ? 'joiner' : 'issuer']
-      pending.push(Promise.resolve().then(() => to.receive(m)))
-    },
-    onPaired: () => { events[role].paired++ },
-    onFail: (reason) => { events[role].failed.push(reason) },
-    onData: (d) => { events[role].data.push(d) },
-    ...(role === 'issuer' ? { expiresAt: options.expiresAt, now: options.now } : {}),
-  })
+  const make = (role: PairingRole, c: PairingCode) =>
+    createPairingSession({
+      role,
+      code: c,
+      crypto: pairingCrypto,
+      send: (m) => {
+        wire.push(JSON.stringify(m))
+        const to = sessions[role === 'issuer' ? 'joiner' : 'issuer']
+        pending.push(Promise.resolve().then(() => to.receive(m)))
+      },
+      onPaired: () => {
+        events[role].paired++
+      },
+      onFail: (reason) => {
+        events[role].failed.push(reason)
+      },
+      onData: (d) => {
+        events[role].data.push(d)
+      },
+      ...(role === 'issuer' ? { expiresAt: options.expiresAt, now: options.now } : {}),
+    })
   sessions.issuer = make('issuer', code)
   sessions.joiner = make('joiner', options.joinerCode ?? code)
-  const settle = async () => { while (pending.length) await pending.shift() }
+  const settle = async () => {
+    while (pending.length) await pending.shift()
+  }
   return { sessions, events, wire, settle }
 }
 
@@ -46,13 +72,34 @@ describe('pairing code', () => {
     expect(parsePairingCode(formatPairingCode(code))).toEqual(code)
     expect(parsePairingCode('  4821-Orange  PIANO, ànimal ')).toEqual(code)
     expect(parsePairingCode(pairingHash(code).slice('#pair='.length))).toEqual(code)
-    for (const bad of ['', '4821 orange piano', '482 orange piano animal', '4821 orange piano zzzz', 'orange piano animal 4821']) expect(parsePairingCode(bad)).toBeNull()
+    for (const bad of [
+      '',
+      '4821 orange piano',
+      '482 orange piano animal',
+      '4821 orange piano zzzz',
+      'orange piano animal 4821',
+    ])
+      expect(parsePairingCode(bad)).toBeNull()
   })
 
   it('reads only well-formed messages', () => {
-    expect(parsePairingMessage({ t: 'hello', sid: 'a', share: 'b', extra: 1 })).toEqual({ t: 'hello', sid: 'a', share: 'b' })
+    expect(parsePairingMessage({ t: 'hello', sid: 'a', share: 'b', extra: 1 })).toEqual({
+      t: 'hello',
+      sid: 'a',
+      share: 'b',
+    })
     expect(parsePairingMessage({ t: 'sealed', seq: 0, box: 'x' })).toEqual({ t: 'sealed', seq: 0, box: 'x' })
-    for (const bad of [null, 3, {}, { t: 'hello', sid: '', share: 'b' }, { t: 'share', share: 'a' }, { t: 'confirm' }, { t: 'sealed', seq: -1, box: 'x' }, { t: 'sealed', seq: 1, box: 'x'.repeat(15_001) }]) expect(parsePairingMessage(bad)).toBeNull()
+    for (const bad of [
+      null,
+      3,
+      {},
+      { t: 'hello', sid: '', share: 'b' },
+      { t: 'share', share: 'a' },
+      { t: 'confirm' },
+      { t: 'sealed', seq: -1, box: 'x' },
+      { t: 'sealed', seq: 1, box: 'x'.repeat(15_001) },
+    ])
+      expect(parsePairingMessage(bad)).toBeNull()
   })
 })
 
@@ -83,7 +130,9 @@ describe('pairing handshake', () => {
   })
 
   it('fails both sides on a wrong word and burns the code', async () => {
-    const { sessions, events, settle, wire } = pair({ joinerCode: { channel: '4821', words: ['orange', 'piano', 'album'] } })
+    const { sessions, events, settle, wire } = pair({
+      joinerCode: { channel: '4821', words: ['orange', 'piano', 'album'] },
+    })
     await sessions.joiner.start()
     await settle()
     expect(events.joiner.failed).toEqual(['wrong-code'])
@@ -149,7 +198,9 @@ function link(drop: (m: TransferMessage, n: number) => boolean = () => false) {
     a: createTransfer({ send: wire('b'), source: () => a, sink: a, onReceived: got.a, onSent: sent }),
     b: createTransfer({ send: wire('a'), source: () => b, sink: b, onReceived: got.b }),
   }
-  const settle = async () => { while (pending.length) await pending.shift() }
+  const settle = async () => {
+    while (pending.length) await pending.shift()
+  }
   return { a, b, got, sent, ends, settle }
 }
 
@@ -180,7 +231,10 @@ describe('pairing transfer', () => {
       await a.put('s/x/two.rbs', new Uint8Array([7]))
       await ends.a.offer()
       await settle()
-      for (let i = 0; i < 3; i++) { ends.a.resend(); await settle() }
+      for (let i = 0; i < 3; i++) {
+        ends.a.resend()
+        await settle()
+      }
       expect(await listAll(b), `message ${lost} lost`).toEqual(await listAll(a))
       expect(got.b).toHaveBeenCalledTimes(1)
     }
@@ -195,7 +249,16 @@ describe('pairing transfer', () => {
   })
 
   it('refuses paths and sizes that are not a vault object', () => {
-    for (const bad of [null, {}, { k: 'have', last: true, objects: [['../x', 1]] }, { k: 'want', last: true, paths: ['A'] }, { k: 'chunk', path: 'a', i: 1, n: 1, data: '' },
-      { k: 'chunk', path: 'a', i: 0, n: 1, data: 'x'.repeat(10_001) }, { k: 'ack', path: 'a', i: -1 }, { k: 'nope', path: 'a', i: 0 }]) expect(parseTransferMessage(bad)).toBeNull()
+    for (const bad of [
+      null,
+      {},
+      { k: 'have', last: true, objects: [['../x', 1]] },
+      { k: 'want', last: true, paths: ['A'] },
+      { k: 'chunk', path: 'a', i: 1, n: 1, data: '' },
+      { k: 'chunk', path: 'a', i: 0, n: 1, data: 'x'.repeat(10_001) },
+      { k: 'ack', path: 'a', i: -1 },
+      { k: 'nope', path: 'a', i: 0 },
+    ])
+      expect(parseTransferMessage(bad)).toBeNull()
   })
 })

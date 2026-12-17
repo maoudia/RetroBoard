@@ -24,10 +24,18 @@ test.describe('time-boxed agenda', () => {
     })
   })
 
-  test('entering the Write phase unfolds the writing areas that were folded (change toast-notifications-v2)', async ({ page }) => {
-    test.skip(narrow({ viewport: page.viewportSize() }), 'a phone has no folded writing area: it writes in the bottom sheet')
+  test('entering the Write phase unfolds the writing areas that were folded (change toast-notifications-v2)', async ({
+    page,
+  }) => {
+    test.skip(
+      narrow({ viewport: page.viewportSize() }),
+      'a phone has no folded writing area: it writes in the bottom sheet',
+    )
     await createBoard(page, { template: 'start-stop-continue' })
-    const id = (await page.locator('section[data-testid^="column-"]').first().getAttribute('data-testid'))!.replace('column-', '')
+    const id = (await page.locator('section[data-testid^="column-"]').first().getAttribute('data-testid'))!.replace(
+      'column-',
+      '',
+    )
     await page.getByTestId('btn-writing').click()
     await expect(page.getByTestId(`draft-${id}`)).toBeHidden()
     await panel(page, () => page.getByTestId('agenda-start').click())
@@ -44,11 +52,15 @@ test.describe('time-boxed agenda', () => {
     await next(page)
     await expect(rings.locator('[data-ring="outer"]')).toHaveCount(1)
     const stroke = await rings.locator('[data-ring="outer"]').evaluate((el) => getComputedStyle(el).stroke)
-    const token = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ring-1').trim())
+    const token = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--ring-1').trim(),
+    )
     expect(token).toMatch(/^#[0-9a-f]{6}$/i)
     expect(stroke).not.toBe('none')
     // Large rings in the panel; the toolbar rings do not change in presenter mode.
-    await panel(page, async () => { await expect(page.getByTestId('agenda-panel').getByTestId('activity-rings')).toHaveAttribute('width', '132') })
+    await panel(page, async () => {
+      await expect(page.getByTestId('agenda-panel').getByTestId('activity-rings')).toHaveAttribute('width', '132')
+    })
     const small = (await rings.first().boundingBox())!.width
     await page.getByTestId('btn-presenter').click()
     // Presenter mode zooms the columns, never the toolbar: the rings keep their size.
@@ -89,7 +101,9 @@ test.describe('time-boxed agenda', () => {
     await bob.ctx.close()
   })
 
-  test('voting controls follow the phase: no vote buttons and a disabled Close voting outside Vote (#231)', async ({ page }) => {
+  test('voting controls follow the phase: no vote buttons and a disabled Close voting outside Vote (#231)', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Votable idea')
     await panel(page, () => page.getByTestId('agenda-start').click())
@@ -105,7 +119,10 @@ test.describe('time-boxed agenda', () => {
     await expect(page.getByTestId('close-voting')).toBeEnabled()
   })
 
-  test('the facilitator opens voting now outside the Vote phase and goes straight to closing (facilitator-controls-v2)', async ({ page, browser }) => {
+  test('the facilitator opens voting now outside the Vote phase and goes straight to closing (facilitator-controls-v2)', async ({
+    page,
+    browser,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Votable idea')
     const url = await shareLink(page)
@@ -117,9 +134,16 @@ test.describe('time-boxed agenda', () => {
     await expect(page.getByTestId('voting-state-text')).toHaveText('Ouvre à la phase Vote')
     await expect(bob.page.getByTestId('voting-state-text')).toHaveText('Ouvre à la phase Vote')
     await page.getByTestId('voting-open').click()
-    await expect(page.getByTestId('voting-state-text')).toHaveText('Ouvert par l\'animateur jusqu\'au prochain changement de phase')
+    await expect(page.getByTestId('voting-state-text')).toHaveText(
+      "Ouvert par l'animateur jusqu'au prochain changement de phase",
+    )
     await expect(noteByText(bob.page, 'Votable idea').locator('[data-testid^="vote-"]')).toHaveCount(1)
-    const found = (await axe(page).include('[data-testid="votebar"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="votebar"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
     // Changing phase drops the override.
     await next(page)
@@ -178,7 +202,9 @@ test.describe('time-boxed agenda', () => {
     })
   })
 
-  test('creation: the time available picks the agenda preset until the agenda is edited by hand (#224)', async ({ page }) => {
+  test('creation: the time available picks the agenda preset until the agenda is edited by hand (#224)', async ({
+    page,
+  }) => {
     await page.goto('/new')
     await page.getByTestId('tp-time-45').click()
     await goStep(page, 'format')
@@ -231,12 +257,19 @@ test.describe('phase stepper (board-activity-feed)', () => {
     await page.getByTestId('agenda-next').click()
     await page.keyboard.press('Escape')
     await expect(page.locator('li[data-testid^="step-"][data-state="done"]')).toHaveCount(1)
-    const found = (await axe(page).include('[data-testid="stepper"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="stepper"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
   })
 })
 
-test('the timer panel is a player: play outside the rings, round transport buttons, steps ring, no scrollbar when it fits (changes toast-notifications-v2, feedback-wave-5)', async ({ page }) => {
+test('the timer panel is a player: play outside the rings, round transport buttons, steps ring, no scrollbar when it fits (changes toast-notifications-v2, feedback-wave-5)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('agenda-ring').click()
@@ -252,6 +285,8 @@ test('the timer panel is a player: play outside the rings, round transport butto
   expect(play.y).toBeGreaterThan(rings.y + rings.height)
   expect(play.height).toBeGreaterThan(stop.height)
   await expect(panel.getByTestId('agenda-restart')).toBeVisible()
-  expect(await page.locator('.dd-panel.tall:popover-open').evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+  expect(
+    await page.locator('.dd-panel.tall:popover-open').evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+  ).toBe(true)
   await expect(page.getByTestId('ring-steps').first()).toBeAttached()
 })

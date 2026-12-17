@@ -7,7 +7,10 @@ import { addDraft, axe, column, columnId, createBoard, noteByText, settle } from
  * controls still working. On a phone the field is the bottom sheet and only the drafts tray is in the column.
  */
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const problems = async (page: Page) => (await axe(page).withTags(WCAG).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+const problems = async (page: Page) =>
+  (await axe(page).withTags(WCAG).analyze()).violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  )
 
 /** Publishes `n` long ideas of the first column in one go (the column's own publish button). */
 async function fillColumn(page: Page, n: number) {
@@ -33,14 +36,18 @@ for (const { name, viewport } of sizes) {
       const notes = col.locator('.notes')
       // The notes scroll inside the column, the zone does not move with them.
       expect(await notes.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true)
-      await notes.evaluate((e) => { e.scrollTop = 0 })
+      await notes.evaluate((e) => {
+        e.scrollTop = 0
+      })
       const field = (await col.getByTestId(`draft-${id}`).boundingBox())!
       const box = (await notes.boundingBox())!
       const colBox = (await col.boundingBox())!
       expect(field.y).toBeGreaterThanOrEqual(box.y + box.height - 1) // under the notes area
       expect(field.y + field.height).toBeLessThanOrEqual(colBox.y + colBox.height + 1) // inside the column
       expect(field.y + field.height).toBeLessThanOrEqual(viewport.height) // in view without scrolling
-      await notes.evaluate((e) => { e.scrollTop = e.scrollHeight }) // at the end of the notes the last one sits right above the zone
+      await notes.evaluate((e) => {
+        e.scrollTop = e.scrollHeight
+      }) // at the end of the notes the last one sits right above the zone
       const lastNow = (await noteByText(page, 'Idea 13 ').boundingBox())!
       expect(field.y).toBeGreaterThanOrEqual(lastNow.y + lastNow.height - 1)
     })
@@ -49,7 +56,9 @@ for (const { name, viewport } of sizes) {
       await createBoard(page, { template: 'start-stop-continue' })
       await fillColumn(page, 14)
       const col = column(page, 0)
-      await col.locator('.notes').evaluate((e) => { e.scrollTop = 0 })
+      await col.locator('.notes').evaluate((e) => {
+        e.scrollTop = 0
+      })
       await addDraft(page, 0, 'Brand new idea')
       await col.locator('[data-testid^="publish-"]').click()
       await expect(noteByText(page, 'Brand new idea')).toBeVisible()
@@ -61,7 +70,9 @@ for (const { name, viewport } of sizes) {
       }).toPass()
     })
 
-    test('the skip link is the first stop after the title and reaches the field; fold and size controls work', async ({ page }) => {
+    test('the skip link is the first stop after the title and reaches the field; fold and size controls work', async ({
+      page,
+    }) => {
       await createBoard(page, { template: 'start-stop-continue' })
       const col = column(page, 0)
       const id = await columnId(page, 0)
@@ -84,7 +95,9 @@ for (const { name, viewport } of sizes) {
       // The size picker of the zone still grows the field.
       const small = (await col.getByTestId(`draft-${id}`).boundingBox())!.height
       await col.getByTestId(`area-large-${id}`).click()
-      await expect(async () => expect((await col.getByTestId(`draft-${id}`).boundingBox())!.height).toBeGreaterThan(small + 40)).toPass()
+      await expect(async () =>
+        expect((await col.getByTestId(`draft-${id}`).boundingBox())!.height).toBeGreaterThan(small + 40),
+      ).toPass()
       await col.getByTestId(`area-small-${id}`).click()
 
       // Fold: the zone slides away to a handle at the foot, the privacy line is gone, unfold brings it back.
@@ -136,10 +149,13 @@ test.describe('360 px phone', () => {
     const colBox = (await col.boundingBox())!
     expect(tray.y + tray.height).toBeLessThanOrEqual(colBox.y + colBox.height + 1)
     // The write button floats over the foot of the column: the tray's own actions stay clear of it and tappable.
-    const hit = await col.getByTestId('drafts-tray').locator('[data-testid^="draft-dismiss-"]').evaluate((b) => {
-      const r = b.getBoundingClientRect()
-      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
-    })
+    const hit = await col
+      .getByTestId('drafts-tray')
+      .locator('[data-testid^="draft-dismiss-"]')
+      .evaluate((b) => {
+        const r = b.getBoundingClientRect()
+        return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })
     expect(hit).toBe(true)
     expect(await problems(page)).toEqual([])
   })
@@ -150,7 +166,11 @@ test.describe('360 px phone', () => {
     await column(page, 0).locator('[data-testid^="publish-"]').click()
     await expect(noteByText(page, 'Idea 5 ')).toBeVisible()
     await settle(page)
-    expect(await column(page, 0).locator('.notes').evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true)
+    expect(
+      await column(page, 0)
+        .locator('.notes')
+        .evaluate((e) => e.scrollHeight > e.clientHeight),
+    ).toBe(true)
     await expect(page.locator('nav.tools')).toBeVisible()
   })
 })

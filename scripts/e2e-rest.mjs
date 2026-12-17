@@ -16,6 +16,8 @@ export function restSpecs(all, core) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { specs } = JSON.parse(readFileSync(new URL('core.json', DIR), 'utf8'))
   const files = restSpecs(readdirSync(DIR), specs).map((f) => `tests/e2e/${f}`)
-  const run = spawnSync('pnpm', ['exec', 'playwright', 'test', ...files, ...process.argv.slice(2)], { stdio: 'inherit' })
+  const run = spawnSync('pnpm', ['exec', 'playwright', 'test', ...files, ...process.argv.slice(2)], {
+    stdio: 'inherit',
+  })
   process.exit(run.status ?? 1)
 }

@@ -1,4 +1,18 @@
-import { type AttentionEvent, type AttentionNotification, type AttentionState, attentionBetween, attentionCount, attentionFor, applyBoardOverride, attentionReduce, resolveAttentionEnabled, categoryInfo, digestCounts, dndActive, initialAttention } from '@retroboard/application'
+import {
+  type AttentionEvent,
+  type AttentionNotification,
+  type AttentionState,
+  attentionBetween,
+  attentionCount,
+  attentionFor,
+  applyBoardOverride,
+  attentionReduce,
+  resolveAttentionEnabled,
+  categoryInfo,
+  digestCounts,
+  dndActive,
+  initialAttention,
+} from '@retroboard/application'
 import type { Snapshot } from '@retroboard/domain'
 import { setAttentionSink } from '~/utils/attention-bus'
 import { createBadgeAdapter } from '~/utils/app-badge'
@@ -30,7 +44,9 @@ export function useAttention() {
   // The prefix goes through the page title template so a title change (a renamed board) keeps it.
   const prefix = computed(() => (beat.value ? titlePrefix(count.value) : ''))
   useHead({ titleTemplate: computed(() => `${prefix.value}%s`) })
-  const blink = createBlink((prefixed) => { beat.value = prefixed })
+  const blink = createBlink((prefixed) => {
+    beat.value = prefixed
+  })
   const reduced = () => settings.s.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let state: AttentionState = initialAttention(!document.hidden)
   let prev: Snapshot | null = null
@@ -45,7 +61,15 @@ export function useAttention() {
     syncBlink()
   }
   function syncBlink() {
-    if (blinkAllowed({ enabled: settings.s.attentionBlink, reduced: reduced(), hidden: document.hidden, count: count.value })) blink.start()
+    if (
+      blinkAllowed({
+        enabled: settings.s.attentionBlink,
+        reduced: reduced(),
+        hidden: document.hidden,
+        count: count.value,
+      })
+    )
+      blink.start()
     else blink.stop()
   }
   /** A click on a system notification: focus the tab, open the panel of the category and mark that category read. */
@@ -66,13 +90,20 @@ export function useAttention() {
       // The count is what waits in this category, so a burst reads "10 new ideas" in one replaced notification.
       const grouped = { ...n, count: state.items.filter((e) => e.category === n.category).length || n.count }
       const { title, body } = notifyText(grouped, t as never)
-      if (showAttentionNotice({ tag: n.tag, title, body, sound: settings.s.sound, onClick: () => open(n) })) notifiedAt.push(now)
+      if (showAttentionNotice({ tag: n.tag, title, body, sound: settings.s.sound, onClick: () => open(n) }))
+        notifiedAt.push(now)
     }
     notifiedAt = notifiedAt.filter((at) => now - at < 60_000)
   }
   /** The offer waits for the return to the tab: nothing can be shown to a hidden page, and the permission is asked from the click on the button. */
   let offerPending = false
-  const offerDue = () => shouldOfferNotify({ supported: canNotify(), permission: canNotify() ? Notification.permission : 'denied', offer: settings.s.notifyOffer, enabled: settings.s.systemNotify })
+  const offerDue = () =>
+    shouldOfferNotify({
+      supported: canNotify(),
+      permission: canNotify() ? Notification.permission : 'denied',
+      offer: settings.s.notifyOffer,
+      enabled: settings.s.systemNotify,
+    })
   function showOffer() {
     offerPending = false
     if (!offerDue()) return
@@ -80,19 +111,35 @@ export function useAttention() {
     push(t('attention.offer'), 'info', 15000, {
       label: t('attention.offer.turnOn'),
       testid: 'notify-offer-on',
-      run: () => { void askNotifyPermission().then((ok) => { settings.patch(offerAnswer(ok)); if (!ok) push(t('attention.offer.refused'), 'warn', 8000) }) },
+      run: () => {
+        void askNotifyPermission().then((ok) => {
+          settings.patch(offerAnswer(ok))
+          if (!ok) push(t('attention.offer.refused'), 'warn', 8000)
+        })
+      },
     })
   }
   function raise(events: AttentionEvent[]) {
     if (!events.length) return
     const now = Date.now()
-    const d = attentionFor(events, { enabled: applyBoardOverride(resolveAttentionEnabled(settings.s.attnCats), perBoard.of(board.roomId)), dnd: dndActive(settings.s.attnDndUntil, now), privacy: settings.s.attnPrivacy }, { focused: !document.hidden, now, notifiedAt })
+    const d = attentionFor(
+      events,
+      {
+        enabled: applyBoardOverride(resolveAttentionEnabled(settings.s.attnCats), perBoard.of(board.roomId)),
+        dnd: dndActive(settings.s.attnDndUntil, now),
+        privacy: settings.s.attnPrivacy,
+      },
+      { focused: !document.hidden, now, notifiedAt },
+    )
     signal({ type: 'event', raised: d.raised, kept: d.kept })
     if (document.hidden && d.raised.length && offerDue()) offerPending = true
     notify(d.notifications, now)
   }
   function onVisibility() {
-    if (document.hidden) { signal({ type: 'hidden' }); return }
+    if (document.hidden) {
+      signal({ type: 'hidden' })
+      return
+    }
     signal({ type: 'visible' })
     if (offerPending) showOffer()
     // What waited is listed once, and the tab surfaces are cleared at once: the digest is the record from here on.
@@ -100,14 +147,25 @@ export function useAttention() {
     signal({ type: 'dismiss' })
     if (lines.length) {
       digest.show(lines)
-      announcer.polite([t('attention.digest.title'), ...lines.map((l) => t('attention.digest.line', { label: t(categoryInfo(l.category).labelKey as never), count: l.count }))].join('. '))
+      announcer.polite(
+        [
+          t('attention.digest.title'),
+          ...lines.map((l) =>
+            t('attention.digest.line', { label: t(categoryInfo(l.category).labelKey as never), count: l.count }),
+          ),
+        ].join('. '),
+      )
     }
   }
 
-  watch(() => board.snapshot, (next) => {
-    if (next) raise(attentionBetween(prev, next, Date.now(), { cid: board.myKey, name: identity.name || null }))
-    prev = next
-  }, { immediate: true })
+  watch(
+    () => board.snapshot,
+    (next) => {
+      if (next) raise(attentionBetween(prev, next, Date.now(), { cid: board.myKey, name: identity.name || null }))
+      prev = next
+    },
+    { immediate: true },
+  )
 
   watch(() => settings.s.attentionBlink, syncBlink)
 

@@ -3,13 +3,18 @@ import { column, createBoard, join, phoneLayout } from './helpers'
 
 test.skip(phoneLayout, 'facilitator menus are covered on desktop')
 
-test('the facilitator opens one column at a time; the others are masked for everyone (change ux-irritants-wave-3)', async ({ page, browser }) => {
+test('the facilitator opens one column at a time; the others are masked for everyone (change ux-irritants-wave-3)', async ({
+  page,
+  browser,
+}) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   await page.getByTestId('btn-share').click()
   const url = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
   const bob = await join(browser, url, 'Bob')
-  const ids = await Promise.all([0, 1, 2].map(async (i) => (await column(page, i).getAttribute('data-testid'))!.replace('column-', '')))
+  const ids = await Promise.all(
+    [0, 1, 2].map(async (i) => (await column(page, i).getAttribute('data-testid'))!.replace('column-', '')),
+  )
 
   await page.getByTestId(`col-menu-${ids[0]}`).click()
   await page.getByTestId(`col-turn-${ids[0]}`).click()
@@ -23,7 +28,11 @@ test('the facilitator opens one column at a time; the others are masked for ever
     await expect(p.getByTestId(`draft-${ids[1]}`)).toBeDisabled()
   }
   // The open column is wider than a masked one.
-  await expect(async () => expect((await column(page, 0).boundingBox())!.width).toBeGreaterThan((await column(page, 1).boundingBox())!.width + 20)).toPass()
+  await expect(async () =>
+    expect((await column(page, 0).boundingBox())!.width).toBeGreaterThan(
+      (await column(page, 1).boundingBox())!.width + 20,
+    ),
+  ).toPass()
 
   await page.getByTestId('turn-next').click()
   await expect(bob.page.getByTestId(`column-${ids[1]}`)).toHaveAttribute('data-turn', 'on')

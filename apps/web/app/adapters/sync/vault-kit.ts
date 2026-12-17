@@ -3,12 +3,35 @@
  * and recovery wraps of `packages/crypto`, and the engine of `packages/sync`. Application code sees `VaultCryptoPort` and
  * `UnlockedVault`; the master key lives in these closures, in memory, and is never returned.
  */
-import type { RecoveryKeyView, SyncTargetPort, UnlockOutcome, UnlockedVault, VaultCryptoPort, VaultEnginePort, VaultInfo } from '@retroboard/application'
+import type {
+  RecoveryKeyView,
+  SyncTargetPort,
+  UnlockOutcome,
+  UnlockedVault,
+  VaultCryptoPort,
+  VaultEnginePort,
+  VaultInfo,
+} from '@retroboard/application'
 import {
-  type Bytes, type VaultInfo as CryptoInfo, acceptablePassword, addRecoveryWrap, createVaultInfo, createVaultSealer, deriveVaultKeys, parseRecoveryKey, unlockWithPassword,
+  type Bytes,
+  type VaultInfo as CryptoInfo,
+  acceptablePassword,
+  addRecoveryWrap,
+  createVaultInfo,
+  createVaultSealer,
+  deriveVaultKeys,
+  parseRecoveryKey,
+  unlockWithPassword,
   unlockWithRecoveryKey,
 } from '@retroboard/crypto'
-import { type InfoDoc, type MemoryPort, READER_VERSION, type VaultLocal, createVaultEngine, parseInfo } from '@retroboard/sync'
+import {
+  type InfoDoc,
+  type MemoryPort,
+  READER_VERSION,
+  type VaultLocal,
+  createVaultEngine,
+  parseInfo,
+} from '@retroboard/sync'
 
 export interface VaultKitContext {
   readonly target: SyncTargetPort
@@ -22,15 +45,23 @@ export interface VaultKitContext {
   readonly random?: () => string
 }
 
-const randomHex = (): string => [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('')
+const randomHex = (): string =>
+  [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('')
 const view = (k: { text: string; qr: string }): RecoveryKeyView => ({ text: k.text, qr: k.qr })
 
 export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
   async function open(info: CryptoInfo, master: Bytes): Promise<UnlockedVault> {
     const sealer = createVaultSealer(await deriveVaultKeys(master, info.vaultId), info.activeKeyId.value)
     const engine = createVaultEngine({
-      target: ctx.target, crypto: sealer, local: ctx.local, memory: ctx.memory, device: ctx.device, deviceName: ctx.deviceName,
-      info: info as unknown as InfoDoc, now: ctx.now ?? Date.now, random: ctx.random ?? randomHex,
+      target: ctx.target,
+      crypto: sealer,
+      local: ctx.local,
+      memory: ctx.memory,
+      device: ctx.device,
+      deviceName: ctx.deviceName,
+      info: info as unknown as InfoDoc,
+      now: ctx.now ?? Date.now,
+      random: ctx.random ?? randomHex,
     })
     const port: VaultEnginePort = {
       sync: (request) => engine.sync(request) as unknown as ReturnType<VaultEnginePort['sync']>,
@@ -41,7 +72,9 @@ export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
     }
     let current = info
     return {
-      get info() { return current as unknown as VaultInfo },
+      get info() {
+        return current as unknown as VaultInfo
+      },
       engine: port,
       exportKey: () => master.slice(),
       async newRecoveryKey(now) {
@@ -61,7 +94,11 @@ export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
     async create(password, now) {
       const created = await createVaultInfo(password, now)
       const withRecovery = await addRecoveryWrap(created.info, created.master, now)
-      return { info: withRecovery.info as unknown as VaultInfo, recoveryKey: view(withRecovery.recoveryKey), vault: await open(withRecovery.info, created.master) }
+      return {
+        info: withRecovery.info as unknown as VaultInfo,
+        recoveryKey: view(withRecovery.recoveryKey),
+        vault: await open(withRecovery.info, created.master),
+      }
     },
     async unlock(info, secret): Promise<UnlockOutcome> {
       const doc = info as unknown as CryptoInfo

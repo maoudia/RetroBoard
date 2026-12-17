@@ -12,23 +12,38 @@ async function contrast(page: Page) {
   return result.violations.flatMap((v) => v.nodes.map((n) => ({ id: v.id, target: n.target.join(' ') })))
 }
 
-for (const theme of THEMES) for (const variant of ['light', 'dark'] as const) {
-  test(`contrast: ${theme.id} ${variant}`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: variant })
-    await page.addInitScript((v) => { try { localStorage.setItem('retroboard:settings', JSON.stringify({ variant: v })) } catch { /* ignore */ } }, variant)
-    await createBoard(page, { theme: theme.id, template: 'start-stop-continue' })
-    await publishNote(page, 0, 'Contrast check')
-    const violations = await contrast(page)
-    mkdirSync('test-results/contrast', { recursive: true })
-    writeFileSync(`test-results/contrast/${theme.id}-${variant}.json`, JSON.stringify({ theme: theme.id, variant, violations }, null, 2))
-    expect(violations, `${theme.id} ${variant}`).toEqual([])
-  })
-}
+for (const theme of THEMES)
+  for (const variant of ['light', 'dark'] as const) {
+    test(`contrast: ${theme.id} ${variant}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: variant })
+      await page.addInitScript((v) => {
+        try {
+          localStorage.setItem('retroboard:settings', JSON.stringify({ variant: v }))
+        } catch {
+          /* ignore */
+        }
+      }, variant)
+      await createBoard(page, { theme: theme.id, template: 'start-stop-continue' })
+      await publishNote(page, 0, 'Contrast check')
+      const violations = await contrast(page)
+      mkdirSync('test-results/contrast', { recursive: true })
+      writeFileSync(
+        `test-results/contrast/${theme.id}-${variant}.json`,
+        JSON.stringify({ theme: theme.id, variant, violations }, null, 2),
+      )
+      expect(violations, `${theme.id} ${variant}`).toEqual([])
+    })
+  }
 
 test('the run catches a seeded low-contrast token', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'axe contrast is switched off on WebKit (it cannot read color-mix backgrounds)')
   await createBoard(page, { theme: 'studio', template: 'start-stop-continue' })
   await publishNote(page, 0, 'Seeded')
-  await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('article.note')) { el.style.setProperty('color', '#d8d8d8', 'important'); el.style.setProperty('background', '#fff', 'important') } }) // CSSOM is allowed under the strict CSP
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>('article.note')) {
+      el.style.setProperty('color', '#d8d8d8', 'important')
+      el.style.setProperty('background', '#fff', 'important')
+    }
+  }) // CSSOM is allowed under the strict CSP
   expect((await contrast(page)).length).toBeGreaterThan(0)
 })

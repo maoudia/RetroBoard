@@ -5,7 +5,14 @@ import { pseudoLocale, t, td } from '../app/i18n'
 /** The root element as far as applyScreen needs it: the data attributes and the style declaration. */
 function fakeRoot() {
   const written: Record<string, string> = {}
-  const root = { dataset: {} as Record<string, string>, style: { setProperty: (k: string, v: string) => { written[k] = v } } }
+  const root = {
+    dataset: {} as Record<string, string>,
+    style: {
+      setProperty: (k: string, v: string) => {
+        written[k] = v
+      },
+    },
+  }
   return { root: root as unknown as HTMLElement, data: root.dataset, written }
 }
 

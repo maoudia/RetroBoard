@@ -42,7 +42,11 @@ export interface ObjectHeader {
   readonly chunkSize: number
 }
 
-const u32 = (n: number): Bytes => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n); return b }
+const u32 = (n: number): Bytes => {
+  const b = new Uint8Array(4)
+  new DataView(b.buffer).setUint32(0, n)
+  return b
+}
 // Stryker disable next-line BooleanLiteral: whether a key that never leaves this module is extractable is not observable
 const aesKey = (raw: Bytes, usage: KeyUsage) => subtle().importKey('raw', raw, 'AES-GCM', false, [usage])
 
@@ -64,7 +68,8 @@ function header(keyId: Bytes, salt: Bytes): Bytes {
 /** Parses the plaintext header, or null when the bytes are not an object of a format this build reads. */
 export function readObjectHeader(bytes: Uint8Array): ObjectHeader | null {
   if (bytes.length < HEADER_BYTES) return null
-  if (!equalBytes(bytes.subarray(0, 4), OBJECT_MAGIC) || bytes[4] !== OBJECT_VERSION || bytes[5] !== CIPHER_AES_256_GCM) return null
+  if (!equalBytes(bytes.subarray(0, 4), OBJECT_MAGIC) || bytes[4] !== OBJECT_VERSION || bytes[5] !== CIPHER_AES_256_GCM)
+    return null
   const chunkSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(30)
   if (chunkSize !== CHUNK_PLAINTEXT) return null
   return { keyId: toHex(bytes.subarray(6, 6 + KEY_ID_BYTES)), salt: bytes.slice(14, 14 + SALT_BYTES), chunkSize }
@@ -79,17 +84,35 @@ async function chunkAad(head: Bytes, binding: ObjectBinding, index: number, fina
   const stream = utf8(binding.stream)
   if (stream.length > 255) throw new Error('stream id too long')
   const cls = utf8(binding.pathClass)
-  return concat(utf8('rb/object-aad/v1'), headHash, u32(index), new Uint8Array([final ? 1 : 0, cls.length]), cls, new Uint8Array([stream.length]), stream)
+  return concat(
+    utf8('rb/object-aad/v1'),
+    headHash,
+    u32(index),
+    new Uint8Array([final ? 1 : 0, cls.length]),
+    cls,
+    new Uint8Array([stream.length]),
+    stream,
+  )
 }
 
 /** Counter nonce: the key is unique to the object (random salt), so the chunk index alone never repeats under it. */
-const nonce = (index: number): Bytes => { const n = new Uint8Array(12); new DataView(n.buffer).setUint32(8, index); return n }
+const nonce = (index: number): Bytes => {
+  const n = new Uint8Array(12)
+  new DataView(n.buffer).setUint32(8, index)
+  return n
+}
 
 /**
  * Seals `data` as one object. `keyId` names the master key the stream key came from (hex, 8 bytes). `salt` is for tests
  * with fixed vectors; production draws 128 random bits per object.
  */
-export async function sealObject(streamKey: Uint8Array, keyId: string, binding: ObjectBinding, data: Uint8Array, salt: Bytes = randomBytes(SALT_BYTES)): Promise<Bytes> {
+export async function sealObject(
+  streamKey: Uint8Array,
+  keyId: string,
+  binding: ObjectBinding,
+  data: Uint8Array,
+  salt: Bytes = randomBytes(SALT_BYTES),
+): Promise<Bytes> {
   const size = paddedSize(data.length)
   const id = fromHex(keyId)
   if (id.length !== KEY_ID_BYTES || salt.length !== SALT_BYTES) throw new Error('bad key id or salt')
@@ -103,13 +126,25 @@ export async function sealObject(streamKey: Uint8Array, keyId: string, binding: 
   for (let i = 0; i < count; i++) {
     const final = i === count - 1
     const slice = plain.subarray(i * CHUNK_PLAINTEXT, final ? plain.length : (i + 1) * CHUNK_PLAINTEXT)
-    parts.push(new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: nonce(i), additionalData: await chunkAad(head, binding, i, final) }, key, slice as Bytes)))
+    parts.push(
+      new Uint8Array(
+        await subtle().encrypt(
+          { name: 'AES-GCM', iv: nonce(i), additionalData: await chunkAad(head, binding, i, final) },
+          key,
+          slice as Bytes,
+        ),
+      ),
+    )
   }
   return concat(...parts)
 }
 
 /** Returns the data, or null for an object that is truncated, reordered, forged, from another place or under another key. */
-export async function openObject(streamKey: Uint8Array, binding: ObjectBinding, bytes: Uint8Array): Promise<Bytes | null> {
+export async function openObject(
+  streamKey: Uint8Array,
+  binding: ObjectBinding,
+  bytes: Uint8Array,
+): Promise<Bytes | null> {
   const head = bytes.slice(0, HEADER_BYTES)
   try {
     // A header this build does not read is null: taking its salt throws, and so does every other way an object can be refused.
@@ -120,7 +155,15 @@ export async function openObject(streamKey: Uint8Array, binding: ObjectBinding, 
       const final = i === count - 1
       const start = HEADER_BYTES + i * (CHUNK_PLAINTEXT + TAG_BYTES)
       const chunk = bytes.subarray(start, final ? bytes.length : start + CHUNK_PLAINTEXT + TAG_BYTES)
-      parts.push(new Uint8Array(await subtle().decrypt({ name: 'AES-GCM', iv: nonce(i), additionalData: await chunkAad(head, binding, i, final) }, key, chunk as Bytes)))
+      parts.push(
+        new Uint8Array(
+          await subtle().decrypt(
+            { name: 'AES-GCM', iv: nonce(i), additionalData: await chunkAad(head, binding, i, final) },
+            key,
+            chunk as Bytes,
+          ),
+        ),
+      )
     }
     const plain = concat(...parts)
     const length = new DataView(plain.buffer).getUint32(0)
@@ -148,13 +191,20 @@ export async function deriveVaultKeys(master: Uint8Array, vaultId: string): Prom
   const salt = utf8(vaultId)
   const derive = (info: string) => hkdf(master, salt, utf8(info))
   // Stryker disable next-line BooleanLiteral: whether a key that never leaves this closure is extractable is not observable
-  const nameKey = await subtle().importKey('raw', await derive('rb/vault/name/v1'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const nameKey = await subtle().importKey(
+    'raw',
+    await derive('rb/vault/name/v1'),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
   return {
     vaultId,
     library: () => derive('rb/vault/library/v1'),
     manifest: () => derive('rb/vault/manifest/v1'),
     stream: (streamId) => derive(`rb/vault/stream/v1/${streamId}`),
-    streamId: async (name) => toBase32(new Uint8Array(await subtle().sign('HMAC', nameKey, utf8(name))).subarray(0, 16)),
+    streamId: async (name) =>
+      toBase32(new Uint8Array(await subtle().sign('HMAC', nameKey, utf8(name))).subarray(0, 16)),
   }
 }
 
@@ -173,13 +223,26 @@ export function createVaultSealer(keys: VaultKeys, keyId: string): VaultSealer {
   return {
     streamId: keys.streamId,
     async seal(pathClass, streamId, plaintext) {
-      return sealObject(await keyFor(pathClass, streamId), keyId, { pathClass, stream: pathClass === 'man' ? '' : streamId }, utf8(plaintext))
+      return sealObject(
+        await keyFor(pathClass, streamId),
+        keyId,
+        { pathClass, stream: pathClass === 'man' ? '' : streamId },
+        utf8(plaintext),
+      )
     },
     async open(pathClass, streamId, bytes) {
-      const data = await openObject(await keyFor(pathClass, streamId), { pathClass, stream: pathClass === 'man' ? '' : streamId }, bytes)
+      const data = await openObject(
+        await keyFor(pathClass, streamId),
+        { pathClass, stream: pathClass === 'man' ? '' : streamId },
+        bytes,
+      )
       // Stryker disable next-line ConditionalExpression: with no data `fromUtf8` throws and the catch returns the same null
       if (!data) return null
-      try { return fromUtf8(data) } catch { return null }
+      try {
+        return fromUtf8(data)
+      } catch {
+        return null
+      }
     },
   }
 }

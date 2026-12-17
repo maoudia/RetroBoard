@@ -7,7 +7,11 @@ export const DOUBLE_TAP_SLOP_PX = 10
 /** A press this long is a long press (it lifts the note), never half of a double tap. */
 export const LONG_PRESS_MS = 500
 
-export interface Tap { x: number; y: number; at: number }
+export interface Tap {
+  x: number
+  y: number
+  at: number
+}
 
 /** A tap is a press and release that stayed within the slop and shorter than a long press. */
 export function isTap(down: Tap, up: Tap): boolean {

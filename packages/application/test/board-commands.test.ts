@@ -8,7 +8,9 @@ function setup(opts: { online?: boolean } = {}) {
   const h = harness()
   const sent: Command[] = []
   const channel: BoardChannel = {
-    connect() {}, updateIdentity() {}, close() {},
+    connect() {},
+    updateIdentity() {},
+    close() {},
     send(cmd) {
       if (opts.online === false) return false
       sent.push(cmd)
@@ -76,13 +78,20 @@ describe('board use cases', () => {
 describe('vote use cases check what the participant can know', () => {
   const base = {
     settings: { locked: false, votingClosed: false, maxVotesPerItem: 1 },
-    notes: [{ id: 'n1', votable: true, myVotes: 1 }, { id: 'inner', votable: false, myVotes: 0 }],
-    groups: [{ id: 'g1', votable: true, myVotes: 0 }], votesLeft: 2,
+    notes: [
+      { id: 'n1', votable: true, myVotes: 1 },
+      { id: 'inner', votable: false, myVotes: 0 },
+    ],
+    groups: [{ id: 'g1', votable: true, myVotes: 0 }],
+    votesLeft: 2,
   }
   const make = (patch: Record<string, unknown> = {}) => {
     const sent: unknown[] = []
     const view = { ...base, ...patch, settings: { ...base.settings, ...(patch.settings as object) } }
-    const commands = createBoardCommands({ channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: (c) => (sent.push(c), true) }), view: () => view as never })
+    const commands = createBoardCommands({
+      channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: (c) => (sent.push(c), true) }),
+      view: () => view as never,
+    })
     return { sent, commands }
   }
 
@@ -90,8 +99,14 @@ describe('vote use cases check what the participant can know', () => {
     const { sent, commands } = make()
     expect(commands.setChoice('note', 'ghost', 'up')).toEqual({ ok: false, error: 'not-found' })
     expect(commands.setChoice('note', 'inner', 'down')).toEqual({ ok: false, error: 'not-votable' })
-    expect(make({ settings: { votingClosed: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({ ok: false, error: 'voting-closed' })
-    expect(make({ settings: { locked: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({ ok: false, error: 'locked' })
+    expect(make({ settings: { votingClosed: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({
+      ok: false,
+      error: 'voting-closed',
+    })
+    expect(make({ settings: { locked: true } }).commands.setChoice('note', 'n1', 'up')).toEqual({
+      ok: false,
+      error: 'locked',
+    })
     expect(commands.setChoice('cluster', 'n1', 'up')).toEqual({ ok: false, error: 'not-found' })
     expect(commands.setChoice('note', 'g1', 'up')).toEqual({ ok: false, error: 'not-found' })
     expect(sent).toEqual([])
@@ -99,10 +114,17 @@ describe('vote use cases check what the participant can know', () => {
     expect(commands.setChoice('cluster', 'g1', 'down')).toEqual({ ok: true })
     // Taking a choice back is allowed even on an idea that is no longer votable.
     expect(commands.setChoice('note', 'inner', null)).toEqual({ ok: true })
-    expect(sent).toEqual([{ t: 'vote.up', kind: 'note', id: 'n1' }, { t: 'vote.down', kind: 'cluster', id: 'g1' }, { t: 'vote.clear', kind: 'note', id: 'inner' }])
+    expect(sent).toEqual([
+      { t: 'vote.up', kind: 'note', id: 'n1' },
+      { t: 'vote.down', kind: 'cluster', id: 'g1' },
+      { t: 'vote.clear', kind: 'note', id: 'inner' },
+    ])
     // Without a view yet, the room decides.
     const blind: unknown[] = []
-    const noView = createBoardCommands({ channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: (c) => (blind.push(c), true) }), view: () => null })
+    const noView = createBoardCommands({
+      channel: () => ({ connect() {}, updateIdentity() {}, close() {}, send: (c) => (blind.push(c), true) }),
+      view: () => null,
+    })
     expect(noView.setChoice('note', 'x', 'up')).toEqual({ ok: true })
     expect(blind).toEqual([{ t: 'vote.up', kind: 'note', id: 'x' }])
   })
@@ -113,9 +135,18 @@ describe('vote use cases check what the participant can know', () => {
     expect(commands.addVote('note', 'inner')).toEqual({ ok: false, error: 'not-votable' })
     expect(commands.addVote('note', 'n1')).toEqual({ ok: false, error: 'item-limit' })
     expect(make({ votesLeft: 0 }).commands.addVote('cluster', 'g1')).toEqual({ ok: false, error: 'vote-limit' })
-    expect(make({ settings: { votingClosed: true } }).commands.addVote('cluster', 'g1')).toEqual({ ok: false, error: 'voting-closed' })
-    expect(make({ settings: { votingClosed: true } }).commands.removeVote('note', 'n1')).toEqual({ ok: false, error: 'voting-closed' })
-    expect(make({ settings: { locked: true } }).commands.removeVote('note', 'n1')).toEqual({ ok: false, error: 'locked' })
+    expect(make({ settings: { votingClosed: true } }).commands.addVote('cluster', 'g1')).toEqual({
+      ok: false,
+      error: 'voting-closed',
+    })
+    expect(make({ settings: { votingClosed: true } }).commands.removeVote('note', 'n1')).toEqual({
+      ok: false,
+      error: 'voting-closed',
+    })
+    expect(make({ settings: { locked: true } }).commands.removeVote('note', 'n1')).toEqual({
+      ok: false,
+      error: 'locked',
+    })
     expect(sent).toEqual([])
     expect(commands.toggleVote('n1')).toEqual({ ok: true })
     expect(sent).toEqual([{ t: 'vote.remove', kind: 'note', id: 'n1' }])
@@ -123,17 +154,30 @@ describe('vote use cases check what the participant can know', () => {
 })
 
 describe('rewind', () => {
-  const plan = (commands: Command[], extra: Partial<{ skipped: number; tooMany: boolean }> = {}) => ({ commands, skipped: 0, tooMany: false, ...extra })
+  const plan = (commands: Command[], extra: Partial<{ skipped: number; tooMany: boolean }> = {}) => ({
+    commands,
+    skipped: 0,
+    tooMany: false,
+    ...extra,
+  })
   function withPlan(p: ReturnType<typeof plan> | null | undefined) {
     const sent: Command[] = []
     const channel: BoardChannel = {
-      connect() {}, updateIdentity() {}, close() {},
-      send(cmd) { sent.push(cmd); return true },
+      connect() {},
+      updateIdentity() {},
+      close() {},
+      send(cmd) {
+        sent.push(cmd)
+        return true
+      },
       history: () => [{ id: 'e1', at: 1, key: 'k', by: null, kind: 'move', text: 'idea', columnId: 'c' }],
       ...(p === undefined ? {} : { rewindPlan: () => p }),
     }
     const state = { locked: false }
-    const commands = createBoardCommands({ channel: () => channel, view: () => ({ settings: state } as unknown as Snapshot) })
+    const commands = createBoardCommands({
+      channel: () => channel,
+      view: () => ({ settings: state }) as unknown as Snapshot,
+    })
     return { sent, commands, state }
   }
 
@@ -143,7 +187,15 @@ describe('rewind', () => {
   })
 
   it('sends the plan as ordinary commands and reports what it left alone', () => {
-    const { commands, sent } = withPlan(plan([{ t: 'note.ungroup', id: 'a' }, { t: 'note.move', id: 'a', columnId: 'c1' }], { skipped: 2 }))
+    const { commands, sent } = withPlan(
+      plan(
+        [
+          { t: 'note.ungroup', id: 'a' },
+          { t: 'note.move', id: 'a', columnId: 'c1' },
+        ],
+        { skipped: 2 },
+      ),
+    )
     expect(commands.rewind('e1')).toEqual({ result: { ok: true }, sent: 2, skipped: 2 })
     expect(sent.map((c) => c.t)).toEqual(['note.ungroup', 'note.move'])
   })
@@ -162,7 +214,16 @@ describe('rewind', () => {
   it('forgets my own undo and redo steps, which no longer match the board, and says so', () => {
     const { h, commands, col, view } = setup()
     const depth: Array<[number, number]> = []
-    const channel = { connect() {}, updateIdentity() {}, close() {}, send: (cmd: Command) => { h.run(cmd); return true }, rewindPlan: () => plan([]) } as BoardChannel
+    const channel = {
+      connect() {},
+      updateIdentity() {},
+      close() {},
+      send: (cmd: Command) => {
+        h.run(cmd)
+        return true
+      },
+      rewindPlan: () => plan([]),
+    } as BoardChannel
     const tracking = createBoardCommands({ channel: () => channel, view, onHistory: (n, r) => depth.push([n, r]) })
     tracking.publish([{ columnId: col, text: 'a' }])
     tracking.recolorNote(view().notes[0]!.id, 3)
@@ -180,8 +241,28 @@ describe('rewind', () => {
 
   it('stops at the first command the channel refuses and reports how far it got', () => {
     const sentCmds: Command[] = []
-    const channel = { connect() {}, updateIdentity() {}, close() {}, send: (cmd: Command) => { sentCmds.push(cmd); return sentCmds.length < 2 }, rewindPlan: () => plan([{ t: 'note.ungroup', id: 'a' }, { t: 'note.ungroup', id: 'b' }, { t: 'note.ungroup', id: 'c' }], { skipped: 4 }) } as BoardChannel
-    const commands = createBoardCommands({ channel: () => channel, view: () => ({ settings: { locked: false } } as unknown as Snapshot) })
+    const channel = {
+      connect() {},
+      updateIdentity() {},
+      close() {},
+      send: (cmd: Command) => {
+        sentCmds.push(cmd)
+        return sentCmds.length < 2
+      },
+      rewindPlan: () =>
+        plan(
+          [
+            { t: 'note.ungroup', id: 'a' },
+            { t: 'note.ungroup', id: 'b' },
+            { t: 'note.ungroup', id: 'c' },
+          ],
+          { skipped: 4 },
+        ),
+    } as BoardChannel
+    const commands = createBoardCommands({
+      channel: () => channel,
+      view: () => ({ settings: { locked: false } }) as unknown as Snapshot,
+    })
     expect(commands.rewind('e1')).toEqual({ result: { ok: false, error: 'offline' }, sent: 1, skipped: 4 })
     expect(sentCmds).toHaveLength(2)
   })

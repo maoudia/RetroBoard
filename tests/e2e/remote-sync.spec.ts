@@ -13,7 +13,8 @@ const FAKE = `http://127.0.0.1:${process.env.E2E_GRAPH_PORT ?? 8789}`
  * connected from the settings, gets a vault and a board, and a second browser with the same details finds both. Only real
  * servers and accounts prove the rest (docs/owner-checks.md; WebDAV and S3 also run against rclone, apps/web/test/remote-live.test.ts).
  */
-const control = async (request: APIRequestContext, body: Record<string, unknown>) => (await request.post(`${FAKE}/__fake/control`, { data: body })).json()
+const control = async (request: APIRequestContext, body: Record<string, unknown>) =>
+  (await request.post(`${FAKE}/__fake/control`, { data: body })).json()
 const unique = () => randomBytes(5).toString('hex')
 
 async function openSync(page: Page) {
@@ -49,7 +50,9 @@ async function unlock(page: Page) {
 
 /** Nothing readable is in the place: no title, note or password in any name or object. */
 async function expectSealed(request: APIRequestContext, space: string) {
-  const { objects } = await control(request, { action: 'space', account: space }) as { objects: { path: string; text: string }[] }
+  const { objects } = (await control(request, { action: 'space', account: space })) as {
+    objects: { path: string; text: string }[]
+  }
   expect(objects.map((o) => o.path)).toContain('info.json')
   expect(objects.some((o) => o.path.startsWith('s/'))).toBe(true)
   const all = objects.map((o) => `${o.path}\n${o.text}`).join('\n')
@@ -66,28 +69,54 @@ interface Place {
 const PLACES: readonly Place[] = [
   {
     name: 'a WebDAV folder',
-    async connect(page, id) { await fillForm(page, 'webdav', { url: `${FAKE}/t/${id}/dav/vault`, username: 'ann', password: 'app-password' }); await page.getByTestId('sync-remote-connect').click() },
+    async connect(page, id) {
+      await fillForm(page, 'webdav', { url: `${FAKE}/t/${id}/dav/vault`, username: 'ann', password: 'app-password' })
+      await page.getByTestId('sync-remote-connect').click()
+    },
     space: (id) => `dav:${id}`,
   },
   {
     name: 'an S3 bucket',
-    async connect(page, id) { await fillForm(page, 's3', { endpoint: FAKE, region: 'eu-west-3', bucket: `bucket-${id}`, accessKeyId: 'AKIAFAKE', secretAccessKey: 'secret' }); await page.getByTestId('sync-remote-connect').click() },
+    async connect(page, id) {
+      await fillForm(page, 's3', {
+        endpoint: FAKE,
+        region: 'eu-west-3',
+        bucket: `bucket-${id}`,
+        accessKeyId: 'AKIAFAKE',
+        secretAccessKey: 'secret',
+      })
+      await page.getByTestId('sync-remote-connect').click()
+    },
     space: (id) => `s3:bucket-${id}`,
   },
   {
     name: 'an HTTP store',
-    async connect(page, id) { await fillForm(page, 'http', { url: `${FAKE}/t/${id}/store`, header: 'Authorization', token: 'Bearer secret-token' }); await page.getByTestId('sync-remote-connect').click() },
+    async connect(page, id) {
+      await fillForm(page, 'http', {
+        url: `${FAKE}/t/${id}/store`,
+        header: 'Authorization',
+        token: 'Bearer secret-token',
+      })
+      await page.getByTestId('sync-remote-connect').click()
+    },
     space: (id) => `store:${id}`,
   },
   {
     name: 'a private GitHub repository',
-    async connect(page, id) { await fillForm(page, 'github', { repository: `ann/${id}`, token: 'github_pat_fake' }); await page.getByTestId('sync-remote-connect').click() },
+    async connect(page, id) {
+      await fillForm(page, 'github', { repository: `ann/${id}`, token: 'github_pat_fake' })
+      await page.getByTestId('sync-remote-connect').click()
+    },
     space: (id) => `github:ann/${id}`,
   },
 ]
 
 for (const place of PLACES) {
-  test(`${place.name}: connect, make the vault, and a second browser finds the board`, async ({ page, browser, request }) => {
+  test(`${place.name}: connect, make the vault, and a second browser finds the board`, async ({
+    page,
+    browser,
+    request,
+  }) => {
     test.setTimeout(120_000)
     const id = unique()
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: TITLE })
@@ -113,7 +142,10 @@ for (const place of PLACES) {
   })
 }
 
-for (const service of [{ id: 'dropbox', name: 'Dropbox' }, { id: 'gdrive', name: 'Google Drive' }] as const) {
+for (const service of [
+  { id: 'dropbox', name: 'Dropbox' },
+  { id: 'gdrive', name: 'Google Drive' },
+] as const) {
   test(`${service.name}: sign in, make the vault, and disconnect`, async ({ page, request }) => {
     test.setTimeout(120_000)
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: TITLE })
@@ -133,7 +165,10 @@ for (const service of [{ id: 'dropbox', name: 'Dropbox' }, { id: 'gdrive', name:
   })
 }
 
-test('a public repository and an unreachable server are refused with a reason, and the forms are accessible', async ({ page, request }) => {
+test('a public repository and an unreachable server are refused with a reason, and the forms are accessible', async ({
+  page,
+  request,
+}) => {
   const id = unique()
   await control(request, { action: 'public', account: `ann/${id}` })
   await page.goto('/new')

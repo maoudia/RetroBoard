@@ -4,23 +4,48 @@ import { DEFAULT_TIMER_MS, LIMITS, NOTE_TEXT_MIN, TEMPLATES } from '@retroboard/
 
 type H = ReturnType<typeof harness>
 const dirtyOf = (out: ReturnType<H['run']>) => (out.ok ? out.dirty : null)
-const note = (h: H, text: string, col = 0) => { const o = h.run({ t: 'note.add', columnId: h.col(col), text }); return o.ok ? o.dirty.notes[0]! : '' }
+const note = (h: H, text: string, col = 0) => {
+  const o = h.run({ t: 'note.add', columnId: h.col(col), text })
+  return o.ok ? o.dirty.notes[0]! : ''
+}
 
 describe('board.init', () => {
   it('sets the format, theme, title and options once, wipes nothing else and refuses a second init', () => {
     const h = harness()
-    const out = h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel', title: 'Sprint 12', locale: 'en', openFacilitation: true, announceArrivals: false })
+    const out = h.run({
+      t: 'board.init',
+      templateId: 'start-stop-continue',
+      themeId: 'noel',
+      title: 'Sprint 12',
+      locale: 'en',
+      openFacilitation: true,
+      announceArrivals: false,
+    })
     expect(dirtyOf(out)).toMatchObject({ meta: true, wipe: true })
-    expect(h.state.settings).toMatchObject({ initialized: true, templateId: 'start-stop-continue', themeId: 'noel', title: 'Sprint 12', locale: 'en', openFacilitation: true, announceArrivals: false })
+    expect(h.state.settings).toMatchObject({
+      initialized: true,
+      templateId: 'start-stop-continue',
+      themeId: 'noel',
+      title: 'Sprint 12',
+      locale: 'en',
+      openFacilitation: true,
+      announceArrivals: false,
+    })
     const tpl = TEMPLATES.find((t) => t.id === 'start-stop-continue')!
     expect(h.state.columns).toHaveLength(tpl.columns.length)
-    expect(h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel' })).toEqual({ ok: false, error: 'not-empty' })
+    expect(h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'noel' })).toEqual({
+      ok: false,
+      error: 'not-empty',
+    })
   })
 
   it('keeps the defaults for what is not given and refuses an unknown format', () => {
     const h = harness()
     const title = h.state.settings.title
-    expect(h.run({ t: 'board.init', templateId: 'ghost-format', themeId: 'studio' })).toEqual({ ok: false, error: 'not-found' })
+    expect(h.run({ t: 'board.init', templateId: 'ghost-format', themeId: 'studio' })).toEqual({
+      ok: false,
+      error: 'not-found',
+    })
     expect(h.state.settings.initialized).toBe(false)
     h.run({ t: 'board.init', templateId: 'start-stop-continue', themeId: 'studio' })
     expect(h.state.settings.title).toBe(title)
@@ -108,14 +133,42 @@ describe('settings.update', () => {
 
   it('sets each option independently and reports meta only', () => {
     const h = harness()
-    const out = h.run({ t: 'settings.update', votable: 'clusters', secretVoting: true, locked: true, browserAgentsAllowed: false, openFacilitation: true, actionMode: 'workflow', themeId: 'halloween', talkMode: 'ring', talkBudgetSec: 90, talkSelfStart: true, announceArrivals: false })
+    const out = h.run({
+      t: 'settings.update',
+      votable: 'clusters',
+      secretVoting: true,
+      locked: true,
+      browserAgentsAllowed: false,
+      openFacilitation: true,
+      actionMode: 'workflow',
+      themeId: 'halloween',
+      talkMode: 'ring',
+      talkBudgetSec: 90,
+      talkSelfStart: true,
+      announceArrivals: false,
+    })
     expect(dirtyOf(out)).toMatchObject({ meta: true, wipe: false, notes: [], groups: [] })
     expect(h.state.settings).toMatchObject({
-      votable: 'clusters', secretVoting: true, locked: true, browserAgentsAllowed: false, openFacilitation: true, actionMode: 'workflow',
-      themeId: 'halloween', talkMode: 'ring', talkBudgetMs: 90_000, talkSelfStart: true, announceArrivals: false,
+      votable: 'clusters',
+      secretVoting: true,
+      locked: true,
+      browserAgentsAllowed: false,
+      openFacilitation: true,
+      actionMode: 'workflow',
+      themeId: 'halloween',
+      talkMode: 'ring',
+      talkBudgetMs: 90_000,
+      talkSelfStart: true,
+      announceArrivals: false,
     })
     h.run({ t: 'settings.update', title: 'Only title' })
-    expect(h.state.settings).toMatchObject({ votable: 'clusters', secretVoting: true, locked: true, talkMode: 'ring', talkBudgetMs: 90_000 })
+    expect(h.state.settings).toMatchObject({
+      votable: 'clusters',
+      secretVoting: true,
+      locked: true,
+      talkMode: 'ring',
+      talkBudgetMs: 90_000,
+    })
   })
 
   it('validates the note length: bounds are inclusive and a bad value changes nothing', () => {
@@ -133,7 +186,12 @@ describe('shared timer', () => {
     const h = harness()
     const out = h.run({ t: 'timer.start' })
     expect(dirtyOf(out)?.meta).toBe(true)
-    expect(h.state.timer).toEqual({ running: true, length: DEFAULT_TIMER_MS, remaining: DEFAULT_TIMER_MS, endsAt: h.now + DEFAULT_TIMER_MS })
+    expect(h.state.timer).toEqual({
+      running: true,
+      length: DEFAULT_TIMER_MS,
+      remaining: DEFAULT_TIMER_MS,
+      endsAt: h.now + DEFAULT_TIMER_MS,
+    })
     h.tick(1000)
     const again = h.run({ t: 'timer.start' })
     expect(dirtyOf(again)?.meta).toBe(false)

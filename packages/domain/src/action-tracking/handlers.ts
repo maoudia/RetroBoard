@@ -7,9 +7,27 @@ import type { ActionItem, BoardState, Outcome, ReduceContext } from '../shared/t
 export const CLOSED_STATUSES: readonly ActionStatusName[] = ['done', 'dropped']
 export const isOpenAction = (a: Pick<ActionItem, 'status'>): boolean => !CLOSED_STATUSES.includes(a.status)
 
-function newAction(ctx: ReduceContext, text: string, owner: string, status: ActionStatusName, due: string | null, carriedFrom: string | null, offset = 0): ActionItem {
+function newAction(
+  ctx: ReduceContext,
+  text: string,
+  owner: string,
+  status: ActionStatusName,
+  due: string | null,
+  carriedFrom: string | null,
+  offset = 0,
+): ActionItem {
   const at = ctx.now + offset
-  return { id: ctx.newId(), text, owner, status, done: status === 'done', history: [{ status, at }], due, carriedFrom, createdAt: at }
+  return {
+    id: ctx.newId(),
+    text,
+    owner,
+    status,
+    done: status === 'done',
+    history: [{ status, at }],
+    due,
+    carriedFrom,
+    createdAt: at,
+  }
 }
 
 function setStatus(s: BoardState, id: string, status: ActionStatusName, now: number): Outcome {
@@ -23,18 +41,29 @@ function setStatus(s: BoardState, id: string, status: ActionStatusName, now: num
 const room = (s: BoardState, n: number) => Object.keys(s.actions).length + n <= LIMITS.maxActions
 
 /** Action tracking context: the action plan, its statuses and carry-over between retros. */
-export const actionHandlers: HandlerMap<'action.add' | 'action.update' | 'action.status' | 'action.import' | 'action.toggle' | 'action.delete'> = {
+export const actionHandlers: HandlerMap<
+  'action.add' | 'action.update' | 'action.status' | 'action.import' | 'action.toggle' | 'action.delete'
+> = {
   'action.add': (s, c, a, ctx) => {
     if (!room(s, 1)) return fail('limit-reached')
     if (c.sourceNote && !s.notes[c.sourceNote] && !s.groups[c.sourceNote]) return fail('not-found')
-    const item = { ...newAction(ctx, c.text, c.owner, 'todo', c.due ?? null, null), ...(c.sourceNote ? { sourceNote: c.sourceNote } : {}), ...(a.agent ? { agent: true as const } : {}) }
+    const item = {
+      ...newAction(ctx, c.text, c.owner, 'todo', c.due ?? null, null),
+      ...(c.sourceNote ? { sourceNote: c.sourceNote } : {}),
+      ...(a.agent ? { agent: true as const } : {}),
+    }
     return done({ ...s, actions: { ...s.actions, [item.id]: item } }, { actions: [item.id] })
   },
 
   'action.update': (s, c) => {
     const item = s.actions[c.id]
     if (!item) return fail('not-found')
-    const next = { ...item, text: c.text ?? item.text, owner: c.owner ?? item.owner, due: c.due === undefined ? item.due : c.due }
+    const next = {
+      ...item,
+      text: c.text ?? item.text,
+      owner: c.owner ?? item.owner,
+      due: c.due === undefined ? item.due : c.due,
+    }
     return done({ ...s, actions: { ...s.actions, [c.id]: next } }, { actions: [c.id] })
   },
 

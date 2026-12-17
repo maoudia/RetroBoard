@@ -1,7 +1,23 @@
-import { CURSOR_STALE_MS, type CursorFrame, type FocusFrame, NOTE_COLOR_COUNT, type PresenceStatus, presenceStatus, type TimedCursor, visibleCursors } from '@retroboard/domain'
+import {
+  CURSOR_STALE_MS,
+  type CursorFrame,
+  type FocusFrame,
+  NOTE_COLOR_COUNT,
+  type PresenceStatus,
+  presenceStatus,
+  type TimedCursor,
+  visibleCursors,
+} from '@retroboard/domain'
 
-export interface LiveCursor extends TimedCursor { readonly name: string | null; readonly color: number }
-export interface LiveFocus extends FocusFrame { readonly name: string | null; readonly color: number; readonly at: number }
+export interface LiveCursor extends TimedCursor {
+  readonly name: string | null
+  readonly color: number
+}
+export interface LiveFocus extends FocusFrame {
+  readonly name: string | null
+  readonly color: number
+  readonly at: number
+}
 
 /** Stable colour per connection, from the board palette (theme tokens). */
 export const peerColor = (conn: string): number => {
@@ -31,14 +47,29 @@ export const useLiveStore = defineStore('live', () => {
   function setFocus(f: FocusFrame, name: string | null) {
     const next = new Map(focus.value)
     const prev = next.get(f.conn)
-    if (!prev || prev.column !== f.column || prev.note !== f.note || prev.typing !== f.typing || prev.editing !== f.editing) active.set(f.conn, Date.now())
+    if (
+      !prev ||
+      prev.column !== f.column ||
+      prev.note !== f.note ||
+      prev.typing !== f.typing ||
+      prev.editing !== f.editing
+    )
+      active.set(f.conn, Date.now())
     next.set(f.conn, { ...f, name, color: peerColor(f.conn), at: Date.now() })
     focus.value = next
   }
   function drop(conn: string) {
     active.delete(conn)
-    if (cursors.value.has(conn)) { const next = new Map(cursors.value); next.delete(conn); cursors.value = next }
-    if (focus.value.has(conn)) { const next = new Map(focus.value); next.delete(conn); focus.value = next }
+    if (cursors.value.has(conn)) {
+      const next = new Map(cursors.value)
+      next.delete(conn)
+      cursors.value = next
+    }
+    if (focus.value.has(conn)) {
+      const next = new Map(focus.value)
+      next.delete(conn)
+      focus.value = next
+    }
   }
   function reset() {
     active.clear()
@@ -50,13 +81,16 @@ export const useLiveStore = defineStore('live', () => {
   /** Who is on a note (editing or dragging it), for markers on touch screens and on the note itself. */
   const onNote = computed(() => {
     const map = new Map<string, LiveFocus[]>()
-    for (const f of focus.value.values()) if (f.note && now.value - f.at < CURSOR_STALE_MS * 6) map.set(f.note, [...(map.get(f.note) ?? []), f])
+    for (const f of focus.value.values())
+      if (f.note && now.value - f.at < CURSOR_STALE_MS * 6) map.set(f.note, [...(map.get(f.note) ?? []), f])
     return map
   })
   /** Who is changing a published idea in the writing zone: the light "being edited" mark of the note. */
   const editingNote = computed(() => {
     const map = new Map<string, LiveFocus[]>()
-    for (const f of focus.value.values()) if (f.note && f.editing && now.value - f.at < CURSOR_STALE_MS * 6) map.set(f.note, [...(map.get(f.note) ?? []), f])
+    for (const f of focus.value.values())
+      if (f.note && f.editing && now.value - f.at < CURSOR_STALE_MS * 6)
+        map.set(f.note, [...(map.get(f.note) ?? []), f])
     return map
   })
   /** Who is in a column (viewing it on a phone, or typing in it). */
@@ -72,7 +106,10 @@ export const useLiveStore = defineStore('live', () => {
     const f = focus.value.get(conn)
     const at = active.get(conn)
     void cursors.value
-    return { status: at === undefined && !f?.typing ? 'online' : presenceStatus(f, at ?? now.value, now.value), column: f?.typing ? f.column : null }
+    return {
+      status: at === undefined && !f?.typing ? 'online' : presenceStatus(f, at ?? now.value, now.value),
+      column: f?.typing ? f.column : null,
+    }
   }
 
   return { cursors, focus, now, visible, status, onNote, editingNote, inColumn, setCursor, setFocus, drop, reset }

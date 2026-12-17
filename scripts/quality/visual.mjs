@@ -16,15 +16,41 @@ const wsPort = Number(process.env.VISUAL_WS_PORT ?? 3939)
 const name = `retroboard-visual-${wsPort}`
 const docker = process.env.DOCKER ?? 'docker'
 
-const started = spawnSync(docker, [
-  'run', '--detach', '--rm', '--init', '--ipc=host', '--name', name, '--publish', `127.0.0.1:${wsPort}:${wsPort}`, ref,
-  'npx', '--yes', `playwright@${version}`, 'run-server', '--port', String(wsPort), '--host', '0.0.0.0',
-], { stdio: ['ignore', 'ignore', 'inherit'] })
+const started = spawnSync(
+  docker,
+  [
+    'run',
+    '--detach',
+    '--rm',
+    '--init',
+    '--ipc=host',
+    '--name',
+    name,
+    '--publish',
+    `127.0.0.1:${wsPort}:${wsPort}`,
+    ref,
+    'npx',
+    '--yes',
+    `playwright@${version}`,
+    'run-server',
+    '--port',
+    String(wsPort),
+    '--host',
+    '0.0.0.0',
+  ],
+  { stdio: ['ignore', 'ignore', 'inherit'] },
+)
 if (started.status !== 0) process.exit(started.status ?? 1)
 
 const stop = () => spawnSync(docker, ['rm', '--force', name], { stdio: 'ignore' })
-process.on('SIGINT', () => { stop(); process.exit(130) })
-process.on('SIGTERM', () => { stop(); process.exit(143) })
+process.on('SIGINT', () => {
+  stop()
+  process.exit(130)
+})
+process.on('SIGTERM', () => {
+  stop()
+  process.exit(143)
+})
 
 try {
   // The server prints its address once it listens (the package is downloaded first).

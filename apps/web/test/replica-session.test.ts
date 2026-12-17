@@ -4,24 +4,44 @@ import { createSessionReplicaStore, withSessionFallback } from '../app/adapters/
 
 class MemStorage implements Storage {
   private m = new Map<string, string>()
-  get length() { return this.m.size }
-  clear() { this.m.clear() }
-  getItem(k: string) { return this.m.get(k) ?? null }
-  key(i: number) { return [...this.m.keys()][i] ?? null }
-  removeItem(k: string) { this.m.delete(k) }
-  setItem(k: string, v: string) { this.m.set(k, v) }
+  get length() {
+    return this.m.size
+  }
+  clear() {
+    this.m.clear()
+  }
+  getItem(k: string) {
+    return this.m.get(k) ?? null
+  }
+  key(i: number) {
+    return [...this.m.keys()][i] ?? null
+  }
+  removeItem(k: string) {
+    this.m.delete(k)
+  }
+  setItem(k: string, v: string) {
+    this.m.set(k, v)
+  }
 }
 
 const broken: ReplicaStorePort = {
-  load: () => Promise.reject(new Error('no idb')), append: () => Promise.reject(new Error('no idb')),
-  purge: () => Promise.reject(new Error('no idb')), delete: () => Promise.reject(new Error('no idb')),
+  load: () => Promise.reject(new Error('no idb')),
+  append: () => Promise.reject(new Error('no idb')),
+  purge: () => Promise.reject(new Error('no idb')),
+  delete: () => Promise.reject(new Error('no idb')),
 }
 
 describe('session replica (private modes)', () => {
   it('keeps envelopes per room, idempotently, and forgets on delete', async () => {
     const s = createSessionReplicaStore(new MemStorage())
-    await s.append('r1', [{ id: 'a', data: '1' }, { id: 'b', data: '2' }])
-    await s.append('r1', [{ id: 'b', data: '2' }, { id: 'c', data: '3' }])
+    await s.append('r1', [
+      { id: 'a', data: '1' },
+      { id: 'b', data: '2' },
+    ])
+    await s.append('r1', [
+      { id: 'b', data: '2' },
+      { id: 'c', data: '3' },
+    ])
     expect((await s.load('r1')).map((r) => r.id)).toEqual(['a', 'b', 'c'])
     expect(await s.load('r2')).toEqual([])
     await s.delete('r1')

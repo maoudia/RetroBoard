@@ -1,6 +1,15 @@
 import { fromBase64Url, randomKey, toBase64Url, utf8 } from '@retroboard/crypto'
 import { signedMessage, signEvent, verifyEvent, type SignedEvent } from '@retroboard/application'
-import { formatInvite, HYBRID_PROOF_CHARS, isHybridId, type KeyRing, meetsFloor, movedRing, parseInvite, participantRing } from '@retroboard/domain'
+import {
+  formatInvite,
+  HYBRID_PROOF_CHARS,
+  isHybridId,
+  type KeyRing,
+  meetsFloor,
+  movedRing,
+  parseInvite,
+  participantRing,
+} from '@retroboard/domain'
 import { parseSignedEvent } from '@retroboard/protocol'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createSessionSigner, ed25519Verifier, signerFor } from '../app/adapters/signing'
@@ -37,16 +46,30 @@ describe('the hybrid facilitator identity', () => {
     expect(await ed25519Verifier.verify(signer.publicKey, event.sig, 'x', undefined)).toBe(false)
   })
   it('is stable for a secret and differs from the classical identity of the same secret', async () => {
-    const a = (await signerFor(SECRET, true))!; const b = (await signerFor(SECRET, true))!; const classic = (await signerFor(SECRET))!
+    const a = (await signerFor(SECRET, true))!
+    const b = (await signerFor(SECRET, true))!
+    const classic = (await signerFor(SECRET))!
     expect(a.publicKey).toBe(b.publicKey)
     expect(classic.publicKey).toHaveLength(43)
     expect(classic.proof).toBeUndefined()
-    expect(await verifyEvent(ed25519Verifier, ROOM, await signEvent(classic, ROOM, { ...draft, body: { ...body, facilitatorKey: classic.publicKey } }))).not.toBeNull()
+    expect(
+      await verifyEvent(
+        ed25519Verifier,
+        ROOM,
+        await signEvent(classic, ROOM, { ...draft, body: { ...body, facilitatorKey: classic.publicKey } }),
+      ),
+    ).not.toBeNull()
   })
 })
 
 describe('the floor of the link', () => {
-  const ring: KeyRing = { roomId: ROOM, roomKey: toBase64Url(randomKey(32)), facilitatorSecret: SECRET, pq: true, sig: 2 }
+  const ring: KeyRing = {
+    roomId: ROOM,
+    roomKey: toBase64Url(randomKey(32)),
+    facilitatorSecret: SECRET,
+    pq: true,
+    sig: 2,
+  }
   it('is written as &s=2, kept by participant and moved rings, and an unknown profile is refused', () => {
     const link = formatInvite(ring)
     expect(link.endsWith('&s=2')).toBe(true)
@@ -68,7 +91,13 @@ describe('the floor of the link', () => {
 describe('a board whose facilitator is hybrid', () => {
   let world: World
   afterEach(() => world?.dispose())
-  const ringOf = () => ({ roomId: 'HybridRoomHybridRoomHy', roomKey: toBase64Url(randomKey(32)), facilitatorSecret: toBase64Url(randomKey(32)), pq: true as const, sig: 2 as const })
+  const ringOf = () => ({
+    roomId: 'HybridRoomHybridRoomHy',
+    roomKey: toBase64Url(randomKey(32)),
+    facilitatorSecret: toBase64Url(randomKey(32)),
+    pq: true as const,
+    sig: 2 as const,
+  })
 
   it('converges for a participant who verifies the genesis and the facilitator commands with both halves', async () => {
     world = new World(ringOf())
@@ -76,7 +105,8 @@ describe('a board whose facilitator is hybrid', () => {
     await createBoardAs(world, alice)
     const bob = await world.join('bob')
     expect(await world.until(() => bob.status === 'open' && bob.snapshot !== undefined)).toBe(true)
-    alice.note('by alice'); bob.note('by bob')
+    alice.note('by alice')
+    bob.note('by bob')
     expect(await world.until(() => world.converged() && bob.notes.length === 2)).toBe(true)
     const rows = [...(bob.replica.rows.get(world.roomId)?.values() ?? [])]
     expect(rows.length).toBeGreaterThan(2)
@@ -105,7 +135,9 @@ describe('a board whose facilitator is hybrid', () => {
 
 describe('the message a classical signature covers is unchanged', () => {
   it('so old events still verify', () => {
-    expect(signedMessage('r', { id: 'i', at: 1, author: 'a', body: { t: 'participant.self', name: 'n' } })).toBe('rb/event/v1\nr\n{"at":1,"author":"a","body":{"name":"n","t":"participant.self"},"id":"i"}')
+    expect(signedMessage('r', { id: 'i', at: 1, author: 'a', body: { t: 'participant.self', name: 'n' } })).toBe(
+      'rb/event/v1\nr\n{"at":1,"author":"a","body":{"name":"n","t":"participant.self"},"id":"i"}',
+    )
     expect(fromBase64Url('AA')).not.toBeNull()
     expect(utf8('a')).toHaveLength(1)
   })

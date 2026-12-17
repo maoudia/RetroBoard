@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  type CurveBackend, agreementKeyPair, curves, nobleCurves, openFrom, sealTo, selfTest, sign, signingKeyPair,
-  useCurves, utf8, verify, webCryptoCurves,
+  type CurveBackend,
+  agreementKeyPair,
+  curves,
+  nobleCurves,
+  openFrom,
+  sealTo,
+  selfTest,
+  sign,
+  signingKeyPair,
+  useCurves,
+  utf8,
+  verify,
+  webCryptoCurves,
 } from '../src'
 
 afterEach(() => useCurves(null))

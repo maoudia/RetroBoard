@@ -10,7 +10,10 @@ import { gate, STEPS } from '../prepush.mjs'
 describe('local gate', () => {
   it('runs every step in order and stops at the first failure', () => {
     const seen: string[] = []
-    const result = gate(STEPS, (cmd: string[]) => { seen.push(cmd.join(' ')); return cmd[1] === 'size' ? 1 : 0 })
+    const result = gate(STEPS, (cmd: string[]) => {
+      seen.push(cmd.join(' '))
+      return cmd[1] === 'size' ? 1 : 0
+    })
     expect(result).toMatchObject({ ok: false, failed: 'size' })
     expect(seen).toEqual(['pnpm verify', 'pnpm generate', 'pnpm size'])
   })
@@ -26,7 +29,9 @@ describe('local gate', () => {
     mkdirSync(join(dir, '_nuxt'))
     writeFileSync(join(dir, 'index.html'), '<script src="/_nuxt/entry.js"></script>')
     writeFileSync(join(dir, '_nuxt', 'entry.js'), randomBytes(400_000)) // does not compress: about 390 kB gzip
-    const run = spawnSync('node', [new URL('../../check-bundle-size.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' })
+    const run = spawnSync('node', [new URL('../../check-bundle-size.mjs', import.meta.url).pathname, dir], {
+      encoding: 'utf8',
+    })
     expect(run.status).toBe(1)
     expect(run.stderr).toContain('Bundle budget exceeded')
   })

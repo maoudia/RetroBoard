@@ -17,7 +17,10 @@ export function clientIp(request: Request, settings: ClientIpSettings, socketAdd
   const value = request.headers.get(name)
   if (!value) return socketAddress
   if (name.toLowerCase() !== 'x-forwarded-for') return value.trim() || socketAddress
-  const hops = value.split(',').map((h) => h.trim()).filter(Boolean)
+  const hops = value
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean)
   const trusted = Math.max(1, Number.parseInt(settings.TRUSTED_PROXIES ?? '1', 10) || 1)
   return hops[hops.length - trusted] ?? socketAddress
 }

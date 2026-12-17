@@ -6,7 +6,25 @@ import { axe, collectProblems, createBoard, join, noteByText, publishNote, setMo
  * the change live plays it, never for a device that joins late, off with a personal switch, a static check mark under reduced motion.
  * Every effect leaves a `[data-celebration]` element (an overlay on the idea and its action row, or a particle canvas) that clears itself.
  */
-const THEMES = ['studio', 'corporate', 'slate', 'paper', 'minimal', 'halloween', 'noel', 'cyber', 'sakura', 'galactic', 'buccaneer', 'spellbook', 'nightrace', 'critters', 'studiolamp', 'kingdoms', 'neoncity'] as const
+const THEMES = [
+  'studio',
+  'corporate',
+  'slate',
+  'paper',
+  'minimal',
+  'halloween',
+  'noel',
+  'cyber',
+  'sakura',
+  'galactic',
+  'buccaneer',
+  'spellbook',
+  'nightrace',
+  'critters',
+  'studiolamp',
+  'kingdoms',
+  'neoncity',
+] as const
 const celebration = (page: Page) => page.locator('[data-celebration]')
 const reduced = (page: Page) => page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
 
@@ -42,7 +60,9 @@ test.describe('done celebration', () => {
         expect(own + canvas, 'the effect is on the action row or a particle canvas').toBeGreaterThan(0)
       }
       const result = await axe(page).withTags(['wcag2a', 'wcag2aa']).analyze()
-      expect(result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+      expect(
+        result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id),
+      ).toEqual([])
       await expect(celebration(page)).toHaveCount(0, { timeout: 4000 })
       await expect(page.getByTestId('live-polite')).toHaveText('Idée terminée', { timeout: 4000 })
       expect(problems).toEqual([])
@@ -51,7 +71,10 @@ test.describe('done celebration', () => {
 
   test('a second device sees it live, and a device that joins later does not', async ({ page, browser }) => {
     await ideaWithAction(page, 'studio')
-    const link = await (async () => { await page.keyboard.press('Escape'); return shareLink(page) })()
+    const link = await (async () => {
+      await page.keyboard.press('Escape')
+      return shareLink(page)
+    })()
     const bob = await join(browser, link, 'Bob')
     await page.getByTestId('btn-actions').click()
     await tick(page)
@@ -65,7 +88,10 @@ test.describe('done celebration', () => {
     await bob.ctx.close()
   })
 
-  test('the personal switch turns it off for me only; simple mode keeps it on and hides the switch', async ({ page, browser }) => {
+  test('the personal switch turns it off for me only; simple mode keeps it on and hides the switch', async ({
+    page,
+    browser,
+  }) => {
     await ideaWithAction(page, 'studio')
     await page.keyboard.press('Escape')
     const bob = await join(browser, await shareLink(page), 'Bob')

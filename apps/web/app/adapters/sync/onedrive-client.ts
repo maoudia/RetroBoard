@@ -28,27 +28,50 @@ export interface OnedriveClient {
   forget(): Promise<void>
 }
 
-const CAPABILITIES: TargetCapabilities = { conditionalPut: 'etag', atomicPut: true, listsModifiedTime: true, maxObjectBytes: 64 * 1024 * 1024 }
+const CAPABILITIES: TargetCapabilities = {
+  conditionalPut: 'etag',
+  atomicPut: true,
+  listsModifiedTime: true,
+  maxObjectBytes: 64 * 1024 * 1024,
+}
 
-export function createOnedriveClient(config: OnedriveConfig, make: () => WorkerLike = createOnedriveWorker): OnedriveClient {
+export function createOnedriveClient(
+  config: OnedriveConfig,
+  make: () => WorkerLike = createOnedriveWorker,
+): OnedriveClient {
   let worker: WorkerLike | null = null
   let ready: Promise<void> | null = null
   let next = 1
-  const waiting = new Map<number, { resolve: (r: Extract<WorkerReply, { ok: true }>['value']) => void; reject: (e: Error) => void }>()
+  const waiting = new Map<
+    number,
+    { resolve: (r: Extract<WorkerReply, { ok: true }>['value']) => void; reject: (e: Error) => void }
+  >()
   let listener: ((refreshToken: string) => void) | null = null
 
-  const lose = (error: Error) => { for (const job of waiting.values()) job.reject(error); waiting.clear(); worker?.terminate(); worker = null; ready = null }
+  const lose = (error: Error) => {
+    for (const job of waiting.values()) job.reject(error)
+    waiting.clear()
+    worker?.terminate()
+    worker = null
+    ready = null
+  }
 
   function start(): WorkerLike {
     if (worker) return worker
     const w = make()
     w.onmessage = ({ data }) => {
-      if ('event' in data) { listener?.(data.refreshToken); return }
+      if ('event' in data) {
+        listener?.(data.refreshToken)
+        return
+      }
       const job = waiting.get(data.id)
       waiting.delete(data.id)
       if (!job) return
       if (data.ok) job.resolve(data.value)
-      else job.reject(new TargetError(data.code, data.retryAfterMs === undefined ? {} : { retryAfterMs: data.retryAfterMs }))
+      else
+        job.reject(
+          new TargetError(data.code, data.retryAfterMs === undefined ? {} : { retryAfterMs: data.retryAfterMs }),
+        )
     }
     // A worker that fails to load (offline, blocked) is a target that cannot be reached, not an exception.
     w.onerror = () => lose(new TargetError('unreachable'))
@@ -63,7 +86,16 @@ export function createOnedriveClient(config: OnedriveConfig, make: () => WorkerL
       const id = next++
       waiting.set(id, { resolve: () => resolve(), reject })
       // A plain copy: the configuration may be a reactive object of the page, which a message cannot carry.
-      w.postMessage({ id, op: 'config', config: { clientId: config.clientId, authority: config.authority, graph: config.graph, redirectUri: config.redirectUri } } satisfies WorkerRequest)
+      w.postMessage({
+        id,
+        op: 'config',
+        config: {
+          clientId: config.clientId,
+          authority: config.authority,
+          graph: config.graph,
+          redirectUri: config.redirectUri,
+        },
+      } satisfies WorkerRequest)
     })
     await ready
     return new Promise<Extract<WorkerReply, { ok: true }>['value']>((resolve, reject) => {
@@ -76,23 +108,42 @@ export function createOnedriveClient(config: OnedriveConfig, make: () => WorkerL
   const target: SyncTargetPort = {
     kind: 'onedrive',
     capabilities: CAPABILITIES,
-    async *list(prefix) { for (const o of (await call('list', { prefix })).objects ?? []) yield o as ObjectInfo },
-    async get(path) { return (await call('get', { path })).found ?? null },
+    async *list(prefix) {
+      for (const o of (await call('list', { prefix })).objects ?? []) yield o as ObjectInfo
+    },
+    async get(path) {
+      return (await call('get', { path })).found ?? null
+    },
     async put(path, bytes, opts) {
       // Copied, so the caller's array survives the transfer.
       const copy = bytes.slice()
-      const out = await call('put', { path, bytes: copy, ...(opts?.ifMatch === undefined ? {} : { ifMatch: opts.ifMatch }) }, [copy.buffer as ArrayBuffer])
+      const out = await call(
+        'put',
+        { path, bytes: copy, ...(opts?.ifMatch === undefined ? {} : { ifMatch: opts.ifMatch }) },
+        [copy.buffer as ArrayBuffer],
+      )
       return { etag: out.etag ?? '' }
     },
-    async delete(path) { await call('delete', { path }) },
-    async stat(path) { return ((await call('stat', { path })).info ?? null) as ObjectInfo | null },
+    async delete(path) {
+      await call('delete', { path })
+    },
+    async stat(path) {
+      return ((await call('stat', { path })).info ?? null) as ObjectInfo | null
+    },
   }
 
   return {
     target,
     exchange: async (code, verifier) => (await call('exchange', { code, verifier })).refreshToken,
-    restore: async (refreshToken) => { await call('restore', { refreshToken }) },
-    onRefreshToken: (l) => { listener = l },
-    async forget() { if (worker) await call('forget', {}).catch(() => undefined); lose(new TargetError('unreachable')) },
+    restore: async (refreshToken) => {
+      await call('restore', { refreshToken })
+    },
+    onRefreshToken: (l) => {
+      listener = l
+    },
+    async forget() {
+      if (worker) await call('forget', {}).catch(() => undefined)
+      lose(new TargetError('unreachable'))
+    },
   }
 }

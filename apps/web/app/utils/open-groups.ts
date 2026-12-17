@@ -27,6 +27,7 @@ export function reconcile(open: OpenGroups, groups: readonly { id: string; colum
     else moved.push([now, gid])
   }
   for (const [col, gid] of moved) if (!(col in next)) next[col] = gid
-  const same = Object.keys(next).length === Object.keys(open).length && Object.entries(next).every(([c, g]) => open[c] === g)
+  const same =
+    Object.keys(next).length === Object.keys(open).length && Object.entries(next).every(([c, g]) => open[c] === g)
   return same ? open : next
 }

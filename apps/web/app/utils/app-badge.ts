@@ -4,7 +4,8 @@ export interface BadgeHost {
   clearAppBadge?: () => Promise<void>
 }
 
-export const canBadge = (nav: BadgeHost): boolean => typeof nav.setAppBadge === 'function' && typeof nav.clearAppBadge === 'function'
+export const canBadge = (nav: BadgeHost): boolean =>
+  typeof nav.setAppBadge === 'function' && typeof nav.clearAppBadge === 'function'
 
 /** Mirrors the attention count on the installed app's icon. Feature detected: without the API every call is a no-op; a refusal is ignored. */
 export function createBadgeAdapter(nav: BadgeHost) {
@@ -15,7 +16,9 @@ export function createBadgeAdapter(nav: BadgeHost) {
     try {
       if (count > 0) await nav.setAppBadge!(count)
       else await nav.clearAppBadge!()
-    } catch { /* the badge is a courtesy: an uninstalled page or a blocked call changes nothing else */ }
+    } catch {
+      /* the badge is a courtesy: an uninstalled page or a blocked call changes nothing else */
+    }
   }
   return { show, restore: () => show(0) }
 }

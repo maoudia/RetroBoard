@@ -3,7 +3,21 @@
  * from it. The relay and anyone listening see shares and sealed boxes only.
  */
 import type { PairingCryptoPort, PairingKeys, PairingRole } from '@retroboard/application'
-import { type Bytes, cpaceCheckTag, cpaceKey, cpaceShare, cpaceTag, fromBase64Url, fromUtf8, hkdf, open, randomBytes, seal, toBase64Url, utf8 } from '@retroboard/crypto'
+import {
+  type Bytes,
+  cpaceCheckTag,
+  cpaceKey,
+  cpaceShare,
+  cpaceTag,
+  fromBase64Url,
+  fromUtf8,
+  hkdf,
+  open,
+  randomBytes,
+  seal,
+  toBase64Url,
+  utf8,
+} from '@retroboard/crypto'
 
 const VERSION = 'retroboard-pair/1'
 /** The initiator of CPace is the device that typed the code. */
@@ -23,7 +37,7 @@ async function keysFor(isk: Bytes, sid: Bytes, role: PairingRole, mine: Bytes, t
     seal: async (seq, text) => toBase64Url(await seal(out, utf8(text), aad(role, seq))),
     open: async (seq, box) => {
       const bytes = fromBase64Url(box)
-      const plain = bytes && await open(into, bytes, aad(other(role), seq))
+      const plain = bytes && (await open(into, bytes, aad(other(role), seq)))
       return plain ? fromUtf8(plain) : null
     },
   }

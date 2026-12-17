@@ -1,4 +1,9 @@
-import { ANNOUNCE_WINDOW_MS, type AnnounceItem, type AnnounceSay, summarizeAnnouncements } from '@retroboard/application'
+import {
+  ANNOUNCE_WINDOW_MS,
+  type AnnounceItem,
+  type AnnounceSay,
+  summarizeAnnouncements,
+} from '@retroboard/application'
 
 /**
  * Status messages for screen readers (WCAG 4.1.3). Two shared live regions: polite for events
@@ -12,7 +17,9 @@ let timer: ReturnType<typeof setTimeout> | undefined
 /** Clear then set on the next tick, so the same sentence is announced again. */
 function speak(target: Ref<string>, text: string) {
   target.value = ''
-  void nextTick(() => { target.value = text })
+  void nextTick(() => {
+    target.value = text
+  })
 }
 
 export function useLiveAnnouncer() {
@@ -25,12 +32,20 @@ export function useLiveAnnouncer() {
     if (messages.length) speak(politeText, messages.join('. '))
   }
   return {
-    politeText, assertiveText,
+    politeText,
+    assertiveText,
     /** Queues an event; one merged message is spoken when the window closes. */
-    collect(item: AnnounceItem) { pending.push(item); timer ??= setTimeout(flush, ANNOUNCE_WINDOW_MS) },
+    collect(item: AnnounceItem) {
+      pending.push(item)
+      timer ??= setTimeout(flush, ANNOUNCE_WINDOW_MS)
+    },
     /** One polite message now (a view change that is not an event of the room). */
-    polite(text: string) { speak(politeText, text) },
+    polite(text: string) {
+      speak(politeText, text)
+    },
     /** Interrupting message: the end of a timer. */
-    assertive(text: string) { speak(assertiveText, text) },
+    assertive(text: string) {
+      speak(assertiveText, text)
+    },
   }
 }

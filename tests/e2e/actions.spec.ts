@@ -5,7 +5,10 @@ const openActions = (page: Page) => page.getByTestId('btn-actions').click()
 async function addAction(page: Page, text: string, owner?: string, due?: string) {
   await page.getByTestId('action-text').fill(text)
   // Tab closes the suggestion list first: a click on Add while it is open can be swallowed.
-  if (owner !== undefined) { await page.getByTestId('owner-input').fill(owner); await page.getByTestId('owner-input').press('Tab') }
+  if (owner !== undefined) {
+    await page.getByTestId('owner-input').fill(owner)
+    await page.getByTestId('owner-input').press('Tab')
+  }
   if (due) await page.getByTestId('action-due').fill(due)
   await page.getByTestId('action-add').click()
 }
@@ -30,9 +33,15 @@ test.describe('actions v2', () => {
     await page.getByTestId('owner-input').fill('bo')
     // Connected people are a fixed section at the top (Bob is in it); the typed text comes last.
     await expect(page.getByTestId('owner-section-present')).toHaveText('Connectés maintenant')
-    await expect(page.getByTestId('owner-options').locator('[data-testid="owner-option-present"]').filter({ hasText: 'Bob' })).toBeVisible()
+    await expect(
+      page.getByTestId('owner-options').locator('[data-testid="owner-option-present"]').filter({ hasText: 'Bob' }),
+    ).toBeVisible()
     await expect(page.getByTestId('owner-options').locator('[role="option"]').last()).toContainText('bo')
-    await page.getByTestId('owner-options').locator('[data-testid="owner-option-present"]').filter({ hasText: 'Bob' }).click()
+    await page
+      .getByTestId('owner-options')
+      .locator('[data-testid="owner-option-present"]')
+      .filter({ hasText: 'Bob' })
+      .click()
     await expect(page.getByTestId('owner-input')).toHaveValue('Bob')
     await page.getByTestId('action-due').fill('2026-11-07')
     await page.getByTestId('action-add').click()
@@ -64,7 +73,11 @@ test.describe('actions v2', () => {
     await openActions(page)
     await addAction(page, 'Cache dependencies', 'Ana')
     await addAction(page, 'Already done', 'Bob')
-    await page.getByTestId('actions').locator('li', { hasText: 'Already done' }).getByTestId('action-status').selectOption('done')
+    await page
+      .getByTestId('actions')
+      .locator('li', { hasText: 'Already done' })
+      .getByTestId('action-status')
+      .selectOption('done')
     await page.getByTestId('actions-save-team').click()
     await expect(page.getByText(/1 action\(s\) ouverte\(s\)/)).toBeVisible()
     await page.keyboard.press('Escape')
@@ -96,8 +109,11 @@ test.describe('actions v2', () => {
     await page.goto('/new')
     await goStep(page, 'actions')
     await page.getByTestId('carry-file').setInputFiles({
-      name: 'jira.csv', mimeType: 'text/csv',
-      buffer: Buffer.from('Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\nRB-2,Closed one,Bob,Done\n'),
+      name: 'jira.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'Issue key,Summary,Assignee,Status\nRB-1,Upgrade Node,Ana,In Progress\nRB-2,Closed one,Bob,Done\n',
+      ),
     })
     await expect(page.getByTestId('carry-list').locator('li')).toHaveCount(1)
     await goStep(page, 'review')
@@ -130,7 +146,11 @@ test.describe('actions v2', () => {
     await openActions(page)
     await addAction(page, 'Refactor auth', 'Bob')
     await addAction(page, 'Fix deployment', 'Carol')
-    await page.getByTestId('actions').locator('li', { hasText: 'Fix deployment' }).getByTestId('action-status').selectOption('blocked')
+    await page
+      .getByTestId('actions')
+      .locator('li', { hasText: 'Fix deployment' })
+      .getByTestId('action-status')
+      .selectOption('blocked')
     await page.keyboard.press('Escape')
     const boardLink = await shareLink(page)
 

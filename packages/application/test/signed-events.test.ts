@@ -13,13 +13,19 @@ const ALICE = 'a'.repeat(42) + 'A'
 
 describe('canonical JSON', () => {
   it('sorts keys and drops undefined', () => {
-    expect(canonicalJson({ b: 1, a: [true, undefined, { d: 'x', c: null }], z: undefined })).toBe('{"a":[true,null,{"c":null,"d":"x"}],"b":1}')
+    expect(canonicalJson({ b: 1, a: [true, undefined, { d: 'x', c: null }], z: undefined })).toBe(
+      '{"a":[true,null,{"c":null,"d":"x"}],"b":1}',
+    )
   })
 })
 
 describe('signed events', () => {
   it('a signed event verifies and folds; tampering, another room or another author fail', async () => {
-    const g = await signEvent(signer(FAC), roomId, { id: '01A', at: 1, body: { t: 'genesis', roomId, facilitatorKey: FAC } })
+    const g = await signEvent(signer(FAC), roomId, {
+      id: '01A',
+      at: 1,
+      body: { t: 'genesis', roomId, facilitatorKey: FAC },
+    })
     const ok = await verifyEvent(verifier, roomId, g)
     expect(ok).toEqual({ id: '01A', at: 1, author: FAC, body: g.body })
     expect(foldAll(emptyLedger(roomId), [ok as VerifiedEvent]).facilitatorKey).toBe(FAC)
@@ -30,7 +36,11 @@ describe('signed events', () => {
   })
 
   it('a participant cannot pass a privileged event off as the facilitator', async () => {
-    const forged = await signEvent(signer(ALICE), roomId, { id: '01B', at: 2, body: { t: 'cmd', cmd: { t: 'board.reset' }, name: null, showName: false } })
+    const forged = await signEvent(signer(ALICE), roomId, {
+      id: '01B',
+      at: 2,
+      body: { t: 'cmd', cmd: { t: 'board.reset' }, name: null, showName: false },
+    })
     expect(await verifyEvent(verifier, roomId, { ...forged, author: FAC })).toBeNull()
   })
 })

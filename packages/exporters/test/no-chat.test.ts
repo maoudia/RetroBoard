@@ -2,9 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { buildReport } from '@retroboard/application'
 import { buildSnapshot } from '@retroboard/domain'
 import { alice, harness } from '@retroboard/testkit'
-import { toActionsCsv, toAgentsBundle, toCsv, toDocHtml, toJson, toMarkdown, toPlainText, toRagJsonl, toRagMarkdown, toReportHtml, toSheetsTsv, toSlack } from '../src'
+import {
+  toActionsCsv,
+  toAgentsBundle,
+  toCsv,
+  toDocHtml,
+  toJson,
+  toMarkdown,
+  toPlainText,
+  toRagJsonl,
+  toRagMarkdown,
+  toReportHtml,
+  toSheetsTsv,
+  toSlack,
+} from '../src'
 
-const t = (key: string, params?: Record<string, string | number>) => (params ? `${key}(${Object.values(params).join(',')})` : key)
+const t = (key: string, params?: Record<string, string | number>) =>
+  params ? `${key}(${Object.values(params).join(',')})` : key
 const SECRETS = ['kept chat words', 'first draft words', 'edited chat words', 'removed chat words']
 
 // Change chat-message-controls: the chat is not board content, so no report or exporter may carry it, removed or not.
@@ -25,8 +39,19 @@ describe('no exporter carries chat text', () => {
     const date = new Date('2026-11-02T00:00:00Z')
     const r = buildReport(s, date)
     const outputs = [
-      toMarkdown(s, { date, labels: t }), toCsv(s, t), toJson(s), toActionsCsv(s), toRagJsonl(s, date), toRagMarkdown(s, date),
-      JSON.stringify(r), toReportHtml(r, t), toDocHtml(r, t), toPlainText(r, t), toSlack(r, t), toSheetsTsv(r, t), toAgentsBundle(r),
+      toMarkdown(s, { date, labels: t }),
+      toCsv(s, t),
+      toJson(s),
+      toActionsCsv(s),
+      toRagJsonl(s, date),
+      toRagMarkdown(s, date),
+      JSON.stringify(r),
+      toReportHtml(r, t),
+      toDocHtml(r, t),
+      toPlainText(r, t),
+      toSlack(r, t),
+      toSheetsTsv(r, t),
+      toAgentsBundle(r),
     ]
     for (const out of outputs) for (const text of SECRETS) expect(out).not.toContain(text)
   })

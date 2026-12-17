@@ -3,7 +3,8 @@ import { axe, createBoard, enterName, goStep, noteByText, publishNote } from './
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** The folder tests stub the picker with a folder of the origin private file system (see `stubPicker`). */
-const WEBKIT_NO_OPFS = "Playwright's WebKit has no origin private file system in its ephemeral contexts: navigator.storage.getDirectory() throws UnknownError there, so the folder stub has nothing to hand out"
+const WEBKIT_NO_OPFS =
+  "Playwright's WebKit has no origin private file system in its ephemeral contexts: navigator.storage.getDirectory() throws UnknownError there, so the folder stub has nothing to hand out"
 const PASSWORD = 'correct horse battery staple'
 const CANARIES = ['CANARY-title-7f3a', 'CANARY-note-91bc', 'CANARY-name-c04e']
 const [TITLE, NOTE, NAME] = CANARIES as [string, string, string]
@@ -17,47 +18,69 @@ const [TITLE, NOTE, NAME] = CANARIES as [string, string, string]
 /** The picker answers with a folder of this browser's origin private file system. */
 async function stubPicker(ctx: BrowserContext, name = 'SyncFolder') {
   await ctx.addInitScript((folder) => {
-    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true })
+    ;(window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker =
+      async () => (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true })
   }, name)
 }
 
-interface FolderFile { path: string; b64: string; modified: number }
+interface FolderFile {
+  path: string
+  b64: string
+  modified: number
+}
 
 /** Every file of the folder, as a sync client would see it. */
-const readFolder = (page: Page, name = 'SyncFolder') => page.evaluate(async (folder): Promise<FolderFile[]> => {
-  const out: FolderFile[] = []
-  const walk = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
-    for await (const [entry, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-      if (handle.kind === 'directory') { await walk(handle as FileSystemDirectoryHandle, `${prefix}${entry}/`); continue }
-      const file = await (handle as FileSystemFileHandle).getFile()
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      let bin = ''
-      for (const b of bytes) bin += String.fromCharCode(b)
-      out.push({ path: `${prefix}${entry}`, b64: btoa(bin), modified: file.lastModified })
+const readFolder = (page: Page, name = 'SyncFolder') =>
+  page.evaluate(async (folder): Promise<FolderFile[]> => {
+    const out: FolderFile[] = []
+    const walk = async (dir: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
+      for await (const [entry, handle] of (
+        dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+      ).entries()) {
+        if (handle.kind === 'directory') {
+          await walk(handle as FileSystemDirectoryHandle, `${prefix}${entry}/`)
+          continue
+        }
+        const file = await (handle as FileSystemFileHandle).getFile()
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        let bin = ''
+        for (const b of bytes) bin += String.fromCharCode(b)
+        out.push({ path: `${prefix}${entry}`, b64: btoa(bin), modified: file.lastModified })
+      }
     }
-  }
-  try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle(folder), '') } catch { /* no folder yet */ }
-  return out
-}, name)
+    try {
+      await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle(folder), '')
+    } catch {
+      /* no folder yet */
+    }
+    return out
+  }, name)
 
-const writeFolder = (page: Page, files: FolderFile[], name = 'SyncFolder') => page.evaluate(async ({ folder, files: list }) => {
-  let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true })
-  const root = dir
-  for (const f of list) {
-    dir = root
-    const parts = f.path.split('/')
-    const file = parts.pop()!
-    for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true })
-    const w = await (await dir.getFileHandle(file, { create: true })).createWritable()
-    await w.write(Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)))
-    await w.close()
-  }
-}, { folder: name, files })
+const writeFolder = (page: Page, files: FolderFile[], name = 'SyncFolder') =>
+  page.evaluate(
+    async ({ folder, files: list }) => {
+      let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true })
+      const root = dir
+      for (const f of list) {
+        dir = root
+        const parts = f.path.split('/')
+        const file = parts.pop()!
+        for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true })
+        const w = await (await dir.getFileHandle(file, { create: true })).createWritable()
+        await w.write(Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)))
+        await w.close()
+      }
+    },
+    { folder: name, files },
+  )
 
 /** The user's sync client: files that are new or newer on one side appear on the other. */
 async function carry(from: Page, to: Page) {
   const mine = new Map((await readFolder(to)).map((f) => [f.path, f]))
-  const news = (await readFolder(from)).filter((f) => { const known = mine.get(f.path); return !known || (known.b64 !== f.b64 && f.modified > known.modified) })
+  const news = (await readFolder(from)).filter((f) => {
+    const known = mine.get(f.path)
+    return !known || (known.b64 !== f.b64 && f.modified > known.modified)
+  })
   if (news.length) await writeFolder(to, news)
 }
 
@@ -84,7 +107,11 @@ async function startSync(page: Page) {
   await expect(status(page)).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
 }
 
-test('create a vault in a folder, see the recovery key and the warning, sync, lock after a reload, unlock, disconnect', async ({ page, context, browserName }) => {
+test('create a vault in a folder, see the recovery key and the warning, sync, lock after a reload, unlock, disconnect', async ({
+  page,
+  context,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   await stubPicker(context)
   await createBoard(page, { template: 'start-stop-continue', name: NAME, title: TITLE })
@@ -108,7 +135,9 @@ test('create a vault in a folder, see the recovery key and the warning, sync, lo
   await page.getByTestId('sync-create').click()
 
   // The recovery key, and the plain warning, before anything is synced.
-  await expect(page.getByTestId('sync-recovery-key')).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){12}-[A-Z2-7]{2}$/, { timeout: 20_000 })
+  await expect(page.getByTestId('sync-recovery-key')).toHaveText(/^[A-Z2-7]{4}(-[A-Z2-7]{4}){12}-[A-Z2-7]{2}$/, {
+    timeout: 20_000,
+  })
   await expect(page.getByTestId('sync-warning')).toContainText(/ne peut lire|cannot be recovered|impossible/i)
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
   const start = page.getByTestId('sync-start')
@@ -127,14 +156,21 @@ test('create a vault in a folder, see the recovery key and the warning, sync, lo
   const paths = files.map((f) => f.path)
   expect(paths).toContain('RetroBoard/info.json')
   expect(paths.some((p) => /^RetroBoard\/m\/[a-z0-9]+\.rbm$/.test(p))).toBe(true)
-  expect(paths.filter((p) => /^RetroBoard\/s\/[a-z2-7]{26}\/[a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs$/.test(p)).length).toBeGreaterThan(2)
-  for (const p of paths) expect(p).toMatch(/^RetroBoard\/(info\.json|m\/[a-z0-9]+\.rbm|s\/[a-z2-7]{26}\/[a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs)$/)
+  expect(
+    paths.filter((p) => /^RetroBoard\/s\/[a-z2-7]{26}\/[a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs$/.test(p)).length,
+  ).toBeGreaterThan(2)
+  for (const p of paths)
+    expect(p).toMatch(
+      /^RetroBoard\/(info\.json|m\/[a-z0-9]+\.rbm|s\/[a-z2-7]{26}\/[a-z0-9]+-[0-9a-f]{8}-[0-9a-f]{8}\.rbs)$/,
+    )
   const everything = files.map((f) => Buffer.from(f.b64, 'base64').toString('latin1')).join('\n') + paths.join('\n')
   for (const canary of CANARIES) {
     expect(everything.toLowerCase()).not.toContain(canary.toLowerCase())
     expect(everything).not.toContain(Buffer.from(canary).toString('base64').slice(0, 12))
   }
-  const info = JSON.parse(Buffer.from(files.find((f) => f.path === 'RetroBoard/info.json')!.b64, 'base64').toString('utf8')) as { wraps: { kind: string }[] }
+  const info = JSON.parse(
+    Buffer.from(files.find((f) => f.path === 'RetroBoard/info.json')!.b64, 'base64').toString('utf8'),
+  ) as { wraps: { kind: string }[] }
   expect(info.wraps.map((w) => w.kind).sort()).toEqual(['password', 'recovery'])
 
   // After a reload the vault is locked: the key lives in memory only.
@@ -169,7 +205,10 @@ test('create a vault in a folder, see the recovery key and the warning, sync, lo
   await expect(page.locator('[data-testid^="library-row-"]').filter({ hasText: TITLE })).toBeVisible()
 })
 
-test('a vault is not overwritten: the folder of an existing one asks for its password, and a recovery key opens it too', async ({ browser, browserName }) => {
+test('a vault is not overwritten: the folder of an existing one asks for its password, and a recovery key opens it too', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const a = await ctxA.newPage()
@@ -211,14 +250,35 @@ async function newBoard(page: Page, title: string, name: string) {
   await goStep(page, 'review')
   await page.getByTestId('setup-submit').click()
   await page.getByTestId('confirm').click()
-  if (await page.getByTestId('name-input').waitFor({ timeout: 4000 }).then(() => true, () => false)) await enterName(page, name)
+  if (
+    await page
+      .getByTestId('name-input')
+      .waitFor({ timeout: 4000 })
+      .then(
+        () => true,
+        () => false,
+      )
+  )
+    await enterName(page, name)
   await expect(page.getByTestId('board')).toBeVisible()
   // The invite panel opens on a new board.
-  if (await page.getByTestId('share-url').waitFor({ timeout: 5000 }).then(() => true, () => false)) await page.keyboard.press('Escape')
+  if (
+    await page
+      .getByTestId('share-url')
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false,
+      )
+  )
+    await page.keyboard.press('Escape')
   await expect(page.getByTestId('share-url')).toBeHidden()
 }
 
-test('two browsers: the library appears, a board opens with its events, a setting follows, and two offline edits merge', async ({ browser, browserName }) => {
+test('two browsers: the library appears, a board opens with its events, a setting follows, and two offline edits merge', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   test.setTimeout(180_000)
   const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'fr-FR' })
@@ -233,7 +293,9 @@ test('two browsers: the library appears, a board opens with its events, a settin
   await openSync(a)
   await createVault(a)
   await startSync(a)
-  await expect.poll(async () => (await readFolder(a)).filter((f) => f.path.endsWith('.rbs')).length, { timeout: 15_000 }).toBeGreaterThan(2)
+  await expect
+    .poll(async () => (await readFolder(a)).filter((f) => f.path.endsWith('.rbs')).length, { timeout: 15_000 })
+    .toBeGreaterThan(2)
 
   // The sync client brings the files to the second computer; there the person connects the same folder.
   await b.goto('/new')
@@ -249,13 +311,19 @@ test('two browsers: the library appears, a board opens with its events, a settin
   await b.goto('/boards')
   const rowB = b.locator('[data-testid^="library-row-"]').filter({ hasText: 'Shared retro' })
   await expect(rowB).toBeVisible({ timeout: 15_000 })
-  await rowB.getByRole('link', { name: /Shared retro/ }).first().click()
+  await rowB
+    .getByRole('link', { name: /Shared retro/ })
+    .first()
+    .click()
   await expect(noteByText(b, 'Seen on the other computer')).toBeVisible({ timeout: 20_000 })
 
   // A setting changes on one side and shows on the other.
   await a.goto('/new')
   await openSync(a)
-  await a.getByTestId('sync-unlock-secret').fill(PASSWORD).catch(() => undefined)
+  await a
+    .getByTestId('sync-unlock-secret')
+    .fill(PASSWORD)
+    .catch(() => undefined)
   await unlockIfLocked(a)
   const sound = a.getByTestId('set-sound')
   const wasOn = await sound.isChecked()
@@ -273,13 +341,27 @@ test('two browsers: the library appears, a board opens with its events, a settin
   await a.keyboard.press('Escape')
   await newBoard(a, 'Retro from A', 'Alice')
   await newBoard(b, 'Retro from B', 'Bob')
-  for (const p of [a, b]) { await p.getByTestId('btn-profile').click(); await unlockIfLocked(p); await p.getByTestId('sync-now').click(); await expect(status(p)).toHaveAttribute('data-status', 'synced', { timeout: 20_000 }); await p.keyboard.press('Escape') }
+  for (const p of [a, b]) {
+    await p.getByTestId('btn-profile').click()
+    await unlockIfLocked(p)
+    await p.getByTestId('sync-now').click()
+    await expect(status(p)).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
+    await p.keyboard.press('Escape')
+  }
   await carry(a, b)
   await carry(b, a)
-  for (const p of [a, b]) { await p.getByTestId('btn-profile').click(); await p.getByTestId('sync-now').click(); await expect(status(p)).toHaveAttribute('data-status', 'synced', { timeout: 20_000 }); await p.keyboard.press('Escape') }
+  for (const p of [a, b]) {
+    await p.getByTestId('btn-profile').click()
+    await p.getByTestId('sync-now').click()
+    await expect(status(p)).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
+    await p.keyboard.press('Escape')
+  }
   for (const p of [a, b]) {
     await p.goto('/boards')
-    for (const title of ['Shared retro', 'Retro from A', 'Retro from B']) await expect(p.locator('[data-testid^="library-row-"]').filter({ hasText: title })).toBeVisible({ timeout: 15_000 })
+    for (const title of ['Shared retro', 'Retro from A', 'Retro from B'])
+      await expect(p.locator('[data-testid^="library-row-"]').filter({ hasText: title })).toBeVisible({
+        timeout: 15_000,
+      })
   }
   await ctxA.close()
   await ctxB.close()
@@ -300,7 +382,9 @@ async function unlockIfLocked(page: Page) {
 test('a browser without the folder picker says so, and nothing else changes', async ({ page }) => {
   // Where the deployment offers no other provider (no OneDrive client id), the section says the folder is not available here.
   await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
-  await page.addInitScript(() => { delete (window as unknown as Record<string, unknown>).showDirectoryPicker })
+  await page.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).showDirectoryPicker
+  })
   await page.goto('/new')
   await openSync(page)
   await expect(page.getByTestId('sync-unsupported')).toBeVisible()
@@ -308,20 +392,30 @@ test('a browser without the folder picker says so, and nothing else changes', as
   expect((await axe(page).withTags(WCAG).analyze()).violations).toEqual([])
 })
 
-test('the sync screens fit a 360 px phone and a wide screen without sideways scrolling, and the recovery key is reachable by keyboard', async ({ browser, browserName }) => {
+test('the sync screens fit a 360 px phone and a wide screen without sideways scrolling, and the recovery key is reachable by keyboard', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
-  for (const [width, height] of [[360, 740], [2560, 1300]] as const) {
+  for (const [width, height] of [
+    [360, 740],
+    [2560, 1300],
+  ] as const) {
     const ctx = await browser.newContext({ viewport: { width, height } })
     await stubPicker(ctx)
     const page = await ctx.newPage()
     await page.goto('/new')
     await openSync(page)
     // The section, and everything in it, stays inside its own box.
-    const fits = () => page.evaluate(() => {
-      const section = document.querySelector('[data-testid="sync-section"]') as HTMLElement
-      const box = section.getBoundingClientRect()
-      return section.scrollWidth <= section.clientWidth + 1 && [...section.querySelectorAll<HTMLElement>('*')].every((e) => e.getBoundingClientRect().right <= box.right + 1)
-    })
+    const fits = () =>
+      page.evaluate(() => {
+        const section = document.querySelector('[data-testid="sync-section"]') as HTMLElement
+        const box = section.getBoundingClientRect()
+        return (
+          section.scrollWidth <= section.clientWidth + 1 &&
+          [...section.querySelectorAll<HTMLElement>('*')].every((e) => e.getBoundingClientRect().right <= box.right + 1)
+        )
+      })
     expect(await fits()).toBe(true)
     await createVault(page)
     expect(await fits()).toBe(true)

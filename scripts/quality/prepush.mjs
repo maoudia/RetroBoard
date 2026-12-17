@@ -30,10 +30,14 @@ export function gate(steps, run, { fast = false } = {}) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const fast = process.argv.includes('--fast')
   const started = Date.now()
-  const result = gate(STEPS, ([bin, ...args]) => {
-    console.log(`\n=== ${[bin, ...args].join(' ')}`)
-    return spawnSync(bin, args, { stdio: 'inherit' }).status ?? 1
-  }, { fast })
+  const result = gate(
+    STEPS,
+    ([bin, ...args]) => {
+      console.log(`\n=== ${[bin, ...args].join(' ')}`)
+      return spawnSync(bin, args, { stdio: 'inherit' }).status ?? 1
+    },
+    { fast },
+  )
   const min = ((Date.now() - started) / 60000).toFixed(1)
   if (result.ok) console.log(`\nprepush OK (${result.ran.map((r) => r.name).join(', ')}) in ${min} min`)
   else console.error(`\nprepush FAILED at "${result.failed}" after ${min} min: nothing is pushed`)

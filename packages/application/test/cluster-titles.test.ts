@@ -61,7 +61,9 @@ describe('cluster title rules (clusters-v2)', () => {
     // alpha and gamma are each shared, but never in the same idea twice: no pair.
     expect(suggestClusterTitles(['alpha beta', 'alpha gamma', 'gamma delta'])[0]).toBe('Alpha')
     // Phrases (adjacent words) win over words that merely co-occur.
-    expect(suggestClusterTitles(['code review slow', 'review code later', 'code review late', 'slow code review'])[0]).toBe('Code review')
+    expect(
+      suggestClusterTitles(['code review slow', 'review code later', 'code review late', 'slow code review'])[0],
+    ).toBe('Code review')
   })
 
   it('ignores words shorter than 4 letters', () => {
@@ -70,7 +72,9 @@ describe('cluster title rules (clusters-v2)', () => {
 
   it('keeps reading order between equally good phrases and never pairs a word with itself', () => {
     expect(suggestClusterTitles(['alpha beta gamma', 'alpha beta gamma'])[0]).toBe('Alpha beta')
-    expect(suggestClusterTitles(['tests tests', 'tests']).some((x) => /^tests tests$/i.test(x) && x[0] === 'T')).toBe(false)
+    expect(suggestClusterTitles(['tests tests', 'tests']).some((x) => /^tests tests$/i.test(x) && x[0] === 'T')).toBe(
+      false,
+    )
   })
 
   it('keeps four-letter words as they are and folds only longer plurals', () => {
@@ -99,7 +103,11 @@ describe('cluster title rules (clusters-v2)', () => {
 /** Golden corpus: real-like clusters, the title a facilitator would accept as first suggestion. */
 const CORPUS: [string, string[], string][] = [
   ['fr', ['Les tests sont trop lents', 'Tests lents en CI', 'La CI échoue sur les tests'], 'Tests lents'],
-  ['fr', ['Déploiement le vendredi soir', 'Pas de déploiement le vendredi', 'Vendredi: gel des déploiements'], 'Déploiement vendredi'],
+  [
+    'fr',
+    ['Déploiement le vendredi soir', 'Pas de déploiement le vendredi', 'Vendredi: gel des déploiements'],
+    'Déploiement vendredi',
+  ],
   ['fr', ['Revue de code trop longue', 'Les revues de code traînent', 'Attente de la revue'], 'Revue code'],
   ['fr', ['Réunions trop nombreuses', 'Trop de réunions le lundi'], 'Réunions'],
   ['fr', ['Documentation obsolète', 'La doc est périmée', 'Documentation à refaire'], 'Documentation'],
@@ -134,7 +142,10 @@ describe('title suggestion golden corpus', () => {
     for (const title of s.slice(0, -1).filter((t) => t.split(' ').length === 2)) {
       const [a, b] = title.toLowerCase().split(' ') as [string, string]
       const stem = (w: string) => w.normalize('NFD').replace(/\p{M}/gu, '').replace(/s$/, '')
-      const together = ideas.filter((i) => stem(i.toLowerCase()).includes(stem(a).slice(0, 4)) && stem(i.toLowerCase()).includes(stem(b).slice(0, 4))).length
+      const together = ideas.filter(
+        (i) =>
+          stem(i.toLowerCase()).includes(stem(a).slice(0, 4)) && stem(i.toLowerCase()).includes(stem(b).slice(0, 4)),
+      ).length
       expect(together).toBeGreaterThanOrEqual(2)
     }
     expect(s.length).toBeLessThanOrEqual(3)

@@ -17,12 +17,23 @@ const board = useBoardStore()
 
 /** With a passphrase the file decrypts itself in any browser; without one it is the plain report. */
 async function file(): Promise<StagedFile | null> {
-  const name = fileName(board.settings?.title ?? '', 'html', new Date(), [props.actionsOnly ? 'actions' : '', 'report'].filter(Boolean).join('-'))
+  const name = fileName(
+    board.settings?.title ?? '',
+    'html',
+    new Date(),
+    [props.actionsOnly ? 'actions' : '', 'report'].filter(Boolean).join('-'),
+  )
   const o = { actionsOnly: props.actionsOnly }
   if (!props.passphrase) return { name, content: toReportHtml(props.report, td, o), mime: 'text/html' }
   // A short passphrase is refused by the shared action: hand it the plain file to refuse.
   if (!acceptablePassword(props.passphrase)) return { name, content: '', mime: 'text/html' }
-  return { name: name.replace(/\.html$/, '-encrypted.html'), content: await toEncryptedReportHtml(props.report, td, props.passphrase, undefined, o), mime: 'text/html', opaque: true, encrypted: true }
+  return {
+    name: name.replace(/\.html$/, '-encrypted.html'),
+    content: await toEncryptedReportHtml(props.report, td, props.passphrase, undefined, o),
+    mime: 'text/html',
+    opaque: true,
+    encrypted: true,
+  }
 }
 
 /** Prints only the report: a copy outside the dialog, the rest of the page hidden by print CSS. */
@@ -39,8 +50,18 @@ async function print() {
 
 <template>
   <div class="acts">
-    <ExportAction kind="html" primary :label="t('report.download')" :build="file" :passphrase="passphrase" data-testid="report-download" @staged="emit('staged', $event)" />
-    <button class="btn" type="button" data-testid="report-print" @click="print"><Icon name="lucide:printer" /> {{ t('report.print') }}</button>
+    <ExportAction
+      kind="html"
+      primary
+      :label="t('report.download')"
+      :build="file"
+      :passphrase="passphrase"
+      data-testid="report-download"
+      @staged="emit('staged', $event)"
+    />
+    <button class="btn" type="button" data-testid="report-print" @click="print">
+      <Icon name="lucide:printer" /> {{ t('report.print') }}
+    </button>
   </div>
   <RotiVote v-if="!actionsOnly" />
   <ReportView :report="report" :actions-only="actionsOnly" />
@@ -50,5 +71,9 @@ async function print() {
 </template>
 
 <style scoped>
-.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 </style>

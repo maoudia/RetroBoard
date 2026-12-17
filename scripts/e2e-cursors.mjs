@@ -10,6 +10,11 @@ if (!process.env.E2E_SKIP_GENERATE) {
   const gen = spawnSync('pnpm', ['generate'], { stdio: 'inherit', env })
   if (gen.status !== 0) process.exit(gen.status ?? 1)
 }
-const specs = ['presence', 'takeover', 'presenter-focus', 'sharing', 'landing-basics'].map((s) => `tests/e2e/${s}.spec.ts`)
-const run = spawnSync('pnpm', ['exec', 'playwright', 'test', ...specs, ...process.argv.slice(2)], { stdio: 'inherit', env })
+const specs = ['presence', 'takeover', 'presenter-focus', 'sharing', 'landing-basics'].map(
+  (s) => `tests/e2e/${s}.spec.ts`,
+)
+const run = spawnSync('pnpm', ['exec', 'playwright', 'test', ...specs, ...process.argv.slice(2)], {
+  stdio: 'inherit',
+  env,
+})
 process.exit(run.status ?? 1)

@@ -31,7 +31,12 @@ test.describe('presenter column focus (presenter-mode-v2)', () => {
       expect(folded!.width).toBeLessThan(120)
       expect(open!.width).toBeGreaterThan(folded!.width * 3)
     }).toPass()
-    const found = (await axe(page).include('[data-testid="presenter-focus"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="presenter-focus"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
 
     await page.keyboard.press('Escape')
@@ -41,8 +46,14 @@ test.describe('presenter column focus (presenter-mode-v2)', () => {
     await expect(page.getByTestId('btn-presenter')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('the accordion animates the fold, a click on a spine unfolds it, and folded content leaves the tab order (change presenter-accordion-motion)', async ({ page, browserName }) => {
-    test.skip(browserName === 'webkit', 'WebKit runs with reduced motion here, so there is no fold animation to observe')
+  test('the accordion animates the fold, a click on a spine unfolds it, and folded content leaves the tab order (change presenter-accordion-motion)', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName === 'webkit',
+      'WebKit runs with reduced motion here, so there is no fold animation to observe',
+    )
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 1, 'Hidden while folded')
     await page.getByTestId('btn-presenter').click()
@@ -57,7 +68,10 @@ test.describe('presenter column focus (presenter-mode-v2)', () => {
     // A click on the spine unfolds it; the previous one folds, with an in-between width on the way.
     const widths: number[] = []
     await second.click({ position: { x: 20, y: 60 } })
-    for (let i = 0; i < 6; i++) { widths.push((await second.boundingBox())!.width); await page.waitForTimeout(90) }
+    for (let i = 0; i < 6; i++) {
+      widths.push((await second.boundingBox())!.width)
+      await page.waitForTimeout(90)
+    }
     await expect(page.getByTestId('focus-current')).toHaveText('Stop')
     await expect(async () => expect((await second.boundingBox())!.width).toBeGreaterThan(400)).toPass()
     await expect(second.locator('article.note')).toBeVisible()
@@ -65,17 +79,31 @@ test.describe('presenter column focus (presenter-mode-v2)', () => {
     expect(new Set(widths.map((w) => Math.round(w))).size).toBeGreaterThan(1)
   })
 
-  test('a sideways swipe moves the focus from column to column (change presenter-accordion-motion)', async ({ page, browserName }) => {
-    test.skip(browserName === 'firefox' || browserName === 'webkit', 'Firefox and WebKit desktop cannot construct a TouchEvent')
+  test('a sideways swipe moves the focus from column to column (change presenter-accordion-motion)', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName === 'firefox' || browserName === 'webkit',
+      'Firefox and WebKit desktop cannot construct a TouchEvent',
+    )
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await page.getByTestId('btn-presenter').click()
     await page.keyboard.press('ArrowRight')
     await expect(page.getByTestId('focus-current')).toHaveText('Start')
-    const swipe = (dx: number, dy = 0) => page.getByTestId('board').evaluate((el, [x, y]) => {
-      const mk = (cx: number, cy: number) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy })
-      el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [mk(400, 400)], changedTouches: [mk(400, 400)] }))
-      el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(400 + x!, 400 + y!)] }))
-    }, [dx, dy])
+    const swipe = (dx: number, dy = 0) =>
+      page.getByTestId('board').evaluate(
+        (el, [x, y]) => {
+          const mk = (cx: number, cy: number) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: cy })
+          el.dispatchEvent(
+            new TouchEvent('touchstart', { bubbles: true, touches: [mk(400, 400)], changedTouches: [mk(400, 400)] }),
+          )
+          el.dispatchEvent(
+            new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(400 + x!, 400 + y!)] }),
+          )
+        },
+        [dx, dy],
+      )
     await swipe(-120)
     await expect(page.getByTestId('focus-current')).toHaveText('Stop')
     await swipe(20)
@@ -98,19 +126,20 @@ test.describe('presenter column focus (presenter-mode-v2)', () => {
     expect(transition.split(',').every((d) => parseFloat(d) === 0)).toBe(true)
   })
 
-  for (const width of [1440, 2560]) test(`the focus layout fits at ${width} wide`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 })
-    await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
-    await page.getByTestId('btn-presenter').click()
-    await page.getByTestId('focus-next').click()
-    await page.getByTestId('focus-next').click()
-    await expect(page.locator('.col[data-focused]')).toBeInViewport()
-    await expect(page.getByTestId('presenter-focus')).toBeInViewport()
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/focus-${width}.png` })
-    await page.getByTestId('focus-accordion').click()
-    await expect(page.locator('.col[data-focused]')).toBeInViewport()
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/accordion-${width}.png` })
-  })
+  for (const width of [1440, 2560])
+    test(`the focus layout fits at ${width} wide`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
+      await page.getByTestId('btn-presenter').click()
+      await page.getByTestId('focus-next').click()
+      await page.getByTestId('focus-next').click()
+      await expect(page.locator('.col[data-focused]')).toBeInViewport()
+      await expect(page.getByTestId('presenter-focus')).toBeInViewport()
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/focus-${width}.png` })
+      await page.getByTestId('focus-accordion').click()
+      await expect(page.locator('.col[data-focused]')).toBeInViewport()
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/accordion-${width}.png` })
+    })
 })
 
 test.describe('voted ideas walk-through (presenter-mode-v2)', () => {
@@ -121,7 +150,8 @@ test.describe('voted ideas walk-through (presenter-mode-v2)', () => {
     await publishNote(page, 0, 'Pairing')
     await publishNote(page, 1, 'Flaky tests')
     await publishNote(page, 2, 'Nobody voted here')
-    for (const text of ['Pairing', 'Flaky tests']) await page.locator('article.note', { hasText: text }).locator('[data-testid^="vote-"]').click()
+    for (const text of ['Pairing', 'Flaky tests'])
+      await page.locator('article.note', { hasText: text }).locator('[data-testid^="vote-"]').click()
     await page.getByTestId('btn-presenter').click()
     await page.getByTestId('walk-start').click()
     await expect(page.getByTestId('walk')).toBeVisible()
@@ -136,7 +166,12 @@ test.describe('voted ideas walk-through (presenter-mode-v2)', () => {
     await expect(page.getByTestId('walk-next')).toBeDisabled()
     await page.getByTestId('walk-top').click()
     await expect(page.getByTestId('walk-text')).toHaveText('Pairing')
-    const found = (await axe(page).include('[data-testid="walk"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="walk"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('walk')).toHaveCount(0)
@@ -149,20 +184,30 @@ test.describe('voted ideas walk-through (presenter-mode-v2)', () => {
 test.describe('note spotlight (presenter-mode-v2)', () => {
   test.skip(phoneLayout, 'presenter mode is for large screens')
 
-  test('a note is enlarged over the dimmed board, arrows move inside the column, Escape closes it', async ({ page }) => {
+  test('a note is enlarged over the dimmed board, arrows move inside the column, Escape closes it', async ({
+    page,
+  }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishNote(page, 0, 'Pairing')
     await publishNote(page, 0, 'Code review')
     await expect(page.locator('[data-testid^="note-spotlight-"]')).toHaveCount(0)
     await page.getByTestId('btn-presenter').click()
-    await page.locator('article.note', { hasText: 'Pairing' }).locator('[data-testid^="note-spotlight-"]').dispatchEvent('click')
+    await page
+      .locator('article.note', { hasText: 'Pairing' })
+      .locator('[data-testid^="note-spotlight-"]')
+      .dispatchEvent('click')
     await expect(page.getByTestId('spotlight')).toBeVisible()
     const first = await page.getByTestId('spotlight-text').innerText()
     await expect(page.getByTestId('spotlight-prev')).toBeDisabled()
     await page.keyboard.press('ArrowRight')
     await expect(page.getByTestId('spotlight-text')).not.toHaveText(first)
     await expect(page.getByTestId('spotlight-next')).toBeDisabled()
-    const found = (await axe(page).include('[data-testid="spotlight"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => v.id)
+    const found = (
+      await axe(page)
+        .include('[data-testid="spotlight"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations.map((v) => v.id)
     expect(found).toEqual([])
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('spotlight')).toHaveCount(0)
@@ -170,7 +215,9 @@ test.describe('note spotlight (presenter-mode-v2)', () => {
   })
 })
 
-test('on a phone the presenter controls do not overlap and the walk button is an icon (change ux-irritants-wave-2)', async ({ page }) => {
+test('on a phone the presenter controls do not overlap and the walk button is an icon (change ux-irritants-wave-2)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Pairing')
@@ -183,15 +230,19 @@ test('on a phone the presenter controls do not overlap and the walk button is an
     if (await el.count()) boxes.push({ id, b: (await el.boundingBox())! })
   }
   expect(boxes.length).toBeGreaterThanOrEqual(2)
-  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-    const a = boxes[i]!.b, c = boxes[j]!.b
-    const overlap = a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height
-    expect(overlap, `${boxes[i]!.id} vs ${boxes[j]!.id}`).toBe(false)
-  }
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]!.b,
+        c = boxes[j]!.b
+      const overlap = a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height
+      expect(overlap, `${boxes[i]!.id} vs ${boxes[j]!.id}`).toBe(false)
+    }
   expect((await page.getByTestId('walk-start').boundingBox())!.width).toBeLessThan(60)
 })
 
-test('accordion on a phone keeps the focused column fully visible going forward and backward (change ux-irritants-wave-3)', async ({ page }) => {
+test('accordion on a phone keeps the focused column fully visible going forward and backward (change ux-irritants-wave-3)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await page.getByTestId('btn-presenter').click()
@@ -208,8 +259,14 @@ test('accordion on a phone keeps the focused column fully visible going forward 
   }
 })
 
-test('in presentation a long word never leaves its note, and notes grow with the screen (change toast-notifications-v2)', async ({ page, isMobile }) => {
-  test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'presenter mode is for large screens: a phone is too narrow for notes to grow')
+test('in presentation a long word never leaves its note, and notes grow with the screen (change toast-notifications-v2)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    phoneLayout({ isMobile, viewport: page.viewportSize() }),
+    'presenter mode is for large screens: a phone is too narrow for notes to grow',
+  )
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Supercalifragilisticexpialidocious-and-a-very-long-unbroken-token-that-must-wrap')
   await page.getByTestId('btn-presenter').click()
@@ -222,7 +279,11 @@ test('in presentation a long word never leaves its note, and notes grow with the
   expect(n.width).toBeGreaterThan(210)
 })
 
-test('the laser pointer: the presenter shows a red dot to everybody, even with pointers hidden, and turns it off (change presenter-mode-v2)', async ({ page, browser, isMobile }) => {
+test('the laser pointer: the presenter shows a red dot to everybody, even with pointers hidden, and turns it off (change presenter-mode-v2)', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
   test.skip(!cursorsOn, 'shared pointers are paused (change cursors-off-for-now)')
   test.skip(phoneLayout({ isMobile, viewport: page.viewportSize() }), 'presenter mode is for large screens')
   await page.setViewportSize({ width: 1100, height: 760 })

@@ -1,7 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { createBoard } from './helpers'
 
-type Store = { commands: { setAgenda: (p: unknown, o: unknown) => void; startAgenda: () => void; publish: (items: unknown[]) => { ok: boolean } }; columns: { id: string }[]; access: { bypassesPhase: boolean } }
+type Store = {
+  commands: {
+    setAgenda: (p: unknown, o: unknown) => void
+    startAgenda: () => void
+    publish: (items: unknown[]) => { ok: boolean }
+  }
+  columns: { id: string }[]
+  access: { bypassesPhase: boolean }
+}
 const boardStore = `(document.getElementById('__nuxt')).__vue_app__.config.globalProperties.$pinia._s.get('board')`
 
 test.describe('facilitator content outside the writing phase (#270, #276)', () => {
@@ -9,7 +17,13 @@ test.describe('facilitator content outside the writing phase (#270, #276)', () =
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await page.evaluate((src) => {
       const board = (0, eval)(src) as Store
-      board.commands.setAgenda([{ kind: 'group', minutes: 5 }, { kind: 'vote', minutes: 5 }], { rules: true, autoPublish: false })
+      board.commands.setAgenda(
+        [
+          { kind: 'group', minutes: 5 },
+          { kind: 'vote', minutes: 5 },
+        ],
+        { rules: true, autoPublish: false },
+      )
       board.commands.startAgenda()
     }, boardStore)
     await expect(page.getByTestId('agenda-phase')).toHaveText('Regroupement')

@@ -6,7 +6,7 @@ export function lastOpenedLabel(at: number, now: number, locale: 'fr' | 'en'): s
   const diff = Math.max(0, now - at)
   const min = Math.floor(diff / 60_000)
   const rtf = new Intl.RelativeTimeFormat(locale === 'fr' ? 'fr' : 'en', { numeric: 'auto' })
-  if (min < 1) return locale === 'fr' ? 'à l\'instant' : 'just now'
+  if (min < 1) return locale === 'fr' ? "à l'instant" : 'just now'
   if (min < 60) return rtf.format(-min, 'minute')
   const hours = Math.floor(min / 60)
   if (hours < 24) return rtf.format(-hours, 'hour')
@@ -16,4 +16,5 @@ export function lastOpenedLabel(at: number, now: number, locale: 'fr' | 'en'): s
 }
 
 /** The time of day, "12:03": what the sync shield says when a press has synced (change sync-ux). */
-export const clockLabel = (at: number, locale: 'fr' | 'en'): string => new Date(at).toLocaleTimeString(locale === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
+export const clockLabel = (at: number, locale: 'fr' | 'en'): string =>
+  new Date(at).toLocaleTimeString(locale === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' })

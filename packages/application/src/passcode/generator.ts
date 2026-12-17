@@ -40,20 +40,38 @@ export interface PassphraseOptions {
 
 export const MIN_LENGTH = 8
 export const MAX_LENGTH = 64
-export const DEFAULT_RANDOM: RandomOptions = { length: 20, lower: true, upper: true, digits: true, symbols: false, extended: false, excludeLookalikes: true, everyClass: true }
+export const DEFAULT_RANDOM: RandomOptions = {
+  length: 20,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: false,
+  extended: false,
+  excludeLookalikes: true,
+  everyClass: true,
+}
 export const DEFAULT_PASSPHRASE: PassphraseOptions = { words: 4, separator: '-', capitalize: false }
 
 const pick = (set: string, rnd: RandomInt) => set[rnd(set.length)]!
 const shuffle = <T>(a: T[], rnd: RandomInt): T[] => {
   // Stryker disable next-line EqualityOperator: swapping the first element with itself changes nothing
-  for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j]!, a[i]!] }
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rnd(i + 1)
+    ;[a[i], a[j]] = [a[j]!, a[i]!]
+  }
   return a
 }
 
 /** Characters of each enabled class after the look-alike filter. */
 export function classes(o: RandomOptions): string[] {
   const keep = (s: string) => (o.excludeLookalikes ? [...s].filter((c) => !LOOKALIKES.has(c)).join('') : s)
-  return [o.lower && keep(LOWER), o.upper && keep(UPPER), o.digits && keep(DIGITS), o.symbols && SYMBOLS, o.extended && EXTENDED].filter((s): s is string => !!s)
+  return [
+    o.lower && keep(LOWER),
+    o.upper && keep(UPPER),
+    o.digits && keep(DIGITS),
+    o.symbols && SYMBOLS,
+    o.extended && EXTENDED,
+  ].filter((s): s is string => !!s)
 }
 
 export function randomPasscode(rnd: RandomInt, options: Partial<RandomOptions> = {}): string {
@@ -69,7 +87,8 @@ export function randomPasscode(rnd: RandomInt, options: Partial<RandomOptions> =
 }
 
 /** A pronounceable group of consonant-vowel pairs (`bafomi`). */
-const syllables = (n: number, rnd: RandomInt) => Array.from({ length: n }, () => pick(CONSONANTS, rnd) + pick(VOWELS, rnd)).join('')
+const syllables = (n: number, rnd: RandomInt) =>
+  Array.from({ length: n }, () => pick(CONSONANTS, rnd) + pick(VOWELS, rnd)).join('')
 
 export function passphrase(rnd: RandomInt, options: Partial<PassphraseOptions> = {}): string {
   const o = { ...DEFAULT_PASSPHRASE, ...options }
@@ -101,7 +120,8 @@ export const randomBits = (o: Partial<RandomOptions> = {}): number => {
   const size = classes(opts).join('').length
   return size === 0 ? 0 : Math.round(Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, opts.length)) * Math.log2(size))
 }
-export const passphraseBits = (o: Partial<PassphraseOptions> = {}): number => Math.round((o.words ?? DEFAULT_PASSPHRASE.words) * 3 * Math.log2(CONSONANTS.length * VOWELS.length))
+export const passphraseBits = (o: Partial<PassphraseOptions> = {}): number =>
+  Math.round((o.words ?? DEFAULT_PASSPHRASE.words) * 3 * Math.log2(CONSONANTS.length * VOWELS.length))
 /** Readable style: 18 letters from the pair alphabet minus the replaced ones (conservative figure). */
 export const READABLE_BITS = 64
 
@@ -118,4 +138,5 @@ export function estimateBits(value: string): number {
 }
 
 export type Strength = 'weak' | 'fair' | 'good' | 'strong'
-export const strengthOf = (bits: number): Strength => (bits < 40 ? 'weak' : bits < 60 ? 'fair' : bits < 80 ? 'good' : 'strong')
+export const strengthOf = (bits: number): Strength =>
+  bits < 40 ? 'weak' : bits < 60 ? 'fair' : bits < 80 ? 'good' : 'strong'

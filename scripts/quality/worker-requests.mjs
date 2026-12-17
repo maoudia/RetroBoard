@@ -48,15 +48,21 @@ export function renderTable(rows) {
   return [
     line(['Page', 'Cold: requests', 'Cold: under `/_nuxt/`', 'Cold: Worker', 'Revisit: requests', 'Revisit: Worker']),
     line(['---', '---', '---', '---', '---', '---']),
-    ...rows.map((r) => line([`\`${r.page}\``, r.cold.total, r.cold.hashed, r.cold.worker, r.revisit.total, r.revisit.worker])),
+    ...rows.map((r) =>
+      line([`\`${r.page}\``, r.cold.total, r.cold.hashed, r.cold.worker, r.revisit.total, r.revisit.worker]),
+    ),
   ].join('\n')
 }
 
-const freePort = () => new Promise((resolve, reject) => {
-  const server = createServer()
-  server.once('error', reject)
-  server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)) })
-})
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = createServer()
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      server.close(() => resolve(port))
+    })
+  })
 
 async function startWorker() {
   const port = await freePort()
@@ -64,7 +70,11 @@ async function startWorker() {
   const base = `http://127.0.0.1:${port}`
   for (let i = 0; i < 240; i++) {
     if (child.exitCode !== null) throw new Error('wrangler dev exited before answering')
-    try { if ((await fetch(`${base}/healthz`)).ok) return { base, stop: () => child.kill() } } catch { /* not up yet */ }
+    try {
+      if ((await fetch(`${base}/healthz`)).ok) return { base, stop: () => child.kill() }
+    } catch {
+      /* not up yet */
+    }
     await new Promise((r) => setTimeout(r, 500))
   }
   child.kill()
@@ -76,9 +86,13 @@ async function visits(browser, base, path) {
   const context = await browser.newContext()
   const origin = new URL(base).origin
   let urls = []
-  context.on('request', (req) => { if (req.url().startsWith(origin)) urls.push(req.url()) })
+  context.on('request', (req) => {
+    if (req.url().startsWith(origin)) urls.push(req.url())
+  })
   const page = await context.newPage()
-  page.on('websocket', (ws) => { if (ws.url().replace(/^ws/, 'http').startsWith(origin)) urls.push(ws.url().replace(/^ws/, 'http')) })
+  page.on('websocket', (ws) => {
+    if (ws.url().replace(/^ws/, 'http').startsWith(origin)) urls.push(ws.url().replace(/^ws/, 'http'))
+  })
   const visit = async () => {
     urls = []
     await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
@@ -98,7 +112,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const rule = runWorkerFirst(readFileSync(config, 'utf8'))
   const worker = given ? null : await startWorker()
   const { chromium } = await import('@playwright/test')
-  const browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {})
+  const browser = await chromium.launch(
+    process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
+  )
   try {
     const rows = []
     for (const page of PAGES) {
