@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.97.0](https://github.com/maoudia/RetroBoard/compare/v1.96.0...v1.97.0) (2026-12-17)
+
+
+### Features
+
+* **poker:** export door, estimates only and the estimation report in the room (poker-in-retroboard 4.2, 4.3) ([220c681](https://github.com/maoudia/RetroBoard/commit/220c681317f3eb06e6829366163bef3eb5069533))
+* **poker:** the session model and the writers of an estimation export (poker-in-retroboard 4.1) ([b75c166](https://github.com/maoudia/RetroBoard/commit/b75c16680d6782523f91f627d01ad92dfefdb559))
+
+
+### Bug Fixes
+
+* **poker:** keep the phone bar in one row, Export reachable from the summary sheet ([31400b7](https://github.com/maoudia/RetroBoard/commit/31400b75bf34392e2a2674bee8144817336a831c))
+
+
+### Performance
+
+* **poker:** load the poker export writers and words with the first room that opens the dialog ([4b4ff94](https://github.com/maoudia/RetroBoard/commit/4b4ff94ba0dd31fcf0e301f8af4dfab023903383))
+* **poker:** poker export writers behind their own entry point, entry budget 344 kB ([23455f1](https://github.com/maoudia/RetroBoard/commit/23455f17e33e3ddeb2cb5588dad2e4f1212e4f5d))
+
 ## [1.96.0](https://github.com/maoudia/RetroBoard/compare/v1.95.1...v1.96.0) (2026-12-17)
 
 
