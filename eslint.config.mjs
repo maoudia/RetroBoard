@@ -22,7 +22,15 @@ export default withNuxt(
   {
     // Code-health budgets (change code-health-for-agents): warnings until the large files are split.
     files: ['**/*.{ts,vue,mjs}'],
-    ignores: ['**/test/**', 'tests/**', '**/*.test.ts', '**/*.spec.ts', 'apps/web/i18n/**', 'apps/web/app/i18n/**'],
+    ignores: [
+      '**/test/**',
+      'tests/**',
+      '**/*.test.ts',
+      '**/*.spec.ts',
+      'apps/web/i18n/**',
+      'apps/web/app/i18n/**',
+      'packages/i18n/src/**',
+    ],
     rules: {
       'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['warn', { max: 60, skipBlankLines: true, skipComments: true }],
