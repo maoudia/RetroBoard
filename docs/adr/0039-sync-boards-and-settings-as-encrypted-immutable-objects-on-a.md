@@ -106,3 +106,7 @@ Honest limit: the opt-in is "the script is not loaded", not a wall against XSS. 
 ## More Information
 
 OpenSpec change `user-drive-storage` (proposal, design, specs, tasks). Related: ADR-0004, ADR-0020, ADR-0029, ADR-0033, ADR-0034. Joplin specifications: <https://joplinapp.org/help/dev/spec/e2ee/> and <https://joplinapp.org/help/dev/spec/sync/>. Revisit the KDF default after the task 1.4 benchmark. The CSP path was confirmed by the task 3.1 browser test (above).
+
+## Post-quantum note (2026-12-17, appended, not a rewrite)
+
+OpenSpec change `post-quantum-encryption` (group 3, ADR-0048). Vault objects and `info.json` have a version 2: a suite byte in the object header, the header hashed with SHA-384, the object key derived with HKDF-SHA-384, `info.json` `version` 2 and `minReader` 2, so an older reader answers "newer version" instead of failing on an object. New vaults are version 2; earlier vaults and every version 1 object stay readable, and an earlier vault writes version 1 until it is upgraded on request. The vault key is symmetric (256 bits) and was never exposed to a public-key step; the recovery key of a new vault is 256 bits (task 3.2). Pairing two devices is the one public-key step, and it must carry the vault key only under a hybrid key agreement (task 3.3, open).
