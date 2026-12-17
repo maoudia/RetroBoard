@@ -23,6 +23,7 @@
         "ffmpeg",
         "ffprobe",
         "jq",
+        "openssl",
         "piper",
         "say"
       ]
