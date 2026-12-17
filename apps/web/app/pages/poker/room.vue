@@ -448,16 +448,10 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :moderator="view.steerer"
         :site="view.jiraSite"
         :field="view.estimateField"
-        @import-jira="
-          storiesOpen = false
-          importOpen = true
-        "
+        @import-jira="((storiesOpen = false), (importOpen = true))"
         @add="client?.addStory($event)"
         @paste="client?.importStories($event)"
-        @select="
-          client?.selectStory($event)
-          storiesOpen = false
-        "
+        @select="(client?.selectStory($event), (storiesOpen = false))"
         @edit="(id, t, k) => client?.editStory(id, t, k)"
         @remove="client?.removeStory($event)"
         @move="(id, to) => client?.moveStory(id, to)"

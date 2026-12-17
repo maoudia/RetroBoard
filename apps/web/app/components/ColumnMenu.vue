@@ -77,23 +77,11 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
         type="button"
         role="menuitem"
         data-testid="col-rename"
-        @click="
-          ui.editColumn(column.id)
-          close()
-        "
+        @click="(ui.editColumn(column.id), close())"
       >
         <Icon name="lucide:pencil" /> {{ t('column.rename') }}
       </button>
-      <button
-        class="dd-item"
-        type="button"
-        role="menuitem"
-        :disabled="index === 0"
-        @click="
-          move(index - 1)
-          close()
-        "
-      >
+      <button class="dd-item" type="button" role="menuitem" :disabled="index === 0" @click="(move(index - 1), close())">
         <Icon name="lucide:arrow-left" /> {{ t('column.left') }}
       </button>
       <button
@@ -101,10 +89,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
         type="button"
         role="menuitem"
         :disabled="index === count - 1"
-        @click="
-          move(index + 1)
-          close()
-        "
+        @click="(move(index + 1), close())"
       >
         <Icon name="lucide:arrow-right" /> {{ t('column.right') }}
       </button>
@@ -126,10 +111,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
             :style="{ background: `var(--note-${i - 1})` }"
             :aria-label="t('note.colorN', { n: i })"
             :data-testid="`col-colour-${column.id}-${i - 1}`"
-            @click="
-              colourAll(i - 1)
-              close()
-            "
+            @click="(colourAll(i - 1), close())"
           />
         </div>
         <button
@@ -137,10 +119,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
           type="button"
           role="menuitem"
           :data-testid="`col-turn-${column.id}`"
-          @click="
-            board.commands.setTurn(board.snapshot?.turn === column.id ? null : column.id)
-            close()
-          "
+          @click="(board.commands.setTurn(board.snapshot?.turn === column.id ? null : column.id), close())"
         >
           <Icon :name="board.snapshot?.turn === column.id ? 'lucide:lock-open' : 'lucide:scan-line'" />
           {{ t(board.snapshot?.turn === column.id ? 'turn.stop' : 'turn.open') }}
@@ -152,10 +131,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
           :disabled="visibleCount <= 1"
           :title="visibleCount <= 1 ? t('column.hide.last') : undefined"
           :data-testid="`col-hide-${column.id}`"
-          @click="
-            hide()
-            close()
-          "
+          @click="(hide(), close())"
         >
           <Icon name="lucide:eye-off" /> {{ t('column.hide') }}
         </button>
@@ -164,10 +140,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
           type="button"
           role="menuitem"
           :data-testid="`col-group-author-${column.id}`"
-          @click="
-            ask('author')
-            close()
-          "
+          @click="(ask('author'), close())"
         >
           <Icon name="lucide:users" /> {{ t('column.groupAuthor') }}
         </button>
@@ -176,10 +149,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
           type="button"
           role="menuitem"
           :data-testid="`col-group-similar-${column.id}`"
-          @click="
-            ask('similar')
-            close()
-          "
+          @click="(ask('similar'), close())"
         >
           <Icon name="lucide:sparkles" /> {{ t('column.groupSimilar') }}
         </button>
@@ -189,10 +159,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
           type="button"
           role="menuitem"
           :data-testid="`col-group-undo-${column.id}`"
-          @click="
-            undoGrouping()
-            close()
-          "
+          @click="(undoGrouping(), close())"
         >
           <Icon name="lucide:undo-2" /> {{ t('column.groupAuthor.undo') }}
         </button>
@@ -205,10 +172,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
         role="menuitem"
         :disabled="!noteCount"
         :data-testid="`col-reset-${column.id}`"
-        @click="
-          resetAsk = true
-          close()
-        "
+        @click="((resetAsk = true), close())"
       >
         <Icon name="lucide:eraser" /> {{ t('column.reset') }}
       </button>
@@ -218,10 +182,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
         role="menuitem"
         :disabled="count <= 1"
         data-testid="col-delete"
-        @click="
-          confirm = true
-          close()
-        "
+        @click="((confirm = true), close())"
       >
         <Icon name="lucide:trash" /> {{ t('column.delete') }}
       </button>

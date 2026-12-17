@@ -86,10 +86,7 @@ const reasonText = (list: Reason[]) => list.map((x) => reasonLabel(x))
               :class="{ on: minutes === tm }"
               :aria-pressed="minutes === tm"
               :data-testid="`tp-time-${tm}`"
-              @click="
-                minutes = tm
-                emit('update:minutes', tm)
-              "
+              @click="((minutes = tm), emit('update:minutes', tm))"
             >
               {{ t('timer.minutes', { n: tm }) }}
             </button>

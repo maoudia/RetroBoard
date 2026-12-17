@@ -81,14 +81,8 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
         menu
         :current="note.color"
         :more-testid="`palette-open-${note.id}`"
-        @pick="
-          board.commands.recolorNote(note.id, $event)
-          close()
-        "
-        @more="
-          ui.openPalette(note.id)
-          close()
-        "
+        @pick="(board.commands.recolorNote(note.id, $event), close())"
+        @more="(ui.openPalette(note.id), close())"
       />
       <button
         class="dd-item"
@@ -101,10 +95,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
             : t('gated.actions.closed', { phase: gate.closedBy ? t(`agenda.phase.${gate.closedBy}` as never) : '' })
         "
         :data-testid="`create-action-${note.id}`"
-        @click="
-          toAction()
-          close()
-        "
+        @click="(toAction(), close())"
       >
         <Icon name="lucide:list-checks" /> {{ t('note.toAction') }}
       </button>
@@ -114,10 +105,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
         type="button"
         role="menuitem"
         :data-testid="`freeze-${note.id}`"
-        @click="
-          note.frozen ? board.commands.unfreeze(note.id) : board.commands.freeze(note.id)
-          close()
-        "
+        @click="(note.frozen ? board.commands.unfreeze(note.id) : board.commands.freeze(note.id), close())"
       >
         <Icon :name="note.frozen ? 'lucide:flame' : 'lucide:snowflake'" />
         {{ note.frozen ? t('note.unfreeze') : t('note.freeze') }}
@@ -128,10 +116,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
         type="button"
         role="menuitem"
         :data-testid="`pin-${note.id}`"
-        @click="
-          note.pinned ? board.commands.unpin(note.id) : board.commands.pin(note.id)
-          close()
-        "
+        @click="(note.pinned ? board.commands.unpin(note.id) : board.commands.pin(note.id), close())"
       >
         <Icon :name="note.pinned ? 'lucide:pin-off' : 'lucide:pin'" />
         {{ note.pinned ? t('note.unpin') : t('note.pin') }}
@@ -142,10 +127,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
         type="button"
         role="menuitem"
         :data-testid="`zoom-${note.id}`"
-        @click="
-          openZoom(note.id, note.groupId ?? null)
-          close()
-        "
+        @click="(openZoom(note.id, note.groupId ?? null), close())"
       >
         <Icon name="lucide:zoom-in" /> {{ t('note.zoom') }}
       </button>
@@ -156,10 +138,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
         type="button"
         role="menuitem"
         :data-testid="`ungroup-${note.id}`"
-        @click="
-          board.commands.ungroupNote(note.id)
-          close()
-        "
+        @click="(board.commands.ungroupNote(note.id), close())"
       >
         <Icon name="lucide:ungroup" /> {{ t('note.ungroup') }}
       </button>
@@ -199,10 +178,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
             role="menuitem"
             :disabled="!picks.size"
             data-testid="group-bulk-go"
-            @click.stop="
-              groupPicked()
-              close()
-            "
+            @click.stop="(groupPicked(), close())"
           >
             <Icon name="lucide:group" /> {{ t('note.groupN', { n: picks.size + 1 }) }}
           </button>
@@ -216,10 +192,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
           class="dd-item"
           type="button"
           role="menuitem"
-          @click="
-            board.commands.moveNote(note.id, c.id)
-            close()
-          "
+          @click="(board.commands.moveNote(note.id, c.id), close())"
         >
           <Icon :name="`lucide:${c.icon}`" /> {{ c.title }}
         </button>
@@ -234,10 +207,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
           :disabled="!!editRight.reason"
           :title="rights.reasonText(editRight.reason)"
           :data-testid="`edit-${note.id}`"
-          @click="
-            openEdit()
-            close()
-          "
+          @click="(openEdit(), close())"
         >
           <Icon name="lucide:pencil" /> {{ t('note.edit') }}
         </button>
@@ -249,10 +219,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
           :disabled="!!unpublishRight.reason"
           :title="rights.reasonText(unpublishRight.reason)"
           :data-testid="`unpublish-${note.id}`"
-          @click="
-            unpublish.request(note.id)
-            close()
-          "
+          @click="(unpublish.request(note.id), close())"
         >
           <Icon name="lucide:undo-2" /> {{ t(note.mine ? 'note.unpublish' : 'note.unpublish.others') }}
         </button>
@@ -262,10 +229,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
           type="button"
           role="menuitem"
           :data-testid="`delete-${note.id}`"
-          @click="
-            askDelete()
-            close()
-          "
+          @click="(askDelete(), close())"
         >
           <Icon name="lucide:trash" /> {{ t('note.delete') }}
         </button>

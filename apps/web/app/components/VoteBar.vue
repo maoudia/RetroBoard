@@ -126,10 +126,7 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
             :disabled="board.locked || revealing"
             :title="t('votebar.reveal.title')"
             data-testid="reveal-all"
-            @click="
-              board.commands.revealDrafts()
-              close()
-            "
+            @click="(board.commands.revealDrafts(), close())"
           >
             <Icon name="lucide:sparkles" /> {{ t('votebar.reveal') }}
           </button>
@@ -138,10 +135,7 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
             icon="lucide:vote"
             :label="t('votebar.enabled')"
             data-testid="voting-disable"
-            @update:model-value="
-              close()
-              board.commands.updateSettings({ votingEnabled: false })
-            "
+            @update:model-value="(close(), board.commands.updateSettings({ votingEnabled: false }))"
           />
         </template>
       </Dropdown>

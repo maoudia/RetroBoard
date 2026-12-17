@@ -536,10 +536,7 @@ const saveTitle = () => {
       :title="t('options.resetVotes.title')"
       :confirm-label="t('options.resetBtn')"
       :message="t('options.resetVotes.msg')"
-      @confirm="
-        board.commands.resetVotes()
-        ui.close()
-      "
+      @confirm="(board.commands.resetVotes(), ui.close())"
     />
     <ConfirmDialog
       v-model:open="resetClockAsk"
@@ -548,10 +545,7 @@ const saveTitle = () => {
       :title="t('options.resetClock.title')"
       :confirm-label="t('options.resetBtn')"
       :message="t('options.resetClock.msg')"
-      @confirm="
-        board.commands.resetTimer(undefined, true)
-        ui.close()
-      "
+      @confirm="(board.commands.resetTimer(undefined, true), ui.close())"
     />
     <ConfirmDialog
       v-model:open="resetAsk"
@@ -560,10 +554,7 @@ const saveTitle = () => {
       :title="t('options.resetConfirm.title')"
       :confirm-label="t('options.resetConfirm.ok')"
       :message="t('options.resetConfirm.msg')"
-      @confirm="
-        board.commands.resetBoard()
-        ui.close()
-      "
+      @confirm="(board.commands.resetBoard(), ui.close())"
     />
   </BaseDialog>
 </template>

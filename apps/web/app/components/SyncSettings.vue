@@ -369,10 +369,7 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
             class="btn btn-ghost"
             type="button"
             data-testid="sync-unlock-switch"
-            @click="
-              useKey = !useKey
-              secret = ''
-            "
+            @click="((useKey = !useKey), (secret = ''))"
           >
             <Icon name="lucide:key-round" /> {{ useKey ? t('sync.unlock.password') : t('sync.unlock.recovery') }}
           </button>

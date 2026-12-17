@@ -323,10 +323,7 @@ function role(
         if (!v) handOver = null
       }
     "
-    @confirm="
-      handOver && role('role.handover', handOver)
-      handOver = null
-    "
+    @confirm="(handOver && role('role.handover', handOver), (handOver = null))"
   />
 </template>
 

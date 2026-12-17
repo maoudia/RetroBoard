@@ -165,10 +165,7 @@ const expanded = computed(() =>
             :disabled="m === 'votes' && board.countsHidden"
             :title="m === 'votes' && board.countsHidden ? t('column.sortUnavailable') : undefined"
             :data-testid="`sort-${m}-${column.id}`"
-            @click="
-              sort = m
-              close()
-            "
+            @click="((sort = m), close())"
           >
             <Icon :name="sort === m ? 'lucide:check' : 'lucide:minus'" /> {{ t(`column.sort.${m}` as never) }}
           </button>

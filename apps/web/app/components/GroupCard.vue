@@ -161,10 +161,7 @@ const touch = useTouchDrag(stackEl, {
       :style="{ '--c': `var(--note-${top.color})`, '--c2': `var(--note-${item.notes[1]?.color ?? top.color})` }"
       draggable="true"
       @animationend="snapped = false"
-      @dragstart="
-        cancelPeek()
-        onDragStart($event)
-      "
+      @dragstart="(cancelPeek(), onDragStart($event))"
       @dragend="ui.dragGroupId = null"
       @pointerenter="schedulePeek"
       @pointerleave="cancelPeek"
