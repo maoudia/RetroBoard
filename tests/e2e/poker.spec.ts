@@ -1004,10 +1004,12 @@ test('the reveal flips every card in 280 ms, all within 60 ms of each other, non
   test.setTimeout(150_000)
   const names = ['Ann', 'Bob', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal']
   const { page, others, close } = await room(browser, names)
-  // The room draws its theme's atmosphere (a seasonal snow on a slow runner takes frames from the flips): this test measures the flips, so the atmosphere is off in this tab.
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>; localStorage.setItem('retroboard:settings', JSON.stringify({ ...s, ambient: false })) })
-  await page.reload()
-  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  // The room draws its theme's atmosphere (a seasonal snow in every tab takes the frames of a slow runner): this test measures the flips, so the atmosphere is off in all eight tabs.
+  for (const tab of [page, ...others]) {
+    await tab.evaluate(() => { const s = JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}') as Record<string, unknown>; localStorage.setItem('retroboard:settings', JSON.stringify({ ...s, ambient: false })) })
+    await tab.reload()
+    await expect(tab.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  }
   const cards = ['8', '5', '5', '13', '5', '?', '5', '8']
   await pick(page, cards[0]!)
   for (const [i, p] of others.entries()) await pick(p, cards[i + 1]!)
