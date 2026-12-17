@@ -47,7 +47,7 @@ test('a created room is listed with its kind, filtered, reopened, archived and f
   })
   expect(dump).not.toContain(CANARY)
 
-  await row.getByRole('link', { name: /^Open|Ouvrir/ }).click()
+  await row.getByRole('link', { name: /^(Open|Ouvrir)/ }).click()
   await expect(library).toHaveURL(/\/poker\/room#/)
   await expect(library.getByTestId('poker-name').or(library.getByTestId('poker-status'))).toBeVisible()
 
@@ -57,7 +57,7 @@ test('a created room is listed with its kind, filtered, reopened, archived and f
   await library.getByTestId('library-archived').click()
   await expect(row).toHaveCount(1)
   await library.locator('[data-testid^="library-forget-"]').click()
-  await library.getByRole('button', { name: /^Forget|Oublier/ }).last().click()
+  await library.getByRole('button', { name: /^(Forget|Oublier)/ }).last().click()
   await expect(row).toHaveCount(0)
 })
 
