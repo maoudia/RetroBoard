@@ -6,7 +6,7 @@ import { join, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isPrivate } from './robots.mjs'
 
-/** Prerendered pages that are not content: error and service shells, and the poker pages (private, and kept out of the sitemap until its public page, task 7.1 of the change scrum-poker). */
+/** Prerendered pages that are not content: error and service shells, and the poker app pages (the start page and the room are app routes; the public page is `/scrum-poker`, task 7.1 of the change scrum-poker). */
 const SERVICE = ['/404', '/200', '/busy', '/maintenance', '/unsupported', '/poker', '/poker/room']
 
 /** `index.html` is `/`, `a.html` is `/a`, `a/index.html` is `/a/`. */

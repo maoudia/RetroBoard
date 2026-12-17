@@ -11,6 +11,7 @@ const REPO = 'https://github.com/maoudia/retroboard'
 /** The post-quantum claim is rendered only by a build that ships the suite (the claims register, docs/security/post-quantum.md). */
 const pq = POST_QUANTUM_SHIPPED
 const securityHref = computed(() => (locale.value === 'en' ? '/en/security' : '/security'))
+const pokerAboutHref = computed(() => (locale.value === 'en' ? '/en/scrum-poker' : '/scrum-poker'))
 const guideHref = computed(() => `/guide/${locale.value}/`)
 const whatsNewHref = computed(() => (locale.value === 'en' ? '/en/whats-new' : '/whats-new'))
 
@@ -284,6 +285,7 @@ onMounted(() => {
       <a :href="guideHref" data-testid="link-guide">{{ t('guide.open') }}</a>
       <a :href="whatsNewHref" data-testid="link-whats-new">{{ t('landing.whatsNew') }}</a>
       <a :href="securityHref" data-testid="link-security">{{ t('security.nav') }}</a>
+      <a :href="pokerAboutHref" data-testid="link-poker-about">{{ t('landing.kind.poker') }}</a>
       <NuxtLink to="/check" data-testid="link-check">{{ t('landing.check') }}</NuxtLink>
       <a href="https://github.com/maoudia/retroboard" rel="noopener" target="_blank">GitHub</a>
       <a href="https://github.com/maoudia/retroboard/issues/new/choose" rel="noopener" target="_blank" data-testid="link-feedback">{{ t('feedback.bug') }}</a>
