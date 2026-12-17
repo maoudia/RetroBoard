@@ -62,7 +62,9 @@ let flown = 0
 function fly(t: { name: string; emoji: string }) {
   const id = ++flown
   flying.value = [...flying.value.slice(-4), { id, ...t }]
-  setTimeout(() => { flying.value = flying.value.filter((f) => f.id !== id) }, 1_800)
+  setTimeout(() => {
+    flying.value = flying.value.filter((f) => f.id !== id)
+  }, 1_800)
 }
 /** The Export dialog (task 4.2) loads the first time it is asked for: the exporters stay out of the room's first load. */
 const ui = useUiStore()
@@ -175,7 +177,17 @@ async function startClient() {
   // A family of the gallery brings its look with it.
   const preset = deck ? presetOf(deck) : null
   client = new PokerClient({
-    ring: ring.value, name: who, deck, themeId, everyone: init?.everyone, style: preset ? { look: presetOfId(preset).look } : undefined, passcode: passcode.value ?? undefined, onThrow: fly, replica: $ports.replica ?? undefined, socketBase: base, store,
+    ring: ring.value,
+    name: who,
+    deck,
+    themeId,
+    everyone: init?.everyone,
+    style: preset ? { look: presetOfId(preset).look } : undefined,
+    passcode: passcode.value ?? undefined,
+    onThrow: fly,
+    replica: $ports.replica ?? undefined,
+    socketBase: base,
+    store,
     onChange: (v) => {
       view.value = v
       if (v.status === 'live') void listRoom(v)

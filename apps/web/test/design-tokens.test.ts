@@ -61,12 +61,20 @@ describe('design tokens', () => {
 
   it('every labelled button has an icon at the left of its label (numeric and status chips are exempt)', () => {
     const marketing = /^(components\/Landing|pages\/index\.vue)/
-    const exempt = /^(\+\d+|\{\{ n \}\}|\{\{ t\(`actions\.status\.\$\{s\}`\) \}\}|\{\{ t\('agenda\.preset', \{ n \}\) \}\}|\{\{ emoji \}\})$/
-    const bad = all.filter(({ f }) => f.endsWith('.vue') && !marketing.test(f.replace(`${root}/`, ''))).flatMap(({ f, s }) => [...s.matchAll(/<(button|NuxtLink|a)\b([^>]*?)>([\s\S]*?)<\/\1>/g)]
-      .filter((m) => /class="[^"]*\bbtn\b/.test(m[2]!) && !/<Icon|<svg/.test(m[3]!))
-      .map((m) => ({ f: f.replace(`${root}/`, ''), txt: m[3]!.replace(/\s+/g, ' ').trim() }))
-      .filter(({ txt }) => txt && !exempt.test(txt)))
-    expect(bad.map((b) => `${b.f}: ${b.txt}`), 'put <Icon name="lucide:..." /> before the label (docs/design-system.md)').toEqual([])
+    const exempt =
+      /^(\+\d+|\{\{ n \}\}|\{\{ t\(`actions\.status\.\$\{s\}`\) \}\}|\{\{ t\('agenda\.preset', \{ n \}\) \}\}|\{\{ emoji \}\})$/
+    const bad = all
+      .filter(({ f }) => f.endsWith('.vue') && !marketing.test(f.replace(`${root}/`, '')))
+      .flatMap(({ f, s }) =>
+        [...s.matchAll(/<(button|NuxtLink|a)\b([^>]*?)>([\s\S]*?)<\/\1>/g)]
+          .filter((m) => /class="[^"]*\bbtn\b/.test(m[2]!) && !/<Icon|<svg/.test(m[3]!))
+          .map((m) => ({ f: f.replace(`${root}/`, ''), txt: m[3]!.replace(/\s+/g, ' ').trim() }))
+          .filter(({ txt }) => txt && !exempt.test(txt)),
+      )
+    expect(
+      bad.map((b) => `${b.f}: ${b.txt}`),
+      'put <Icon name="lucide:..." /> before the label (docs/design-system.md)',
+    ).toEqual([])
   })
 
   it('hard-coded colours only shrink: no component gets a new hex colour (docs/design-system.md, section 2)', () => {

@@ -543,7 +543,10 @@ export class PokerClient {
       }, PING_MS)
       return
     }
-    if (frame.t === 'eph') { await this.onThrown(frame.env); return }
+    if (frame.t === 'eph') {
+      await this.onThrown(frame.env)
+      return
+    }
     if (frame.t === 'hist' || frame.t === 'env') {
       for (const env of frame.envs) {
         if (frame.t === 'hist') this.fromRelay.add(env.id)
@@ -692,11 +695,25 @@ export class PokerClient {
   /** Throws an emoji of the fixed list at the table: a live frame sealed with the room key, not an event (nothing is signed, logged or kept). */
   async throwEmoji(emoji: string): Promise<void> {
     const now = Date.now()
-    if (!(THROW_EMOJI as readonly string[]).includes(emoji) || this.ws?.readyState !== 1 || !this.seat || now - this.lastThrow < THROW_GAP_MS) return
+    if (
+      !(THROW_EMOJI as readonly string[]).includes(emoji) ||
+      this.ws?.readyState !== 1 ||
+      !this.seat ||
+      now - this.lastThrow < THROW_GAP_MS
+    )
+      return
     this.lastThrow = now
-    const head = { v: PROTOCOL_VERSION, room: this.o.ring.roomId, id: ulid(), hlc: this.clock.tick(this.log.lastAt) } as const
+    const head = {
+      v: PROTOCOL_VERSION,
+      room: this.o.ring.roomId,
+      id: ulid(),
+      hlc: this.clock.tick(this.log.lastAt),
+    } as const
     const body = JSON.stringify({ t: 'throw', key: this.me, emoji })
-    this.send({ t: 'eph', env: { ...head, ct: toBase64Url(await seal(this.contentKey, utf8(body), utf8(envelopeAad(head)))) } })
+    this.send({
+      t: 'eph',
+      env: { ...head, ct: toBase64Url(await seal(this.contentKey, utf8(body), utf8(envelopeAad(head)))) },
+    })
     this.o.onThrow?.({ name: this.seat.name, emoji })
   }
 
@@ -704,10 +721,14 @@ export class PokerClient {
     const head = parseEnvelope(env)
     if (!head || head.room !== this.o.ring.roomId) return
     const ct = fromBase64Url(head.ct)
-    const plain = ct && await open(this.contentKey, ct, utf8(envelopeAad(head)))
+    const plain = ct && (await open(this.contentKey, ct, utf8(envelopeAad(head))))
     if (!plain) return
     let raw: unknown
-    try { raw = JSON.parse(fromUtf8(plain)) } catch { return }
+    try {
+      raw = JSON.parse(fromUtf8(plain))
+    } catch {
+      return
+    }
     const thrown = parseThrow(raw)
     const seat = thrown ? this.ledger.poker?.seats.find((x) => x.key === thrown.key) : undefined
     if (thrown && seat && seat.key !== this.me) this.o.onThrow?.({ name: seat.name, emoji: thrown.emoji })

@@ -112,7 +112,18 @@ export default defineNuxtConfig({
   // prerendered with its content (ADR-0038) so the first paint comes from the HTML, before any script; every
   // other route stays a client-rendered shell (a board needs the browser: crypto, storage, sockets).
   ssr: true,
-  routeRules: { '/**': { ssr: false }, '/': { ssr: true }, '/formats/**': { ssr: true }, '/en/formats/**': { ssr: true }, '/whats-new': { ssr: true }, '/en/whats-new': { ssr: true }, '/security': { ssr: true }, '/en/security': { ssr: true }, '/scrum-poker': { ssr: true }, '/en/scrum-poker': { ssr: true } },
+  routeRules: {
+    '/**': { ssr: false },
+    '/': { ssr: true },
+    '/formats/**': { ssr: true },
+    '/en/formats/**': { ssr: true },
+    '/whats-new': { ssr: true },
+    '/en/whats-new': { ssr: true },
+    '/security': { ssr: true },
+    '/en/security': { ssr: true },
+    '/scrum-poker': { ssr: true },
+    '/en/scrum-poker': { ssr: true },
+  },
   devtools: { enabled: false },
   modules: ['@pinia/nuxt', '@nuxt/icon', '@nuxt/eslint'],
   css: [
