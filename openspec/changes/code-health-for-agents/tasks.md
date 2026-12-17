@@ -22,5 +22,5 @@
 
 ## 5. Agent contract
 
-- [ ] 5.1 AGENTS.md single entry point; verify docs check
-- [ ] 5.2 Issue template agent-task and the `agent:ready` rule; verify docs check
+- [x] 5.1 AGENTS.md single entry point; verify docs check
+- [x] 5.2 Issue template agent-task and the `agent:ready` rule; verify docs check
