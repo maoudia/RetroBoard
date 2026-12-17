@@ -113,22 +113,11 @@ onBeforeUnmount(holdEnd)
         type="button"
         :disabled="action === 'none'"
         data-testid="sync-menu-now"
-        @click="
-          close()
-          syncNow()
-        "
+        @click="(close(), syncNow())"
       >
         <Icon name="lucide:refresh-cw" /> {{ t('sync.now') }}
       </button>
-      <button
-        class="item"
-        type="button"
-        data-testid="sync-menu-settings"
-        @click="
-          close()
-          ui.open('sync')
-        "
-      >
+      <button class="item" type="button" data-testid="sync-menu-settings" @click="(close(), ui.open('sync'))">
         <Icon name="lucide:settings" /> {{ vault.connected ? t('sync.menu.settings') : t('sync.shield.start') }}
       </button>
     </template>

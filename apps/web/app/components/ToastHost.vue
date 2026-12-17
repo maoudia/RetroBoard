@@ -28,10 +28,7 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
           class="act"
           type="button"
           :data-testid="x.action.testid"
-          @click="
-            x.action.run()
-            dismiss(x.id)
-          "
+          @click="(x.action.run(), dismiss(x.id))"
         >
           {{ x.action.label }}
         </button>

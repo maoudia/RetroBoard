@@ -49,10 +49,7 @@ function filter(close: () => void) {
             type="button"
             :disabled="!board.redoDepth"
             data-testid="btn-redo"
-            @click="
-              runUndo(true)
-              done(close)
-            "
+            @click="(runUndo(true), done(close))"
           >
             <Icon name="lucide:redo-2" class="ico" /><span>{{ t('redo.title') }}</span>
           </button>
@@ -72,10 +69,7 @@ function filter(close: () => void) {
             type="button"
             :aria-pressed="!layout.writingHidden"
             data-testid="btn-writing"
-            @click="
-              layout.setWritingHidden(!layout.writingHidden)
-              done(close)
-            "
+            @click="(layout.setWritingHidden(!layout.writingHidden), done(close))"
           >
             <Icon :name="layout.writingHidden ? 'lucide:pencil' : 'lucide:pencil-off'" class="ico" /><span>{{
               t(layout.writingHidden ? 'toolbar.writing.show' : 'toolbar.writing.hide')

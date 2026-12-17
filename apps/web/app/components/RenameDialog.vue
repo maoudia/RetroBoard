@@ -21,14 +21,7 @@ const who = computed(() => props.name ?? t('common.anonymous'))
     width="440px"
     @update:open="emit('update:open', $event)"
   >
-    <form
-      id="rename-form"
-      class="form"
-      @submit.prevent="
-        emit('save', value.trim())
-        emit('update:open', false)
-      "
-    >
+    <form id="rename-form" class="form" @submit.prevent="(emit('save', value.trim()), emit('update:open', false))">
       <p class="muted">{{ t('roles.rename.intro') }}</p>
       <input
         v-model="value"

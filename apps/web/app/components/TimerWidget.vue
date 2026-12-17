@@ -99,10 +99,7 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
           class="dd-item"
           type="button"
           role="menuitem"
-          @click="
-            reset(m)
-            close()
-          "
+          @click="(reset(m), close())"
         >
           {{ t('timer.minutes', { n: m }) }}
         </button>

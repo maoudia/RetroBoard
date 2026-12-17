@@ -228,10 +228,7 @@ async function wipe() {
         :label="t('profile.showName')"
         :hint="t('profile.showName.hint')"
         data-testid="profile-show"
-        @update:model-value="
-          touched = true
-          saveIdentity()
-        "
+        @update:model-value="((touched = true), saveIdentity())"
       />
       <div class="seen" data-testid="profile-seen">
         <strong id="seen-label">{{ t('profile.seen') }}</strong>

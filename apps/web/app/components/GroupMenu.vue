@@ -31,10 +31,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
           type="button"
           role="menuitem"
           :data-testid="`gmenu-open-${id}`"
-          @click="
-            acts.open()
-            close()
-          "
+          @click="(acts.open(), close())"
         >
           <Icon name="lucide:layers" /> {{ t('group.open') }}
         </button>
@@ -44,10 +41,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
           type="button"
           role="menuitem"
           :data-testid="`gmenu-rename-${id}`"
-          @click="
-            acts.rename()
-            close()
-          "
+          @click="(acts.rename(), close())"
         >
           <Icon name="lucide:pencil" /> {{ t('group.rename') }}
         </button>
@@ -57,14 +51,8 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
           :current="item.notes[0]?.color ?? null"
           :swatch-testid="`gmenu-color-${id}`"
           :more-testid="`gmenu-palette-${id}`"
-          @pick="
-            acts.recolor($event)
-            close()
-          "
-          @more="
-            acts.morePalette()
-            close()
-          "
+          @pick="(acts.recolor($event), close())"
+          @more="(acts.morePalette(), close())"
         />
         <button
           v-if="acts.has('toAction')"
@@ -74,10 +62,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
           :disabled="!!acts.actionTitle.value"
           :title="acts.actionTitle.value"
           :data-testid="`gmenu-action-${id}`"
-          @click="
-            acts.toAction()
-            close()
-          "
+          @click="(acts.toAction(), close())"
         >
           <Icon name="lucide:list-checks" /> {{ t('note.toAction') }}
         </button>
@@ -87,10 +72,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
           type="button"
           role="menuitem"
           :data-testid="`gmenu-pin-${id}`"
-          @click="
-            acts.togglePin()
-            close()
-          "
+          @click="(acts.togglePin(), close())"
         >
           <Icon :name="item.group.pinned ? 'lucide:pin-off' : 'lucide:pin'" />
           {{ item.group.pinned ? t('note.unpin') : t('note.pin') }}
@@ -101,10 +83,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
           type="button"
           role="menuitem"
           :data-testid="`gmenu-freeze-${id}`"
-          @click="
-            acts.toggleFreeze()
-            close()
-          "
+          @click="(acts.toggleFreeze(), close())"
         >
           <Icon :name="item.group.frozen ? 'lucide:flame' : 'lucide:snowflake'" />
           {{ item.group.frozen ? t('note.unfreeze') : t('note.freeze') }}
@@ -118,10 +97,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
             type="button"
             role="menuitem"
             :data-testid="`gmenu-move-${id}-${c.id}`"
-            @click="
-              acts.moveTo(c.id)
-              close()
-            "
+            @click="(acts.moveTo(c.id), close())"
           >
             <Icon :name="`lucide:${c.icon}`" /> {{ c.title }}
           </button>
@@ -135,10 +111,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
             type="button"
             role="menuitem"
             :data-testid="`gmenu-merge-${id}-${o.group.id}`"
-            @click="
-              acts.mergeInto(o.group.id)
-              close()
-            "
+            @click="(acts.mergeInto(o.group.id), close())"
           >
             <Icon name="lucide:combine" /> {{ clip(o.title) }} ({{ o.notes.length }})
           </button>
@@ -152,10 +125,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
             :disabled="item.group.frozen"
             :title="item.group.frozen ? t('error.frozen') : undefined"
             :data-testid="`gmenu-dissolve-${id}`"
-            @click="
-              acts.dissolve()
-              close()
-            "
+            @click="(acts.dissolve(), close())"
           >
             <Icon name="lucide:ungroup" /> {{ t('group.dissolve') }}
           </button>

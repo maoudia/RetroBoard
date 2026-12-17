@@ -101,10 +101,7 @@ function cancel() {
           class="btn btn-ghost btn-sm"
           type="button"
           data-testid="sync-file-switch"
-          @click="
-            useKey = !useKey
-            secret = ''
-          "
+          @click="((useKey = !useKey), (secret = ''))"
         >
           <Icon name="lucide:key-round" /> {{ useKey ? t('sync.unlock.password') : t('sync.unlock.recovery') }}
         </button>

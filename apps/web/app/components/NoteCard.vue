@@ -93,10 +93,7 @@ function onDrop() {
     :style="{ '--c': `var(--note-${note.color})`, '--tilt': tilt }"
     :draggable="!board.locked && !note.frozen"
     @dragstart="onDragStart"
-    @dragend="
-      ui.dragNoteId = null
-      over = false
-    "
+    @dragend="((ui.dragNoteId = null), (over = false))"
     @dragover.prevent="over = !!ui.dragNoteId && ui.dragNoteId !== note.id"
     @dragleave="over = false"
     @drop.prevent.stop="onDrop"

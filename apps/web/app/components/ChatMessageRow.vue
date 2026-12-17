@@ -180,10 +180,7 @@ const up = () => clearTimeout(press)
             role="menuitem"
             :disabled="resting"
             :data-testid="`chat-edit-${id}-item`"
-            @click="
-              close()
-              startEdit()
-            "
+            @click="(close(), startEdit())"
           >
             <Icon name="lucide:pencil" /> {{ t('chat.msg.edit') }}
           </button>
@@ -194,10 +191,7 @@ const up = () => clearTimeout(press)
             role="menuitem"
             :disabled="resting"
             :data-testid="`chat-delete-${id}`"
-            @click="
-              close()
-              remove()
-            "
+            @click="(close(), remove())"
           >
             <Icon name="lucide:trash" /> {{ t('chat.msg.delete') }}
           </button>

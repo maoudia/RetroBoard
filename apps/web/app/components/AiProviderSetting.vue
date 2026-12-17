@@ -56,10 +56,7 @@ function pick(id: (typeof IDS)[number]) {
         :placeholder="LOCAL_URL_DEFAULT"
         :aria-invalid="!urlOk"
         data-testid="ai-url"
-        @change="
-          settings.patch({ aiUrl: ($event.target as HTMLInputElement).value.trim() })
-          check()
-        "
+        @change="(settings.patch({ aiUrl: ($event.target as HTMLInputElement).value.trim() }), check())"
       />
     </label>
     <p v-if="!urlOk" class="warn" role="alert" data-testid="ai-url-error">{{ t('profile.ai.url.invalid') }}</p>

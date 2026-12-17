@@ -29,10 +29,7 @@ const n = computed(() => board.hiddenColumns.length)
             type="button"
             role="menuitem"
             :data-testid="`show-col-${c.id}`"
-            @click="
-              board.commands.showColumn(c.id)
-              close()
-            "
+            @click="(board.commands.showColumn(c.id), close())"
           >
             <Icon name="lucide:eye" /> {{ t('column.show', { title: c.title }) }}
           </button>
@@ -45,10 +42,7 @@ const n = computed(() => board.hiddenColumns.length)
             type="button"
             role="menuitem"
             data-testid="show-all-columns"
-            @click="
-              board.commands.showColumn(null)
-              close()
-            "
+            @click="(board.commands.showColumn(null), close())"
           >
             <Icon name="lucide:eye" /> {{ t('column.showAll') }}
           </button>

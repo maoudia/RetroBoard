@@ -30,10 +30,7 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; confirm: [] }>()
         :class="danger ? 'btn-danger' : 'btn-primary'"
         type="button"
         data-testid="confirm"
-        @click="
-          emit('confirm')
-          emit('update:open', false)
-        "
+        @click="(emit('confirm'), emit('update:open', false))"
       >
         <Icon :name="confirmIcon ?? (danger ? 'lucide:trash' : 'lucide:check')" />
         {{ confirmLabel ?? t('common.confirm') }}

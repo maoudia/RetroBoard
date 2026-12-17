@@ -76,10 +76,7 @@ const emit = defineEmits<{
           class="btn"
           data-testid="poker-pass"
           :data-name="seat.name"
-          @click="
-            emit('transfer', seat.key)
-            emit('update:open', false)
-          "
+          @click="(emit('transfer', seat.key), emit('update:open', false))"
         >
           <Icon name="lucide:crown" /> {{ pt('poker.roles.pass', { name: seat.name }) }}
         </button>
