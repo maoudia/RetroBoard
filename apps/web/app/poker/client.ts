@@ -108,6 +108,8 @@ export interface PokerClientOptions {
   readonly style?: DeckStyle
   /** The theme of the room, written by the moderator after the genesis and the deck (change poker-in-retroboard, S2). */
   readonly themeId?: string
+  /** "Everyone moderates" from the creation page, written with the deck. */
+  readonly everyone?: boolean
   /** The passcode of a protected room: the content key depends on it. A wrong one shows as the `locked` status. */
   readonly passcode?: string
   /** Base of the socket URL (`ws://host`), without path. */
@@ -456,7 +458,7 @@ export class PokerClient {
     if (!this.secret || this.me !== this.ledger.lead || poker.rounds.length > 0) return
     if (this.o.deck && !this.sent.has('settings')) {
       this.sent.add('settings')
-      await this.send_({ t: 'settings.update', deck: [...this.o.deck] })
+      await this.send_({ t: 'settings.update', deck: [...this.o.deck], ...(this.o.everyone ? { everyone: true } : {}) })
       if (this.o.style) await this.send_({ t: 'deck.style', ...this.o.style })
     }
     if (this.o.themeId && !this.sent.has('theme')) { this.sent.add('theme'); await this.send_({ t: 'room.theme', themeId: this.o.themeId }) }

@@ -12,7 +12,7 @@ export async function room(browser: Browser, names: readonly string[], start?: (
   const errors: string[] = []
   for (const p of pages) { p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) }) }
   const [first] = pages as [Page, ...Page[]]
-  await first.goto('/poker')
+  await first.goto('/new?kind=poker')
   await start?.(first)
   await first.getByTestId('poker-start-action').click()
   await first.getByTestId('poker-name').fill(names[0]!)

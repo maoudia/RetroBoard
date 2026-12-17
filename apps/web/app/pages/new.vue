@@ -14,6 +14,13 @@ const theme = useThemeStore()
 useSetupAgentTools()
 const settings = useSettingsStore()
 const router = useRouter()
+/** `?kind=poker` creates an estimation room instead of a board (change poker-in-retroboard, S3); the form is a lazy chunk. */
+const kindRoute = useRoute()
+// Read once mounted: the page is prerendered as the retro form, and the first client render must match it.
+const estimating = ref(false)
+onMounted(() => { estimating.value = kindRoute.query.kind === 'poker' })
+watch(() => kindRoute.query.kind, (k) => { estimating.value = k === 'poker' })
+const PokerStart = defineAsyncComponent(() => import('~/components/poker/PokerStart.vue'))
 const recents = useRecentsStore()
 const advanced = computed(() => settings.s.uiMode === 'advanced')
 useHead({ title: computed(() => t('new.pageTitle')) })
@@ -130,7 +137,8 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
 </script>
 
 <template>
-  <div class="new">
+  <PokerStart v-if="estimating" />
+  <div v-else class="new">
     <AmbientLayer />
     <header class="top">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> RetroBoard</NuxtLink>
@@ -138,6 +146,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
     </header>
     <main class="wrap">
       <h1 data-testid="new-title">{{ t('new.title') }}</h1>
+      <KindSwitch kind="retro" />
       <p class="lede">{{ themeText(theme.theme).hero }}</p>
       <div class="modebar">
         <p class="muted small" :data-testid="advanced ? 'new-advanced-note' : 'new-simple-note'">{{ t(advanced ? 'new.advanced.note' : 'new.simple.note') }}</p>

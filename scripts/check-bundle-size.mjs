@@ -112,7 +112,9 @@ const OPT_IN = [/initializeWebModelContext/]
 // the cluster panel (marker: its recolour test id) is lazy too, fetched when a cluster is first opened.
 // 2026-12-11, poker-deck-studio: the poker room and start pages are lazy routes fetched only when a poker link is opened (marker: the sessionStorage
 // key of the remembered deck), so they are reported and not counted.
-const OPT_IN_SMALL = [/retroboard:oauth:/, /retroboard-vault-/, /derivation-failed/, /palette-more/, /cluster-recolor/, /retroboard:poker:deck:/]
+// 2026-12-17, poker-in-retroboard: the hand-off key of the deck is gone (the creation page writes `retroboard:init:<roomId>`, which the board page reads too), so the
+// poker chunks are told apart by their own markers: the room page (the key of the remembered name), the creation form (its "everyone moderates" test id) and /poker.
+const OPT_IN_SMALL = [/retroboard:oauth:/, /retroboard-vault-/, /derivation-failed/, /palette-more/, /cluster-recolor/, /retroboard:poker:name/, /poker-start-everyone/, /poker-public/]
 
 const assets = join(dir, '_nuxt')
 const html = readFileSync(join(dir, 'index.html'), 'utf8')

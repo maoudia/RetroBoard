@@ -1,7 +1,7 @@
 /**
  * Strings of the Scrum Poker pages (change scrum-poker). They live next to the pages and not in the shared dictionaries: the poker pages are
  * lazy routes, so these strings load with them and the landing page and the board pay for none of them (the shared dictionaries are inside
- * the entry budget of every page). Only the entry labels of the landing page and the menus (`poker.entry*`) are shared.
+ * the entry budget of every page). Only the entry labels of the landing page and the menus (`poker.entry.beta`, the Beta tag) are shared.
  * French is the source language; `apps/web/test/poker-client.test.ts` keeps the two in step.
  */
 import { CUP_CARD, SPECIAL_CARDS } from '@retroboard/application'
@@ -135,13 +135,6 @@ export const pokerFr = {
   'poker.hint.holder': 'Seul l’appareil qui a ouvert le tour peut le révéler.',
   'poker.hint.watching': 'Vous observez : la salle a déjà 20 votants.',
   'poker.passcode.toggle': 'Protéger la salle par un code',
-  'poker.passcode.hint': 'Chaque personne saisit ce code en plus du lien. Notez-le : il n’est pas dans le lien.',
-  'poker.passcode.value': 'Code de la salle',
-  'poker.passcode.title': 'Cette salle est protégée',
-  'poker.passcode.intro': 'Saisissez le code transmis par l’animateur. Il ne quitte jamais votre navigateur : il déverrouille la clé de chiffrement.',
-  'poker.passcode.label': 'Code',
-  'poker.passcode.wrong': 'Ce code n’ouvre pas la salle. Vérifiez-le et réessayez.',
-  'poker.passcode.submit': 'Déverrouiller',
   'poker.passcode.copy': 'Copier le code',
   'poker.passcode.copied': 'Code copié',
   'poker.rhythm.title': 'Rythme des tours',
@@ -157,6 +150,7 @@ export const pokerFr = {
   'poker.roles.open': 'Rôles',
   'poker.roles.title': 'Animation de la salle',
   'poker.theme.title': 'Thème de la salle',
+  'poker.start.options': 'Choisir le jeu et les options',
   'poker.roles.everyone': 'Tout le monde anime',
   'poker.roles.everyoneHint': 'Chacun peut ouvrir un tour et choisir l’estimation. Seule la personne qui a ouvert un tour peut le révéler.',
   'poker.roles.pass': 'Passer le rôle à {name}',
@@ -370,13 +364,6 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.hint.holder': 'Only the device that opened the round can reveal it.',
   'poker.hint.watching': 'You are watching: the room already has 20 voters.',
   'poker.passcode.toggle': 'Protect the room with a passcode',
-  'poker.passcode.hint': 'Each person types this passcode as well as using the link. Write it down: it is not in the link.',
-  'poker.passcode.value': 'Room passcode',
-  'poker.passcode.title': 'This room is protected',
-  'poker.passcode.intro': 'Enter the passcode the moderator shared with you. It never leaves your browser: it unlocks the encryption key.',
-  'poker.passcode.label': 'Passcode',
-  'poker.passcode.wrong': 'This passcode does not open the room. Check it and try again.',
-  'poker.passcode.submit': 'Unlock',
   'poker.passcode.copy': 'Copy passcode',
   'poker.passcode.copied': 'Passcode copied',
   'poker.rhythm.title': 'Pace of the rounds',
@@ -392,6 +379,7 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.roles.open': 'Roles',
   'poker.roles.title': 'Moderating the room',
   'poker.theme.title': 'Room theme',
+  'poker.start.options': 'Choose the deck and options',
   'poker.roles.everyone': 'Everyone moderates',
   'poker.roles.everyoneHint': 'Anyone can open a round and keep the estimate. Only the person who opened a round can reveal it.',
   'poker.roles.pass': 'Pass the role to {name}',

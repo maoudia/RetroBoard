@@ -15,7 +15,7 @@ async function twoPeople(browser: import('@playwright/test').Browser) {
   const [a, b] = await Promise.all(contexts.map((c) => c.newPage()))
   const errors: string[] = []
   for (const p of [a!, b!]) { p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) }) }
-  await a!.goto('/poker')
+  await a!.goto('/new?kind=poker')
   await a!.getByTestId('poker-start-action').click()
   await a!.getByTestId('poker-name').fill('Ann')
   await a!.getByTestId('poker-name-join').click()

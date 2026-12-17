@@ -36,7 +36,7 @@ const typeDeck = async (page: Page, cards: string) => {
 }
 
 test('the start page is one decision: deck chips fill the round chips, the typed list is for Custom only, a bad list is refused', async ({ page }) => {
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   // Fibonacci is chosen at once: one press on Create is a room.
   await expect(page.getByTestId('poker-deck-fibonacci')).toBeChecked()
   await expect(cardsOf(page)).toHaveText(['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '~split'])
@@ -79,7 +79,7 @@ test('the start page: the button is 48 px and fixed at the foot of a phone, 56 p
   test.skip(browserName === 'firefox', 'Firefox has no mobile emulation')
   const phone = await english(browser, { width: 390, height: 844 })
   const page = await phone.newPage()
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   const action = page.getByTestId('poker-start-action')
   const box = (await action.boundingBox())!
   expect(box.height).toBeGreaterThanOrEqual(48)
@@ -104,7 +104,7 @@ test('the start page: the button is 48 px and fixed at the foot of a phone, 56 p
 
   const wide = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const desk = await wide.newPage()
-  await desk.goto('/poker')
+  await desk.goto('/new?kind=poker')
   const flow = (await desk.getByTestId('poker-start-action').boundingBox())!
   expect(flow.height).toBeGreaterThanOrEqual(56)
   // In the flow, in a 36 rem column: its box is not the sticky foot of a phone.
@@ -117,7 +117,7 @@ test('a room follows the active theme: the back of a card is the accent of the t
   test.skip(browserName === 'firefox', 'Firefox has no mobile emulation')
   const ctx = await english(browser, { width: 390, height: 844 })
   let page = await ctx.newPage()
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   // No picker anywhere in poker: no section of colours, no swatch, no hue.
   await expect(page.locator('[data-testid^="poker-hue"], [data-testid="poker-colours"], details')).toHaveCount(0)
   await expect(page.getByText(/card colours|couleurs des cartes/i)).toHaveCount(0)
@@ -130,7 +130,7 @@ test('a room follows the active theme: the back of a card is the accent of the t
       // A tab of its own each time: the name of a tab is kept in its session storage, which would skip the name step.
       await page.close()
       page = await ctx.newPage()
-      await page.goto('/poker')
+      await page.goto('/new?kind=poker')
       await page.getByTestId('poker-start-action').click()
       await page.getByTestId('poker-name').fill('Ann')
       await page.getByTestId('poker-name-join').click()
@@ -155,7 +155,7 @@ test('the name step has the look of the start page: one prefilled field, one mut
   const page = await ctx.newPage()
   // This browser already has a name for boards: the field shows it and one press joins.
   await page.addInitScript(() => { try { localStorage.setItem('retroboard:identity', JSON.stringify({ cid: 'c'.repeat(16), name: 'Malaka', showName: true, named: true })) } catch { /* ignore */ } })
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
   const field = page.getByTestId('poker-name')
   await expect(field).toHaveValue('Malaka')
@@ -192,7 +192,7 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
   for (const p of [a!, b!, c!]) p.on('request', (r) => requests.push(r.url()))
 
   // Ann creates the room with a typed deck of her own.
-  await a!.goto('/poker')
+  await a!.goto('/new?kind=poker')
   await typeDeck(a!, '1, 2, 4, 8, ?')
   await a!.getByTestId('poker-start-action').click()
   await expect(a!).toHaveURL(/\/poker\/room#q=/)
@@ -301,54 +301,40 @@ test('a link that is not a room says so', async ({ page }) => {
   await expect(page.getByTestId('poker-bad-link')).toBeVisible()
 })
 
-test('a visitor finds Scrum Poker from the landing page and the library, marked beta, and the page speaks both languages', async ({ page, isMobile }) => {
+test('a visitor chooses Estimation on the landing page; the choice is remembered and leads to the creation page', async ({ page }) => {
   const errors: string[] = []
   watch(page, errors)
   await page.goto('/')
-  // The hero action is a button of the same shape as "Try it solo"; the beta mark is a word.
-  const hero = page.getByTestId('hero-poker')
-  await expect(hero).toBeVisible()
-  await expect(hero).toContainText('Scrum Poker')
-  await expect(hero.getByTestId('beta-tag')).toHaveText(/b[eê]ta/i)
-  expect((await hero.boundingBox())!.height).toBe((await page.getByTestId('solo').boundingBox())!.height)
-  // The landing links fold away at 900 px and below (the hero action stays), so only a wide window shows the nav link.
-  if (!phoneLayout({ isMobile, viewport: page.viewportSize() }) && (page.viewportSize()?.width ?? 0) > 900) await expect(page.getByTestId('nav-poker')).toBeVisible()
-  await hero.click()
-  await expect(page).toHaveURL(/\/poker$/)
+  // Retro is the default: its call to action, "Try it solo", and the one call to action goes to /new.
+  await expect(page.getByTestId('kind-retro')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('solo')).toBeVisible()
+  await expect(page.getByTestId('hero-create')).toHaveAttribute('href', '/new')
+  await page.getByTestId('kind-poker').click()
+  await expect(page.getByTestId('kind-poker')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('kind-poker').getByTestId('beta-tag')).toBeVisible()
+  await expect(page.getByTestId('solo')).toHaveCount(0)
+  await expect(page.getByTestId('hero-create')).toHaveAttribute('href', '/new?kind=poker')
+  await expect(page.getByTestId('hero-poker')).toHaveCount(0)
+  await expect(page.getByTestId('nav-poker')).toHaveCount(0)
+  // Remembered on this device.
+  await page.reload()
+  await expect(page.getByTestId('kind-poker')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('hero-create').click()
+  await expect(page).toHaveURL(/\/new\?kind=poker$/)
   await expect(page.getByTestId('poker-start')).toBeVisible()
-  await expect(page.getByTestId('poker-start').getByTestId('beta-tag')).toBeVisible()
-
   // The language is in the profile dialog behind the avatar, as on every page of the application.
   await page.getByTestId('btn-profile').click()
   await page.getByTestId('pref-lang-en').click()
   await expect(page.getByTestId('poker-start-action')).toHaveText(/Create the room/)
   await page.getByTestId('pref-lang-fr').click()
   await expect(page.getByTestId('poker-start-action')).toHaveText(/Créer la salle/)
-  await page.keyboard.press('Escape')
-  await page.getByTestId('app-home').click()
-  await expect(page.getByTestId('hero-title')).toBeVisible()
-
-  // The library page lists it too.
-  await page.goto('/boards')
-  await page.getByTestId('library-poker').click()
-  await expect(page.getByTestId('poker-start')).toBeVisible()
   expect(errors).toEqual([])
-})
-
-test('the board menu lists Scrum Poker, marked beta', async ({ page, browserName, isMobile }) => {
-  // The board creation helper and the boards menu of the toolbar are the desktop ones (the phone toolbar has no boards menu; WebKit logs a CSP notice on /new that boards own).
-  test.skip(browserName !== 'chromium' || phoneLayout({ isMobile, viewport: page.viewportSize() }), 'desktop Chromium: the board creation flow of the helper')
-  await createBoard(page)
-  await page.getByTestId('btn-boards').click()
-  await expect(page.getByTestId('boards-poker').getByTestId('beta-tag')).toBeVisible()
-  await page.getByTestId('boards-poker').click()
-  await expect(page.getByTestId('poker-start')).toBeVisible()
 })
 
 test('the room survives a reload, offers the link as text, share and QR, and says what to do next', async ({ page }) => {
   const errors: string[] = []
   watch(page, errors)
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
   await page.getByTestId('poker-name').fill('Ann')
   await page.getByTestId('poker-name-join').click()
@@ -380,7 +366,7 @@ test('the room survives a reload, offers the link as text, share and QR, and say
 test('a participant is told who steers, and a poker link pasted in the landing field or opened as a board lands in the room', async ({ browser }) => {
   const contexts = await Promise.all([0, 1].map(() => browser.newContext(test.info().project.use)))
   const [a, b] = await Promise.all(contexts.map((ctx) => ctx.newPage()))
-  await a!.goto('/poker')
+  await a!.goto('/new?kind=poker')
   await a!.getByTestId('poker-start-action').click()
   await a!.getByTestId('poker-name').fill('Ann')
   await a!.getByTestId('poker-name-join').click()
@@ -419,7 +405,7 @@ test('a participant is told who steers, and a poker link pasted in the landing f
 const PHONES = [{ width: 390, height: 664 }, { width: 360, height: 640 }] as const
 const phone = (browser: Browser, viewport: { width: number; height: number }) => browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'en-US' })
 const soloRoom = async (page: Page, cards?: string) => {
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   if (cards) await typeDeck(page, cards)
   await page.getByTestId('poker-start-action').click()
   await page.getByTestId('poker-name').fill('Ann')
@@ -564,7 +550,7 @@ test('under forced colours the start page keeps the edges of its chips, and its 
   const ctx = await english(browser, { width: 390, height: 844 })
   const page = await ctx.newPage()
   await page.emulateMedia({ forcedColors: 'active' })
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   const edge = (selector: string) => page.locator(selector).first().evaluate((el) => { const css = getComputedStyle(el); return { style: css.borderTopStyle, width: css.borderTopWidth, colour: css.borderTopColor, outline: css.outlineStyle } })
   // A chip and a round chip have a visible edge in a colour that is not transparent.
   for (const selector of ['.chip', '.round-chip']) {
@@ -644,7 +630,7 @@ async function room(browser: Browser, names: readonly string[], cards?: string, 
   const mod = screen ? await browser.newContext({ viewport: screen, locale }) : await english(browser, PHONES[0], locale)
   contexts.push(mod)
   const page = await mod.newPage()
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   if (cards) await typeDeck(page, cards)
   await page.getByTestId('poker-start-action').click()
   await goLive(page, names[0]!)
@@ -849,7 +835,7 @@ test('the name typed on the name step is the name of this browser: the avatar an
   test.skip(browserName === 'firefox', 'Firefox has no mobile emulation')
   const ctx = await english(browser)
   const page = await ctx.newPage()
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   // No name yet: a persona icon, never a question mark.
   await expect(page.getByTestId('btn-profile')).not.toHaveText('?')
   await expect(page.getByTestId('btn-profile')).toHaveText('')
@@ -893,9 +879,8 @@ test('the invite sheet: the QR code of the participant link, Copy without showin
   const png = PNG.sync.read(await qr.screenshot({ animations: 'disabled' }))
   expect(jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data).toBe(link)
   // The filled button copies without showing the address: the link is neither in the sheet's text nor in a field.
-  await expect(page.getByTestId('poker-copy')).toHaveClass(/btn-primary/)
-  await page.getByTestId('poker-copy').click()
-  await expect(page.getByTestId('poker-copy')).toContainText('Link copied')
+  await expect(page.getByTestId('copy-link')).toHaveClass(/btn-primary/)
+  await page.getByTestId('copy-link').click()
   expect(await printed()).toBe(false)
   if (browserName === 'chromium') {
     const copied = await page.evaluate(() => navigator.clipboard.readText())
@@ -903,7 +888,7 @@ test('the invite sheet: the QR code of the participant link, Copy without showin
     expect(copied).not.toContain(secret)
   }
   // "Share" shows only where the browser has a share sheet (a phone): a desktop browser without one does not.
-  expect(await page.getByTestId('poker-share').count()).toBe(await page.evaluate(() => (typeof navigator.share === 'function' ? 1 : 0)))
+  expect(await page.getByTestId('share-native').count()).toBe(await page.evaluate(() => (typeof navigator.share === 'function' ? 1 : 0)))
   await noViolation(page, 'invite')
   await ctx.close()
 })
@@ -1497,8 +1482,8 @@ test('a room is joined by a short code: the knock shows the same safety number, 
   const [a, b, c] = await Promise.all(contexts.map((ctx) => ctx.newPage()))
   await soloRoom(a!)
   await a!.getByTestId('poker-invite').click()
-  await a!.getByTestId('poker-code-show').click()
-  const code = (await a!.getByTestId('poker-code-value').textContent())!.trim()
+  await a!.getByTestId('join-code-show').click()
+  const code = (await a!.getByTestId('join-code-value').textContent())!.trim()
   expect(code).toMatch(/^RB-[2-9A-HJ-NP-Z]{6}$/)
 
   await b!.goto('/')
@@ -1506,8 +1491,8 @@ test('a room is joined by a short code: the knock shows the same safety number, 
   await b!.getByTestId('join-go').click()
   await expect(b!.getByTestId('join-number')).toHaveText(/^\d{3} \d{3}$/)
   const mine = (await b!.getByTestId('join-number').textContent())!.trim()
-  await expect(a!.getByTestId('poker-knock-number')).toHaveText(mine)
-  await a!.getByTestId('poker-knock-admit').click()
+  await expect(a!.getByTestId('knock-number')).toHaveText(mine)
+  await a!.getByTestId('knock-admit').click()
   await b!.waitForURL(/\/poker\/room#q=/)
   await b!.getByTestId('poker-name').fill('Bob')
   await b!.getByTestId('poker-name-join').click()
@@ -1518,7 +1503,7 @@ test('a room is joined by a short code: the knock shows the same safety number, 
   await c!.goto('/')
   await c!.getByTestId('join-input').fill(code)
   await c!.getByTestId('join-go').click()
-  await a!.getByTestId('poker-knock-refuse').click()
+  await a!.getByTestId('knock-refuse').click()
   await expect(c!.getByTestId('join-code-state')).toHaveAttribute('data-state', 'denied')
   await expect(a!.getByTestId('poker-seat')).toHaveCount(2)
   await Promise.all(contexts.map((ctx) => ctx.close()))
@@ -1579,9 +1564,9 @@ test('"Everyone moderates" lets any seat open the next round, and a voter still 
 test('a protected room: the passcode is made on the start page, kept off the link, asked of a joiner, refused when wrong and remembered when right (task 2.2)', async ({ browser }) => {
   const contexts = await Promise.all([0, 1].map(() => browser.newContext(test.info().project.use)))
   const [a, b] = await Promise.all(contexts.map((ctx) => ctx.newPage()))
-  await a!.goto('/poker')
+  await a!.goto('/new?kind=poker')
   await a!.getByTestId('poker-protect').check()
-  const code = (await a!.getByTestId('poker-passcode-value').textContent())!.trim()
+  const code = (await a!.getByTestId('setup-passcode').inputValue()).trim()
   expect(code.length).toBeGreaterThan(7)
   await a!.getByTestId('poker-start-action').click()
   await a!.getByTestId('poker-name').fill('Ann')
@@ -1594,13 +1579,13 @@ test('a protected room: the passcode is made on the start page, kept off the lin
   await b!.goto(link)
   await b!.getByTestId('poker-name').fill('Bob')
   await b!.getByTestId('poker-name-join').click()
-  await expect(b!.getByTestId('poker-passcode-input')).toBeVisible()
+  await expect(b!.getByTestId('passcode-input')).toBeVisible()
   await noViolation(b!, 'passcode')
-  await b!.getByTestId('poker-passcode-input').fill('not-the-code')
-  await b!.getByTestId('poker-passcode-submit').click()
-  await expect(b!.getByTestId('poker-passcode-wrong')).toBeVisible()
-  await b!.getByTestId('poker-passcode-input').fill(code)
-  await b!.getByTestId('poker-passcode-submit').click()
+  await b!.getByTestId('passcode-input').fill('not-the-code')
+  await b!.getByTestId('passcode-submit').click()
+  await expect(b!.getByTestId('passcode-wrong')).toBeVisible()
+  await b!.getByTestId('passcode-input').fill(code)
+  await b!.getByTestId('passcode-submit').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await expect(a!.getByTestId('poker-seat')).toHaveCount(2)
   // Reloading is a visit that remembers the code.

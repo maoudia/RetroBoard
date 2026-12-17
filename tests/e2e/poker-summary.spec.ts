@@ -11,7 +11,7 @@ test('the summary lists the items and the total, and the room waits in the libra
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
-  await page.goto('/poker')
+  await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
   await page.getByTestId('poker-name').fill('Ann')
   await page.getByTestId('poker-name-join').click()
