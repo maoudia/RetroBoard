@@ -17,6 +17,8 @@ import {
   type VaultInfo as CryptoInfo,
   OBJECT_VERSION,
   OBJECT_VERSION_2,
+  SUITE_PQ1,
+  type VaultSealer,
   acceptablePassword,
   addRecoveryWrap,
   createVaultInfo,
@@ -53,11 +55,14 @@ const view = (k: { text: string; qr: string }): RecoveryKeyView => ({ text: k.te
 
 export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
   async function open(info: CryptoInfo, master: Bytes): Promise<UnlockedVault> {
-    const sealer = createVaultSealer(
-      await deriveVaultKeys(master, info.vaultId),
-      info.activeKeyId.value,
-      info.version >= 2 ? OBJECT_VERSION_2 : OBJECT_VERSION,
-    )
+    const keys = await deriveVaultKeys(master, info.vaultId)
+    // New writes take the vault's format; reading never depends on it. The upgrade swaps it in place for the running engine.
+    let inner = createVaultSealer(keys, info.activeKeyId.value, info.version >= 2 ? OBJECT_VERSION_2 : OBJECT_VERSION)
+    const sealer: VaultSealer = {
+      streamId: (n) => inner.streamId(n),
+      seal: (...a) => inner.seal(...a),
+      open: (...a) => inner.open(...a),
+    }
     const engine = createVaultEngine({
       target: ctx.target,
       crypto: sealer,
@@ -83,6 +88,14 @@ export function createVaultKit(ctx: VaultKitContext): VaultCryptoPort {
       },
       engine: port,
       exportKey: () => master.slice(),
+      async upgradeFormat() {
+        if (current.version >= 2) return false
+        const next = { ...current, version: 2 as const, minReader: 2 as const, suite: SUITE_PQ1 }
+        inner = createVaultSealer(keys, info.activeKeyId.value, OBJECT_VERSION_2)
+        current = next
+        await engine.updateInfo(current as unknown as InfoDoc)
+        return true
+      },
       async newRecoveryKey(now) {
         const next = await addRecoveryWrap(current, master, now)
         current = next.info

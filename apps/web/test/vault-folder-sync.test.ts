@@ -275,4 +275,40 @@ describe('two browsers sharing a folder through a sync client', () => {
     await a.vault!.engine.deleteVault()
     expect(a.dir.files()).toEqual(['my-notes.txt'])
   })
+
+  it('a new vault writes version 2 objects; an older vault stays version 1 until upgraded, then old and new objects open and merge', async () => {
+    const { a } = await pair()
+    const objects = (b: Browser) => b.dir.files().filter((f) => f.endsWith('.rbs'))
+    expect(objects(a).length).toBeGreaterThan(0)
+    for (const f of objects(a)) expect(a.dir.read(f)![4]).toBe(2)
+    expect(JSON.parse(new TextDecoder().decode(a.dir.read('info.json')!))).toMatchObject({ version: 2, minReader: 2, suite: 1 })
+
+    const seed = new Browser('sssssssssssss')
+    const made = await createVault(seed.deps(), PASSWORD)
+    if (!made.ok) throw new Error('create failed')
+    const { suite: _suite, ...rest } = made.vault.info as Record<string, unknown>
+    const oldInfo = { ...rest, version: 1, minReader: 1 } as typeof made.vault.info
+    const o = new Browser('ooooooooooooo')
+    o.vault = await o.kit.adopt!(oldInfo, made.vault.exportKey!())
+    await o.vault.engine.publishInfo(oldInfo)
+    o.save('board-1', TITLE)
+    await o.sync()
+    for (const f of objects(o)) expect(o.dir.read(f)![4]).toBe(1)
+
+    expect(await o.vault.upgradeFormat!()).toBe(true)
+    expect(await o.vault.upgradeFormat!()).toBe(false)
+    clock.now += 10
+    o.save('board-2', 'Retro two')
+    await o.sync()
+    expect(new Set(objects(o).map((f) => o.dir.read(f)![4]))).toEqual(new Set([1, 2]))
+    expect(JSON.parse(new TextDecoder().decode(o.dir.read('info.json')!))).toMatchObject({ version: 2, minReader: 2 })
+
+    const p = new Browser('ppppppppppppp')
+    carry(o, p)
+    const unlocked = await unlockVault(p.deps(), { password: PASSWORD })
+    if (!unlocked.ok) throw new Error(`unlock failed: ${unlocked.error}`)
+    p.vault = unlocked.vault
+    await p.sync()
+    expect(Object.keys(p.library).sort()).toEqual(['board-1', 'board-2'])
+  })
 })
