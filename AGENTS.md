@@ -50,7 +50,8 @@ Rules:
 
 ```bash
 pnpm install
-pnpm verify        # lint + typecheck + arch + duplication (jscpd) + knip + adr + wip ceiling + unit + openspec validate --all --strict
+pnpm format        # Prettier, 120 columns (`pnpm format:check` is part of verify); a formatting-only commit goes in .git-blame-ignore-revs
+pnpm verify        # format check + lint + typecheck + arch + duplication (jscpd) + knip + adr + wip ceiling + unit + openspec validate --all --strict
 pnpm generate      # static site + CSP hashes
 pnpm dev:worker    # http://localhost:8787 (site + relay)
 pnpm e2e:core      # the push gate: core specs (tests/e2e/core.json), 248 tests, about 2 minutes with the parallel workers of a developer machine (about 13 on one worker, as in CI)
@@ -63,6 +64,17 @@ npx openspec show <change>
 ```
 
 The repository is a pnpm workspace (apps/*, packages/*); `pnpm arch` checks the layer rules. The skill describes where code goes.
+
+## Folder map
+
+- `packages/domain` pure rules; `packages/application` use cases and ports; `packages/protocol`, `crypto`, `sync`, `exporters` wire format, keys, replication, files; `packages/i18n` dictionaries split per context (`fr/<context>.ts`, `en/<context>.ts`); `packages/themes`, `packages/ui` look and shared components.
+- `apps/web` the Nuxt site (`app/stores`, `app/composables`, `app/utils`, `app/transport`, `app/adapters`, `app/components`, `app/pages`); `apps/relay` the Worker and Durable Object relay; `apps/mcp` the MCP server.
+- `openspec/changes/<name>` the work in flight; `docs/` the guides, ADRs and plans; `tests/e2e` Playwright; `scripts/` repository tooling.
+- Size budgets (ESLint, warnings today): 300 lines per file, 60 per function, complexity 12. Do not add a new warning; split instead of growing a file.
+
+## Definition of ready (an issue an agent can take)
+
+An issue is labelled `agent:ready` only when it names: the OpenSpec change, the task group, the files it touches and the tests expected (the `agent-task` issue template asks for all four). A missing field means no `agent:ready` label: complete the issue first. An agent starts from this file, the named change and the skill, with fewer than three other files to read.
 
 ## Definition of done (per task group)
 

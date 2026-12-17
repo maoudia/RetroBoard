@@ -18,10 +18,26 @@ body:
     validations:
       required: true
   - type: textarea
+    id: files
+    attributes:
+      label: Files touched
+      description: The files or folders the task group changes (one per line)
+      placeholder: "apps/web/app/stores/library.ts"
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests expected
+      description: The unit and e2e tests the pull request adds or updates
+      placeholder: "unit: library store; e2e: library.spec.ts"
+    validations:
+      required: true
+  - type: textarea
     id: notes
     attributes:
       label: Notes for the implementer
       description: Context the tasks do not say. Agents read AGENTS.md first.
   - type: markdown
     attributes:
-      value: Label the issue `agent:claude` or `agent:opencode` to let an agent implement it.
+      value: The `agent:ready` label is set only when change, task group, files touched and tests expected are filled (AGENTS.md, definition of ready). Add `agent:claude` or `agent:opencode` to let an agent implement it.
