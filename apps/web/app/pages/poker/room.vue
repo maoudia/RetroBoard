@@ -17,6 +17,7 @@ import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
 import PokerTable from '~/components/poker/PokerTable.vue'
+import PokerThrows from '~/components/poker/PokerThrows.vue'
 import { CARD_STYLE } from '~/poker/card-style'
 import { PokerClient, type PokerView } from '~/poker/client'
 import { useMedia } from '~/poker/media'
@@ -52,6 +53,14 @@ const rolesOpen = ref(false)
 const storiesOpen = ref(false)
 const summaryOpen = ref(false)
 const importOpen = ref(false)
+/** The emoji in the air: each stays a couple of seconds (task 5.2), at most a handful at once. */
+const flying = ref<{ id: number; name: string; emoji: string }[]>([])
+let flown = 0
+function fly(t: { name: string; emoji: string }) {
+  const id = ++flown
+  flying.value = [...flying.value.slice(-4), { id, ...t }]
+  setTimeout(() => { flying.value = flying.value.filter((f) => f.id !== id) }, 1_800)
+}
 
 onMounted(() => {
   const invite = parseInvite(location.hash)
@@ -111,7 +120,7 @@ async function startClient() {
   // A family of the gallery brings its look with it.
   const preset = deck ? presetOf(deck) : null
   client = new PokerClient({
-    ring: ring.value, name: who, deck, themeId, everyone: init?.everyone, style: preset ? { look: presetOfId(preset).look } : undefined, passcode: passcode.value ?? undefined, replica: $ports.replica ?? undefined, socketBase: base, store,
+    ring: ring.value, name: who, deck, themeId, everyone: init?.everyone, style: preset ? { look: presetOfId(preset).look } : undefined, passcode: passcode.value ?? undefined, onThrow: fly, replica: $ports.replica ?? undefined, socketBase: base, store,
     onChange: (v) => {
       view.value = v
       if (v.status === 'live') void listRoom(v)
@@ -237,6 +246,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
             </template>
           </PokerTable>
           <p v-if="hint && dock !== 'revealed' && !beside" class="hint" data-testid="poker-hint">{{ hint }}</p>
+          <PokerThrows v-if="oval && view.seats.length > 1" :flying="flying" @throw="client?.throwEmoji($event)" />
         </section>
         <PokerResults
           v-if="view.stats" :stats="view.stats" :verdict="view.verdict" :outliers="view.outliers" :special="view.special" :signals="view.signals" :unreadable="view.unreadable" :decided="round?.decided ?? null" :moderator="view.moderator" :history="view.history"

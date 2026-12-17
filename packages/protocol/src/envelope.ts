@@ -274,6 +274,21 @@ export type Moved = v.InferOutput<typeof MovedSchema>
 export const PqAskSchema = v.strictObject({ t: v.literal('pq.ask'), conn: ConnId })
 export const LiveSchema = v.variant('t', [PresenceSchema, CursorSchema, FocusSchema, MovedSchema, PqAskSchema])
 
+/** The emoji a poker room lets a person throw (change scrum-poker, task 5.2): a fixed list, so a throw is a few bytes and nothing typed travels. */
+export const THROW_EMOJI = ['\u{1F44F}', '\u{1F389}', '\u{1F914}', '\u{1F602}', '\u2764\uFE0F'] as const
+/**
+ * Plaintext inside an `eph` envelope of a poker room: an emoji thrown at the table. Live only: never in the log, never stored; the relay's budget of
+ * live frames (`EPH_MAX`, 60 per window per socket) is its only limit. `key` is the seat of the sender, a hint for the name shown.
+ */
+export interface Throw { readonly t: 'throw'; readonly key: string; readonly emoji: (typeof THROW_EMOJI)[number] }
+/** The throw a plaintext says, or null for anything else (a plain check, not a schema: the entry chunk of the site carries this module). */
+export function parseThrow(raw: unknown): Throw | null {
+  const x = raw as Record<string, unknown> | null
+  if (!x || Object.keys(x).length !== 3 || x.t !== 'throw') return null
+  const { key, emoji } = x
+  return typeof key === 'string' && KEY_RE.test(key) && (THROW_EMOJI as readonly unknown[]).includes(emoji) ? (x as unknown as Throw) : null
+}
+
 /** WebRTC set-up, inside an encrypted `sig` envelope: the relay never sees SDP or IP addresses. */
 export const SignalSchema = v.strictObject({
   t: v.literal('sig'),
