@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { buildReport } from '@retroboard/application'
+import { buildReport, estimatesOnly, type PokerSession, unkeyed } from '@retroboard/application'
 import { MIN_PASSWORD_LENGTH } from '@retroboard/crypto'
-import { toActionsCsv, toAgentsBundle, toDocHtml, toPlainText, toRagJsonl, toRagMarkdown, toSheetsTsv, toSlack, toSqlite } from '@retroboard/exporters'
+import { toActionsCsv, toAgentsBundle, toDocHtml, toPlainText, toPokerAgents, toPokerCsv, toPokerDocHtml, toPokerJson, toPokerMarkdown, toPokerSlack, toPokerText, toPokerTsv, toRagJsonl, toRagMarkdown, toSheetsTsv, toSlack, toSqlite } from '@retroboard/exporters'
 import BackupPane from '~/components/export/BackupPane.vue'
 import RepoPane from '~/components/export/RepoPane.vue'
+import PokerReportPane from '~/components/export/PokerReportPane.vue'
 import ReportPane from '~/components/export/ReportPane.vue'
 import { td } from '~/i18n'
 import type { ExportDest } from '~/stores/ui'
 import { exportLabels, toCsv, toJson, toMarkdown } from '~/utils/export'
+import { pt } from '~/poker/strings'
+import { pokerLabels, type PokerExportSource } from '~/utils/poker-export'
 import { FILE_KINDS, type FileKind, fileName } from '~/utils/file-kind'
 import type { StagedFile } from '~/utils/file-preview'
 import { isSlackWebhook, postToSlack } from '~/utils/slack-webhook'
 import { trendsFor } from '~/utils/trends'
 const { t } = useT()
+/** A poker room gives its session: the dialog then exports the estimation, not a board (task 4.2). */
+const props = defineProps<{ poker?: PokerExportSource }>()
+const isPoker = computed(() => !!props.poker)
 
 /**
  * The Export door (changes export-hub and export-consolidation): everything about the board in front of the person, by
@@ -40,47 +46,81 @@ const DESTS = [
 ] as const
 /** Simple: the files and the report. Advanced: every destination, the filter and the passphrase (change simple-advanced-mode). */
 const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
-const dests = computed(() => DESTS.filter((d) => advanced.value || d.id === 'files' || d.id === 'report'))
+const dests = computed(() => DESTS.filter((d) => (!isPoker.value || (d.id !== 'repo' && d.id !== 'backup')) && (advanced.value || d.id === 'files' || d.id === 'report')))
 const dest = ref<ExportDest>('files')
 const passphrase = ref('')
 watch(advanced, (a) => { if (!a && dest.value !== 'report') dest.value = 'files' })
 // A door that leads to one destination ("Save a board file") names it; the dialog otherwise reopens where it was left.
 watch(open, (v) => {
-  if (!v) { passphrase.value = ''; return }
+  if (!v) { passphrase.value = ''; voters.value = false; return }
   if (ui.exportDest) dest.value = advanced.value || ui.exportDest === 'report' ? ui.exportDest : 'files'
   ui.exportDest = null
 }, { immediate: true })
 
 const only = ref(false)
+/** "Include who voted what" (poker): off for every export, and off again after each one. */
+const voters = ref(false)
+const field = ref('')
 /** Jira is actions already, and a backup is the whole board. */
-const filterable = computed(() => advanced.value && dest.value !== 'jira' && dest.value !== 'backup')
+const filterable = computed(() => (isPoker.value ? true : advanced.value && dest.value !== 'jira' && dest.value !== 'backup'))
 const actionsOnly = computed(() => filterable.value && only.value)
 
 /** Docs and Slack only copy: a clipboard is not encrypted, so they offer no passphrase. */
 const sealable = computed(() => dest.value === 'report' || (advanced.value && dest.value !== 'docs' && dest.value !== 'slack'))
 const secret = computed(() => (sealable.value ? passphrase.value : ''))
 
-const title = computed(() => board.settings?.title ?? '')
+const title = computed(() => props.poker?.title ?? board.settings?.title ?? '')
 const report = computed(() => (open.value && board.snapshot ? buildReport(board.snapshot, new Date(), trendsFor(team.ws, board.roomId ?? '', board.snapshot)) : null))
+/** The estimation, with the field name the person typed and "Estimates only" applied. */
+const session = computed<PokerSession | null>(() => {
+  if (!open.value || !props.poker) return null
+  const s = props.poker.build(voters.value)
+  const named = { ...s, estimateField: field.value.trim() || s.estimateField }
+  return actionsOnly.value ? estimatesOnly(named) : named
+})
+/** A card by person was asked for once: it is not asked for again (the file or the clip already holds it). */
+/** A destination's hint and how-to: a room has its own words where the board's talk of actions and a podium. */
+const pokerSay = (id: string): string | null => ({
+  'hint.files': () => pt('poker.export.hint.files'), 'hint.report': () => pt('poker.export.hint.report'), 'hint.jira': () => pt('poker.export.hint.jira'), 'hint.sheets': () => pt('poker.export.hint.sheets'),
+  'how.docs': () => pt('poker.export.how.docs'), 'how.sheets': () => pt('poker.export.how.sheets'), 'how.slack': () => pt('poker.export.how.slack'),
+} as Record<string, (() => string) | undefined>)[id]?.() ?? null
+const say = (part: 'hint' | 'how', id: string) => (isPoker.value ? pokerSay(`${part}.${id}`) : null) ?? td(`exportHub.${id}.${part}`)
+const spent = () => { voters.value = false }
 const o = computed(() => ({ actionsOnly: actionsOnly.value }))
 /** The board, or its actions alone for the exporters that read the whole snapshot. */
 const subset = computed(() => {
   const s = board.snapshot
   return s && actionsOnly.value ? { ...s, columns: [], notes: [], groups: [] } : s
 })
-const name = (kind: FileKind, qualifier = '') => fileName(title.value, kind, new Date(), [qualifier, actionsOnly.value && qualifier !== 'actions' ? 'actions' : ''].filter(Boolean).join('-'))
-const file = (kind: FileKind, content: () => string | Uint8Array, qualifier = '') => (): StagedFile => ({ name: name(kind, qualifier), content: content(), mime: FILE_KINDS[kind].mime })
+const name = (kind: FileKind, qualifier = '') => fileName(title.value, kind, new Date(), [qualifier, actionsOnly.value && qualifier !== 'actions' ? (isPoker.value ? 'estimates' : 'actions') : ''].filter(Boolean).join('-'))
+const file = (kind: FileKind, content: () => string | Uint8Array, qualifier = '') => (): StagedFile => {
+  const built = { name: name(kind, qualifier), content: content(), mime: FILE_KINDS[kind].mime }
+  spent()
+  return built
+}
 
 const markdown = computed(() => {
+  if (session.value) return toPokerMarkdown(session.value, pokerLabels)
   const r = report.value
   const s = board.snapshot
   if (!r || !s) return ''
   return actionsOnly.value ? toPlainText(r, td, o.value) : toMarkdown(s, { date: new Date(), labels: exportLabels })
 })
-const csv = () => (actionsOnly.value ? toActionsCsv(board.snapshot!) : toCsv(board.snapshot!, exportLabels))
+const csv = () => (session.value ? toPokerCsv(session.value, pokerLabels) : actionsOnly.value ? toActionsCsv(board.snapshot!) : toCsv(board.snapshot!, exportLabels))
 
 /** What the selected destination produces, for the preview and the buttons. */
 const preview = computed(() => {
+  const p = session.value
+  if (p) {
+    switch (dest.value) {
+      case 'jira': return toPokerCsv(p, pokerLabels)
+      case 'docs': return toPokerDocHtml(p, pokerLabels)
+      case 'sheets': return toPokerTsv(p, pokerLabels)
+      case 'slack': return toPokerSlack(p, pokerLabels)
+      case 'agents': return toPokerAgents(p)
+      default: return markdown.value
+    }
+  }
   const r = report.value
   const s = board.snapshot
   if (!r || !s) return ''
@@ -95,7 +135,14 @@ const preview = computed(() => {
 })
 
 /** What the copy button of a document-like destination puts on the clipboard: Docs gets rich text with a plain twin. */
-const clip = () => (dest.value === 'docs' ? { text: toPlainText(report.value!, td, o.value), html: preview.value } : { text: preview.value })
+const clip = () => {
+  const p = session.value
+  const text = p ? toPokerText(p, pokerLabels) : ''
+  const made = p ? (dest.value === 'docs' ? { text, html: preview.value } : { text: dest.value === 'files' ? text : preview.value })
+    : dest.value === 'docs' ? { text: toPlainText(report.value!, td, o.value), html: preview.value } : { text: preview.value }
+  spent()
+  return made
+}
 
 // File preview before saving (export-hub, task 2.3): a file button stages the exact file, "Save" writes it.
 const staged = ref<StagedFile | null>(null)
@@ -114,6 +161,7 @@ const posting = ref(false)
 async function postSlack() {
   posting.value = true
   const r = await postToSlack(webhook.value, preview.value)
+  spent()
   posting.value = false
   push(t(`exportHub.slack.post.${r}`), r === 'sent' ? 'ok' : 'warn')
 }
@@ -127,7 +175,7 @@ async function postSlack() {
         <button
           v-for="d in dests" :key="d.id" type="button" class="dest" :aria-pressed="dest === d.id" :data-testid="d.id === 'report' ? 'export-report' : `export-dest-${d.id}`" @click="dest = d.id"
         >
-          <Icon :name="d.icon" /><span><strong>{{ d.id === 'report' ? t('report.open') : td(`exportHub.${d.id}`) }}</strong><small class="muted">{{ td(`exportHub.${d.id}.hint`) }}</small></span>
+          <Icon :name="d.icon" /><span><strong>{{ d.id === 'report' ? (isPoker ? pt('poker.export.reportName') : t('report.open')) : td(`exportHub.${d.id}`) }}</strong><small class="muted">{{ say('hint', d.id) }}</small></span>
         </button>
       </nav>
 
@@ -136,27 +184,34 @@ async function postSlack() {
         <!-- Kept mounted behind the preview: "Back" finds the chosen format and typed values again. -->
         <div v-show="!staged" class="stack">
           <label v-if="filterable" class="only">
-            <CheckPill v-model="only" :label="t('exportHub.actionsOnly')" data-testid="export-actions-only" />
+            <CheckPill v-model="only" :label="isPoker ? pt('poker.export.estimatesOnly') : t('exportHub.actionsOnly')" data-testid="export-actions-only" />
           </label>
+          <div v-if="isPoker" class="voters">
+            <CheckPill v-model="voters" :label="pt('poker.export.voters')" data-testid="export-poker-voters" />
+            <p class="muted small">{{ pt('poker.export.voters.hint') }}</p>
+          </div>
           <div v-if="sealable" class="pass">
             <label for="export-pass">{{ t('exportHub.passphrase') }}</label>
             <input id="export-pass" v-model="passphrase" class="field" type="password" autocomplete="off" aria-describedby="export-pass-hint" data-testid="export-passphrase">
             <p id="export-pass-hint" class="muted small">{{ t('exportHub.passphrase.hint', { n: MIN_PASSWORD_LENGTH }) }}</p>
           </div>
 
-          <ReportPane v-if="dest === 'report' && report" :report="report" :actions-only="actionsOnly" :passphrase="secret" @staged="staged = $event" />
-          <RepoPane v-else-if="dest === 'repo' && subset" :title="title" :markdown="markdown" :json="toJson(subset)" :actions-only="actionsOnly" :passphrase="secret" @staged="staged = $event" />
-          <BackupPane v-else-if="dest === 'backup'" :passphrase="secret" @staged="staged = $event" />
-          <template v-else-if="board.snapshot">
+          <PokerReportPane v-if="dest === 'report' && session" :session="session" :passphrase="secret" @staged="staged = $event" />
+          <ReportPane v-else-if="dest === 'report' && report" :report="report" :actions-only="actionsOnly" :passphrase="secret" @staged="staged = $event" />
+          <RepoPane v-else-if="dest === 'repo' && subset && !isPoker" :title="title" :markdown="markdown" :json="toJson(subset)" :actions-only="actionsOnly" :passphrase="secret" @staged="staged = $event" />
+          <BackupPane v-else-if="dest === 'backup' && !isPoker" :passphrase="secret" @staged="staged = $event" />
+          <template v-else-if="board.snapshot || session">
             <div class="acts">
               <template v-if="dest === 'files'">
                 <ExportAction kind="md" primary :label="t('export.md')" :build="file('md', () => preview)" :passphrase="secret" data-testid="export-md" @staged="staged = $event" />
                 <ExportAction kind="csv" :label="t('export.csv')" :build="file('csv', csv)" :passphrase="secret" data-testid="export-csv" @staged="staged = $event" />
-                <ExportAction v-if="advanced" kind="json" :label="t('export.json')" :build="file('json', () => toJson(subset!))" :passphrase="secret" data-testid="export-json" @staged="staged = $event" />
-                <ExportAction v-if="advanced" kind="sqlite" :label="t('export.sqlite')" :build="file('sqlite', () => toSqlite(subset!, new Date()))" :passphrase="secret" data-testid="export-sqlite" @staged="staged = $event" />
-                <ExportAction kind="copy" :label="t('export.copy')" :build="clip" />
+                <ExportAction v-if="advanced" kind="json" :label="t('export.json')" :build="file('json', () => (session ? toPokerJson(session) : toJson(subset!)))" :passphrase="secret" data-testid="export-json" @staged="staged = $event" />
+                <ExportAction v-if="advanced && !isPoker" kind="sqlite" :label="t('export.sqlite')" :build="file('sqlite', () => toSqlite(subset!, new Date()))" :passphrase="secret" data-testid="export-sqlite" @staged="staged = $event" />
+                <ExportAction kind="copy" :label="isPoker ? pt('poker.export.copyCard') : t('export.copy')" :build="clip" />
               </template>
-              <ExportAction v-else-if="dest === 'jira'" kind="csv" primary :label="t('export.actionsCsv')" :build="file('csv', () => preview, 'actions')" :passphrase="secret" data-testid="export-actions" @staged="staged = $event" />
+              <template v-else-if="dest === 'jira'">
+                <ExportAction kind="csv" primary :label="t('export.actionsCsv')" :build="file('csv', () => preview, isPoker ? 'jira' : 'actions')" :passphrase="secret" data-testid="export-actions" @staged="staged = $event" />
+              </template>
               <template v-else>
                 <ExportAction kind="copy" primary :label="td(`exportHub.${dest}.copy`)" :build="clip" :data-testid="`export-copy-${dest}`" />
                 <ExportAction v-if="dest === 'sheets'" kind="tsv" :label="t('exportHub.download')" :build="file('tsv', () => preview)" :passphrase="secret" data-testid="export-sheets-file" @staged="staged = $event" />
@@ -168,9 +223,16 @@ async function postSlack() {
               </template>
             </div>
 
-            <p class="muted small">{{ td(`exportHub.${dest}.how`) }}</p>
+            <div v-if="isPoker && dest === 'jira' && session" class="field-name">
+              <label for="export-poker-field"><strong>{{ pt('poker.export.field') }}</strong></label>
+              <input id="export-poker-field" v-model="field" class="field" type="text" maxlength="60" autocomplete="off" :placeholder="poker!.field" data-testid="export-poker-field">
+              <p class="muted small">{{ pt('poker.export.field.hint') }}</p>
+              <p v-if="unkeyed(session) > 0" class="muted small" data-testid="export-poker-unkeyed">{{ pt('poker.export.unkeyed', { n: unkeyed(session) }) }}</p>
+            </div>
+            <p v-if="isPoker && session && !session.stories.length" class="muted small" data-testid="export-poker-empty">{{ pt('poker.export.empty') }}</p>
+            <p class="muted small">{{ say('how', dest) }}</p>
             <!-- The board file moved: said for one release (change export-consolidation), then removed. -->
-            <p v-if="advanced && dest === 'files' && board.canUseBoardFile()" class="muted small">
+            <p v-if="advanced && dest === 'files' && !isPoker && board.canUseBoardFile()" class="muted small">
               <button class="link" type="button" data-testid="export-moved-boardfile" @click="dest = 'backup'">{{ t('exportHub.moved') }}</button>
             </p>
             <!-- Docs preview: the HTML that will be pasted, in a frame without script or same-origin access. -->
@@ -191,7 +253,7 @@ async function postSlack() {
               </span>
             </div>
           </template>
-          <p v-if="board.access.role !== 'participant'" class="after small muted" data-testid="export-after">
+          <p v-if="!isPoker && board.access.role !== 'participant'" class="after small muted" data-testid="export-after">
             {{ t('destroy.afterExport') }}
             <button class="link" type="button" data-testid="export-destroy" @click="ui.open('destroy')">{{ t('options.destroyBtn') }}</button>
           </p>
@@ -210,6 +272,8 @@ async function postSlack() {
 .dest small { font-size: var(--fs-xs); }
 .dest[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .pane { display: grid; gap: .7rem; align-content: start; min-width: 0; }
+/* The poker switch sits under the filter, quiet. */
+.voters, .field-name { display: grid; gap: var(--sp-1); }
 .only { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; }
 .acts { display: flex; flex-wrap: wrap; gap: .5rem; }
 .small { font-size: var(--fs-sm); margin: 0; }
