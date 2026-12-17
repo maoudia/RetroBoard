@@ -4,7 +4,7 @@
 // The value of a card is not in the page before the reveal: the face is only rendered once the ballot is open.
 import type { SeatView } from '~/poker/client'
 import { cardLabel, pt } from '~/poker/strings'
-import { hueBg, nameHue } from '~/utils/avatar'
+import { hueBg } from '~/utils/avatar'
 
 const props = defineProps<{
   seat: SeatView
@@ -43,7 +43,8 @@ const word = computed(() => (kind.value === 'card' ? cardLabel(props.seat.card!)
     <span class="name">{{ seat.name }}</span>
     <span v-if="seat.me" class="sr-only">, {{ pt('poker.seat.you') }}</span>
     <span class="top">
-      <span class="av" aria-hidden="true" :style="hueBg(nameHue(seat.name))">{{ initial }}</span>
+      <span class="av" aria-hidden="true" :style="hueBg(seat.hue)">{{ initial }}</span>
+      <span v-if="!seat.me" aria-hidden="true"><ConnDot class="presence" :state="seat.presence" /></span>
       <span v-if="seat.moderator" class="crown"
         ><Icon name="lucide:crown" /><span class="sr-only">, {{ pt('poker.seat.moderator') }}</span></span
       >

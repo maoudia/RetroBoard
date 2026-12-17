@@ -51,6 +51,14 @@ export abstract class TransportLive extends TransportMesh {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'eph', env }))
   }
 
+  /** A live frame of the room's own kind (poker throws), sealed and fanned out by the relay: never logged, kept or signed. */
+  sendRawLive(body: unknown): void {
+    if (this.ws?.readyState !== 1) return
+    void this.sealLive(body as Live).then((env) => {
+      if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'eph', env }))
+    })
+  }
+
   /** Cursors and focus go peer to peer only: relay-only participants do not share them. */
   protected async sendPeerLive(live: Live): Promise<void> {
     if (!this.mesh?.linked.length) return

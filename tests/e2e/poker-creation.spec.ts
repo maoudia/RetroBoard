@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 
 /** One creation flow (change poker-in-retroboard, S3, tasks 2.2 and 2.3): `/new?kind=poker` makes the room, `/poker` starts one in one press. */
 const live = async (page: import('@playwright/test').Page, name: string) => {
-  await page.getByTestId('poker-name').fill(name)
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill(name)
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
 }
 
@@ -82,8 +82,8 @@ test('a passcode emptied on purpose asks for confirmation, then the room opens w
   const link = a.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
   const guest = await (await browser.newContext()).newPage()
   await guest.goto(link)
-  await guest.getByTestId('poker-name').fill('Bob')
-  await guest.getByTestId('poker-name-join').click()
+  await guest.getByTestId('name-input').fill('Bob')
+  await guest.getByTestId('name-save').click()
   await guest.getByTestId('passcode-input').fill('not-the-code')
   await guest.getByTestId('passcode-submit').click()
   await expect(guest.getByTestId('passcode-wrong')).toBeVisible()
@@ -109,7 +109,7 @@ test('the join field of the landing page takes a poker link to the room, a board
   await guest.getByTestId('join-input').fill(link)
   await guest.getByTestId('join-go').click()
   await expect(guest).toHaveURL(/\/poker\/room#/)
-  await expect(guest.getByTestId('poker-name')).toBeVisible()
+  await expect(guest.getByTestId('name-input')).toBeVisible()
 
   // The same participant link written with the board's path still reaches the room: the board page hands a poker link over.
   const other = await (await browser.newContext()).newPage()

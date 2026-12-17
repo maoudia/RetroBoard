@@ -9,7 +9,6 @@ import { currentLocale, pseudolocalize, pseudoLocale } from '~/i18n'
 
 export const pokerFr = {
   'poker.pageTitle': 'Scrum Poker',
-  'poker.name.hint': 'Un simple nom. Pas de compte.',
   'poker.start.title': 'Scrum Poker',
   'poker.start.lead': 'Estimez ensemble. Personne ne voit une carte avant la révélation.',
   'poker.start.action': 'Créer la salle',
@@ -40,8 +39,6 @@ export const pokerFr = {
   'poker.verdict.split': 'La plupart disent : à découper',
   'poker.verdict.known': 'La plupart disent : déjà connu',
   'poker.verdict.info': 'Il manque des informations',
-  'poker.name.label': 'Comment vous appelle-t-on ?',
-  'poker.name.join': 'Rejoindre la salle',
   'poker.table.title': 'La table',
   'poker.seat.waiting': 'en attente',
   'poker.seat.voted': 'a voté',
@@ -145,6 +142,8 @@ export const pokerFr = {
   'poker.roles.passHint':
     'Entre deux tours, le rôle passe tel quel. Au milieu d’un tour, la nouvelle personne rouvre le tour et chacun vote de nouveau.',
   'poker.roles.none': 'Personne d’autre n’est dans la salle.',
+  'poker.roles.rename': 'Renommer {name}',
+  'poker.roles.renameSave': 'Renommer',
   'poker.summary.open': 'Bilan',
   'poker.summary.title': 'Bilan de la séance',
   'poker.summary.empty': 'Aucun tour joué pour le moment.',
@@ -287,7 +286,6 @@ export type PokerKey = keyof typeof pokerFr
 
 export const pokerEn: Record<PokerKey, string> = {
   'poker.pageTitle': 'Scrum Poker',
-  'poker.name.hint': 'Only a name. No account.',
   'poker.start.title': 'Scrum Poker',
   'poker.start.lead': 'Estimate together. Nobody sees a card until the reveal.',
   'poker.start.action': 'Create the room',
@@ -318,8 +316,6 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.verdict.split': 'Most say: split it',
   'poker.verdict.known': 'Most say: already known',
   'poker.verdict.info': 'Needs more information',
-  'poker.name.label': 'What should we call you?',
-  'poker.name.join': 'Join the room',
   'poker.table.title': 'The table',
   'poker.seat.waiting': 'waiting',
   'poker.seat.voted': 'voted',
@@ -422,6 +418,8 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.roles.passHint':
     'Between rounds the role simply moves. In the middle of a round the new moderator opens the round again and everybody votes again.',
   'poker.roles.none': 'Nobody else is in the room.',
+  'poker.roles.rename': 'Rename {name}',
+  'poker.roles.renameSave': 'Rename',
   'poker.summary.open': 'Summary',
   'poker.summary.title': 'Session summary',
   'poker.summary.empty': 'No round played yet.',

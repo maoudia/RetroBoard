@@ -39,6 +39,8 @@ export interface EncryptedDeps {
   iceServers?: RTCIceServer[]
   RTC?: typeof RTCPeerConnection
   /** This tab created the board (setup hand-off): it alone may write the genesis without being asked. */
+  /** A Scrum Poker room: its genesis names the kind and the page is never sent to the poker room page. */
+  kind?: 'poker'
   creator?: boolean
   /** X25519 key of this session: announced in presence, it lets the facilitator seal the new link to me when the team moves. */
   agreement?: SessionAgreement

@@ -3,12 +3,12 @@
  * is told, the deck the estimates propose and the site the links name; and a moderator and a voter through a relay stand-in, keys linking to the site
  * and the same issue imported twice updating its story.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { type ImportedStory, parseJiraInput } from '@retroboard/exporters'
 import { formatInvite, parseInvite } from '@retroboard/domain'
-import { parseClientFrame } from '@retroboard/protocol'
 import { deckToPropose, PREVIEW_ROWS, planImport, planStories, siteOf } from '../app/poker/import'
 import { PokerClient, type PokerView } from '../app/poker/client'
+import { chan, until, relay } from './poker-harness'
 
 const story = (
   key: string | null,
@@ -154,51 +154,13 @@ const b64 = (n: number): string => {
     .replace(/=+$/, '')
 }
 
-function relay() {
-  const sockets = new Set<FakeSocket>()
-  const buffer: unknown[] = []
-  const seen = new Set<string>()
-  class FakeSocket {
-    readyState = 0
-    onmessage: ((m: { data: string }) => void) | null = null
-    onclose: (() => void) | null = null
-    constructor(readonly url: string) {
-      queueMicrotask(() => {
-        this.readyState = 1
-        sockets.add(this)
-        this.deliver({ t: 'welcome', conn: 'conn00000001', peers: ['conn00000001'] })
-        this.deliver({ t: 'hist', envs: buffer, done: true })
-      })
-    }
-    deliver(frame: unknown) {
-      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(frame) }))
-    }
-    send(text: string) {
-      const frame = text === 'ping' ? null : parseClientFrame(JSON.parse(text))
-      if (frame?.t !== 'pub') return
-      const fresh = frame.envs.filter((e) => !seen.has(e.id))
-      fresh.forEach((e) => {
-        seen.add(e.id)
-        buffer.push(e)
-      })
-      if (fresh.length) for (const s of sockets) if (s !== this) s.deliver({ t: 'env', envs: fresh })
-    }
-    close() {
-      this.readyState = 3
-      sockets.delete(this)
-      this.onclose?.()
-    }
-  }
-  return FakeSocket as unknown as typeof WebSocket
-}
-
 describe('a moderator imports and a voter reads (through a relay stand-in)', () => {
   it('the room keeps the Jira site, the estimate column and the deck, links keys, and updates a story imported twice', async () => {
     const roomKey = b64(16)
     const roomId = b64(16)
     const mod = formatInvite({ roomId, roomKey, facilitatorSecret: b64(16) }, 'facilitator')
     const voter = formatInvite({ roomId, roomKey }, 'participant')
-    const WS = relay()
+    const { WS } = relay()
     const views: PokerView[] = []
     const clients: PokerClient[] = []
     for (const [name, fragment] of [
@@ -211,18 +173,17 @@ describe('a moderator imports and a voter reads (through a relay stand-in)', () 
       const c = new PokerClient({
         ring: invite.ring,
         name,
-        socketBase: 'ws://relay.test',
-        WS,
+        channel: chan(invite.ring, WS),
         onChange: (v) => {
           views[index] = v
         },
       })
       clients.push(c)
       await c.start()
-      await vi.waitFor(() => expect(views[index]?.status).toBe('live'))
+      await until(() => expect(views[index]?.status).toBe('live'))
     }
     const [ann, bob] = clients as [PokerClient, PokerClient]
-    await vi.waitFor(() => expect(views.every((v) => v.seats.length === 2)).toBe(true))
+    await until(() => expect(views.every((v) => v.seats.length === 2)).toBe(true))
     expect(views[1]).toMatchObject({ jiraSite: null, estimateField: null })
 
     const first = parseJiraInput(
@@ -234,7 +195,7 @@ describe('a moderator imports and a voter reads (through a relay stand-in)', () 
       deck: ['1', '2', '3', '5', '8'],
     })
     ann.importIssues(planStories(planImport(first.stories, []), () => ann.newStoryId()))
-    await vi.waitFor(() => expect(views[1]!.stories).toHaveLength(2))
+    await until(() => expect(views[1]!.stories).toHaveLength(2))
     expect(views[1]).toMatchObject({
       jiraSite: 'https://acme.atlassian.net',
       estimateField: 'Story point estimate',
@@ -251,7 +212,7 @@ describe('a moderator imports and a voter reads (through a relay stand-in)', () 
       'Issue key,Summary,Issue Type,Story point estimate\nPAY-1,Pay by card or cash,Story,8\nPAY-3,Login,Task,\n',
     )
     ann.importIssues(planStories(planImport(again.stories, views[0]!.stories), () => ann.newStoryId()))
-    await vi.waitFor(() => expect(views[1]!.stories).toHaveLength(3))
+    await until(() => expect(views[1]!.stories).toHaveLength(3))
     expect(views[1]!.stories.map((s) => [s.key, s.title, s.prior])).toEqual([
       ['PAY-1', 'Pay by card or cash', '8'],
       ['PAY-2', 'Refund', null],
@@ -269,7 +230,7 @@ describe('a moderator imports and a voter reads (through a relay stand-in)', () 
     // Clearing the site keeps the column, and a site that is no https origin is ignored.
     ann.setJira({ jiraSite: 'http://insecure.example.com' })
     ann.setJira({ jiraSite: null })
-    await vi.waitFor(() => expect(views[1]!.jiraSite).toBeNull())
+    await until(() => expect(views[1]!.jiraSite).toBeNull())
     expect(views[1]!.estimateField).toBe('Story point estimate')
     ann.close()
     bob.close()

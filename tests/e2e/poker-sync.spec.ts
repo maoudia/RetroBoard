@@ -82,8 +82,8 @@ test('a poker room syncs through the vault: the second computer lists it and ope
   // A makes a room with a story and plays nothing more: the room is listed and its events are in the browser's replica.
   await a.goto('/poker')
   await a.getByTestId('poker-start-action').click()
-  await a.getByTestId('poker-name').fill('Ann')
-  await a.getByTestId('poker-name-join').click()
+  await a.getByTestId('name-input').fill('Ann')
+  await a.getByTestId('name-save').click()
   await expect(a.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await a.getByTestId('poker-stories-open').click()
   await a.getByTestId('poker-story-title').fill(STORY)
@@ -133,7 +133,7 @@ test('a poker room syncs through the vault: the second computer lists it and ope
   await expect(row.locator('[data-testid^="library-kind-"]')).toBeVisible()
   await row.getByRole('link', { name: /Poker/ }).first().click()
   await expect(b).toHaveURL(/\/poker\/room#/)
-  const name = b.getByTestId('poker-name')
+  const name = b.getByTestId('name-input')
   if (
     await name.waitFor({ timeout: 4_000 }).then(
       () => true,
@@ -141,7 +141,7 @@ test('a poker room syncs through the vault: the second computer lists it and ope
     )
   ) {
     await name.fill('Ann')
-    await b.getByTestId('poker-name-join').click()
+    await b.getByTestId('name-save').click()
   }
   await expect(b.getByTestId('poker-status')).toHaveAttribute('data-status', 'live', { timeout: 20_000 })
   await b.getByTestId('poker-stories-open').click()

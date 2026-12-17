@@ -117,8 +117,8 @@ test('the start page: the button is 48 px and fixed at the foot of a phone, 56 p
   // One press: the room opens and asks for a name; the deck is the Fibonacci deck.
   await action.click()
   await expect(page).toHaveURL(/\/poker\/room#q=/)
-  await page.getByTestId('poker-name').fill('Ann')
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await expect(page.getByTestId('poker-hand').locator('.pick')).toHaveCount(13)
   await phone.close()
@@ -164,22 +164,24 @@ test('a room follows the active theme: the back of a card is the accent of the t
   const seen = new Set<string>()
   for (const theme of ['studio', 'halloween', 'sakura']) {
     for (const variant of ['light', 'dark'] as const) {
+      // The name of this browser is known, so the room opens without asking; a tab of its own each time, so each room is a new seat.
       await page.evaluate(
         ([id, v]) => {
           localStorage.setItem(
             'retroboard:settings',
             JSON.stringify({ uiMode: 'advanced', defaultTheme: id, variant: v }),
           )
+          localStorage.setItem(
+            'retroboard:identity',
+            JSON.stringify({ cid: 'c'.repeat(16), name: 'Ann', showName: true, named: true }),
+          )
         },
         [theme, variant],
       )
-      // A tab of its own each time: the name of a tab is kept in its session storage, which would skip the name step.
       await page.close()
       page = await ctx.newPage()
       await page.goto('/new?kind=poker')
       await page.getByTestId('poker-start-action').click()
-      await page.getByTestId('poker-name').fill('Ann')
-      await page.getByTestId('poker-name-join').click()
       await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
       await page.getByTestId('poker-card-3').check({ force: true })
       await expect(page.locator('[data-testid="poker-seat"][data-voted="true"]')).toHaveCount(1)
@@ -200,14 +202,14 @@ test('a room follows the active theme: the back of a card is the accent of the t
   await ctx.close()
 })
 
-test('the name step has the look of the start page: one prefilled field, one muted line, the button fixed at the foot of a phone; a long name fits and a reload keeps the seat', async ({
+test('a known name enters the room directly, with no name step; an unknown one is asked by the dialog of the boards; a reload keeps the seat', async ({
   browser,
   browserName,
 }) => {
   test.skip(browserName === 'firefox', 'Firefox has no mobile emulation')
   const ctx = await english(browser, { width: 390, height: 844 })
   const page = await ctx.newPage()
-  // This browser already has a name for boards: the field shows it and one press joins.
+  // This browser already has a name for boards: the room is entered with it, nothing is asked.
   await page.addInitScript(() => {
     try {
       localStorage.setItem(
@@ -220,30 +222,31 @@ test('the name step has the look of the start page: one prefilled field, one mut
   })
   await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
-  const field = page.getByTestId('poker-name')
-  await expect(field).toHaveValue('Malaka')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/call you|appelle/i)
-  await expect(page.getByTestId('beta-tag')).toHaveCount(0)
-  const join = page.getByTestId('poker-name-join')
-  const box = (await join.boundingBox())!
-  expect(box.height).toBeGreaterThanOrEqual(48)
-  expect(box.y + box.height).toBeGreaterThan(844 - 40)
-  expect(box.y + box.height).toBeLessThanOrEqual(844)
-  await noViolation(page, 'name-step')
-  // A name of 24 characters fits its field and the page does not scroll sideways.
-  await field.fill(longName(7))
-  expect(await field.evaluate((el: HTMLInputElement) => el.scrollWidth <= el.clientWidth)).toBe(true)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
-    true,
-  )
-  await join.click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
-  // A reload keeps the seat and skips the step.
+  await expect(page.getByTestId('name-input')).toHaveCount(0)
+  await expect(page.getByTestId('poker-seat')).toHaveText(/Malaka/)
+  // A reload keeps the seat and asks nothing.
   await page.reload()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
-  await expect(page.getByTestId('poker-name')).toHaveCount(0)
+  await expect(page.getByTestId('name-input')).toHaveCount(0)
   await expect(page.getByTestId('poker-seat')).toHaveCount(1)
   await ctx.close()
+  // Nobody known: the dialog of the boards asks, once, and the room opens with the name typed (a long one fits).
+  const fresh = await english(browser, { width: 390, height: 844 })
+  const unknown = await fresh.newPage()
+  await unknown.goto('/poker')
+  await unknown.getByTestId('poker-start-action').click()
+  const field = unknown.getByTestId('name-input')
+  await expect(field).toBeVisible()
+  await noViolation(unknown, 'name-dialog')
+  await field.fill(longName(7))
+  expect(
+    await unknown.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+  ).toBe(true)
+  await unknown.getByTestId('name-save').click()
+  await expect(unknown.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await expect(unknown.getByTestId('poker-seat')).toHaveCount(1)
+  await fresh.close()
 })
 
 test('three people play a round: keys and clicks, the cards stay hidden, the results line, a re-vote and the next round', async ({
@@ -263,8 +266,8 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
   await typeDeck(a!, '1, 2, 4, 8, ?')
   await a!.getByTestId('poker-start-action').click()
   await expect(a!).toHaveURL(/\/poker\/room#q=/)
-  await a!.getByTestId('poker-name').fill('Ann')
-  await a!.getByTestId('poker-name-join').click()
+  await a!.getByTestId('name-input').fill('Ann')
+  await a!.getByTestId('name-save').click()
   await expect(a!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await expect(a!.getByTestId('poker-hand').locator('.pick')).toHaveCount(5)
   await expect(a!.getByTestId('poker-round')).toHaveText(/1/)
@@ -280,8 +283,8 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
     [c!, 'Cy'],
   ] as const) {
     await page.goto(link)
-    await page.getByTestId('poker-name').fill(name)
-    await page.getByTestId('poker-name-join').click()
+    await page.getByTestId('name-input').fill(name)
+    await page.getByTestId('name-save').click()
     await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
     // The deck of the room is the moderator's choice, whoever joins.
     await expect(page.getByTestId('poker-hand').locator('.pick')).toHaveCount(5)
@@ -423,8 +426,8 @@ test('the room survives a reload, offers the link as text, share and QR, and say
   watch(page, errors)
   await page.goto('/new?kind=poker')
   await page.getByTestId('poker-start-action').click()
-  await page.getByTestId('poker-name').fill('Ann')
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   // Alone in the room: the one hint says to share the link, and the QR code is one tap away, in the invite sheet.
   await expect(page.getByTestId('poker-hint')).toHaveText(/share the link|Partagez le lien/i)
@@ -442,7 +445,7 @@ test('the room survives a reload, offers the link as text, share and QR, and say
   // A reload keeps the seat, the moderator role and the card: no name asked again, still one seat.
   await page.reload()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
-  await expect(page.getByTestId('poker-name')).toHaveCount(0)
+  await expect(page.getByTestId('name-input')).toHaveCount(0)
   await expect(page.getByTestId('poker-seat')).toHaveCount(1)
   await expect(page.locator('[data-testid="poker-seat"][data-voted="true"]')).toHaveCount(1)
   await expect(page.getByTestId('poker-card-3')).toBeChecked()
@@ -457,8 +460,8 @@ test('a participant is told who steers, and a poker link pasted in the landing f
   const [a, b] = await Promise.all(contexts.map((ctx) => ctx.newPage()))
   await a!.goto('/new?kind=poker')
   await a!.getByTestId('poker-start-action').click()
-  await a!.getByTestId('poker-name').fill('Ann')
-  await a!.getByTestId('poker-name-join').click()
+  await a!.getByTestId('name-input').fill('Ann')
+  await a!.getByTestId('name-save').click()
   await expect(a!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   const link = participantLink(a!)
 
@@ -467,8 +470,8 @@ test('a participant is told who steers, and a poker link pasted in the landing f
   await b!.getByTestId('join-input').fill(link)
   await b!.getByTestId('join-go').click()
   await expect(b!).toHaveURL(/\/poker\/room#q=/)
-  await b!.getByTestId('poker-name').fill('Bob')
-  await b!.getByTestId('poker-name-join').click()
+  await b!.getByTestId('name-input').fill('Bob')
+  await b!.getByTestId('name-save').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   // A voter who has not chosen has the hand for a hint, and nobody is told to share the link any more.
   await expect(b!.getByTestId('poker-hand')).toBeVisible()
@@ -501,8 +504,13 @@ const soloRoom = async (page: Page, cards?: string) => {
   await page.goto('/new?kind=poker')
   if (cards) await typeDeck(page, cards)
   await page.getByTestId('poker-start-action').click()
-  await page.getByTestId('poker-name').fill('Ann')
-  await page.getByTestId('poker-name-join').click()
+  // A browser that knows its name enters directly; any other is asked once.
+  const asked = page.getByTestId('name-input')
+  await asked.or(page.locator('[data-testid="poker-status"][data-status="live"]')).first().waitFor()
+  if (await asked.isVisible()) {
+    await asked.fill('Ann')
+    await page.getByTestId('name-save').click()
+  }
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
 }
 type Box = { x: number; y: number; width: number; height: number }
@@ -819,10 +827,10 @@ const said = (el: Locator) =>
     return copy.textContent!.replace(/\s+/g, ' ').trim()
   })
 /** A name of 24 characters, the longest the field takes. */
-const longName = (i: number) => `Maximilienne-Alexandra ${String(i).padStart(2, '0')}`.slice(0, 24)
+const longName = (i: number) => `Maximilienne-Alexand ${String(i).padStart(2, '0')}`
 const goLive = async (page: Page, name: string) => {
-  await page.getByTestId('poker-name').fill(name)
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill(name)
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
 }
 /** The moderator creates a room on a phone; the others join by the participant link, each in a context of their own. */
@@ -1124,8 +1132,8 @@ test('the name typed on the name step is the name of this browser: the avatar an
   await expect(page.getByTestId('btn-profile')).not.toHaveText('?')
   await expect(page.getByTestId('btn-profile')).toHaveText('')
   await page.getByTestId('poker-start-action').click()
-  await page.getByTestId('poker-name').fill('Zoe')
-  await page.getByTestId('poker-name-join').click()
+  await page.getByTestId('name-input').fill('Zoe')
+  await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await expect(page.getByTestId('btn-profile')).toHaveText('Z')
   await page.getByTestId('btn-profile').click()
@@ -2036,8 +2044,8 @@ test('a room is joined by a short code: the knock shows the same safety number, 
   await expect(a!.getByTestId('knock-number')).toHaveText(mine)
   await a!.getByTestId('knock-admit').click()
   await b!.waitForURL(/\/poker\/room#q=/)
-  await b!.getByTestId('poker-name').fill('Bob')
-  await b!.getByTestId('poker-name-join').click()
+  await b!.getByTestId('name-input').fill('Bob')
+  await b!.getByTestId('name-save').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await expect(a!.getByTestId('poker-seat')).toHaveCount(2)
 
@@ -2058,8 +2066,8 @@ test('the moderator passes the role on: in the middle of a round the new moderat
   const [a, b] = await Promise.all(contexts.map((ctx) => ctx.newPage()))
   await soloRoom(a!)
   await b!.goto(participantLink(a!))
-  await b!.getByTestId('poker-name').fill('Bob')
-  await b!.getByTestId('poker-name-join').click()
+  await b!.getByTestId('name-input').fill('Bob')
+  await b!.getByTestId('name-save').click()
   await expect(b!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   await expect(a!.getByTestId('poker-seat')).toHaveCount(2)
   // A voter has no roles button and cannot reveal.
@@ -2091,8 +2099,8 @@ test('"Everyone moderates" lets any seat open the next round, and a voter still 
   const [a, b] = await Promise.all(contexts.map((ctx) => ctx.newPage()))
   await soloRoom(a!)
   await b!.goto(participantLink(a!))
-  await b!.getByTestId('poker-name').fill('Bob')
-  await b!.getByTestId('poker-name-join').click()
+  await b!.getByTestId('name-input').fill('Bob')
+  await b!.getByTestId('name-save').click()
   await expect(a!.getByTestId('poker-seat')).toHaveCount(2)
   await a!.getByTestId('poker-card-2').check({ force: true })
   await a!.getByTestId('poker-reveal').click()
@@ -2117,16 +2125,16 @@ test('a protected room: the passcode is made on the start page, kept off the lin
   const code = (await a!.getByTestId('setup-passcode').inputValue()).trim()
   expect(code.length).toBeGreaterThan(7)
   await a!.getByTestId('poker-start-action').click()
-  await a!.getByTestId('poker-name').fill('Ann')
-  await a!.getByTestId('poker-name-join').click()
+  await a!.getByTestId('name-input').fill('Ann')
+  await a!.getByTestId('name-save').click()
   await expect(a!.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
   const link = participantLink(a!)
   expect(link).toContain('&p=1')
   expect(link).not.toContain(code)
 
   await b!.goto(link)
-  await b!.getByTestId('poker-name').fill('Bob')
-  await b!.getByTestId('poker-name-join').click()
+  await b!.getByTestId('name-input').fill('Bob')
+  await b!.getByTestId('name-save').click()
   await expect(b!.getByTestId('passcode-input')).toBeVisible()
   await noViolation(b!, 'passcode')
   await b!.getByTestId('passcode-input').fill('not-the-code')

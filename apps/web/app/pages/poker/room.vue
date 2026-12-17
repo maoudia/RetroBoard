@@ -11,19 +11,19 @@ import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
+import { createLocalSealer } from '~/adapters/device-key'
+import { createSealedStorage } from '~/adapters/sealed-storage'
 import { pokerLibraryEntry } from '~/poker/library'
 import { keyboardOwner } from '~/composables/useShortcuts'
 import { dayOf } from '~/utils/file-kind'
 import type { PokerExportSource } from '~/utils/poker-export'
 import PokerSummary from '~/components/poker/PokerSummary.vue'
-import PokerStep from '~/components/poker/PokerStep.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
 import PokerTable from '~/components/poker/PokerTable.vue'
 import PokerThrows from '~/components/poker/PokerThrows.vue'
 import { CARD_STYLE } from '~/poker/card-style'
 import { PokerClient, type PokerView } from '~/poker/client'
-import { useMedia } from '~/poker/media'
 import { announceOf, clockOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
 import { planStories } from '~/poker/import'
 import { pt } from '~/poker/strings'
@@ -33,9 +33,11 @@ import { readPokerInit } from '~/poker/init'
 useHead({ title: computed(() => pt('poker.pageTitle')), meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
 
 /** From 600 px the table is an oval with the round and its primary action in the middle; from 1024 px the results (or a quiet round panel) sit beside it. */
-const oval = useMedia('(min-width: 600px)', 'calc(cos(45deg) * 1px)')
-const beside = useMedia('(min-width: 1024px)')
-const NAME_SLOT = 'retroboard:poker:name'
+const layout = useLayoutStore()
+const oval = computed(
+  () => layout.cls !== 'phone' && (!import.meta.client || CSS.supports('width', 'calc(cos(45deg) * 1px)')),
+)
+const beside = computed(() => layout.cls === 'desktop' || layout.cls === 'wall')
 const ring = ref<KeyRing | null>(null)
 const badLink = ref(false)
 const name = ref('')
@@ -120,6 +122,8 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
+const identity = useIdentityStore()
+
 onMounted(() => {
   const invite = parseInvite(location.hash)
   if (invite?.kind !== 'encrypted') {
@@ -129,17 +133,12 @@ onMounted(() => {
   ring.value = invite.ring
   // The link people share never carries the moderator secret.
   shareUrl.value = `${location.origin}/poker/room#${formatInvite(participantRing(invite.ring), 'participant')}`
-  try {
-    name.value = sessionStorage.getItem(NAME_SLOT) ?? ''
-  } catch {
-    /* private mode: ask again */
-  }
-  // The profile of this browser is the one of every page (the avatar of the bar). A reload keeps the seat; a first visit offers the name this browser already uses, to confirm.
-  const identity = useIdentityStore()
+  // The profile of this browser is the one of every page: a known name enters the room, an unknown one is asked by the dialog of the boards.
   identity.load()
-  const known = name.value.trim() !== ''
-  if (!known) name.value = identity.name
-  if (known) void join()
+  if (identity.name.trim()) {
+    name.value = identity.name
+    void join()
+  } else ui.open('name')
 })
 const host = useJoinHostStore()
 // A knock on the code opens the sheet, where the person is let in or refused.
@@ -164,22 +163,26 @@ onBeforeUnmount(() => {
   void theme.use(deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
 })
 
-/** The name typed here is the name of this browser from now on (the profile, the boards): it is what the step offered. */
-function submit() {
-  const identity = useIdentityStore()
-  const who = name.value.trim()
-  if (who && who !== identity.name) identity.set({ name: who, showName: identity.showName })
-  void join()
-}
+// The name dialog saves the name of this browser (the profile, the boards): the room is entered with it, and asked again if it was closed empty.
+watch(
+  () => identity.name,
+  (n) => {
+    if (n.trim() && !joined.value && ring.value) {
+      name.value = n
+      void join()
+    }
+  },
+)
+watch(
+  () => ui.dialog,
+  (d) => {
+    if (d !== 'name' && !joined.value && ring.value && !identity.name.trim()) ui.open('name')
+  },
+)
 
 async function join() {
   const who = name.value.trim()
   if (!who || !ring.value || joined.value) return
-  try {
-    sessionStorage.setItem(NAME_SLOT, who)
-  } catch {
-    /* kept for this page only */
-  }
   joined.value = true
   if (ring.value.passcode) {
     try {
@@ -196,7 +199,6 @@ async function startClient() {
   const who = name.value.trim()
   if (!ring.value) return
   client?.close()
-  const base = useRuntimeConfig().public.wsUrl || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
   const store = (() => {
     try {
       return sessionStorage
@@ -212,15 +214,14 @@ async function startClient() {
   client = new PokerClient({
     ring: ring.value,
     name: who,
+    profile: identity.identity,
     deck,
     themeId,
     everyone: init?.everyone,
     style: preset ? { look: presetOfId(preset).look } : undefined,
-    passcode: passcode.value ?? undefined,
     onThrow: fly,
-    replica: $ports.replica ?? undefined,
-    socketBase: base,
-    store,
+    sealed: typeof indexedDB === 'undefined' || !store ? undefined : createSealedStorage(createLocalSealer(), store),
+    channel: (signer, handlers) => $ports.pokerChannel(ring.value!, passcode.value ?? undefined, signer, handlers),
     onChange: (v) => {
       view.value = v
       if (v.status === 'live') void listRoom(v)
@@ -374,6 +375,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 <template>
   <main id="main" class="room" :class="{ live }" data-testid="poker-room">
     <AmbientLayer />
+    <NameDialog />
     <template v-if="live && view">
       <PokerBar
         :title="title"
@@ -547,32 +549,12 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :countdown="view.countdown"
         :quick="view.quick"
         @transfer="client?.transfer($event)"
+        @rename="(k, n) => client?.rename(k, n)"
         @everyone="client?.setEveryone($event)"
         @theme="client?.setTheme($event)"
         @rhythm="client?.setRhythm($event)"
       />
     </template>
-
-    <PokerStep v-else-if="ring && !joined && !badLink" @submit="submit">
-      <h1>
-        <label for="poker-name">{{ pt('poker.name.label') }}</label>
-      </h1>
-      <input
-        id="poker-name"
-        v-model="name"
-        class="field"
-        type="text"
-        maxlength="24"
-        autocomplete="nickname"
-        data-testid="poker-name"
-      />
-      <p class="line">{{ pt('poker.name.hint') }}</p>
-      <template #foot>
-        <button type="submit" class="btn btn-primary primary" :disabled="!name.trim()" data-testid="poker-name-join">
-          <Icon name="lucide:users" /> {{ pt('poker.name.join') }}
-        </button>
-      </template>
-    </PokerStep>
 
     <PasscodeDialog v-else-if="needsCode" :open="true" :wrong="wrongCode" @submit="unlock" />
 

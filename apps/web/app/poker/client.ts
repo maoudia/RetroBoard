@@ -2,7 +2,8 @@
  * The relay client of the Scrum Poker room (change scrum-poker, ADR-0042). It speaks the real protocol: envelopes of five fields sealed
  * with the room's content key, signed events, `pub` frames through the relay, the history on connect. The room is the shared ledger
  * folded by the replica log (kind `poker`), the cards are opened with the estimation read model and the statistics are the application's.
- * It does not use the mesh: the room goes through the relay only until task 2.1 moves it onto the shared transport.
+ * The wire is the board's shared transport (`transport/encrypted.ts`: socket, retry, heartbeat, history, re-upload, the replica and the mesh);
+ * this class keeps what is poker: the voter's key, the sealed cards, the round keys, the autopilot and the view.
  */
 import {
   type ConsensusLevel,
@@ -23,13 +24,15 @@ import {
   sessionSummary,
   type PokerSessionInput,
   type SessionSummary,
-  type ReplicaStorePort,
+  type ChannelHandlers,
+  type ConnectionState,
+  connectionState,
+  type ConnectionStatus,
+  type Identity,
   type SignedEvent,
   type SignerPort,
-  signEvent,
   type Statistics,
   storyBatches,
-  verifyEvent,
   SPECIAL_CARDS,
   type SpecialId,
   specialVerdict,
@@ -38,15 +41,12 @@ import {
 import {
   deriveFacilitatorSeed,
   fromBase64Url,
-  fromUtf8,
-  open,
   openCard,
   openCardPq,
   randomBytes,
   roundHybridKeyPair,
   roundKeyPair,
   roundSeedPq,
-  seal,
   sealCard,
   sealCardPq,
   sign,
@@ -54,11 +54,17 @@ import {
   toBase64Url,
   utf8,
 } from '@retroboard/crypto'
+import { parseThrow, THROW_EMOJI } from '@retroboard/protocol'
+import type { SealedStorage } from '~/adapters/sealed-storage'
+import { peerHue } from '~/utils/avatar'
+import { seatNames } from '~/poker/people'
 import {
   currentRound,
   type EventBody,
   type KeyRing,
   type Ledger,
+  type Peer,
+  MAX_SEATS,
   MAX_STORIES,
   type PokerCommand,
   type Round,
@@ -67,19 +73,6 @@ import {
   type StoryInput,
   type DeckLook,
 } from '@retroboard/domain'
-import {
-  type Envelope,
-  envelopeAad,
-  parseEnvelope,
-  parseEventOrUnknown,
-  parseRelayFrame,
-  PROTOCOL_VERSION,
-  parseThrow,
-  THROW_EMOJI,
-} from '@retroboard/protocol'
-import { HybridClock, ulid } from '@retroboard/sync'
-import { ed25519Verifier } from '~/adapters/signing'
-import { deriveRingContentKey } from '~/utils/content-key'
 
 export type PokerStatus = 'connecting' | 'live' | 'offline' | 'full' | 'board' | 'locked'
 export interface SeatView {
@@ -90,6 +83,10 @@ export interface SeatView {
   /** A seat that does not vote watches (the room has more voters than its cap). */
   readonly voter: boolean
   readonly voted: boolean
+  /** The colour of the person's avatar (their profile's, or the one their name gives). */
+  readonly hue: number
+  /** How the person is reached from here: the dot of the seat; a seat nobody holds right now reads `reconnecting` (away). */
+  readonly presence: ConnectionState
   /** The card, once the round is revealed and the ballot opens; never before. */
   readonly card: string | null
   /** Far from the others in a revealed round: the highest or the lowest card that is not the most chosen (K7). */
@@ -185,9 +182,20 @@ export interface PokerView {
   readonly played: number
 }
 
+/** What the room needs of the shared transport: `EncryptedRelayTransport` is one. */
+export interface PokerTransport {
+  connect(identity: Identity): void
+  close(): void
+  sendBody(body: EventBody): boolean
+  sendRawLive(body: unknown): void
+  sendRename(key: string, name: string): boolean
+}
+
 export interface PokerClientOptions {
   readonly ring: KeyRing
   readonly name: string
+  /** The profile of this browser (hue, persona, look) shown to the others. */
+  readonly profile?: Pick<Identity, 'hue' | 'persona' | 'look'>
   /** Cards of the room, chosen on the start page: written by the moderator before the first round. */
   readonly deck?: readonly string[]
   /** How they are drawn and what the deck is called, written with them (change poker-deck-studio, S10). */
@@ -196,60 +204,51 @@ export interface PokerClientOptions {
   readonly themeId?: string
   /** "Everyone moderates" from the creation page, written with the deck. */
   readonly everyone?: boolean
-  /** The passcode of a protected room: the content key depends on it. A wrong one shows as the `locked` status. */
-  readonly passcode?: string
-  /** Base of the socket URL (`ws://host`), without path. */
-  readonly socketBase: string
-  readonly WS?: typeof WebSocket
-  /** Where a voter's key and own card survive a reload of the tab (sessionStorage). Optional. */
-  readonly store?: Pick<Storage, 'getItem' | 'setItem'>
-  /** The sealed copy of the room kept in this browser (task 4.2): the envelopes are read again when the room is reopened, so a room the relay forgot comes back with its rounds. */
-  readonly replica?: ReplicaStorePort
+  /** The shared transport of the room (the content key, the socket and the replica are its business), given this device's signer. A wrong passcode shows as the `locked` status. */
+  readonly channel: (signer: SignerPort, handlers: ChannelHandlers) => PokerTransport
+  /** Where a voter's key and own card survive a reload of the tab: sealed with the device key, never in clear (change poker-in-retroboard, D11). Optional: without it they stay in memory. */
+  readonly sealed?: SealedStorage
   readonly onChange: (view: PokerView) => void
   /** An emoji thrown at the table, by me or by a seat of the room (task 5.2): shown for a moment, never kept. */
   readonly onThrow?: (thrown: { readonly name: string; readonly emoji: string }) => void
 }
 
-const RETRY_MS = 2_000
-const PING_MS = 25_000
-const PUSH_CHUNK = 100
 /** One throw of mine per this many milliseconds: at most 20 in the 10 seconds of the relay's window of 60 live frames. */
 const THROW_GAP_MS = 500
 
 export class PokerClient {
-  private ws: WebSocket | null = null
+  private transport: PokerTransport | null = null
   private status: PokerStatus = 'connecting'
-  private log: EventLog<SignedEvent>
+  /** The folded ledger, as the transport last gave it. */
+  private ledger: Ledger
   private readonly room: string
-  private readonly clock = new HybridClock()
-  private contentKey = new Uint8Array()
+  /** The relay answered and the room is known: what only this device can write is written from here on. */
+  private synced = false
+  /** A story was selected: once the room has folded it, a round that does not belong to it is replaced by a new one (once). */
+  private reopenFor: string | null = null
+  private peers: readonly Peer[] = []
+  private links: { p2p: boolean; direct: readonly string[] } = { p2p: false, direct: [] }
+  private net: ConnectionStatus = 'connecting'
   private signer: SignerPort | null = null
   private secret: Uint8Array | null = null
   /** Where this device's round keys come from: the facilitator secret, or a key of this tab's own for a person who becomes the moderator later. */
   private roundSecret: Uint8Array | null = null
-  private failed = 0
   private me = ''
   private closed = false
-  private histDone = false
   private lastThrow = 0
   private opened = new Map<string, { key: string; cards: OpenedRound }>()
   private mine: { round: string; index: number } | null = null
-  private readonly held = new Map<string, Envelope>()
-  private readonly fromRelay = new Set<string>()
   private readonly sent = new Set<string>()
   private queue: Promise<void> = Promise.resolve()
-  private heartbeat: ReturnType<typeof setInterval> | undefined
-  private retry: ReturnType<typeof setTimeout> | undefined
   private due: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly o: PokerClientOptions) {
     this.room = signingRoom(o.ring)
-    this.log = new EventLog<SignedEvent>(this.room)
+    this.ledger = new EventLog<SignedEvent>(this.room).ledger
   }
 
   async start(): Promise<void> {
-    const { ring, store } = this.o
-    this.contentKey = await deriveRingContentKey(ring, this.o.passcode)
+    const { ring, sealed } = this.o
     // The moderator holds the facilitator link: its key is the genesis key and the round keys come from the same secret on any device.
     // A voter keeps a key of its own for the life of the tab.
     let seed: Uint8Array
@@ -258,20 +257,10 @@ export class PokerClient {
       seed = await deriveFacilitatorSeed(this.secret!)
     } else {
       const slot = `retroboard:poker:key:${ring.roomId}`
-      const kept = (() => {
-        try {
-          return store?.getItem(slot) ?? null
-        } catch {
-          return null
-        }
-      })()
+      const kept = await sealed?.read<string | null>(slot, null)
       const found = kept ? fromBase64Url(kept) : null
       seed = found?.length === 32 ? found : randomBytes(32)
-      try {
-        store?.setItem(slot, toBase64Url(seed))
-      } catch {
-        /* private mode: the seat does not survive a reload */
-      }
+      void sealed?.write(slot, toBase64Url(seed))
     }
     this.roundSecret = this.secret ?? seed
     const pair = await signingKeyPair(seed)
@@ -280,46 +269,75 @@ export class PokerClient {
       publicKey: this.me,
       sign: async (message) => toBase64Url(await sign(pair.privateKey, utf8(message))),
     }
-    try {
-      const kept = JSON.parse(store?.getItem(`retroboard:poker:card:${ring.roomId}`) ?? 'null') as {
-        round?: string
-        index?: number
-      } | null
-      if (kept && typeof kept.round === 'string' && Number.isInteger(kept.index))
-        this.mine = { round: kept.round, index: kept.index! }
-    } catch {
-      /* nothing kept */
-    }
-    await this.readLocalCopy()
-    this.open()
-  }
-
-  /** The envelopes this browser kept: folded before the relay answers, and given back to it when it lacks them (see `onHistory`). */
-  private async readLocalCopy(): Promise<void> {
-    const records = await this.o.replica?.load(this.o.ring.roomId).catch(() => [])
-    if (!records) return
-    for (const r of records) {
-      let env: unknown
-      try {
-        env = JSON.parse(r.data)
-      } catch {
-        continue
-      }
-      await this.ingest(env as Envelope)
-    }
+    const kept = await sealed?.read<{ round?: string; index?: number } | null>(
+      `retroboard:poker:card:${ring.roomId}`,
+      null,
+    )
+    if (kept && typeof kept.round === 'string' && Number.isInteger(kept.index))
+      this.mine = { round: kept.round, index: kept.index! }
+    this.transport = this.o.channel(this.signer, {
+      onRawLive: (plain) => {
+        const thrown = parseThrow(plain)
+        const seat = thrown ? this.ledger.poker?.seats.find((x) => x.key === thrown.key) : undefined
+        if (thrown && seat && seat.key !== this.me) this.o.onThrow?.({ name: seat.name, emoji: thrown.emoji })
+      },
+      onSnapshot: (snap) => {
+        this.peers = snap.peers
+        this.emit()
+      },
+      onLinks: (l) => {
+        this.links = { p2p: l.p2p, direct: l.direct ?? [] }
+        this.emit()
+      },
+      onError: () => {},
+      onStatus: (s) => this.onTransportStatus(s),
+      onAccessDenied: () => this.setStatus('locked'),
+      onRoomFull: (full) => {
+        if (full) this.setStatus('full')
+      },
+      onLedger: (ledger) => {
+        this.ledger = ledger
+        this.enqueue(() => this.onLedger())
+      },
+    })
+    this.transport.connect({ ...this.o.profile, cid: this.me, name: this.o.name, showName: true })
   }
 
   close(): void {
     this.closed = true
-    clearInterval(this.heartbeat)
-    clearTimeout(this.retry)
     clearTimeout(this.due)
-    this.ws?.close()
+    this.transport?.close()
   }
 
-  private get ledger(): Ledger {
-    return this.log.ledger
+  private onTransportStatus(s: Parameters<ChannelHandlers['onStatus']>[0]): void {
+    this.net = s
+    if (this.closed || this.status === 'locked' || this.status === 'full') return
+    if (s === 'open') {
+      this.synced = true
+      this.setStatus('live')
+      this.enqueue(() => this.settle())
+    } else if (s === 'reconnecting') {
+      this.synced = false
+      this.setStatus('offline')
+    } else if (s === 'connecting' || s === 'waiting') this.setStatus('connecting')
   }
+
+  private async reopen(): Promise<void> {
+    const id = this.reopenFor
+    if (id === null || this.ledger.poker?.story !== id) return
+    this.reopenFor = null
+    if (this.round?.story !== id && this.roundSecret)
+      await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, false))
+  }
+
+  /** The room changed: open the ballots a reveal published, show the view, then write what only this device can write. */
+  private async onLedger(): Promise<void> {
+    await this.openRevealed()
+    await this.reopen()
+    this.emit()
+    if (this.synced) await this.settle()
+  }
+
   private get round(): Round | undefined {
     return this.ledger.poker ? currentRound(this.ledger.poker) : undefined
   }
@@ -348,11 +366,7 @@ export class PokerClient {
     )
       return
     this.mine = { round: round.id, index }
-    try {
-      this.o.store?.setItem(`retroboard:poker:card:${this.o.ring.roomId}`, JSON.stringify(this.mine))
-    } catch {
-      /* kept in memory only */
-    }
+    void this.o.sealed?.write(`retroboard:poker:card:${this.o.ring.roomId}`, this.mine)
     this.emit()
     this.enqueue(async () =>
       this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, index) }),
@@ -402,10 +416,9 @@ export class PokerClient {
   /** Moderator: the story the room estimates. A round that already has cards (or was shown) stays with its story: a new round opens for the one chosen. */
   selectStory(id: string): void {
     if (!this.steerer || !this.ledger.poker?.stories.some((x) => x.id === id)) return
+    this.reopenFor = id
     this.enqueue(async () => {
       await this.send_({ t: 'story.select', id })
-      if (this.round?.story !== id && this.roundSecret)
-        await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, false))
     })
   }
 
@@ -506,6 +519,12 @@ export class PokerClient {
     this.enqueue(async () => this.send_({ t: 'room.theme', themeId }))
   }
 
+  /** Moderator: another name for a seat (the room shows it in place of the one the person gave). */
+  rename(key: string, name: string): void {
+    if (!this.steerer || !name.trim()) return
+    this.transport?.sendRename(key, name.trim())
+  }
+
   /** Moderator: lets everyone open rounds and decide, or takes it back. */
   setEveryone(everyone: boolean): void {
     if (!this.steerer) return
@@ -574,72 +593,6 @@ export class PokerClient {
     this.emit()
   }
 
-  private open(): void {
-    if (this.closed) return
-    const WS = this.o.WS ?? WebSocket
-    const ws = new WS(`${this.o.socketBase.replace(/\/$/, '')}/ws2?room=${encodeURIComponent(this.o.ring.roomId)}`)
-    this.ws = ws
-    this.histDone = false
-    this.setStatus('connecting')
-    ws.onmessage = (m) => {
-      this.enqueue(() => this.onFrame(String(m.data)))
-    }
-    ws.onclose = () => {
-      clearInterval(this.heartbeat)
-      if (this.ws !== ws || this.closed) return
-      if (this.status !== 'full') this.setStatus('offline')
-      this.retry = setTimeout(() => this.open(), RETRY_MS)
-    }
-  }
-
-  private async onFrame(text: string): Promise<void> {
-    let raw: unknown
-    try {
-      raw = JSON.parse(text)
-    } catch {
-      return
-    }
-    const frame = parseRelayFrame(raw)
-    if (!frame) return
-    if (frame.t === 'err' && frame.code === 'full') {
-      this.setStatus('full')
-      return
-    }
-    if (frame.t === 'welcome') {
-      clearInterval(this.heartbeat)
-      this.heartbeat = setInterval(() => {
-        if (this.ws?.readyState === 1) this.ws.send('ping')
-      }, PING_MS)
-      return
-    }
-    if (frame.t === 'eph') {
-      await this.onThrown(frame.env)
-      return
-    }
-    if (frame.t === 'hist' || frame.t === 'env') {
-      for (const env of frame.envs) {
-        if (frame.t === 'hist') this.fromRelay.add(env.id)
-        await this.ingest(env)
-      }
-      if (frame.t === 'hist' && frame.done) await this.onHistory()
-    }
-  }
-
-  /** The room is read: write what only I can write, then give the relay what it lacks. */
-  private async onHistory(): Promise<void> {
-    this.histDone = true
-    // The room exists but not one event opened: a wrong passcode (or a damaged link). Nothing is written, the page asks again.
-    if (this.held.size === 0 && this.failed > 0) {
-      this.setStatus('locked')
-      return
-    }
-    await this.settle()
-    // After a relay restart the history is empty: whoever holds the room uploads it (the relay keeps only ids it did not have).
-    const lacking = [...this.held.values()].filter((e) => !this.fromRelay.has(e.id))
-    for (let i = 0; i < lacking.length; i += PUSH_CHUNK) this.send({ t: 'pub', envs: lacking.slice(i, i + PUSH_CHUNK) })
-    this.setStatus('live')
-  }
-
   /** What only I can write and the room still lacks: the genesis, the deck and the first round (moderator), my seat. Idempotent: it reads the ledger. */
   private async settle(): Promise<void> {
     await this.settleRoom()
@@ -649,14 +602,14 @@ export class PokerClient {
   private async settleRoom(): Promise<void> {
     const { poker } = this.ledger
     // Each is tried once: an event the fold refuses (a full room) must not be written again for ever.
-    if (this.secret && this.ledger.facilitatorKey === null && !this.sent.has('genesis')) {
-      this.sent.add('genesis')
-      await this.publish({ t: 'genesis', roomId: this.room, facilitatorKey: this.me, kind: 'poker' })
-    }
     if (this.ledger.kind !== 'poker' || !poker) return
     if (!this.seat && !this.sent.has('seat')) {
       this.sent.add('seat')
       await this.send_({ t: 'seat.join', name: this.o.name })
+    }
+    if (!this.sent.has('self')) {
+      this.sent.add('self')
+      await this.publish({ t: 'participant.self', name: this.o.name })
     }
     await this.restartAfterTransfer()
     if (!this.secret || this.me !== this.ledger.lead || poker.rounds.length > 0) return
@@ -712,34 +665,6 @@ export class PokerClient {
     await this.send_({ t: 'vote.seal', round: round.id, sealed: await this.sealCard_(round.pub, kept.index) })
   }
 
-  private async ingest(env: Envelope): Promise<void> {
-    const head = parseEnvelope(env)
-    if (!head || head.room !== this.o.ring.roomId || this.held.has(head.id)) return
-    const ct = fromBase64Url(head.ct)
-    const plain = ct && (await open(this.contentKey, ct, utf8(envelopeAad(head))))
-    if (!plain) {
-      this.failed++
-      return
-    }
-    let raw: unknown
-    try {
-      raw = JSON.parse(fromUtf8(plain))
-    } catch {
-      return
-    }
-    // The header must agree with the signed content, the body must be one this version reads and the signature must hold, before anything is folded.
-    const parsed = parseEventOrUnknown(raw)
-    if (parsed?.kind !== 'known' || parsed.event.id !== head.id || parsed.event.at !== head.hlc) return
-    if (!(await verifyEvent(ed25519Verifier, this.room, parsed.event as SignedEvent))) return
-    this.held.set(head.id, head)
-    void this.o.replica?.append(this.o.ring.roomId, [{ id: head.id, data: JSON.stringify(env) }]).catch(() => {})
-    this.clock.receive(parsed.event.at)
-    this.log.insert(parsed.event as SignedEvent)
-    await this.openRevealed()
-    this.emit()
-    if (this.histDone) await this.settle()
-  }
-
   /** Every replica opens the ballots of a revealed round itself, with the key the reveal published. */
   private async openRevealed(): Promise<void> {
     for (const round of this.ledger.poker?.rounds ?? []) {
@@ -749,62 +674,42 @@ export class PokerClient {
     }
   }
 
-  private async publish(body: EventBody): Promise<void> {
-    if (!this.signer) return
-    const event = await signEvent(this.signer, this.room, { id: ulid(), at: this.clock.tick(this.log.lastAt), body })
-    const head = { v: PROTOCOL_VERSION, room: this.o.ring.roomId, id: event.id, hlc: event.at } as const
-    const env: Envelope = {
-      ...head,
-      ct: toBase64Url(await seal(this.contentKey, utf8(JSON.stringify(event)), utf8(envelopeAad(head)))),
-    }
-    await this.ingest(env)
-    if (this.histDone) this.send({ t: 'pub', envs: [env] })
+  private publish(body: EventBody): Promise<void> {
+    this.transport?.sendBody(body)
+    return Promise.resolve()
   }
 
   /** Throws an emoji of the fixed list at the table: a live frame sealed with the room key, not an event (nothing is signed, logged or kept). */
-  async throwEmoji(emoji: string): Promise<void> {
+  throwEmoji(emoji: string): void {
     const now = Date.now()
-    if (
-      !(THROW_EMOJI as readonly string[]).includes(emoji) ||
-      this.ws?.readyState !== 1 ||
-      !this.seat ||
-      now - this.lastThrow < THROW_GAP_MS
-    )
-      return
+    if (!(THROW_EMOJI as readonly string[]).includes(emoji) || !this.seat || now - this.lastThrow < THROW_GAP_MS) return
     this.lastThrow = now
-    const head = {
-      v: PROTOCOL_VERSION,
-      room: this.o.ring.roomId,
-      id: ulid(),
-      hlc: this.clock.tick(this.log.lastAt),
-    } as const
-    const body = JSON.stringify({ t: 'throw', key: this.me, emoji })
-    this.send({
-      t: 'eph',
-      env: { ...head, ct: toBase64Url(await seal(this.contentKey, utf8(body), utf8(envelopeAad(head)))) },
-    })
+    this.transport?.sendRawLive({ t: 'throw', key: this.me, emoji })
     this.o.onThrow?.({ name: this.seat.name, emoji })
   }
 
-  private async onThrown(env: Envelope): Promise<void> {
-    const head = parseEnvelope(env)
-    if (!head || head.room !== this.o.ring.roomId) return
-    const ct = fromBase64Url(head.ct)
-    const plain = ct && (await open(this.contentKey, ct, utf8(envelopeAad(head))))
-    if (!plain) return
-    let raw: unknown
-    try {
-      raw = JSON.parse(fromUtf8(plain))
-    } catch {
-      return
+  /** The avatar colour and the connection dot of a seat, from the live presence of the shared transport. */
+  private presenceOf(key: string, name: string): { hue: number; presence: ConnectionState } {
+    const peer = this.peers.find((p) => p.key === key)
+    const input = { direct: this.links.direct, status: this.net, p2p: this.links.p2p }
+    return {
+      hue: peerHue({ hue: peer?.hue, name }),
+      presence:
+        key === this.me
+          ? connectionState({ ...input, me: true })
+          : peer?.conn === undefined
+            ? 'reconnecting'
+            : connectionState({ ...input, me: false, conn: peer.conn }),
     }
-    const thrown = parseThrow(raw)
-    const seat = thrown ? this.ledger.poker?.seats.find((x) => x.key === thrown.key) : undefined
-    if (thrown && seat && seat.key !== this.me) this.o.onThrow?.({ name: seat.name, emoji: thrown.emoji })
   }
 
-  private send(frame: unknown): void {
-    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(frame))
+  /** The page is told of a view only when it differs from the last one: presence and link frames come often and would redraw the hand under a press. */
+  private last = ''
+  private shown(view: PokerView): void {
+    const key = JSON.stringify(view)
+    if (key === this.last) return
+    this.last = key
+    this.o.onChange(view)
   }
 
   /** The session as the exporters read it (task 4.1): the stories, the rounds with their statistics and, once ballots are open, who played what. Computed here, on this device. */
@@ -838,12 +743,21 @@ export class PokerClient {
   }
 
   private emit(): void {
+    // A reveal whose ballots are not opened yet is shown once they are (`onLedger` opens them, then shows): the page never says "revealed" without the cards.
+    if (
+      (this.ledger.poker?.rounds ?? []).some((r) => r.revealKey !== null && this.opened.get(r.id)?.key !== r.revealKey)
+    )
+      return
     const { poker, kind, lead } = this.ledger
     const round = this.round
     const cards = round ? this.opened.get(round.id)?.cards : undefined
+    const named = seatNames(poker?.seats ?? [], this.ledger.selfNames, this.ledger.names)
     const played = (poker?.seats ?? []).map((s) => {
       const index = cards?.picks[s.key]
-      return { seat: s, card: index === undefined ? null : (round!.deck[index] ?? null) }
+      return {
+        seat: { ...s, name: named.get(s.key)! },
+        card: index === undefined ? null : (round!.deck[index] ?? null),
+      }
     })
     const stats =
       round && round.revealKey !== null && cards ? roundStatistics(round.deck, Object.values(cards.picks)) : null
@@ -861,6 +775,7 @@ export class PokerClient {
       voter: s.voter,
       voted: !!round && s.key in round.ballots,
       card,
+      ...this.presenceOf(s.key, s.name),
       outlier:
         card !== null && far?.highest?.card === card
           ? 'highest'
@@ -911,9 +826,11 @@ export class PokerClient {
       this.ledger.facilitatorKey !== null && kind !== 'poker'
         ? 'board'
         : kind === 'poker' && this.sent.has('seat') && !this.seat
-          ? 'full'
+          ? poker!.seats.length >= MAX_SEATS
+            ? 'full'
+            : 'connecting'
           : this.status
-    this.o.onChange({
+    this.shown({
       status,
       moderator: this.canOpen,
       steerer: this.steerer,

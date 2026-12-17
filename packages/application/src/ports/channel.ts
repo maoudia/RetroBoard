@@ -1,4 +1,4 @@
-import type { Command, CursorFrame, ErrorCode, FocusFrame, KeyRing, Snapshot } from '@retroboard/domain'
+import type { Command, CursorFrame, ErrorCode, FocusFrame, KeyRing, Ledger, Snapshot } from '@retroboard/domain'
 import type { HistoryEntry, RewindPlan } from '../board/history-log'
 import type { RecoveredDraft } from '../board/recovered-drafts'
 
@@ -41,6 +41,10 @@ export interface BoardNotice {
 
 export interface ChannelHandlers {
   onSnapshot(snapshot: Snapshot): void
+  /** The folded ledger after each change (a Scrum Poker room reads its own view from it; the board uses the snapshot). */
+  onLedger?(ledger: Ledger): void
+  /** A live frame the channel does not know (the room's own kind, for example a poker throw). */
+  onRawLive?(plain: unknown): void
   onError(error: ErrorCode): void
   onStatus(status: ConnectionStatus): void
   /** Encrypted rooms: the board exists but nothing decrypts with these keys (wrong passcode). */

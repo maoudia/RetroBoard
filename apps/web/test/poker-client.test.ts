@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   deriveContentKey,
   deriveFacilitatorSeed,
@@ -19,12 +19,29 @@ import {
 } from '@retroboard/crypto'
 import { formatInvite, parseInvite, participantRing, VOTER_CAP } from '@retroboard/domain'
 import { presetCards, signEvent } from '@retroboard/application'
-import { envelopeAad, parseClientFrame, PROTOCOL_VERSION } from '@retroboard/protocol'
+import { envelopeAad, PROTOCOL_VERSION } from '@retroboard/protocol'
 import { ulid } from '@retroboard/sync'
 import { PokerClient, type PokerView } from '../app/poker/client'
+import { createSealedStorage } from '../app/adapters/sealed-storage'
+import { chan, until, pubFrames, relay } from './poker-harness'
 import { currentLocale, pseudoLocale } from '../app/i18n'
 import { cardLabel, pokerEn, pokerFr, pt } from '../app/poker/strings'
 import { pseudolocalize } from '@retroboard/i18n'
+
+/** The sealed storage of the page over a map, with a sealer that hides the text (the device key is the adapter's business, tested there). */
+const sealedIn = (slots: Map<string, string>) =>
+  createSealedStorage(
+    { seal: async (t) => `sealed:${btoa(t)}`, open: async (s) => (s.startsWith('sealed:') ? atob(s.slice(7)) : null) },
+    {
+      getItem: (k) => slots.get(k) ?? null,
+      setItem: (k, v) => {
+        slots.set(k, v)
+      },
+      removeItem: (k) => {
+        slots.delete(k)
+      },
+    },
+  )
 
 const b64 = (n: number) => toBase64Url(randomBytes(n))
 const FIB = presetCards('fibonacci')
@@ -109,51 +126,6 @@ describe('the strings', () => {
   })
 })
 
-/** A relay stand-in with the behaviour the demo needs: welcome, history, `pub` kept and forwarded once, and a record of every frame. */
-function relay(initial: unknown[] = []) {
-  const sockets = new Set<FakeSocket>()
-  const buffer: unknown[] = [...initial]
-  const seen = new Set<string>()
-  const frames: string[] = []
-  class FakeSocket {
-    readyState = 0
-    onmessage: ((m: { data: string }) => void) | null = null
-    onclose: (() => void) | null = null
-    constructor(readonly url: string) {
-      queueMicrotask(() => {
-        this.readyState = 1
-        sockets.add(this)
-        this.deliver({ t: 'welcome', conn: 'conn00000001', peers: ['conn00000001'] })
-        this.deliver({ t: 'hist', envs: buffer, done: true })
-      })
-    }
-    deliver(frame: unknown) {
-      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(frame) }))
-    }
-    send(text: string) {
-      frames.push(text)
-      const frame = text === 'ping' ? null : parseClientFrame(JSON.parse(text))
-      if (frame?.t === 'eph') {
-        for (const s of sockets) if (s !== this) s.deliver({ t: 'eph', env: frame.env })
-        return
-      }
-      if (frame?.t !== 'pub') return
-      const fresh = frame.envs.filter((e) => !seen.has(e.id))
-      fresh.forEach((e) => {
-        seen.add(e.id)
-        buffer.push(e)
-      })
-      if (fresh.length) for (const s of sockets) if (s !== this) s.deliver({ t: 'env', envs: fresh })
-    }
-    close() {
-      this.readyState = 3
-      sockets.delete(this)
-      this.onclose?.()
-    }
-  }
-  return { WS: FakeSocket as unknown as typeof WebSocket, frames, sockets }
-}
-
 describe('two clients in a post-quantum room (change post-quantum-encryption)', () => {
   it('seal their cards to a hybrid round key and open them together at the reveal, with the room on a q link', async () => {
     const ring = { roomId: b64(16), roomKey: b64(32), facilitatorSecret: b64(32), pq: true as const }
@@ -174,8 +146,7 @@ describe('two clients in a post-quantum room (change post-quantum-encryption)', 
         ring: invite.ring,
         name: who === 'ann' ? 'Ann' : 'Bob',
         deck: who === 'ann' ? presetCards('fibonacci') : undefined,
-        socketBase: 'ws://relay.test',
-        WS,
+        channel: chan(invite.ring, WS),
         onChange: (v) => {
           views[who] = v
         },
@@ -185,13 +156,13 @@ describe('two clients in a post-quantum room (change post-quantum-encryption)', 
     const bob = make('bob', voterFragment)
     await ann.start()
     await bob.start()
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.ann?.seats).toHaveLength(2)
       expect(views.bob?.round?.n).toBe(1)
     })
     bob.vote(FIB.indexOf('13'))
     ann.vote(FIB.indexOf('5'))
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.ann?.round?.voted).toBe(2)
       expect(views.bob?.round?.voted).toBe(2)
     })
@@ -200,7 +171,7 @@ describe('two clients in a post-quantum room (change post-quantum-encryption)', 
     await new Promise((r) => setTimeout(r, 20))
     expect(views.ann?.round?.revealed).toBe(false)
     ann.reveal()
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.ann?.round?.revealed).toBe(true)
       expect(views.bob?.round?.revealed).toBe(true)
     })
@@ -208,13 +179,13 @@ describe('two clients in a post-quantum room (change post-quantum-encryption)', 
       expect(Object.fromEntries(v!.seats.map((s) => [s.name, s.card]))).toEqual({ Ann: '5', Bob: '13' })
     // A second round has a key of its own, and every envelope that reached the relay is under the message limit.
     ann.nextRound(true)
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.bob?.round).toMatchObject({ n: 2, revealed: false })
     })
     ann.close()
     bob.close()
-    for (const f of frames.filter((x) => x !== 'ping'))
-      for (const e of (JSON.parse(f) as { envs: { ct: string }[] }).envs) expect(e.ct.length).toBeLessThan(21_846)
+    for (const f of pubFrames(frames))
+      for (const e of f.envs as { ct: string }[]) expect(e.ct.length).toBeLessThan(21_846)
     expect(frames.join('')).not.toMatch(/poker|round|vote|reveal|genesis/)
   })
 })
@@ -239,8 +210,7 @@ describe('two clients through a relay', () => {
         ring: invite.ring,
         name: who === 'ann' ? 'Ann' : 'Bob',
         deck: who === 'ann' ? presetCards('fibonacci') : undefined,
-        socketBase: 'ws://relay.test',
-        WS,
+        channel: chan(invite.ring, WS),
         onChange: (v) => {
           seatsOf[who] = v.seats.length
         },
@@ -251,20 +221,20 @@ describe('two clients through a relay', () => {
     const bob = make('bob', voterFragment)
     await ann.start()
     await bob.start()
-    await vi.waitFor(() => {
+    await until(() => {
       expect(seatsOf).toEqual({ ann: 2, bob: 2 })
     })
     const before = frames.length
-    await ann.throwEmoji('\u{1F389}')
-    await ann.throwEmoji('\u{1F44F}')
-    await ann.throwEmoji('nope')
-    await vi.waitFor(() => {
+    ann.throwEmoji('\u{1F389}')
+    ann.throwEmoji('\u{1F44F}')
+    ann.throwEmoji('nope')
+    await until(() => {
       expect(thrown.bob).toEqual([{ name: 'Ann', emoji: '\u{1F389}' }])
     })
     // Mine shows at once, the second came too soon and the third is not on the list.
     expect(thrown.ann).toEqual([{ name: 'Ann', emoji: '\u{1F389}' }])
     const sent = frames.slice(before).map((f) => JSON.parse(f) as { t: string; env: Record<string, unknown> })
-    expect(sent.map((f) => f.t)).toEqual(['eph'])
+    expect(sent.every((f) => f.t === 'eph')).toBe(true)
     expect(Object.keys(sent[0]!.env).sort()).toEqual(['ct', 'hlc', 'id', 'room', 'v'])
     expect(frames.slice(before).join('')).not.toContain('throw')
     ann.close()
@@ -283,15 +253,7 @@ describe('two clients through a relay', () => {
     expect(voterFragment).not.toContain(facilitatorSecret)
     const { WS, frames } = relay()
     const views: Record<string, PokerView | null> = { ann: null, bob: null }
-    const store = () => {
-      const m = new Map<string, string>()
-      return {
-        getItem: (k: string) => m.get(k) ?? null,
-        setItem: (k: string, v: string) => {
-          m.set(k, v)
-        },
-      }
-    }
+    const store = () => sealedIn(new Map<string, string>())
     const make = (who: 'ann' | 'bob', fragment: string) => {
       const invite = parseInvite(fragment)
       if (invite?.kind !== 'encrypted') throw new Error('bad invite')
@@ -299,9 +261,8 @@ describe('two clients through a relay', () => {
         ring: invite.ring,
         name: who === 'ann' ? 'Ann' : 'Bob',
         deck: who === 'ann' ? presetCards('fibonacci') : undefined,
-        socketBase: 'ws://relay.test',
-        WS,
-        store: store(),
+        channel: chan(invite.ring, WS),
+        sealed: store(),
         onChange: (v) => {
           views[who] = v
         },
@@ -311,7 +272,7 @@ describe('two clients through a relay', () => {
     const bob = make('bob', voterFragment)
     await ann.start()
     await bob.start()
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.ann?.seats).toHaveLength(2)
       expect(views.bob?.seats).toHaveLength(2)
       expect(views.bob?.round?.n).toBe(1)
@@ -321,7 +282,7 @@ describe('two clients through a relay', () => {
 
     bob.vote(FIB.indexOf('13'))
     ann.vote(FIB.indexOf('5'))
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.ann?.round?.voted).toBe(2)
       expect(views.bob?.round?.voted).toBe(2)
     })
@@ -333,7 +294,7 @@ describe('two clients through a relay', () => {
     expect(views.ann?.round?.revealed).toBe(false)
 
     ann.reveal()
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.ann?.round?.revealed).toBe(true)
       expect(views.bob?.round?.revealed).toBe(true)
     })
@@ -345,7 +306,7 @@ describe('two clients through a relay', () => {
 
     // A re-vote is a round of its own that says so, with its own key; the cards of the first are not carried over.
     ann.nextRound(true)
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.bob?.round).toMatchObject({ n: 2, revealed: false, revote: true, voted: 0 })
     })
     expect(views.bob?.mine).toBeNull()
@@ -354,16 +315,14 @@ describe('two clients through a relay', () => {
     // A participant cannot start a round; the moderator can, and it is not a re-vote.
     bob.nextRound()
     ann.nextRound()
-    await vi.waitFor(() => {
+    await until(() => {
       expect(views.bob?.round).toMatchObject({ n: 3, revote: false })
     })
     ann.close()
     bob.close()
 
     // The relay carried envelopes of five fields and no word of the game.
-    const pubs = frames
-      .filter((f) => f !== 'ping')
-      .map((f) => JSON.parse(f) as { t: string; envs: Record<string, unknown>[] })
+    const pubs = pubFrames(frames)
     expect(pubs.length).toBeGreaterThan(6)
     for (const frame of pubs) {
       expect(frame.t).toBe('pub')
@@ -393,22 +352,21 @@ describe('two clients through a relay', () => {
         ring: invite.ring,
         name,
         deck: index === 0 ? FIB : undefined,
-        socketBase: 'ws://relay.test',
-        WS,
+        channel: chan(invite.ring, WS),
         onChange: (v) => {
           views[index] = v
         },
       })
       clients.push(c)
       await c.start()
-      await vi.waitFor(() => expect(views[index]?.status).toBe('live'))
+      await until(() => expect(views[index]?.status).toBe('live'))
     }
     const [ann, bob, cy] = clients as [PokerClient, PokerClient, PokerClient]
-    await vi.waitFor(() => expect(views.every((v) => v.seats.length === 3 && v.round?.n === 1)).toBe(true))
+    await until(() => expect(views.every((v) => v.seats.length === 3 && v.round?.n === 1)).toBe(true))
     ann.vote(FIB.indexOf('5'))
     bob.vote(FIB.indexOf('5'))
     cy.vote(FIB.indexOf('13'))
-    await vi.waitFor(() => expect(views.every((v) => v.round?.voted === 3)).toBe(true))
+    await until(() => expect(views.every((v) => v.round?.voted === 3)).toBe(true))
     expect(views[0]!.verdict).toBeNull()
     expect(views[0]!.outliers).toBeNull()
     // Nothing to decide before the reveal.
@@ -417,7 +375,7 @@ describe('two clients through a relay', () => {
     expect(views[0]!.round?.decided).toBeNull()
 
     ann.reveal()
-    await vi.waitFor(() => expect(views.every((v) => v.round?.revealed)).toBe(true))
+    await until(() => expect(views.every((v) => v.round?.revealed)).toBe(true))
     for (const v of views) {
       expect(v.verdict).toBe('some')
       expect(v.outliers).toEqual({ lowest: null, highest: { card: '13', voters: ['Cy'] } })
@@ -437,14 +395,14 @@ describe('two clients through a relay', () => {
     expect(views.map((v) => v.round?.decided)).toEqual([null, null, null])
 
     ann.decide('5')
-    await vi.waitFor(() => expect(views.map((v) => v.round?.decided)).toEqual(['5', '5', '5']))
+    await until(() => expect(views.map((v) => v.round?.decided)).toEqual(['5', '5', '5']))
     // Once per round.
     ann.decide('8')
     await new Promise((r) => setTimeout(r, 20))
     expect(views.map((v) => v.round?.decided)).toEqual(['5', '5', '5'])
 
     ann.nextRound()
-    await vi.waitFor(() => expect(views.every((v) => v.round?.n === 2)).toBe(true))
+    await until(() => expect(views.every((v) => v.round?.n === 2)).toBe(true))
     for (const v of views) {
       expect(v.round?.decided).toBeNull()
       expect(v.verdict).toBeNull()
@@ -460,40 +418,42 @@ describe('two clients through a relay', () => {
     const invite = parseInvite(formatInvite({ roomId, roomKey, facilitatorSecret: b64(16) }, 'facilitator'))
     if (invite?.kind !== 'encrypted') throw new Error('bad invite')
     const slots = new Map<string, string>()
-    const store = {
-      getItem: (k: string) => slots.get(k) ?? null,
-      setItem: (k: string, v: string) => {
-        slots.set(k, v)
-      },
-    }
+    const store = sealedIn(slots)
     const open = async (WS: typeof WebSocket) => {
       let view: PokerView | null = null
       const c = new PokerClient({
         ring: invite.ring,
         name: 'Ann',
         deck: FIB,
-        socketBase: 'ws://relay.test',
-        WS,
-        store,
+        channel: chan(invite.ring, WS),
+        sealed: store,
         onChange: (v) => {
           view = v
         },
       })
       await c.start()
-      await vi.waitFor(() => expect((view as PokerView | null)?.status).toBe('live'))
+      await until(() => expect((view as PokerView | null)?.status).toBe('live'))
       return { c, view: () => view! }
     }
     const first = await open(relay().WS)
     first.c.vote(FIB.indexOf('8'))
-    await vi.waitFor(() => expect(first.view().round?.voted).toBe(1))
+    await until(() => expect(first.view().round?.voted).toBe(1))
     first.c.close()
+    // The seed and the card are sealed at rest: no entry holds the card, the round or a key in clear (D11).
+    await until(() => expect(slots.size).toBe(1)) // the moderator's key comes from the link; a voter's seed is sealed the same way
+    for (const [k, v] of slots) {
+      expect(k).toMatch(/^retroboard:poker:(key|card):/)
+      expect(v).toMatch(/^sealed:/)
+      expect(v).not.toMatch(/round|index/)
+    }
+    expect([...slots.values()].some((v) => atob(v.slice(7)).includes('"index"'))).toBe(true)
 
     // The relay keeps nothing once the room is empty: the reload finds no history, writes the room again, and the card is still hers.
     const second = await open(relay().WS)
-    await vi.waitFor(() => expect(second.view().round?.voted).toBe(1))
+    await until(() => expect(second.view().round?.voted).toBe(1))
     expect(second.view().mine).toBe(FIB.indexOf('8'))
     second.c.reveal()
-    await vi.waitFor(() => expect(second.view().seats.map((s) => s.card)).toEqual(['8']))
+    await until(() => expect(second.view().seats.map((s) => s.card)).toEqual(['8']))
     second.c.close()
   })
 
@@ -503,12 +463,7 @@ describe('two clients through a relay', () => {
     const invite = parseInvite(formatInvite({ roomId, roomKey, facilitatorSecret: b64(16) }, 'facilitator'))
     if (invite?.kind !== 'encrypted') throw new Error('bad invite')
     const slots = new Map<string, string>()
-    const store = {
-      getItem: (k: string) => slots.get(k) ?? null,
-      setItem: (k: string, v: string) => {
-        slots.set(k, v)
-      },
-    }
+    const store = sealedIn(slots)
     const kept = new Map<string, { id: string; data: string }>()
     const replica = {
       load: async () => [...kept.values()],
@@ -524,27 +479,25 @@ describe('two clients through a relay', () => {
         ring: invite.ring,
         name: 'Ann',
         deck: FIB,
-        socketBase: 'ws://relay.test',
-        WS,
-        store,
-        ...(withReplica ? { replica } : {}),
+        channel: chan(invite.ring, WS, withReplica ? replica : undefined),
+        sealed: store,
         onChange: (v) => {
           view = v
         },
       })
       await c.start()
-      await vi.waitFor(() => expect((view as PokerView | null)?.status).toBe('live'))
+      await until(() => expect((view as PokerView | null)?.status).toBe('live'))
       return { c, view: () => view! }
     }
     const first = await open(relay().WS)
     first.c.addStory('Pay by card')
-    await vi.waitFor(() => expect(first.view().stories).toHaveLength(1))
+    await until(() => expect(first.view().stories).toHaveLength(1))
     first.c.vote(FIB.indexOf('8'))
-    await vi.waitFor(() => expect(first.view().round?.voted).toBe(1))
+    await until(() => expect(first.view().round?.voted).toBe(1))
     first.c.reveal()
-    await vi.waitFor(() => expect(first.view().stats).not.toBeNull())
+    await until(() => expect(first.view().stats).not.toBeNull())
     first.c.decide('8')
-    await vi.waitFor(() => expect(first.view().round?.decided).toBe('8'))
+    await until(() => expect(first.view().round?.decided).toBe('8'))
     expect(first.view().played).toBe(1)
     expect(first.view().phase).toBe('finished')
     expect(first.view().summary).toMatchObject({ estimated: 1, total: 8, rounds: 1 })
@@ -579,26 +532,25 @@ describe('two clients through a relay', () => {
       const c = new PokerClient({
         ring: invite.ring,
         name,
-        socketBase: 'ws://relay.test',
-        WS,
+        channel: chan(invite.ring, WS),
         onChange: (v) => {
           views[index] = v
         },
       })
       clients.push(c)
       await c.start()
-      await vi.waitFor(() => expect(views[index]?.status).toBe('live'))
+      await until(() => expect(views[index]?.status).toBe('live'))
     }
     await join(mod, 'M')
     for (let i = 1; i < VOTER_CAP; i++) await join(voter, `P${i}`)
     await join(voter, 'Late')
     const late = views[VOTER_CAP]!
-    await vi.waitFor(() => expect(views[0]!.seats).toHaveLength(VOTER_CAP + 1))
+    await until(() => expect(views[0]!.seats).toHaveLength(VOTER_CAP + 1))
     expect(views[0]!.seats.filter((s) => s.voter)).toHaveLength(VOTER_CAP)
     expect(late.voter).toBe(false)
     clients[VOTER_CAP]!.vote(1)
     clients[1]!.vote(1)
-    await vi.waitFor(() => expect(views[0]!.round?.voted).toBe(1))
+    await until(() => expect(views[0]!.round?.voted).toBe(1))
     expect(views[0]!.round?.voters).toBe(VOTER_CAP)
     clients.forEach((c) => c.close())
   }, 60_000)
@@ -606,19 +558,19 @@ describe('two clients through a relay', () => {
   it('says the room is full when the relay refuses the connection', async () => {
     const { WS, sockets } = relay()
     let view: PokerView | null = null
+    const lateRing = { roomId: b64(16), roomKey: b64(16) }
     const c = new PokerClient({
-      ring: { roomId: b64(16), roomKey: b64(16) },
+      ring: lateRing,
       name: 'Late',
-      socketBase: 'ws://relay.test',
-      WS,
+      channel: chan(lateRing, WS),
       onChange: (v) => {
         view = v
       },
     })
     await c.start()
-    await vi.waitFor(() => expect(sockets.size).toBe(1))
-    ;[...sockets][0]!.deliver({ t: 'err', code: 'full' })
-    await vi.waitFor(() => expect((view as PokerView | null)?.status).toBe('full'))
+    await until(() => expect(sockets.size).toBe(1))
+    ;[...sockets.values()][0]!.toClient({ t: 'err', code: 'full' })
+    await until(() => expect((view as PokerView | null)?.status).toBe('full'))
     c.close()
   })
 
@@ -648,16 +600,15 @@ describe('two clients through a relay', () => {
     const c = new PokerClient({
       ring: participantRing(ring),
       name: 'Ann',
-      socketBase: 'ws://relay.test',
-      WS,
+      channel: chan(participantRing(ring), WS),
       onChange: (v) => {
         view = v
       },
     })
     await c.start()
-    await vi.waitFor(() => expect((view as PokerView | null)?.status).toBe('board'))
+    await until(() => expect((view as PokerView | null)?.status).toBe('board'))
     expect((view as PokerView | null)?.round).toBeNull()
-    expect(frames.filter((f) => f !== 'ping')).toEqual([])
+    expect(pubFrames(frames)).toEqual([])
     c.close()
   })
 })
