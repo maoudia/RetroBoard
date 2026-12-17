@@ -32,6 +32,18 @@ The device key, the passcode vault and the local replica are sealed with AES-256
 
 `@noble/post-quantum` 0.8.0, MIT, pure JavaScript, pinned. **No independent audit of this version was found when it was pinned.** The risk is limited by the hybrid construction, by a boot-time known-answer test of the ML-KEM backend produced with OpenSSL (`mlKemSelfTest`), by the two-way cross-check above, and by the exact pin. An independent review of the combiner and the library is requested (`docs/owner-checks.md`).
 
+## Upgrading the library (checklist)
+
+`@noble/post-quantum` is pinned to an exact version and never upgraded by a grouped dependency update. For a bump, in one pull request:
+
+1. Read the release notes and the GitHub advisories of the package; run `pnpm audit` and the OSV scan.
+2. Compare the published tarball with the repository tag: `npm pack @noble/post-quantum@<new>` and diff `package/` against `git archive <tag>` of `paulmillr/noble-post-quantum` (built files excepted); any file that is not in the tag is a stop.
+3. Check the licence is still MIT and the entry chunk has not grown (`pnpm size`).
+4. Run `packages/crypto` tests (known answers, the OpenSSL cross-check, `mlKemSelfTest`, `mlDsaSelfTest`) and `quality/pq-benchmark.mjs`; record the numbers in the pull request.
+5. Update the version in this file and in ADR-0048's "Library" paragraph.
+
+An automated job for step 2 needs a workflow file and is tracked in `docs/owner-checks.md`.
+
 ## Where the claim appears
 
 The words appear only in these files (the guard test reads this list):

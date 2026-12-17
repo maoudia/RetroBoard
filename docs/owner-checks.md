@@ -82,3 +82,5 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 - [ ] Google Drive: a real sign-in with that client (the go or no-go of task 5.1), sync, and the hour's end. Waived for this release by the captain; not run.
 - [ ] WebDAV behind the CORS snippet of docs/storage-webdav.md, and a real S3 or MinIO bucket from a browser. Waived for this release by the captain; not run.
 - [ ] Run the adapter contract against WebDAV and MinIO containers in CI (`apps/web/test/remote-live.test.ts`): it needs a workflow change, which only the maintainer may make. Pending.
+- [ ] `post-quantum-encryption` 6.2: Add a CI job (a workflow file, which agents may not edit) that compares the `@noble/post-quantum` tarball with its repository tag on a version bump, following the checklist in `docs/security/post-quantum.md`; try it on a dummy bump.
+  Change: `openspec/changes/post-quantum-encryption/`.
