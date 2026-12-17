@@ -82,7 +82,7 @@ onBeforeUnmount(() => host.stop())
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="solo ? t('share.solo.title') : poker ? words?.title : t('share.title')" width="520px">
+  <BaseDialog v-model:open="open" :title="solo ? t('share.solo.title') : poker ? words?.title ?? '' : t('share.title')" width="520px">
     <section v-if="solo" class="solo-share" data-testid="share-solo">
       <p class="muted">{{ t('share.solo.body') }}</p>
       <ul class="notes muted">
