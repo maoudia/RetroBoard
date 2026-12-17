@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain ESM script without types
-import { runSmoke } from '../../smoke.mjs'
+import { isHybridGroup, runSmoke } from '../../smoke.mjs'
 
 type Frame = Record<string, unknown>
 type Sock = {
@@ -89,6 +89,19 @@ function fakeSite(
 describe('the smoke test', () => {
   it('passes when the relay refuses a foreign origin, opens a board and forwards a live frame', async () => {
     expect(await runSmoke(BASE, fakeSite({ present: true, foreign: 403, crosses: true }))).toEqual([])
+  })
+
+  it('records the TLS key exchange, and fails on a classical group only where it is required', async () => {
+    const site = fakeSite({ present: true, foreign: 403, crosses: true })
+    const logs: string[] = []
+    const classical = { keyExchange: async () => ({ protocol: 'TLS 1.3', group: 'X25519' }), log: (m: string) => logs.push(m) }
+    expect(await runSmoke(BASE, { ...site, ...classical })).toEqual([])
+    expect(logs).toContain('note TLS key exchange: TLS 1.3 X25519 (not hybrid)')
+    const failures = await runSmoke(BASE, { ...site, ...classical, requireHybridTls: true }) as string[]
+    expect(failures).toEqual(['TLS key exchange is a hybrid post-quantum group (TLS 1.3 X25519)'])
+    expect(await runSmoke(BASE, { ...site, keyExchange: async () => ({ protocol: 'TLS 1.3', group: 'X25519MLKEM768' }), requireHybridTls: true })).toEqual([])
+    expect(await runSmoke(BASE, { ...site, keyExchange: async () => null, requireHybridTls: true })).toEqual([])
+    expect([isHybridGroup('X25519MLKEM768'), isHybridGroup('X25519Kyber768Draft00'), isHybridGroup('X25519')]).toEqual([true, true, false])
   })
 
   it('fails when the relay route is gone (a 404 is not a refusal) and no board can connect', async () => {

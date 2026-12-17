@@ -53,7 +53,7 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
   Change: `openspec/changes/post-quantum-encryption/`.
 - [ ] `post-quantum-encryption` 1.2: Run `quality/pq-benchmark.mjs` bundle in the browser of a real mid-range phone (the throttled Chromium numbers in `quality/pq-benchmark.json` are a stand-in), add a `phone` entry to the file, and compare it with the thresholds (one hand-off under 250 ms, a session key under 100 ms).
   Change: `openspec/changes/post-quantum-encryption/`.
-- [ ] `post-quantum-encryption` 6.1: After the release, read the key-exchange group the connection to the production site negotiates (Chrome DevTools, Security tab, or `curl -v --curves X25519MLKEM768`) and confirm it is the hybrid one on a current Chrome, Firefox and Safari.
+- [ ] `post-quantum-encryption` 6.1: After the release, read the key-exchange group the connection to the production site negotiates (Chrome DevTools, Security tab, or `curl -v --curves X25519MLKEM768`) and confirm it is the hybrid one on a current Chrome, Firefox and Safari. `node scripts/smoke.mjs https://retroboard.maoudia.com` prints the group a local Chromium negotiates; Firefox and Safari still need a look by hand.
   Change: `openspec/changes/post-quantum-encryption/`.
 
 ## Gravatar picture (change profile-avatars-and-team-space, 1.4)
