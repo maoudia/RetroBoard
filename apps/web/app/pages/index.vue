@@ -275,8 +275,7 @@ onMounted(() => {
           <strong>30</strong><span>{{ t('landing.stat.people') }}</span>
         </div>
         <div>
-          <strong>{{ THEMES.length }}</strong
-          ><span>{{ t('landing.stat.themes') }}</span>
+          <strong>{{ THEMES.length }}</strong><span>{{ t('landing.stat.themes') }}</span>
         </div>
         <div>
           <strong>E2E</strong><span>{{ t('landing.stat.e2e') }}</span>

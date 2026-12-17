@@ -232,12 +232,12 @@ const yes = (state: PokerState): PokerReduce => ({ ok: true, state })
 const cardLength = (card: string): number => [...card].length
 
 /** A card: 1 to 6 characters, no comma, no control character, no padding space. */
-// eslint-disable-next-line no-control-regex -- control characters are exactly what a card must not hold
 export const isCard = (card: unknown): card is string =>
   typeof card === 'string' &&
   card === card.trim() &&
   card !== '' &&
   cardLength(card) <= CARD_MAX &&
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what a card must not hold
   !/[,\u0000-\u001f\u007f]/.test(card)
 
 /** A deck of 2 to 24 different cards. */
