@@ -114,7 +114,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // the chat source (`useChatSource`, the chat and activity stores reading it), the activity kinds of a room with their fr/en strings. The chat panel is reused, not copied.
 // 2026-12-18 (poker-deck-studio 4, the gallery): the fan, the tiles, the sheet and their fr/en strings, +1.0 kB in all (570.7 -> 571.7). To confirm by the owner.
 // 2026-12-18 (poker-deck-studio 4, on top of the room tools): total raised from 572.6 to 573.6 kB (573.5 measured) for the gallery. To confirm by the owner.
-const BUDGET = { entryKb: 347.6, totalKb: 573.6 }
+// 2026-12-18 (poker-deck-studio 5, the in-room deck switch): total raised from 573.6 to 575.5 kB (575.4 measured). To confirm by the owner.
+const BUDGET = { entryKb: 347.6, totalKb: 575.5 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
