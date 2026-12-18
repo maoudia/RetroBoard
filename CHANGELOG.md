@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.101.0](https://github.com/maoudia/RetroBoard/compare/v1.100.0...v1.101.0) (2026-12-18)
+
+
+### Features
+
+* **web:** icon kit, share images and press-kit renders from the brand sources ([fede4c3](https://github.com/maoudia/RetroBoard/commit/fede4c349c457779cb5e0ef062a0933d195d323b))
+* **web:** import stories from a board of the library into a poker room ([12f2369](https://github.com/maoudia/RetroBoard/commit/12f236966d9d34c0d8723ff097fdf33dfb0d3654))
+* **web:** moderate and close a poker room from the shared participants menu ([c2a4731](https://github.com/maoudia/RetroBoard/commit/c2a4731c7b19ccfea481ce14c9de5ceda46d98f2))
+* **web:** the note-loop mark in the bars, and Open Graph and Twitter metadata on public pages ([80c42b7](https://github.com/maoudia/RetroBoard/commit/80c42b76ef7f185d62f1de314f6595b2bc7b5971))
+* **web:** the room's timer and the speaking turn for 'please explain' on the shared widgets ([3f7f777](https://github.com/maoudia/RetroBoard/commit/3f7f77702da2d8770b4b5e44a22bc73b0e46ebc9))
+* **web:** the table's keys, the presenter, the reveal chime and the room's attention on the shared parts ([3205e58](https://github.com/maoudia/RetroBoard/commit/3205e58c296489f7e52474c22f1e612398772148))
+
+
+### Bug Fixes
+
+* **web:** the participants menu sits in one wrapper on the phone bar; raise the bundle total with a dated note ([be42ca8](https://github.com/maoudia/RetroBoard/commit/be42ca8390bbfec4ae74610fd86b162c0f1ae586))
+
+
+### Refactoring
+
+* **web:** the room's results use the shared bars and gauge and its announcements the shared live region ([b29d050](https://github.com/maoudia/RetroBoard/commit/b29d05015fbadb29a6c1350143148b23af263fb1))
+
 ## [1.100.0](https://github.com/maoudia/RetroBoard/compare/v1.99.0...v1.100.0) (2026-12-18)
 
 
