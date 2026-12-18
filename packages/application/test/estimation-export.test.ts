@@ -60,3 +60,48 @@ describe('the order of the rows', () => {
     expect(rows.map((r) => r.id)).toEqual(['p', 'a1', 'a2', 'x', 'y'])
   })
 })
+
+describe('the rows, precisely', () => {
+  const rowsOf = (notes: ReturnType<typeof n>[], estimates: Record<string, { card: string }> = {}) =>
+    ticketRows({
+      columns: [{ id: 'colA' }, { id: 'colB' }],
+      notes,
+      estimates,
+      flags: {},
+      queue: notes.map((x) => x.id),
+    })
+
+  it('puts the first column before the second whatever the age of the notes', () => {
+    expect(rowsOf([n('b1', 'colB', 'PAY-1 B', 1), n('a1', 'colA', 'PAY-2 A', 2)]).map((r) => r.id)).toEqual([
+      'a1',
+      'b1',
+    ])
+  })
+
+  it('trims the text of a note before reading its key and its title', () => {
+    expect(rowsOf([n('a1', 'colA', '  PAY-9   Padded title  ', 1)])[0]).toMatchObject({
+      key: 'PAY-9',
+      title: 'Padded title',
+    })
+    expect(rowsOf([n('a1', 'colA', '  No key, padded  ', 1)])[0]).toMatchObject({ key: null, title: 'No key, padded' })
+  })
+
+  it('counts the estimated tickets without a key, not the ones with', () => {
+    const rows = rowsOf([n('a1', 'colA', 'PAY-1 A', 1), n('a2', 'colA', 'PAY-2 B', 2), n('a3', 'colA', 'No key', 3)], {
+      a1: { card: '3' },
+      a2: { card: '5' },
+      a3: { card: '8' },
+    })
+    expect(jiraRows(rows)).toMatchObject({ withoutKey: 1 })
+    expect(jiraRows(rows).stories).toHaveLength(2)
+  })
+
+  it('accepts a whole or decimal number and refuses anything else around or inside it', () => {
+    const cards = ['13', '0.5', '1,5', '1.55', '5x', 'x5', '1x5', '1.x', '1.', '.5', '1;5']
+    const rows = rowsOf(
+      cards.map((c, i) => n(`a${i}`, 'colA', `PAY-${i + 1} T`, i + 1)),
+      Object.fromEntries(cards.map((c, i) => [`a${i}`, { card: c }])),
+    )
+    expect(jiraRows(rows).nonNumeric).toEqual(['5x', 'x5', '1x5', '1.x', '1.', '.5', '1;5'])
+  })
+})

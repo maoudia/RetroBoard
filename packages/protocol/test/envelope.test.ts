@@ -685,6 +685,23 @@ describe('poker room events (ADR-0042)', () => {
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'round.reveal' } }))).toBeNull()
   })
 
+  it('keeps an estimation command of a newer version as unknown, and refuses a known one that does not fit', () => {
+    const future = signed({ t: 'estimation', cmd: { t: 'future.cmd', x: 1 } })
+    expect(parseEventOrUnknown(future)).toEqual({ kind: 'unknown', event: future })
+    expect(parseEventOrUnknown(signed({ t: 'estimation', cmd: { t: 'queue.skip' } }))).toBeNull()
+    expect(parseEventOrUnknown(signed({ t: 'estimation', cmd: 'queue.skip' }))).toBeNull()
+  })
+
+  it('takes only parked and split as the flag of a ticket, or null to put it back', () => {
+    const flag = (f: unknown) =>
+      parseEventOrUnknown(signed({ t: 'estimation', cmd: { t: 'item.flag', item: 'n0000001', flag: f } }))
+    expect(flag('parked')).toMatchObject({ kind: 'known' })
+    expect(flag('split')).toMatchObject({ kind: 'known' })
+    expect(flag(null)).toMatchObject({ kind: 'known' })
+    expect(flag('')).toBeNull()
+    expect(flag('done')).toBeNull()
+  })
+
   it('parses the deck style of an estimation body and refuses a look that is not a string', () => {
     const style = (look: unknown) => parseEventOrUnknown(signed({ t: 'estimation', cmd: { t: 'deck.style', look } }))
     expect(style('tee')).toMatchObject({ kind: 'known' })
@@ -789,6 +806,10 @@ describe('the estimation phase of a board (ADR-0046)', () => {
     // another fault stays a fault: a bad number of minutes, a kind that is no string
     expect(parseEventOrUnknown(agenda('refine', 0))).toBeNull()
     expect(parseEventOrUnknown(agenda(5 as unknown as string))).toBeNull()
+    // a phase that is no object does not break the check
+    expect(
+      parseEventOrUnknown(signed({ t: 'cmd', cmd: { t: 'agenda.set', phases: [null] }, name: null, showName: false })),
+    ).toBeNull()
     expect(
       parseEventOrUnknown(signed({ t: 'cmd', cmd: { t: 'agenda.set', phases: 'x' }, name: null, showName: false })),
     ).toBeNull()

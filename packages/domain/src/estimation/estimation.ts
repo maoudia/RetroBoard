@@ -120,7 +120,7 @@ const yes = (state: EstimationState): EstimationReduce => ({ ok: true, state })
 
 /** The phase is running: the agenda is on a phase of the kind `estimate`. */
 export const estimationRunning = (a: AgendaState | null): boolean =>
-  agendaRunning(a) && a.phases[a.current]?.kind === 'estimate'
+  agendaRunning(a) && a.phases[a.current]!.kind === 'estimate'
 
 const isId = (x: unknown): x is string => typeof x === 'string' && ID_RE.test(x)
 const isIds = (x: unknown, max: number): x is readonly string[] =>
@@ -154,12 +154,11 @@ const dropFlags = (flags: EstimationState['flags'], ids: readonly string[]): Est
 
 function queueSet(s: EstimationState, cmd: Queue<'queue.set'>, exists: Exists): EstimationReduce {
   if (!isIds(cmd.items, MAX_QUEUE) || !isIds(cmd.sources, MAX_SOURCES) || !cmd.items.every(exists)) return no
-  const deck = cmd.deck === undefined ? null : reducePoker(s.poker, { t: 'settings.update', deck: cmd.deck }, SETTINGS)
-  if (deck && !deck.ok) return no
-  const poker = deck?.ok ? deck.state : s.poker
+  const deck = reducePoker(s.poker, { t: 'settings.update', deck: cmd.deck }, SETTINGS)
+  if (!deck.ok) return no
   return yes({
     ...s,
-    poker,
+    poker: deck.state,
     sources: cmd.sources,
     queue: cmd.items,
     current: next(cmd.items),

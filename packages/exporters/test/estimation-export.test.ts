@@ -50,4 +50,14 @@ describe('a table cell', () => {
     })
     expect(out).toContain('| a\\\\\\|b \\| c\\\\ | 5 |')
   })
+
+  it('turns a run of line breaks into one space and trims the cell', () => {
+    const out = toEstimatesMarkdown([{ key: ' PAY-1 ', title: '  one\r\n\n\ntwo  ', estimate: '5', state: 'open' }], {
+      ticket: 'T',
+      title: 'N',
+      estimate: 'E',
+      state: (x) => x,
+    })
+    expect(out).toContain('| PAY-1 | one two | 5 |')
+  })
 })

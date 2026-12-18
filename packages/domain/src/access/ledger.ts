@@ -427,8 +427,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     return ignore(ledger, 'forbidden')
   // The estimation is folded by a board while its running phase is an estimation phase, and by nothing else: a poker room, a board in another phase and a board
   // with no agenda ignore it, identically on every replica (ADR-0046).
-  if (body.t === 'estimation' && (ledger.kind === 'poker' || !estimationRunning(ledger.board.agenda)))
-    return ignore(ledger, 'forbidden')
+  if (body.t === 'estimation' && !estimationRunning(ledger.board.agenda)) return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
   if (ledger.board.settings.destroyed) return ignore(ledger, 'closed')
   if (body.t === 'crypto.floor') {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LIMITS } from '@retroboard/domain'
-import { noteBatches, planTickets, TICKET_KEY_RE, ticketKey, ticketText } from '../src'
+import { noteBatches, planTickets, TICKET_KEY_RE, TICKETS_COLUMN, ticketKey, ticketText } from '../src'
 
 const t = (key: string | null, title: string, estimate?: string | null) => ({ key, title, estimate })
 const note = (id: string, text: string) => ({ id, text })
@@ -94,5 +94,22 @@ describe('batches', () => {
     const batches = noteBatches(Array.from({ length: 45 }, (_, i) => i))
     expect(batches.map((b) => b.length)).toEqual([30, 15])
     expect(noteBatches([])).toEqual([])
+  })
+})
+
+describe('the edges of a ticket line', () => {
+  it('names the column the tickets land in', () => {
+    expect(TICKETS_COLUMN).toBe('Tickets')
+  })
+
+  it('trims the title, keeps a line that is exactly the cap, and cuts before a space without leaving it', () => {
+    expect(ticketText(t('K-1', '  Title  '), 280)).toBe('K-1 Title')
+    expect(ticketText(t(null, 'abcdefghij'), 10)).toBe('abcdefghij')
+    expect(ticketText(t(null, 'abc defg'), 5)).toBe('abc…')
+  })
+
+  it('edits the first note that holds a key, not the last', () => {
+    const plan = planTickets([t('KEY-1', 'New')], [note('a', 'KEY-1 first'), note('b', 'KEY-1 second')], 2, 280)
+    expect(plan.edit).toEqual([{ id: 'a', text: 'KEY-1 New' }])
   })
 })

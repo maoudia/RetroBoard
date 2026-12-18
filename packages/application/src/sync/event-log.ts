@@ -87,11 +87,11 @@ export class EventLog<E extends VerifiedEvent = VerifiedEvent> {
   checkpointBefore(maxAt: number, since: number, minNew: number): LogCheckpoint | null {
     if (this.base || this.current.facilitatorKey === null) return null
     let count = Math.floor(this.events.length / CHECKPOINT_EVERY) * CHECKPOINT_EVERY
-    // Stryker disable next-line EqualityOperator: events are sorted, a cut at exactly maxAt is as valid as one just before
     // A checkpoint with an estimation round open is never cut: a snapshot carries no open round's ballots (ADR-0046), so the cut waits for the reveal or the next phase.
     while (
       count > 0 &&
-      (this.events[count - 1]!.at > maxAt || openRound(this.checkpoints[count / CHECKPOINT_EVERY]?.estimation))
+      // Stryker disable next-line EqualityOperator: events are sorted, a cut at exactly maxAt is as valid as one just before
+      (this.events[count - 1]!.at > maxAt || openRound(this.checkpoints[count / CHECKPOINT_EVERY]!.estimation))
     )
       count -= CHECKPOINT_EVERY
     if (count <= 0 || count - since < minNew) return null
