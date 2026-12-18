@@ -33,3 +33,14 @@ export async function room(browser: Browser, names: readonly string[], start?: (
   }
   return { pages, contexts, errors }
 }
+
+/** Makes a deck from a list on the start page: the builder's "Import a list", then "Use this deck" (the typed list of the start page is gone). */
+export async function buildDeck(page: Page, list: string) {
+  await page.getByTestId('poker-deck-make').click()
+  await page.getByTestId('poker-builder-menu').click()
+  await page.getByTestId('poker-builder-import').click()
+  await page.getByTestId('poker-deck-import-text').fill(list)
+  await page.getByTestId('poker-deck-import-replace').click()
+  await page.getByTestId('poker-builder-use').click()
+  await expect(page.getByTestId('poker-builder-strip')).toHaveCount(0)
+}

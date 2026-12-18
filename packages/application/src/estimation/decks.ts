@@ -163,29 +163,6 @@ export function parseCardList(text: string): CardList {
   return cards.length > DECK_MAX ? { ok: false, found: cards.length } : { ok: true, cards }
 }
 
-/** Why a typed deck is refused: the screen turns each into a sentence. */
-export type DeckError = 'too-few' | 'too-many' | 'too-long' | 'duplicate'
-
-export type CustomDeck =
-  { readonly ok: true; readonly cards: readonly string[] } | { readonly ok: false; readonly error: DeckError }
-
-/** The cards of a comma separated list: spaces around a card go, empty entries go. */
-export const splitCards = (text: string): string[] =>
-  text
-    .split(',')
-    .map((c) => c.trim())
-    .filter((c) => c !== '')
-
-/** A typed deck: `1, 2, 4, 8, ?` is five cards. Between 2 and 24 different cards of at most 6 characters. */
-export function parseCustomDeck(text: string): CustomDeck {
-  const cards = splitCards(text)
-  if (cards.length < DECK_MIN) return { ok: false, error: 'too-few' }
-  if (cards.length > DECK_MAX) return { ok: false, error: 'too-many' }
-  if (new Set(cards).size !== cards.length) return { ok: false, error: 'duplicate' }
-  // The domain is the judge of what a deck is: a card of more than 6 characters or with a control character is "too long" for the screen.
-  return isValidDeck(cards) ? { ok: true, cards } : { ok: false, error: 'too-long' }
-}
-
 /** The preset a deck is, or null for a typed one. */
 export const presetOf = (cards: readonly string[]): PresetId | null =>
   PRESETS.find((p) => p.cards.length === cards.length && p.cards.every((c, i) => c === cards[i]))?.id ?? null

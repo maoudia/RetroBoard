@@ -8,14 +8,12 @@ import {
   matchTyped,
   parseCardList,
   proposeDeck,
-  parseCustomDeck,
   PRESETS,
   presetCards,
   presetOf,
   presetOfId,
   scaleOf,
   specialsOf,
-  splitCards,
   suggestNext,
   validateDeck,
 } from '../src'
@@ -79,32 +77,6 @@ describe('preset decks', () => {
     expect(['5', '~', '~spli', 'S'].some(isSpecialCard)).toBe(false)
     // The special cards come out in their fixed order, the retired ones after them.
     expect(specialsOf(['☕', '~known', '1', '~pass', '?', '∞'])).toEqual(['?', '~pass', '~known', '☕', '∞'])
-  })
-})
-
-describe('typed deck', () => {
-  it('splits on commas, trims and drops empty entries', () => {
-    expect(splitCards(' 1 ,2,, 3 ,')).toEqual(['1', '2', '3'])
-    expect(splitCards('')).toEqual([])
-  })
-
-  it('accepts 2 to 24 different short cards', () => {
-    expect(parseCustomDeck('1, 2, 4, 8, ?')).toEqual({ ok: true, cards: ['1', '2', '4', '8', '?'] })
-    expect(parseCustomDeck('S,M')).toEqual({ ok: true, cards: ['S', 'M'] })
-    expect(parseCustomDeck(Array.from({ length: DECK_MAX }, (_, i) => `c${i}`).join(','))).toMatchObject({ ok: true })
-    expect(parseCustomDeck('abcdef, 123456')).toMatchObject({ ok: true })
-  })
-
-  it.each([
-    ['', 'too-few'],
-    ['  ,  ', 'too-few'],
-    ['1', 'too-few'],
-    [Array.from({ length: DECK_MAX + 1 }, (_, i) => `c${i}`).join(','), 'too-many'],
-    ['1, 2, 1234567', 'too-long'],
-    ['1, 2, 2', 'duplicate'],
-    ['1, 2\u0007', 'too-long'],
-  ])('refuses %j as %s', (text, error) => {
-    expect(parseCustomDeck(text)).toEqual({ ok: false, error })
   })
 })
 
