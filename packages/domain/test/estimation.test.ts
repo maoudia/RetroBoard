@@ -1113,6 +1113,16 @@ describe('the room tools a poker room folds (change poker-in-retroboard, S4)', (
     expect(foldEvent(l, cmd(ALICE, { t: 'talk.self' })).ok).toBe(true)
   })
 
+  it('lets an author edit and delete their own chat line in a room', () => {
+    const posted = play([join(ALICE), cmd(ALICE, { t: 'chat.post', text: 'one' })])
+    const id = posted.board.chat![0]!.id
+    const edited = foldEvent(posted, cmd(ALICE, { t: 'chat.edit', id, text: 'two' }))
+    expect(edited.ok).toBe(true)
+    expect(edited.ledger.board.chat![0]).toMatchObject({ text: 'two', edited: true })
+    const gone = foldEvent(edited.ledger, cmd(ALICE, { t: 'chat.delete', id }))
+    expect(gone.ledger.board.chat![0]).toMatchObject({ removed: 'author' })
+  })
+
   it('lets anybody show the presenter switch, and keeps role changes with the lead even when everyone moderates', () => {
     const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
     expect(foldEvent(l, cmd(ALICE, { t: 'presenter.set', on: true })).ok).toBe(true)
