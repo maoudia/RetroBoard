@@ -123,6 +123,7 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (poker-in-retroboard 7.1): entry raised from 347.8 to 348.0 kB (347.9 measured) and total from 578.4 to 579.0 kB (578.8 measured) for "From a retro": the picker, the mapping of a board to stories (`storiesFromBoard`), its fr/en strings, and the board read of `useLiveCarryOver` that the carry-over of a new board now shares.
 // 2026-12-18 (poker-in-retroboard 5.5): total raised from 579.0 to 579.6 kB (579.4 measured) for the phone and tablet More menu of the room's bar (`PokerMore`); the entry does not grow.
 // 2026-12-18 (board-estimation-phase 1.1 to 1.4): entry raised by 5.9 kB (entry) and 27.0 kB (total) over the poker 7.1 budget, to 353.9 and 606.0 kB (to be confirmed by pnpm size) for the estimation reducer and its wire, the ticket import, the starter, the phase view, the estimate badge and the export of the estimates, with their fr/en strings.
+// 2026-12-18 (board-estimation-phase 1.1 to 1.4): entry raised by 5.9 kB (entry) and 27.0 kB (total) over the poker 7.1 budget, to 353.9 and 606.3 kB (353.8 and 606.2 measured) for the estimation reducer and its wire, the ticket import, the starter, the phase view, the estimate badge and the export of the estimates, with their fr/en strings.
 const BUDGET = { entryKb: 353.9, totalKb: 606.6 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
