@@ -12,7 +12,7 @@ const { t, locale } = useT()
  * and shows who is online with their connection state and what they are doing.
  */
 const chat = useChatStore()
-const board = useChatSource()
+const board = useRoomBoard()
 const live = useLiveStore()
 const settings = useSettingsStore()
 const text = ref('')
@@ -214,7 +214,7 @@ const flip = () => {
         >
         <span class="tools">
           <button
-            v-if="board.canSteer && chat.messages.length"
+            v-if="board.access.canSteer && chat.messages.length"
             class="mini-btn"
             type="button"
             :aria-label="t('chat.clear')"
@@ -334,7 +334,7 @@ const flip = () => {
                     :mine="g.mine"
                     :edited="m.edited"
                     :hue="hueOfGroup(g)"
-                    :can-moderate="board.canSteer"
+                    :can-moderate="board.access.canSteer"
                     :time="time(m.at)"
                   />
                 </div>

@@ -6,7 +6,6 @@ import {
   clockOf,
   digestFigures,
   dockOf,
-  EXPLAIN_SECONDS,
   figure,
   hintOf,
   namesOf,
@@ -249,7 +248,6 @@ describe('the explain timer and the history lines (task 3.2)', () => {
     expect(clockOf(0)).toBe('0:00')
     expect(clockOf(-3)).toBe('0:00')
     expect(clockOf(61.2)).toBe('1:02')
-    expect(EXPLAIN_SECONDS).toBe(60)
   })
 
   const say = (l: { key: string; params?: Record<string, string | number> }): string =>

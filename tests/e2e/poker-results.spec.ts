@@ -6,7 +6,7 @@ import { room, wcag } from './poker-room'
  * The results panel of a poker room (change scrum-poker, task 3.2): the "please explain" timer of the extreme cards and the history of the
  * rounds of an item after a re-vote. Nothing is told by colour alone and the page has no accessibility violation.
  */
-test('the extreme card is asked to explain with a timer, and a re-vote lists the round before it', async ({
+test('the extreme card is asked to explain in the speaking turn of the room, and a re-vote lists the round before it', async ({
   browser,
 }) => {
   const {
@@ -29,18 +29,13 @@ test('the extreme card is asked to explain with a timer, and a re-vote lists the
     await expect(page.getByTestId('poker-history')).toHaveCount(0)
   }
 
-  // The timer starts at one minute, in words and numbers, and stops on request.
-  await a!.clock.install()
-  await a!.getByTestId('poker-explain-start').click()
-  await expect(a!.getByTestId('poker-explain-clock')).toContainText('1:00')
-  await a!.clock.runFor(5_000)
-  await expect(a!.getByTestId('poker-explain-clock')).toContainText('0:55')
-  await a!.clock.runFor(60_000)
-  await expect(a!.getByTestId('poker-explain-clock')).toContainText(/Time is up|Temps écoulé/)
-  await a!.getByTestId('poker-explain-stop').click()
-  await expect(a!.getByTestId('poker-explain-start')).toBeVisible()
-  // Nothing was asked of the relay by the timer, and the other tabs have none running.
-  await expect(b!.getByTestId('poker-explain-clock')).toHaveCount(0)
+  // "Please explain": only the moderator asks; the room's speaking turn names the person of the extreme card for everybody, with its clock, and ends on request.
+  await expect(b!.getByTestId('poker-explain-highest')).toHaveCount(0)
+  await a!.getByTestId('poker-explain-highest').click()
+  for (const page of [a!, b!, c!]) await expect(page.getByTestId('talk-banner')).toContainText('Cy')
+  await expect(a!.getByTestId('talk-time')).toBeVisible()
+  await a!.getByTestId('talk-end').click()
+  for (const page of [a!, b!, c!]) await expect(page.getByTestId('talk-banner')).toHaveCount(0)
 
   // A re-vote: round 2 lists round 1 with its figures and its verdict, and the same on every tab.
   await a!.getByTestId('poker-revote').click()
@@ -57,7 +52,7 @@ test('the extreme card is asked to explain with a timer, and a re-vote lists the
     await expect(history.locator('li')).toContainText(/(median|médiane) 3/)
     await expect(history.locator('li')).toContainText(/(Some agreement|Accord partiel)/)
     // Unanimous: nobody to explain.
-    await expect(page.getByTestId('poker-explain-start')).toHaveCount(0)
+    await expect(page.getByTestId('poker-explain-highest')).toHaveCount(0)
   }
   await a!.getByTestId('poker-history').locator('summary').click()
   await expect(a!.getByTestId('poker-history').locator('li')).toBeVisible()

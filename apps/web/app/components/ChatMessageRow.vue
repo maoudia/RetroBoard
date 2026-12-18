@@ -16,7 +16,7 @@ const props = defineProps<{
   canModerate: boolean
   time: string
 }>()
-const board = useChatSource()
+const board = useRoomBoard()
 const menu = ref<{ show: () => void } | null>(null)
 const editing = ref(false)
 const draft = ref('')

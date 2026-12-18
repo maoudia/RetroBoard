@@ -103,9 +103,6 @@ function revealed(v: PokerView, say: (line: Say) => string): Say {
   }
 }
 
-/** The time the explain timer gives each of the extreme cards, in seconds (task 3.2). */
-export const EXPLAIN_SECONDS = 60
-
 /** Seconds as `m:ss`: 60 is `1:00`, 5 is `0:05`; below zero is `0:00`. */
 export function clockOf(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds))

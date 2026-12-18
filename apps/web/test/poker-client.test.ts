@@ -391,12 +391,24 @@ describe('two clients through a relay', () => {
     // The chat is the board's, over the room's ledger: a line from a voter reaches everybody, marked mine only for its author.
     bob.sendCommand({ t: 'chat.post', text: 'hello' })
     await until(() =>
-      expect(views.map((v) => v.chat.map((m) => [m.text, m.mine]))).toEqual([
+      expect(views.map((v) => v.tools.chat?.map((m) => [m.text, m.mine]))).toEqual([
         [['hello', false]],
         [['hello', true]],
         [['hello', false]],
       ]),
     )
+
+    // "Please explain" (change poker-in-retroboard, task 6.2): a voter cannot give the floor; the moderator gives it to the person of the highest card,
+    // which turns the talk mode on, and everybody sees whose turn it is.
+    bob.explain('highest')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(views.map((v) => v.tools.talk.active)).toEqual([null, null, null])
+    ann.explain('lowest')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(views[0]!.tools.talk.active).toBeNull()
+    ann.explain('highest')
+    await until(() => expect(views.map((v) => v.tools.talk.active?.label)).toEqual(['Cy', 'Cy', 'Cy']))
+    expect(views[0]!.tools.settings.talkMode).toBe('ring')
 
     // A voter cannot decide, and neither can the moderator keep a card that is not in the deck.
     bob.decide('5')

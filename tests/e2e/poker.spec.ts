@@ -1038,6 +1038,7 @@ test('the bar of a phone: the mark, the round with one status line, Invite, ligh
     'poker-invite',
     'poker-stories-open',
     'poker-export-open',
+    null, // the timer's own wrapper
     null, // the activity feed's own wrapper
     'btn-chat',
     'poker-deck-open',
