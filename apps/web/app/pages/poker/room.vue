@@ -578,6 +578,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :auto-reveal="view.autoReveal"
         :countdown="view.countdown"
         :quick="view.quick"
+        @deck="((rolesOpen = false), (deckOpen = true))"
         @transfer="client?.transfer($event)"
         @rename="(k, n) => client?.rename(k, n)"
         @everyone="client?.setEveryone($event)"

@@ -80,3 +80,17 @@ test('keeping a deck for the team writes to this device only: no frame is sent, 
   expect(team).toContain('"decks"')
   for (const c of contexts) await c.close()
 })
+
+test('on a 360 px phone the bar has no Deck tool and the moderator reaches the deck sheet from the roles sheet', async ({
+  browser,
+}) => {
+  const { pages, contexts, errors } = await room(browser, ['Ann'])
+  const ann = pages[0] as Page
+  await ann.setViewportSize({ width: 360, height: 640 })
+  await expect(ann.getByTestId('poker-deck-open')).toBeHidden()
+  await ann.getByTestId('poker-roles').click()
+  await ann.getByTestId('poker-roles-deck').click()
+  await expect(ann.getByTestId('poker-deck-sheet')).toBeVisible()
+  expect(errors).toEqual([])
+  for (const c of contexts) await c.close()
+})
