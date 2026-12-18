@@ -1098,6 +1098,21 @@ describe('the room tools a poker room folds (change poker-in-retroboard, S4)', (
     expect(foldEvent(l, cmd(ALICE, { t: 'board.destroy' }))).toMatchObject({ ok: false })
   })
 
+  it('folds every tool of the list in a room, and no other board command', () => {
+    const on = [join(ALICE), cmd(FAC, { t: 'settings.update', talkMode: 'ring', talkSelfStart: true })]
+    const l = play(on)
+    for (const c of [
+      { t: 'timer.pause' },
+      { t: 'timer.reset', minutes: 5 },
+      { t: 'talk.assign', speaker: ALICE, label: null },
+      { t: 'talk.end' },
+      { t: 'talk.done' },
+      { t: 'chat.clear' },
+    ] as Command[])
+      expect(foldEvent(l, cmd(FAC, c)).ok, c.t).toBe(true)
+    expect(foldEvent(l, cmd(ALICE, { t: 'talk.self' })).ok).toBe(true)
+  })
+
   it('lets anybody show the presenter switch, and keeps role changes with the lead even when everyone moderates', () => {
     const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
     expect(foldEvent(l, cmd(ALICE, { t: 'presenter.set', on: true })).ok).toBe(true)
