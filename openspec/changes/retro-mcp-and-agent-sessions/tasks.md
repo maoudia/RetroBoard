@@ -13,4 +13,5 @@
 
 - [x] 3.1 Scaffold `apps/mcp` with MCP SDK stdio, join via invitation link, resync; verify an integration test joining a `wrangler dev` board
 - [x] 3.2 Implement tools and resources with input schemas and untrusted-content wrapping; verify integration tests per tool
-- [ ] 3.3 README with Claude Code and OpenCode configuration snippets; publish workflow with provenance; verify `npx @retroboard/mcp --help` from a packed tarball
+- [x] 3.3 README with Claude Code and OpenCode configuration snippets; verify `npx @retroboard/mcp --help` from a packed tarball (checked 2026-12-18: `pnpm pack`, install of the tarball, `retroboard-mcp --help` prints the usage; `publishConfig.provenance` is set in `apps/mcp/package.json`)
+- [ ] 3.4 Publish workflow with provenance (`npm publish --provenance`, `id-token: write`); needs a `.github/workflows` edit, left to a maintainer request
