@@ -127,7 +127,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (poker-in-retroboard 8.1): total raised from 610.4 to 610.5 kB (610.5 measured on CI) for the room's save-a-file proposal (`usePokerDurability` and its two strings); the entry does not grow.
 // 2026-12-18 (board-estimation-phase 4.1 to 4.3): total raised from 610.5 to 610.8 kB (610.7 measured) for the phase view on every screen (queue sheet, bar).
 // 2026-12-18 (poker-in-retroboard 8.2): total raised from 610.5 to 610.7 kB (610.7 measured) for the sync shield in the room's bar; the entry does not grow.
-const BUDGET = { entryKb: 354.7, totalKb: 610.8 }
+// 2026-12-18 (poker-in-retroboard 8.2, after the rebase on the estimation phase): total raised from 610.8 to 611.1 kB (611.0 measured locally, CI reads 0.1 kB higher) for the sync shield in the room's bar; the entry does not grow.
+const BUDGET = { entryKb: 354.7, totalKb: 611.1 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
