@@ -55,7 +55,7 @@ export const enCommon: Record<keyof typeof frCommon, string> = {
   'privacy.2.h': 'What the service can observe',
   'privacy.2.p': 'To pass encrypted messages around, the relay and Cloudflare only see:',
   'privacy.2.p.op': 'To pass encrypted messages around, the relay and the host of this instance only see:',
-  'privacy.2.li.1': 'the board id (random, unrelated to its content);',
+  'privacy.2.li.1': 'the board or estimation room id (random, unrelated to its content);',
   'privacy.2.li.2': "each participant's IP address;",
   'privacy.2.li.3': 'connection and disconnection times;',
   'privacy.2.li.4': 'the size and frequency of encrypted messages;',
@@ -72,9 +72,9 @@ export const enCommon: Record<keyof typeof frCommon, string> = {
   'privacy.4.p': 'This data stays on your device and is sent to nobody:',
   'privacy.4.li.1': 'your preferences (language, light or dark, density, sound);',
   'privacy.4.li.2': 'your display name and avatar colour;',
-  'privacy.4.li.3': 'your recent boards, encrypted with a key that belongs to this device;',
+  'privacy.4.li.3': 'your recent boards and estimation rooms, encrypted with a key that belongs to this device;',
   'privacy.4.li.4':
-    'an encrypted copy of each board, kept per your retention setting (up to 30 days, or deleted when you leave the board);',
+    'an encrypted copy of each board or room, kept per your retention setting (up to 30 days, or deleted when you leave it);',
   'privacy.4.li.5': 'your private drafts and typed text until you publish them, sealed with a key of this device.',
   'privacy.4.li.6':
     'if you choose to sync with a folder: encrypted files that only your password can open, written to that folder. Whatever service syncs the folder sees only those files, with random names, their sizes and times, never a title, a note or a name. Nothing is sent to us.',

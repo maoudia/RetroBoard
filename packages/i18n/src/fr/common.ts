@@ -54,7 +54,7 @@ export const frCommon = {
   'privacy.2.p': 'Pour faire circuler les messages chiffrés, le relais et Cloudflare voient uniquement :',
   'privacy.2.p.op':
     "Pour faire circuler les messages chiffrés, le relais et l'hébergeur de cette instance voient uniquement :",
-  'privacy.2.li.1': "l'identifiant du board (aléatoire, sans lien avec son contenu) ;",
+  'privacy.2.li.1': "l'identifiant du board ou de la salle d'estimation (aléatoire, sans lien avec son contenu) ;",
   'privacy.2.li.2': "l'adresse IP de chaque participant ;",
   'privacy.2.li.3': 'les heures de connexion et de déconnexion ;',
   'privacy.2.li.4': 'la taille et la fréquence des messages chiffrés ;',
@@ -72,9 +72,9 @@ export const frCommon = {
   'privacy.4.p': 'Ces données restent sur ton appareil et ne sont envoyées à personne :',
   'privacy.4.li.1': 'tes préférences (langue, clair ou sombre, densité, son) ;',
   'privacy.4.li.2': "ton nom affiché et ta couleur d'avatar ;",
-  'privacy.4.li.3': 'tes boards récents, chiffrés avec une clé propre à cet appareil ;',
+  'privacy.4.li.3': "tes boards et salles d'estimation récents, chiffrés avec une clé propre à cet appareil ;",
   'privacy.4.li.4':
-    "une copie chiffrée de chaque board, gardée selon ta durée de conservation (jusqu'à 30 jours, ou effacée en quittant le board) ;",
+    "une copie chiffrée de chaque board ou salle, gardée selon ta durée de conservation (jusqu'à 30 jours, ou effacée en quittant) ;",
   'privacy.4.li.5':
     'tes brouillons privés et le texte saisi tant que tu ne les publies pas, chiffrés avec une clé de cet appareil.',
   'privacy.4.li.6':
