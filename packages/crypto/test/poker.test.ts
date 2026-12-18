@@ -56,12 +56,14 @@ describe('sealed card', () => {
     const one = await roundKeyPair(secret, room, 'r1')
     const two = await roundKeyPair(secret, room, 'r2')
     const sealed = await sealCard(b64(one.publicKey), room, voter, 4)
+    // A middle character that is guaranteed to change (a random tail could already end in 'AA', or in unused bits).
+    const tampered = `${sealed.slice(0, 20)}${sealed[20] === 'A' ? 'B' : 'A'}${sealed.slice(21)}`
     expect(await openCard(b64(one.publicKey), b64(one.publicKey), room, voter, sealed)).toBeNull()
     expect(await openCard(b64(two.privateKey), b64(two.publicKey), room, voter, sealed)).toBeNull()
     expect(await openCard(b64(two.privateKey), b64(one.publicKey), room, voter, sealed)).toBeNull()
     expect(await openCard(b64(one.privateKey), b64(one.publicKey), room, 'w'.repeat(43), sealed)).toBeNull()
     expect(await openCard(b64(one.privateKey), b64(one.publicKey), 'Zz3dEfGhIjKlMnOpQrStUv', voter, sealed)).toBeNull()
-    expect(await openCard(b64(one.privateKey), b64(one.publicKey), room, voter, `${sealed.slice(0, -2)}AA`)).toBeNull()
+    expect(await openCard(b64(one.privateKey), b64(one.publicKey), room, voter, tampered)).toBeNull()
     expect(await openCard('not a key', b64(one.publicKey), room, voter, sealed)).toBeNull()
     expect(await openCard(b64(one.privateKey), b64(one.publicKey), room, voter, '***')).toBeNull()
     expect(await openCard(b64(one.privateKey), b64(one.publicKey), room, voter, sealed)).toBe(4)
