@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change code-health-for-agents. Update Purpose after archive.
+Keep the codebase small, formatted and documented enough for coding agents to change safely.
 
 ## Requirements
 
