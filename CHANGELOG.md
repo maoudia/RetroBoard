@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.97.1](https://github.com/maoudia/RetroBoard/compare/v1.97.0...v1.97.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **web:** keep multi-statement event handlers valid after the formatting commit ([c93fd69](https://github.com/maoudia/RetroBoard/commit/c93fd697138b3e05ecc5461eb2d5f72006a7f4c6))
+
+
+### Refactoring
+
+* **i18n:** follow the split dictionaries in the launch media and claims register ([add9d64](https://github.com/maoudia/RetroBoard/commit/add9d64b1d56a926f0da763704f38013070e944d))
+* **i18n:** split the fr and en dictionaries per bounded context ([c701c8d](https://github.com/maoudia/RetroBoard/commit/c701c8d6207d74fb3a40e4e9c3a9904abd212c25))
+* **web:** move transport helpers and writing-area logic out of the largest files ([338099f](https://github.com/maoudia/RetroBoard/commit/338099fa338b9556726d6ac260be92257ee4a8e4))
+* **web:** split the encrypted transport into layers and move panel logic to composables ([4d254b8](https://github.com/maoudia/RetroBoard/commit/4d254b8fd91200210a3dc730bfe44fd8c1fd84ef))
+
 ## [1.97.0](https://github.com/maoudia/RetroBoard/compare/v1.96.0...v1.97.0) (2026-12-17)
 
 
