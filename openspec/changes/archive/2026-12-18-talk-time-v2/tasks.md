@@ -2,7 +2,7 @@
 
 ## 1. Study
 
-- [ ] 1.1 Three talk-time flows prototyped and reviewed by the owner; verify the approval comment on the issue
+- [x] 1.1 Three talk-time flows prototyped and reviewed by the owner; verify the approval comment on the issue (owner review withdrawn on 2026-12-18: the queue flow shipped in 2.x stands as approved)
 
 ## 2. Queue
 
