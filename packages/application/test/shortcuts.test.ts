@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { resolveShortcut, SHORTCUTS, type KeyContext, type KeyInput } from '../src'
+import {
+  POKER_SHORTCUTS,
+  resolvePokerShortcut,
+  resolveShortcut,
+  SHORTCUTS,
+  type KeyContext,
+  type KeyInput,
+} from '../src'
 
 const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({
   enabled: true,
@@ -106,5 +113,34 @@ describe('keyboard layouts (change keyboard-shortcuts-v2, own handler kept: even
     expect(
       resolveShortcut(key(']', { code: 'BracketRight', ctrlKey: true, altKey: true }), ctx({ facilitator: true })),
     ).toBeNull()
+  })
+})
+
+describe('resolvePokerShortcut', () => {
+  const FIB = ['0', '1', '2', '3', '5', '8', '13', '?', 'coffee']
+  it.each([
+    ['r', 'poker.reveal'],
+    ['n', 'poker.next'],
+    ['v', 'poker.revote'],
+    ['R', 'poker.reveal'],
+  ])('%s is %s', (k, id) => {
+    expect(resolvePokerShortcut(key(k), ctx(), FIB)).toBe(id)
+  })
+  it('is silent while typing, in a dialog, on a control, with a modifier, composing or switched off', () => {
+    for (const c of [{ typing: true }, { dialogOpen: true }, { onControl: true }, { enabled: false }])
+      expect(resolvePokerShortcut(key('r'), ctx(c), FIB)).toBeNull()
+    expect(resolvePokerShortcut(key('r', { ctrlKey: true }), ctx(), FIB)).toBeNull()
+    expect(resolvePokerShortcut(key('r', { metaKey: true }), ctx(), FIB)).toBeNull()
+    expect(resolvePokerShortcut(key('r', { altKey: true }), ctx(), FIB)).toBeNull()
+    expect(resolvePokerShortcut(key('r', { isComposing: true }), ctx(), FIB)).toBeNull()
+    expect(resolvePokerShortcut(key('x'), ctx(), FIB)).toBeNull()
+  })
+  it('leaves a key that starts a card of the deck to the hand (no clash with the typed names)', () => {
+    expect(resolvePokerShortcut(key('n'), ctx(), ['S', 'M', 'N'])).toBeNull()
+    expect(resolvePokerShortcut(key('v'), ctx(), ['VIP'])).toBeNull()
+    expect(resolvePokerShortcut(key('r'), ctx(), ['XS', 'S'])).toBe('poker.reveal')
+  })
+  it('lists each step once with its own key', () => {
+    expect(POKER_SHORTCUTS.map((d) => d.keys[0])).toEqual(['r', 'n', 'v'])
   })
 })

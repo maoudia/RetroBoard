@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { SHORTCUTS, type ShortcutGroup } from '@retroboard/application'
+import { POKER_BOARD_SHORTCUTS, POKER_SHORTCUTS, SHORTCUTS, type ShortcutGroup } from '@retroboard/application'
+/** In a poker room the table lists its own steps and the board rows a room keeps; nothing the table has no use for. */
+const props = defineProps<{ poker?: boolean }>()
 const { t } = useT()
 const ui = useUiStore()
-const board = useBoardStore()
+const board = useRoomBoard()
 const settings = useSettingsStore()
 const open = computed({
   get: () => ui.dialog === 'help',
@@ -13,13 +15,31 @@ const open = computed({
 const mac = import.meta.client && /Mac|iPhone|iPad/i.test(navigator.platform)
 const mod = mac ? 'Cmd' : 'Ctrl'
 const GROUPS: ShortcutGroup[] = ['navigate', 'write', 'board', 'facilitate']
-const rows = (g: ShortcutGroup) => SHORTCUTS.filter((s) => s.group === g && (!s.facilitator || board.access.canSteer))
+const groups = computed<ShortcutGroup[]>(() => (props.poker ? ['board'] : GROUPS))
+const rows = (g: ShortcutGroup) =>
+  SHORTCUTS.filter(
+    (s) =>
+      s.group === g &&
+      (!s.facilitator || board.access.canSteer) &&
+      (!props.poker || (POKER_BOARD_SHORTCUTS as readonly string[]).includes(s.id)),
+  )
 </script>
 
 <template>
   <BaseDialog v-model:open="open" :title="t('kbd.title')" width="560px">
     <p v-if="!settings.s.shortcuts" class="muted" data-testid="kbd-off">{{ t('kbd.off') }}</p>
-    <section v-for="g in GROUPS" :key="g" class="grp">
+    <section v-if="poker" class="grp" data-testid="kbd-poker">
+      <h3>{{ t('kbd.group.poker') }}</h3>
+      <dl>
+        <template v-for="s in POKER_SHORTCUTS" :key="s.id">
+          <dt>
+            <kbd>{{ s.display }}</kbd>
+          </dt>
+          <dd>{{ t(s.label as never) }}</dd>
+        </template>
+      </dl>
+    </section>
+    <section v-for="g in groups" :key="g" class="grp">
       <h3>{{ t(`kbd.group.${g}`) }}</h3>
       <dl>
         <template v-for="s in rows(g)" :key="s.id">
