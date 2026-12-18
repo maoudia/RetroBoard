@@ -15,6 +15,7 @@ import {
 import BackupPane from '~/components/export/BackupPane.vue'
 import RepoPane from '~/components/export/RepoPane.vue'
 import ReportPane from '~/components/export/ReportPane.vue'
+import { boardEstimation } from '~/estimation/report'
 import { td } from '~/i18n'
 import type { ExportDest } from '~/stores/ui'
 import { exportLabels, toCsv, toJson, toMarkdown } from '~/utils/export'
@@ -132,7 +133,7 @@ const secret = computed(() => (sealable.value ? passphrase.value : ''))
 const title = computed(() => props.poker?.title ?? board.settings?.title ?? '')
 const report = computed(() =>
   open.value && board.snapshot
-    ? buildReport(board.snapshot, new Date(), trendsFor(team.ws, board.roomId ?? '', board.snapshot))
+    ? buildReport(board.snapshot, new Date(), trendsFor(team.ws, board.roomId ?? '', board.snapshot), estimated.value)
     : null,
 )
 /** The estimation, with the field name the person typed and "Estimates only" applied. */
@@ -150,6 +151,8 @@ const spent = () => {
   voters.value = false
 }
 const o = computed(() => ({ actionsOnly: actionsOnly.value }))
+/** The estimation the board holds, for the formats that carry it (none for a poker room, which has its own). */
+const estimated = computed(() => (isPoker.value ? null : boardEstimation(estimation.state, board.snapshot)))
 /** The board, or its actions alone for the exporters that read the whole snapshot. */
 const subset = computed(() => {
   const s = board.snapshot
@@ -177,14 +180,16 @@ const markdown = computed(() => {
   const r = report.value
   const s = board.snapshot
   if (!r || !s) return ''
-  return actionsOnly.value ? toPlainText(r, td, o.value) : toMarkdown(s, { date: new Date(), labels: exportLabels })
+  return actionsOnly.value
+    ? toPlainText(r, td, o.value)
+    : toMarkdown(s, { date: new Date(), labels: exportLabels, estimation: estimated.value })
 })
 const csv = () =>
   session.value
     ? kit.value!.toPokerCsv(session.value, pokerLabels)
     : actionsOnly.value
       ? toActionsCsv(board.snapshot!)
-      : toCsv(board.snapshot!, exportLabels)
+      : toCsv(board.snapshot!, exportLabels, estimated.value)
 
 /** What the selected destination produces, for the preview and the buttons. */
 const preview = computed(() => {
@@ -342,7 +347,7 @@ async function postSlack() {
             v-else-if="dest === 'repo' && subset && !isPoker"
             :title="title"
             :markdown="markdown"
-            :json="toJson(subset)"
+            :json="toJson(subset, actionsOnly ? null : estimated)"
             :actions-only="actionsOnly"
             :passphrase="secret"
             @staged="staged = $event"
@@ -377,7 +382,11 @@ async function postSlack() {
                   v-if="advanced"
                   kind="json"
                   :label="t('export.json')"
-                  :build="file('json', () => (session ? kit!.toPokerJson(session) : toJson(subset!)))"
+                  :build="
+                    file('json', () =>
+                      session ? kit!.toPokerJson(session) : toJson(subset!, actionsOnly ? null : estimated),
+                    )
+                  "
                   :passphrase="secret"
                   data-testid="export-json"
                   @staged="staged = $event"

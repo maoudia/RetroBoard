@@ -14,6 +14,7 @@ import {
 import { type ColumnItem, buildColumnItems } from './column-items'
 import { buildRanking, podium, type RankedItem } from './ranking'
 import { buildInsights, type Insight } from './insights'
+import type { ReportEstimation } from '../estimation/board-summary'
 import type { Trends } from './trends'
 
 export interface ReportColumn {
@@ -59,6 +60,8 @@ export interface Report {
   insights: Insight[]
   /** Against the team's previous retros (change results-trends); absent when there is no history to compare with. */
   trends?: Trends
+  /** The estimation of the board (change board-estimation-phase, task 5.2); absent on a board that never estimated. */
+  estimation?: ReportEstimation
 }
 
 const sumVotes = (notes: readonly SnapshotNote[], s: Pick<Snapshot, 'groups'>): number =>
@@ -69,7 +72,7 @@ const sumVotes = (notes: readonly SnapshotNote[], s: Pick<Snapshot, 'groups'>): 
     0,
   )
 
-export function buildReport(s: Snapshot, date: Date, trends?: Trends | null): Report {
+export function buildReport(s: Snapshot, date: Date, trends?: Trends | null, est?: ReportEstimation | null): Report {
   const ranking = buildRanking(s)
   const votesHidden = ranking === null
   const byAuthor = new Map<string | null, number>()
@@ -119,6 +122,7 @@ export function buildReport(s: Snapshot, date: Date, trends?: Trends | null): Re
     })(),
     insights: buildInsights(s, Math.max(s.peers.length, named.size, 1))?.list ?? [],
     ...(trends && !votesHidden ? { trends } : {}),
+    ...(est ? { estimation: est } : {}),
     roti:
       s.roti && s.roti.total > 0 && s.roti.average !== null
         ? { counts: s.roti.counts, total: s.roti.total, average: s.roti.average }

@@ -17,7 +17,8 @@ const estimation = useEstimationStore()
 const FIELD_KEY = 'retroboard:estimate-field'
 const field = ref(safeStorage.get<string>(FIELD_KEY, 'Story Points'))
 watch(field, (v) => safeStorage.set(FIELD_KEY, v.trim()))
-const only = ref(false)
+// The summary's Export button leads here to hand over the decided tickets: "Estimates only" starts on.
+const only = ref(true)
 
 const rows = computed(() => {
   const e = estimation.state

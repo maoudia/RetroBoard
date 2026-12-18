@@ -96,6 +96,8 @@ export const enChat: Record<keyof typeof frChat, string> = {
   'activity.participant.left': '{name} left the board',
   'activity.round.revealed': 'The round was revealed',
   'activity.estimate.set': 'An estimate was set',
+  'activity.estimate.assigned': '{name} set {card} on {ticket}',
+  'activity.estimate.cleared': 'The estimate of {ticket} was cleared',
   'activity.reveal.started': 'Revealing ideas',
   'activity.published.one': '{name} published {n} idea to {column}',
   'activity.published.other': '{name} published {n} ideas to {column}',

@@ -14,6 +14,8 @@ export type ActivityKind =
   | 'published'
   | 'round.revealed'
   | 'estimate.set'
+  | 'estimate.assigned'
+  | 'estimate.cleared'
 
 export interface ActivityEvent {
   kind: ActivityKind
@@ -26,6 +28,9 @@ export interface ActivityEvent {
   column?: string
   count?: number
   people?: number
+  /** For estimate.assigned and estimate.cleared: the ticket (its Jira key or the start of its text) and the card. */
+  ticket?: string
+  card?: string
 }
 
 export interface ActivityEntry extends ActivityEvent {
@@ -88,6 +93,33 @@ export function roomActivityBetween(prev: RoomMarks | null, next: RoomMarks, at:
   return [
     ...(next.played > prev.played ? [{ kind: 'round.revealed' as const, at }] : []),
     ...(next.estimates > prev.estimates ? [{ kind: 'estimate.set' as const, at }] : []),
+  ]
+}
+
+/** The estimate of a ticket as the feed names it: the card, who set it (null: unknown) and how the ticket is called. */
+export interface EstimateMark {
+  readonly card: string
+  readonly who: string | null
+  readonly ticket: string
+}
+
+/** The estimates set, replaced or cleared between two views of a board's estimation (change board-estimation-phase, task 5.3). A null `prev` is the baseline. Pure. */
+export function estimateActivityBetween(
+  prev: Readonly<Record<string, EstimateMark>> | null,
+  next: Readonly<Record<string, EstimateMark>>,
+  at: number,
+): ActivityEvent[] {
+  if (!prev) return []
+  return [
+    ...Object.entries(next).flatMap(([id, m]) => {
+      const was = prev[id]
+      return was?.card === m.card && was.who === m.who
+        ? []
+        : [{ kind: 'estimate.assigned' as const, at, name: m.who, ticket: m.ticket, card: m.card }]
+    }),
+    ...Object.entries(prev).flatMap(([id, m]) =>
+      id in next ? [] : [{ kind: 'estimate.cleared' as const, at, ticket: m.ticket }],
+    ),
   ]
 }
 

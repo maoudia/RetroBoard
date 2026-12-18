@@ -1,6 +1,6 @@
 import type { Peer } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
-import { presenceBetween, roomActivityBetween } from '../src'
+import { estimateActivityBetween, presenceBetween, roomActivityBetween } from '../src'
 
 const peer = (name: string, key: string, over: Partial<Peer> = {}): Peer => ({
   name,
@@ -65,5 +65,36 @@ describe('the activity of a poker room (change poker-in-retroboard, task 6.1)', 
     expect(roomActivityBetween(marks(0, 0), marks(1, 0), 5)).toEqual([{ kind: 'round.revealed', at: 5 }])
     expect(roomActivityBetween(marks(1, 0), marks(1, 1), 6)).toEqual([{ kind: 'estimate.set', at: 6 }])
     expect(roomActivityBetween(marks(1, 1), marks(1, 1), 7)).toEqual([])
+  })
+})
+
+describe('the estimates of a board in the feed (change board-estimation-phase, task 5.3)', () => {
+  const mark = (card: string, who: string | null = 'Alex', ticket = 'PROJ-123') => ({ card, who, ticket })
+  it('has no baseline event', () => {
+    expect(estimateActivityBetween(null, { a: mark('5') }, 1)).toEqual([])
+  })
+  it('names who set a card on which ticket, a replaced card and a clear', () => {
+    expect(estimateActivityBetween({}, { a: mark('5') }, 2)).toEqual([
+      { kind: 'estimate.assigned', at: 2, name: 'Alex', ticket: 'PROJ-123', card: '5' },
+    ])
+    expect(estimateActivityBetween({ a: mark('5') }, { a: mark('8', 'Sam') }, 3)).toEqual([
+      { kind: 'estimate.assigned', at: 3, name: 'Sam', ticket: 'PROJ-123', card: '8' },
+    ])
+    expect(estimateActivityBetween({ a: mark('5') }, {}, 4)).toEqual([
+      { kind: 'estimate.cleared', at: 4, ticket: 'PROJ-123' },
+    ])
+  })
+  it('is silent when nothing changed, and names a new author of the same card', () => {
+    expect(estimateActivityBetween({ a: mark('5') }, { a: mark('5') }, 5)).toEqual([])
+    expect(estimateActivityBetween({ a: mark('5', 'Alex') }, { a: mark('5', 'Sam') }, 6)).toHaveLength(1)
+  })
+})
+
+describe('the estimate feed, more cases', () => {
+  const mark = (card: string, who: string | null) => ({ card, who, ticket: 'PROJ-1' })
+  it('names a replaced card by the same person', () => {
+    expect(estimateActivityBetween({ a: mark('5', 'Alex') }, { a: mark('8', 'Alex') }, 9)).toEqual([
+      { kind: 'estimate.assigned', at: 9, name: 'Alex', ticket: 'PROJ-1', card: '8' },
+    ])
   })
 })

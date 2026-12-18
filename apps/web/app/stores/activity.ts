@@ -4,6 +4,8 @@ import {
   createPublishBatcher,
   presenceBetween,
   roomActivityBetween,
+  estimateActivityBetween,
+  type EstimateMark,
   type RoomMarks,
   publishedBetween,
   type ActivityEntry,
@@ -11,6 +13,7 @@ import {
   type PublishAnnouncement,
 } from '@retroboard/application'
 import type { Peer, Snapshot } from '@retroboard/domain'
+import { estimateMarks } from '~/estimation/report'
 
 /** Local, in-memory log of board events (change board-activity-feed). Nothing is stored or sent. */
 export const useActivityStore = defineStore('activity', () => {
@@ -120,6 +123,25 @@ export const useActivityStore = defineStore('activity', () => {
       seq += events.length
       unread.value += events.length
       announce(events)
+    },
+  )
+  // The estimates of the board's estimation phase (change board-estimation-phase, task 5.3): set, replaced or cleared, with who and which ticket.
+  const estimation = useEstimationStore()
+  let prevMarks2: Record<string, EstimateMark> | null = null
+  watch(
+    () => [estimation.state, board.snapshot, board.peers] as const,
+    ([e, s]) => {
+      if (!e || !s) {
+        prevMarks2 = null
+        return
+      }
+      const marks = estimateMarks(e, s, board.peers, board.ledger?.facilitatorKey ?? null)
+      const events = estimateActivityBetween(prevMarks2, marks, Date.now())
+      prevMarks2 = marks
+      if (!events.length) return
+      entries.value = appendActivity(entries.value, events, seq)
+      seq += events.length
+      unread.value += events.length
     },
   )
   // Arrival popups (board option, on by default): grouped over 1.5 s so a group arriving together gives one toast.

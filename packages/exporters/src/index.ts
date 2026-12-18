@@ -1,5 +1,7 @@
 import { csvCell } from './csv'
-import { buildColumnItems } from '@retroboard/application'
+import { buildColumnItems, type ReportEstimation, type TicketState } from '@retroboard/application'
+import { toEstimatesMarkdown } from './estimation-export'
+import { estimationMarkdown } from './estimation-section'
 import { countsHidden, type Snapshot } from '@retroboard/domain'
 
 /** Label provider, so exporters stay pure and language-agnostic. Keys are the `export.*` i18n keys. */
@@ -16,13 +18,24 @@ export type ExportLabels = (
     | 'export.csv.group'
     | 'export.csv.note'
     | 'export.csv.votes'
-    | 'export.csv.author',
+    | 'export.csv.author'
+    | 'export.csv.estimate'
+    | 'export.estimation'
+    | 'estimate.export.col.ticket'
+    | 'estimate.export.col.title'
+    | 'estimate.export.col.estimate'
+    | 'estimate.state.estimated'
+    | 'estimate.state.open'
+    | 'estimate.state.parked'
+    | 'estimate.state.split',
   params?: { n: number; up?: number; down?: number },
 ) => string
 
 export interface ExportMeta {
   date: Date
   labels: ExportLabels
+  /** The estimation of the board, when it has one: a table of its tickets after the actions. */
+  estimation?: ReportEstimation | null
 }
 
 /** One line: each line trimmed, empty ones dropped, joined by a space (no regex, so a long run of spaces stays linear). */
@@ -61,10 +74,27 @@ export function toMarkdown(s: Snapshot, meta: ExportMeta): string {
   lines.push(`## ${t('export.actions')}`, '')
   if (!s.actions.length) lines.push(t('export.noAction'))
   for (const a of s.actions) lines.push(`- [${a.done ? 'x' : ' '}] ${oneLine(a.text)}${a.owner ? ` (${a.owner})` : ''}`)
+  lines.push(
+    ...estimationMarkdown(meta.estimation, t('export.estimation'), (tickets) =>
+      toEstimatesMarkdown(tickets, {
+        ticket: t('estimate.export.col.ticket'),
+        title: t('estimate.export.col.title'),
+        estimate: t('estimate.export.col.estimate'),
+        state: (state) => t(`estimate.state.${state as TicketState}`),
+      }),
+    ),
+  )
   return lines.join('\n') + '\n'
 }
 
-export function toCsv(s: Snapshot, labels: ExportLabels): string {
+const estimateById = (e: ReportEstimation | null | undefined) =>
+  new Map(e?.tickets.map((t) => [t.id, t.estimate ?? '']))
+
+/** `estimation`: one more column, the estimate of the ticket a note is (empty for the other notes). */
+export function toCsv(s: Snapshot, labels: ExportLabels, estimation?: ReportEstimation | null): string {
+  const estimates = estimateById(estimation)
+  /** The extra column exists only with an estimation. */
+  const more = (cell: () => string) => (estimation ? [cell()] : [])
   const col = new Map(s.columns.map((c) => [c.id, c.title]))
   const group = new Map(s.groups.map((g) => [g.id, g]))
   const updown = s.settings.voteStyle === 'updown'
@@ -76,6 +106,7 @@ export function toCsv(s: Snapshot, labels: ExportLabels): string {
       labels('export.csv.votes'),
       ...(updown ? [labels('export.csv.ups'), labels('export.csv.downs')] : []),
       labels('export.csv.author'),
+      ...more(() => labels('export.csv.estimate')),
     ],
   ]
   for (const n of s.notes) {
@@ -87,13 +118,14 @@ export function toCsv(s: Snapshot, labels: ExportLabels): string {
       n.votes === null ? '' : String(n.votes),
       ...(updown ? [n.ups == null ? '' : String(n.ups), n.downs == null ? '' : String(n.downs)] : []),
       n.author ?? '',
+      ...more(() => estimates.get(n.id) ?? ''),
     ])
   }
   return rows.map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
 }
 
 /** Board content without per-viewer fields (mine, voted). */
-export function toJson(s: Snapshot): string {
+export function toJson(s: Snapshot, estimation?: ReportEstimation | null): string {
   const { settings, columns, notes, groups, actions } = s
   return JSON.stringify(
     {
@@ -102,6 +134,7 @@ export function toJson(s: Snapshot): string {
       notes: notes.map(({ mine: _m, voted: _v, myChoice: _c, ...n }) => n),
       groups: groups.map(({ myChoice: _c, ...g }) => g),
       actions,
+      ...(estimation ? { estimation } : {}),
     },
     null,
     2,

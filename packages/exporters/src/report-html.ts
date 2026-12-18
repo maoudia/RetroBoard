@@ -1,4 +1,4 @@
-import type { ColumnItem, Report } from '@retroboard/application'
+import type { ColumnItem, Report, ReportEstimation } from '@retroboard/application'
 
 /** " [Pinned] [Frozen]" after an idea, empty when it carries no mark (changes note-pin, note-freeze). */
 export function itemMarks(it: ColumnItem, t: (key: string) => string): string {
@@ -29,6 +29,36 @@ ul{padding-left:1.2rem}.v{white-space:nowrap;color:#6e6e73}
 @media print{:root{font-size:11pt}body{max-width:none;padding:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 h2,h3{break-after:avoid}table,ul{break-inside:auto}tr,li,.kpi{break-inside:avoid}thead{display:table-header-group}.grid{grid-template-columns:repeat(5,1fr)}}
 `
+
+const oneLineTitle = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+/** The count line of the estimation section, in every writer. */
+export const estimationCounts = (e: ReportEstimation, t: ReportLabels): string =>
+  t('report.estimation.counts', {
+    estimated: e.summary.estimated,
+    parked: e.summary.parked,
+    split: e.summary.split,
+    total: e.summary.total,
+  })
+
+/** The Estimation section as HTML: counts, rounds per ticket, then a table with a line per ticket (no card by person). */
+export const estimationHtml = (
+  e: ReportEstimation | undefined,
+  t: ReportLabels,
+  x: (s: string) => string,
+): string[] => {
+  if (!e) return []
+  const rows = e.tickets
+    .map(
+      (k) =>
+        `<tr><td>${x(oneLineTitle(`${k.key ?? ''} ${k.title}`))}</td><td>${x(k.estimate ?? t(`estimate.state.${k.state}`))}</td><td>${k.rounds}</td></tr>`,
+    )
+    .join('')
+  const trend = e.trend.length ? `<p>${x(t('report.estimation.trend'))}: ${e.trend.join(', ')}</p>` : ''
+  return [
+    `<h2>${x(t('report.estimation'))}</h2><p>${x(estimationCounts(e, t))}</p>${trend}<table><thead><tr><th>${x(t('estimate.export.col.title'))}</th><th>${x(t('estimate.export.col.estimate'))}</th><th>${x(t('report.estimation.rounds'))}</th></tr></thead><tbody>${rows}</tbody></table>`,
+  ]
+}
 
 /** The retro report as one self-contained HTML file (no script, no external resource). */
 export function toReportHtml(r: Report, t: ReportLabels, o: { actionsOnly?: boolean } = {}): string {
@@ -83,6 +113,7 @@ export function toReportHtml(r: Report, t: ReportLabels, o: { actionsOnly?: bool
     }
   }
 
+  out.push(...estimationHtml(r.estimation, t, e))
   out.push(`<h2>${e(t('report.actions'))}</h2>`)
   if (!r.actions.length) out.push(`<p class="muted">${e(t('report.noAction'))}</p>`)
   else {

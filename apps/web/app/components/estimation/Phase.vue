@@ -40,7 +40,10 @@ const canReveal = computed(
         <p v-if="view.item" class="of muted" data-testid="estimate-position">
           {{ t('estimate.ticket.of', estimation.progress ?? { n: 1, total: 1 }) }}
         </p>
-        <p v-else class="of muted" data-testid="estimate-empty">{{ t('estimate.ticket.none') }}</p>
+        <template v-else>
+          <p class="of muted" data-testid="estimate-empty">{{ t('estimate.ticket.none') }}</p>
+          <EstimationSummary closing />
+        </template>
         <div v-if="note" class="ticket" data-testid="estimate-ticket"><NoteCard :note="note" /></div>
         <button
           v-if="!wide"
