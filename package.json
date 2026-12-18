@@ -87,7 +87,7 @@
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.171.1",
+    "wrangler": "^4.173.1",
     "ws": "8.23.1"
   },
   "license": "PolyForm-Noncommercial-1.0.0",
