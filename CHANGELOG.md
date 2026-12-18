@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.100.0](https://github.com/maoudia/RetroBoard/compare/v1.99.0...v1.100.0) (2026-12-18)
+
+
+### Features
+
+* **domain:** a poker room folds the shared room tools; chat and activity feed in the room ([4a6d22f](https://github.com/maoudia/RetroBoard/commit/4a6d22f38b75f2f4a63970ad5cf0044de379e153))
+* **poker:** the deck builder replaces the typed list of the start page ([cce39e3](https://github.com/maoudia/RetroBoard/commit/cce39e33a23df29fbbd5bb33a2e09756af8eaf2b))
+* **poker:** the deck gallery with a hero fan, tiles and the deck sheet replaces the deck chips ([e276f59](https://github.com/maoudia/RetroBoard/commit/e276f59d92960b61704253a0767f4b8430bdd23e))
+
+
+### Refactoring
+
+* **domain:** simplify the everyone-moderates guard so no equivalent mutant survives ([3ef86b5](https://github.com/maoudia/RetroBoard/commit/3ef86b54dfd0eec99fb439997e8e001d7677d716))
+
 ## [1.99.0](https://github.com/maoudia/RetroBoard/compare/v1.98.0...v1.99.0) (2026-12-18)
 
 
