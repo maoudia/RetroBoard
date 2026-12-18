@@ -690,6 +690,8 @@ describe('poker room events (ADR-0042)', () => {
     expect(parseEventOrUnknown(future)).toEqual({ kind: 'unknown', event: future })
     expect(parseEventOrUnknown(signed({ t: 'estimation', cmd: { t: 'queue.skip' } }))).toBeNull()
     expect(parseEventOrUnknown(signed({ t: 'estimation', cmd: 'queue.skip' }))).toBeNull()
+    expect(parseEventOrUnknown(signed({ t: 'estimation', cmd: { t: 5 } }))).toBeNull()
+    expect(parseEventOrUnknown(signed({ t: 'estimation', cmd: {} }))).toBeNull()
   })
 
   it('keeps a body of a newer version with no command as unknown', () => {
