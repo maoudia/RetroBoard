@@ -72,8 +72,10 @@ for (const lang of LANGS) {
         await expect(a.getByTestId('poker-start-action')).toHaveText(
           lang.id === 'pseudo' ? /^\s*\[.*\]\s*$/ : /^[^[]+$/,
         )
-        await a.getByTestId('poker-deck-custom').check({ force: true })
-        await fits(a, 'start page (Custom)')
+        await a.getByTestId('poker-deck-make').click()
+        await fits(a, 'deck builder')
+        await a.keyboard.press('Escape')
+        await fits(a, 'start page')
         await a.getByTestId('poker-start-action').click()
         await expect(a.getByTestId('name-input')).toBeVisible()
         await a.getByTestId('name-input').fill(longName(0))

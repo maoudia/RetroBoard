@@ -2,30 +2,36 @@
 // The estimation form of the creation page (`/new?kind=poker`, change poker-in-retroboard, S3; first the start page of change scrum-poker, look from
 // poker-design-v2, K10): the deck, the theme, the passcode, one button. No account, no name yet: the room asks for the name.
 import {
-  type DeckError,
   DEFAULT_PRESET,
-  parseCustomDeck,
+  type DeckLook,
   PRESETS,
   type PresetId,
   presetCards,
+  presetOfId,
+  scaleOf,
+  specialsOf,
 } from '@retroboard/application'
 import { randomBytes, toBase64Url } from '@retroboard/crypto'
 import { formatInvite } from '@retroboard/domain'
+import DeckBuilder from '~/components/poker/DeckBuilder.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
 import { pt } from '~/poker/strings'
 import type { PokerInit } from '~/poker/init'
 
-/** The cards as typed: a preset fills them, and they are the one source of the deck. The field shows only for Custom. */
-const typed = ref(presetCards(DEFAULT_PRESET).join(', '))
+/** The deck of the room: a family, or the one made in the builder (its cards, look and name). */
+const cards = ref<readonly string[]>(presetCards(DEFAULT_PRESET))
+const look = ref<DeckLook>(presetOfId(DEFAULT_PRESET).look)
+const deckName = ref('')
 const custom = ref(false)
-const field = ref<HTMLInputElement | null>(null)
-const deck = computed(() => parseCustomDeck(typed.value))
-/** The preset chip that is lit: the last one picked, or Custom. */
+const building = ref(false)
+/** The preset chip that is lit: the last one picked, or none when the deck was made by hand. */
 const picked = ref<PresetId>(DEFAULT_PRESET)
 const chosen = computed<PresetId | 'custom'>(() => (custom.value ? 'custom' : picked.value))
-const problem = computed(() =>
-  deck.value.ok ? '' : pt(`poker.deck.error.${deck.value.error}` as `poker.deck.error.${DeckError}`),
-)
+/** What the builder opens on: the deck on screen, its scale and its special cards apart. */
+const draft = computed(() => {
+  const scale = scaleOf(cards.value)
+  return { name: deckName.value, look: look.value, scale, specials: specialsOf(cards.value) } as const
+})
 // The avatar of the bar is the profile of this browser, as on every page.
 onMounted(() => useIdentityStore().load())
 
@@ -33,12 +39,15 @@ const label = (id: PresetId) => pt(`poker.deck.${id}` as const)
 function pickPreset(id: PresetId) {
   picked.value = id
   custom.value = false
-  typed.value = presetCards(id).join(', ')
+  cards.value = presetCards(id)
+  look.value = presetOfId(id).look
+  deckName.value = ''
 }
-async function pickCustom() {
+function useBuilt(deck: { cards: string[]; look: DeckLook; name: string }) {
   custom.value = true
-  await nextTick()
-  field.value?.focus()
+  cards.value = deck.cards
+  look.value = deck.look
+  deckName.value = deck.name
 }
 
 /** A protected room: the passcode is made here, kept in this browser's vault and shown once to the moderator; it is never in the link. */
@@ -67,7 +76,6 @@ function submit() {
   void start()
 }
 async function start() {
-  if (!deck.value.ok) return
   const part = () => toBase64Url(randomBytes(16))
   const long = () => toBase64Url(randomBytes(32))
   // A new poker room has 256-bit secrets in a `q=` link and hybrid round keys for the sealed cards.
@@ -97,8 +105,9 @@ async function start() {
   }
   const init: PokerInit = {
     kind: 'poker',
-    deck: deck.value.cards,
+    deck: [...cards.value],
     themeId: theme.themeId,
+    ...(custom.value ? { look: look.value, ...(deckName.value ? { deckName: deckName.value } : {}) } : {}),
     ...(everyone.value ? { everyone: true } : {}),
   }
   try {
@@ -130,39 +139,17 @@ async function start() {
             />
             {{ label(p.id) }}
           </label>
-          <label class="chip">
-            <input
-              type="radio"
-              name="poker-deck"
-              :checked="chosen === 'custom'"
-              data-testid="poker-deck-custom"
-              @change="pickCustom"
-            />
-            {{ pt('poker.deck.custom') }}
+          <label v-if="custom" class="chip">
+            <input type="radio" name="poker-deck" checked data-testid="poker-deck-built" />
+            {{ deckName || pt('poker.builder.namePlaceholder') }}
           </label>
+          <button type="button" class="btn" data-testid="poker-deck-make" @click="building = true">
+            <Icon name="lucide:plus" /> {{ pt(custom ? 'poker.builder.edit' : 'poker.builder.make') }}
+          </button>
         </div>
-        <ul v-if="deck.ok" class="round-chips" :aria-label="pt('poker.deck.cards')" data-testid="poker-deck-cards">
-          <li v-for="card in deck.cards" :key="card" class="round-chip">{{ card }}</li>
+        <ul class="round-chips" :aria-label="pt('poker.deck.cards')" data-testid="poker-deck-cards">
+          <li v-for="card in cards" :key="card" class="round-chip">{{ card }}</li>
         </ul>
-        <template v-if="custom">
-          <label class="typed" for="poker-cards">{{ pt('poker.deck.typed') }}</label>
-          <input
-            id="poker-cards"
-            ref="field"
-            v-model="typed"
-            class="field"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            :placeholder="pt('poker.deck.placeholder')"
-            :aria-invalid="!deck.ok"
-            :aria-describedby="deck.ok ? undefined : 'poker-deck-problem'"
-            data-testid="poker-cards"
-          />
-          <p v-if="problem" id="poker-deck-problem" class="problem" role="alert" data-testid="poker-deck-problem">
-            {{ problem }}
-          </p>
-        </template>
       </fieldset>
 
       <div class="theme" data-testid="poker-theme">
@@ -192,11 +179,12 @@ async function start() {
       <p class="private">{{ pt('poker.start.private') }}</p>
 
       <template #foot>
-        <button type="submit" class="btn btn-primary primary" :disabled="!deck.ok" data-testid="poker-start-action">
+        <button type="submit" class="btn btn-primary primary" data-testid="poker-start-action">
           <Icon name="lucide:play" /> {{ pt('poker.start.action') }}
         </button>
       </template>
     </PokerStep>
+    <DeckBuilder v-model:open="building" :initial="draft" @use="useBuilt" />
     <ConfirmDialog
       v-model:open="confirmOpen"
       danger
@@ -264,15 +252,6 @@ h1 {
 }
 .chip {
   min-block-size: 44px;
-}
-.typed {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-.problem {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--danger);
 }
 .round-chips {
   list-style: none;

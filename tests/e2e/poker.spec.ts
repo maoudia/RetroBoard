@@ -2,6 +2,7 @@ import { type Browser, type BrowserContext, expect, type Locator, type Page, tes
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
 import { axe, settle } from './helpers'
+import { buildDeck } from './poker-room'
 
 /**
  * Scrum Poker (change scrum-poker, tasks 1.2, 1.3 and the first slice of 3.1, beta): the entries of the landing page and the menus, the start
@@ -40,13 +41,7 @@ const columns = (page: Page) =>
     .evaluateAll((els) => els.map((e) => [e.getAttribute('data-card'), e.getAttribute('data-votes')]))
 const cardsOf = (page: Page) => page.getByTestId('poker-deck-cards').locator('li')
 
-/** The deck of a room made from the start page: Custom shows the typed list, which starts as the deck that was chosen. */
-const typeDeck = async (page: Page, cards: string) => {
-  await page.getByTestId('poker-deck-custom').check({ force: true })
-  await page.getByTestId('poker-cards').fill(cards)
-}
-
-test('the start page is one decision: deck chips fill the round chips, the typed list is for Custom only, a bad list is refused', async ({
+test('the start page is one decision: deck chips fill the round chips, a deck of your own comes from the builder only', async ({
   page,
 }) => {
   await page.goto('/new?kind=poker')
@@ -54,41 +49,26 @@ test('the start page is one decision: deck chips fill the round chips, the typed
   await expect(page.getByTestId('poker-deck-fibonacci')).toBeChecked()
   await expect(cardsOf(page)).toHaveText(['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '~split'])
   await expect(page.getByTestId('poker-start-action')).toBeEnabled()
-  // The headline, the Beta tag once, one lead line and one muted privacy line; no typed list for a preset.
+  // The headline, the Beta tag once, one lead line and one muted privacy line; no typed list anywhere.
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   await expect(page.getByTestId('beta-tag')).toHaveCount(1)
   await expect(page.getByTestId('poker-cards')).toHaveCount(0)
 
   await page.getByTestId('poker-deck-tshirt').check({ force: true })
   await expect(cardsOf(page)).toHaveText(['XS', 'S', 'M', 'L', 'XL', 'XXL', '?', '~split'])
-  await expect(page.getByTestId('poker-cards')).toHaveCount(0)
   await page.getByTestId('poker-deck-powers').check({ force: true })
   await expect(cardsOf(page)).toHaveText(['1', '2', '4', '8', '16', '32', '64', '?', '~split'])
   await page.getByTestId('poker-deck-modified').check({ force: true })
   await expect(cardsOf(page)).toHaveCount(13)
 
-  // Custom shows the field, which starts as the current deck; a typed list is the deck, and a bad one says why and cannot be created.
-  await page.getByTestId('poker-deck-custom').check({ force: true })
-  await expect(page.getByTestId('poker-cards')).toBeFocused()
-  await expect(page.getByTestId('poker-cards')).toHaveValue('0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?, ~split')
-  await page.getByTestId('poker-cards').fill('1, 2, 4, 8, ?')
-  await expect(page.getByTestId('poker-deck-custom')).toBeChecked()
+  // "Make your own" opens the builder; what it builds is the deck, and a preset again replaces it.
+  await buildDeck(page, '1, 2, 4, 8, ?')
+  await expect(page.getByTestId('poker-deck-built')).toBeChecked()
   await expect(cardsOf(page)).toHaveText(['1', '2', '4', '8', '?'])
-  for (const [typed, problem] of [
-    ['1', /au moins 2|at least 2/i],
-    ['1, 2, 2', /identiques|the same/i],
-    ['1, 2, 1234567', /6 caract|6 characters/i],
-    [Array.from({ length: 25 }, (_, i) => i).join(','), /24/],
-  ] as const) {
-    await page.getByTestId('poker-cards').fill(typed)
-    await expect(page.getByTestId('poker-deck-problem')).toContainText(problem)
-    await expect(page.getByTestId('poker-start-action')).toBeDisabled()
-  }
-  await page.getByTestId('poker-cards').fill('S, M, L')
-  await expect(page.getByTestId('poker-start-action')).toBeEnabled()
-  // A preset again hides the field.
+  await buildDeck(page, 'S, M, L')
+  await expect(cardsOf(page)).toHaveText(['S', 'M', 'L'])
   await page.getByTestId('poker-deck-fibonacci').check({ force: true })
-  await expect(page.getByTestId('poker-cards')).toHaveCount(0)
+  await expect(page.getByTestId('poker-deck-built')).toHaveCount(0)
   await expect(cardsOf(page)).toHaveCount(13)
   await noViolation(page, 'start')
 })
@@ -109,7 +89,8 @@ test('the start page: the button is 48 px and fixed at the foot of a phone, 56 p
   expect(box.y + box.height).toBeLessThanOrEqual(844)
   // A short phone: the content is longer than the screen, the button still shows and still is the last thing of the viewport.
   await page.setViewportSize({ width: 390, height: 560 })
-  await page.getByTestId('poker-deck-custom').check({ force: true })
+  await page.getByTestId('poker-deck-make').click()
+  await page.keyboard.press('Escape')
   const short = (await action.boundingBox())!
   expect(short.y + short.height).toBeLessThanOrEqual(560)
   expect(short.y + short.height).toBeGreaterThan(560 - 40)
@@ -263,7 +244,7 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
 
   // Ann creates the room with a typed deck of her own.
   await a!.goto('/new?kind=poker')
-  await typeDeck(a!, '1, 2, 4, 8, ?')
+  await buildDeck(a!, '1, 2, 4, 8, ?')
   await a!.getByTestId('poker-start-action').click()
   await expect(a!).toHaveURL(/\/poker\/room#q=/)
   await a!.getByTestId('name-input').fill('Ann')
@@ -502,7 +483,7 @@ const phone = (browser: Browser, viewport: { width: number; height: number }) =>
   browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'en-US' })
 const soloRoom = async (page: Page, cards?: string) => {
   await page.goto('/new?kind=poker')
-  if (cards) await typeDeck(page, cards)
+  if (cards) await buildDeck(page, cards)
   await page.getByTestId('poker-start-action').click()
   // A browser that knows its name enters directly; any other is asked once.
   const asked = page.getByTestId('name-input')
@@ -849,7 +830,7 @@ async function room(
   contexts.push(mod)
   const page = await mod.newPage()
   await page.goto('/new?kind=poker')
-  if (cards) await typeDeck(page, cards)
+  if (cards) await buildDeck(page, cards)
   await page.getByTestId('poker-start-action').click()
   await goLive(page, names[0]!)
   const others: Page[] = []

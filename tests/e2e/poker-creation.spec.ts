@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { buildDeck } from './poker-room'
 
 /** One creation flow (change poker-in-retroboard, S3, tasks 2.2 and 2.3): `/new?kind=poker` makes the room, `/poker` starts one in one press. */
 const live = async (page: import('@playwright/test').Page, name: string) => {
@@ -31,8 +32,7 @@ test('the creation page makes an estimation with its own deck and "Everyone mode
   await page.goto('/poker')
   await page.getByTestId('poker-options').click()
   await expect(page).toHaveURL(/\/new\?kind=poker$/)
-  await page.getByTestId('poker-deck-custom').check()
-  await page.getByTestId('poker-cards').fill('1, 2, 4, 8')
+  await buildDeck(page, '1, 2, 4, 8')
   await page.getByTestId('poker-start-everyone').click()
   await page.getByTestId('poker-start-action').click()
   await live(page, 'Ann')

@@ -218,7 +218,11 @@ async function startClient() {
     deck,
     themeId,
     everyone: init?.everyone,
-    style: preset ? { look: presetOfId(preset).look } : undefined,
+    style: init?.look
+      ? { look: init.look, ...(init.deckName ? { name: init.deckName } : {}) }
+      : preset
+        ? { look: presetOfId(preset).look }
+        : undefined,
     onThrow: fly,
     sealed: typeof indexedDB === 'undefined' || !store ? undefined : createSealedStorage(createLocalSealer(), store),
     channel: (signer, handlers) => $ports.pokerChannel(ring.value!, passcode.value ?? undefined, signer, handlers),
