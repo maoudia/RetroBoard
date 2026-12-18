@@ -90,14 +90,13 @@ test('a ticket title never leaves the page in the clear, nor rests in its storag
   await createBoard(page, { template: 'backlog-refinement', autoAgenda: true, keepShare: true })
   const link = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
-  let bob!: Awaited<ReturnType<typeof join>>
   await page.getByTestId('btn-options').click()
   await page.getByTestId('opt-tickets').click()
   await page.getByTestId('tickets-paste').fill(`PROJ-1 ${CANARY}`)
   await page.getByTestId('tickets-go').click()
   await expect(page.getByTestId('tickets-done')).toBeVisible()
   await page.keyboard.press('Escape')
-  bob = await join(browser, link, 'Bob')
+  const bob = await join(browser, link, 'Bob')
   try {
     await page.getByTestId('btn-options').click()
     await page.getByTestId('opt-estimate').click()
