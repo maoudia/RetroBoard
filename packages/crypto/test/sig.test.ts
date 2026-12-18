@@ -14,10 +14,12 @@ import {
   signClassicHalf,
   signHybrid,
   toBase64Url,
+  useHybridVerifier,
   useMlDsa,
   utf8,
   verify,
   verifyHybrid,
+  verifyHybridHere,
 } from '../src'
 
 /** Hybrid signatures of facilitator authority (change post-quantum-encryption, group 2). */
@@ -238,6 +240,15 @@ describe('the event profile (ADR-0053: Ed25519 and ML-DSA-65)', () => {
     expect(Buffer.from(e.id, 'base64url').subarray(1)).toEqual(
       createHash('sha384').update(e.edPublic).update(e.dsaPublic).digest().subarray(0, 32),
     )
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const k = await hybridSigningKeys(
+        Uint8Array.from(seed, (v) => v ^ n),
+        'event',
+      )
+      expect(isEventId(k.id)).toBe(true)
+      expect(isEventId(`!${k.id}`)).toBe(false)
+      expect(isEventId(`${k.id.slice(0, 20)}=${k.id.slice(21)}`)).toBe(false)
+    }
     for (const bad of ['', 'A'.repeat(43), 'Ag' + 'A'.repeat(42), `${e.id}A`, `${e.id.slice(0, 43)}!`]) {
       expect(isEventId(bad)).toBe(false)
     }
@@ -309,5 +320,31 @@ describe('the event profile (ADR-0053: Ed25519 and ML-DSA-65)', () => {
     await expect(hybridSigningKeys(seed, 'event')).rejects.toThrow('post-quantum self-test failed')
     useMlDsa(null, 'event')
     expect(await mlDsaSelfTest('event')).toBe(true)
+  })
+})
+
+describe('verification can be routed off the main thread (task 2.5)', () => {
+  afterEach(() => useHybridVerifier(null))
+  it('goes through the installed verifier, falls back here when it fails, and is back in this thread with null', async () => {
+    const k = await hybridSigningKeys(seed, 'event')
+    const { signature, proof } = await signHybrid(k, message)
+    const seen: string[] = []
+    useHybridVerifier(async (id, ...rest) => {
+      seen.push(id)
+      return verifyHybridHere(id, ...rest)
+    })
+    expect(await verifyHybrid(k.id, signature, proof, message)).toBe(true)
+    expect(seen).toEqual([k.id])
+    // The answer of the worker is the answer: a refusal is not retried here.
+    useHybridVerifier(async () => false)
+    expect(await verifyHybrid(k.id, signature, proof, message)).toBe(false)
+    // A worker that is gone does not skip the check, and does not accept anything either.
+    useHybridVerifier(async () => {
+      throw new Error('gone')
+    })
+    expect(await verifyHybrid(k.id, signature, proof, message)).toBe(true)
+    expect(await verifyHybrid(k.id, flipAt(signature, 1), proof, message)).toBe(false)
+    useHybridVerifier(null)
+    expect(await verifyHybrid(k.id, signature, proof, message)).toBe(true)
   })
 })

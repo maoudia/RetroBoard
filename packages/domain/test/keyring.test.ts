@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   formatInvite,
   isFacilitatorRing,
+  isEventSignerId,
   isHybridId,
+  isIdentityKey,
   meetsFloor,
   isSealKey,
   KEY_RE,
@@ -382,5 +384,27 @@ describe('the shape of a hybrid identity, exactly', () => {
     expect(isHybridId(`Ag${tail(42)}x`)).toBe(false)
     expect(isHybridId(`Ag${tail(41)}+`)).toBe(false)
     expect(isHybridId(`Ag${tail(41)}\n`)).toBe(false)
+  })
+})
+
+describe('the shape of an event signer identity, exactly', () => {
+  const tail = (n: number, c = 'a') => c.repeat(n)
+  it('is A, one of w to z, 0 to 9, - or _, then 42 url-safe characters, and nothing around it', () => {
+    for (const second of ['w', 'z', '0', '9', '-', '_']) expect(isEventSignerId(`A${second}${tail(42)}`)).toBe(true)
+    expect(isEventSignerId(`Aw${'-_0Zz'.repeat(8)}ab`)).toBe(true)
+    for (const second of ['g', 'v', 'A', 'a', 'Z', 'f']) expect(isEventSignerId(`A${second}${tail(42)}`)).toBe(false)
+    expect(isEventSignerId(`Bw${tail(42)}`)).toBe(false)
+    expect(isEventSignerId(`Aw${tail(41)}`)).toBe(false)
+    expect(isEventSignerId(`Aw${tail(43)}`)).toBe(false)
+    expect(isEventSignerId(`xAw${tail(42)}`)).toBe(false)
+    expect(isEventSignerId(`Aw${tail(42)}x`)).toBe(false)
+    expect(isEventSignerId(`Aw${tail(41)}+`)).toBe(false)
+    expect(isEventSignerId(`Aw${tail(41)}\n`)).toBe(false)
+  })
+  it('is an identity of its own, beside a classical key and a facilitator identity', () => {
+    expect(isIdentityKey(`Aw${tail(42)}`)).toBe(true)
+    expect(isIdentityKey(`Ag${tail(42)}`)).toBe(true)
+    expect(isIdentityKey(tail(43))).toBe(true)
+    expect(isIdentityKey(`Af${tail(42)}`)).toBe(false)
   })
 })

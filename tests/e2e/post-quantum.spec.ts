@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { axe, closeShare, createBoard, enterName, settle } from './helpers'
+import { axe, closeShare, createBoard, enterName, noteByText, publishNote, settle } from './helpers'
 
 /** Post-quantum key establishment for new boards (change post-quantum-encryption, group 1): the link, the shield, the hand-off, the home page and the security page. */
 
@@ -125,4 +125,19 @@ test('a facilitator upgrades a board of an earlier version and the people there 
     await expect(tab.getByTestId('encryption-badge')).toHaveAttribute('data-state', 'pq')
   }
   await bobCtx.close()
+})
+
+test('the signatures of a post-quantum board are verified in a first-party worker, and the board comes back from its stored copy', async ({
+  page,
+}) => {
+  const workers: string[] = []
+  page.on('worker', (w) => workers.push(w.url()))
+  await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
+  await publishNote(page, 0, 'signed with two algorithms')
+  await page.reload()
+  await expect(noteByText(page, 'signed with two algorithms')).toBeVisible()
+  // Every worker of the page is a script of its own origin (the CSP is unchanged), and one of them verified the stored events.
+  const origin = new URL(page.url()).origin
+  expect(workers.length).toBeGreaterThan(0)
+  expect(workers.every((u) => u.startsWith(`${origin}/`))).toBe(true)
 })

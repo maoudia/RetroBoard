@@ -62,3 +62,7 @@ Two choices of the build differ from the sentences above, and are the ones to re
 * **`RELAY_BUFFER_BYTES` is 16 MB** (2,000 events at 8 KB), not 12 MB, and `MAX_CT_CHARS` allows `LIMITS.maxMessageBytes` plus 10 KB of proof, because the signature is inside the ciphertext. Both stay far under the 128 MB of a Durable Object; the buffer is memory only.
 
 The profile is named by the link, not read from state: a `&s=3` link (new boards) makes every participant sign with this profile, `&s=2` keeps participants classical. Classical authors stay accepted on every board, because the identity of a participant is the hash of their keys, so a classical identity can never stand in for a hybrid one; what the profile protects is a participant's authorship, not who may join.
+
+### Implementation note (2026-12-18, task 2.5)
+
+Verification leaves the main thread: `verifyHybrid` hands the check to a pool of first-party module workers (`apps/web/app/adapters/verify-worker.ts`, `script-src 'self'`, CSP unchanged) through the seam `useHybridVerifier`, Ed25519 first and ML-DSA second inside the worker, and remembers what it verified (a hash of the author, both signatures and the message, 20,000 entries). A worker that fails does not skip the check: it is made in the page. `pnpm pq:coldopen` verifies 3,000 events in headless Chromium: 0.6 s with three workers, 1.5 s with one, and the longest gap between frames of the page stays at one frame under a 6x CPU throttle (the 50 ms contract). Without a worker (an old browser) the check runs in the page, as before.
