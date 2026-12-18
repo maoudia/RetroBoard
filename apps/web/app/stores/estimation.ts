@@ -26,5 +26,6 @@ export const useEstimationStore = defineStore('estimation', () => {
     reveal: () => s.reveal(),
     startRound: (item: string, revote = false) => s.startRound(item, revote),
     decide: (card: string) => s.decide(card),
+    command: (cmd: Parameters<EstimationSession['command']>[0]) => s.command(cmd),
   }
 })

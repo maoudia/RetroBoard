@@ -5,7 +5,7 @@ import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerResults from '~/components/poker/PokerResults.vue'
 import PokerTable from '~/components/poker/PokerTable.vue'
-import { dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
+import { dockOf, hintOf, type Say, statusOf } from '~/poker/room-view'
 import { pt } from '~/poker/strings'
 
 const { t } = useT()
@@ -21,7 +21,6 @@ const hint = computed(() => {
   return line ? say(line) : ''
 })
 const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
-const primary = computed(() => primaryOf(view.value?.verdict ?? null, view.value?.special ?? null))
 /** The facilitator may open the vote when no round is open on the ticket on the table. */
 const canOpen = computed(() => !!view.value?.moderator && !!view.value.item && !view.value.onTable)
 const canReveal = computed(
@@ -80,20 +79,11 @@ const position = computed(() => {
         :moderator="view.moderator"
         @use="estimation.decide($event)"
       />
+      <EstimationQueue />
     </div>
     <PokerDock v-if="dock !== 'none' && round && view.onTable">
       <PokerHand v-if="dock === 'hand'" :deck="round.deck" :mine="view.mine" @pick="estimation.vote($event)" />
-      <div v-else-if="view.moderator" class="acts">
-        <button
-          type="button"
-          class="btn act"
-          :class="{ 'btn-primary': primary === 'revote' }"
-          data-testid="estimate-revote"
-          @click="estimation.startRound(view.item!, true)"
-        >
-          <Icon name="lucide:rotate-ccw" /> {{ t('estimate.ticket.revote') }}
-        </button>
-      </div>
+      <EstimationExits v-else-if="view.moderator" />
     </PokerDock>
   </section>
 </template>
@@ -127,9 +117,5 @@ const position = computed(() => {
 }
 .act {
   min-block-size: 44px;
-}
-.acts {
-  display: flex;
-  justify-content: center;
 }
 </style>
