@@ -14,6 +14,10 @@ const estimation = useEstimationStore()
 const view = computed(() => estimation.view)
 const round = computed(() => view.value?.round ?? null)
 const note = computed(() => board.snapshot?.notes.find((n) => n.id === view.value?.item))
+const layout = useLayoutStore()
+/** A laptop or a wall shows the queue beside the ticket; a phone and a tablet keep it in a sheet (the button under the ticket). */
+const wide = computed(() => layout.cls === 'desktop' || layout.cls === 'wall')
+const sheet = ref(false)
 const say = (line: Say) => pt(line.key, line.params)
 const status = computed(() => (view.value ? (statusOf(view.value) ? say(statusOf(view.value)!) : '') : ''))
 const hint = computed(() => {
@@ -30,52 +34,89 @@ const canReveal = computed(
 
 <template>
   <section v-if="view" class="phase" data-testid="estimate-phase">
-    <div class="region" tabindex="0">
-      <p v-if="view.item" class="of muted" data-testid="estimate-position">
-        {{ t('estimate.ticket.of', estimation.progress ?? { n: 1, total: 1 }) }}
-      </p>
-      <p v-else class="of muted" data-testid="estimate-empty">{{ t('estimate.ticket.none') }}</p>
-      <div v-if="note" class="ticket" data-testid="estimate-ticket"><NoteCard :note="note" /></div>
+    <div class="region" :class="{ wide }" tabindex="0">
+      <aside v-if="wide" class="side" :aria-label="t('estimate.queue.label')"><EstimationQueue /></aside>
+      <div class="mid">
+        <p v-if="view.item" class="of muted" data-testid="estimate-position">
+          {{ t('estimate.ticket.of', estimation.progress ?? { n: 1, total: 1 }) }}
+        </p>
+        <p v-else class="of muted" data-testid="estimate-empty">{{ t('estimate.ticket.none') }}</p>
+        <div v-if="note" class="ticket" data-testid="estimate-ticket"><NoteCard :note="note" /></div>
+        <button
+          v-if="!wide"
+          type="button"
+          class="btn btn-ghost sheet-btn"
+          data-testid="estimate-queue-open"
+          @click="sheet = true"
+        >
+          <Icon name="lucide:list-ordered" /> {{ t('estimate.queue.open') }}
+        </button>
 
-      <PokerTable v-if="view.seats.length" :seats="view.seats" :revealed="!!round?.revealed">
-        <template #center>
-          <p class="muted">{{ status }}</p>
-          <button
-            v-if="canOpen"
-            type="button"
-            class="btn btn-primary act"
-            data-testid="estimate-open"
-            @click="estimation.startRound(view.item!)"
-          >
-            <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
-          </button>
-          <button
-            v-else-if="canReveal"
-            type="button"
-            class="btn btn-primary act"
-            data-testid="poker-reveal"
-            @click="estimation.reveal()"
-          >
-            <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
-          </button>
-        </template>
-      </PokerTable>
-      <p v-if="hint && dock !== 'revealed'" class="muted" data-testid="poker-hint">{{ hint }}</p>
+        <PokerTable v-if="view.seats.length" :seats="view.seats" :revealed="!!round?.revealed">
+          <template #center>
+            <p class="muted">{{ status }}</p>
+            <template v-if="wide">
+              <button
+                v-if="canOpen"
+                type="button"
+                class="btn btn-primary act"
+                data-testid="estimate-open"
+                @click="estimation.startRound(view.item!)"
+              >
+                <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
+              </button>
+              <button
+                v-else-if="canReveal"
+                type="button"
+                class="btn btn-primary act"
+                data-testid="poker-reveal"
+                @click="estimation.reveal()"
+              >
+                <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
+              </button>
+            </template>
+          </template>
+        </PokerTable>
 
-      <PokerResults
-        v-if="view.stats && view.onTable"
-        :stats="view.stats"
-        :verdict="view.verdict"
-        :outliers="view.outliers"
-        :special="view.special"
-        :signals="view.signals"
-        :unreadable="view.unreadable"
-        :decided="round?.decided ?? null"
-        :moderator="view.moderator"
-        @use="estimation.decide($event)"
-      />
-      <EstimationQueue />
+        <p v-if="hint && dock !== 'revealed'" class="muted" data-testid="poker-hint">{{ hint }}</p>
+      </div>
+      <div v-if="view.stats && view.onTable" class="res">
+        <PokerResults
+          :stats="view.stats"
+          :verdict="view.verdict"
+          :outliers="view.outliers"
+          :special="view.special"
+          :signals="view.signals"
+          :unreadable="view.unreadable"
+          :decided="round?.decided ?? null"
+          :moderator="view.moderator"
+          @use="estimation.decide($event)"
+        />
+      </div>
     </div>
+    <div v-if="!wide && (canOpen || canReveal)" class="bar" data-testid="estimate-bar">
+      <button
+        v-if="canOpen"
+        type="button"
+        class="btn btn-primary act"
+        data-testid="estimate-open"
+        @click="estimation.startRound(view.item!)"
+      >
+        <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
+      </button>
+      <button
+        v-if="canReveal"
+        type="button"
+        class="btn btn-primary act"
+        data-testid="poker-reveal"
+        @click="estimation.reveal()"
+      >
+        <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
+      </button>
+    </div>
+    <BaseDialog v-if="!wide" v-model:open="sheet" :title="t('estimate.queue.label')" width="480px">
+      <EstimationQueue v-if="sheet" />
+    </BaseDialog>
     <PokerDock v-if="dock !== 'none' && round && view.onTable">
       <PokerHand v-if="dock === 'hand'" :deck="round.deck" :mine="view.mine" @pick="estimation.vote($event)" />
       <EstimationExits v-else-if="view.moderator" />
@@ -95,6 +136,30 @@ const canReveal = computed(
   align-content: start;
   padding: var(--sp-2) max(var(--sp-3), calc((100% - 44rem) / 2));
   overflow-y: auto;
+}
+.region.wide {
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr) minmax(14rem, 22rem);
+  align-items: start;
+  padding-inline: var(--sp-3);
+}
+.mid {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  min-inline-size: 0;
+}
+.side,
+.res {
+  min-inline-size: 0;
+}
+.bar {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-1) var(--sp-3);
+}
+.sheet-btn {
+  justify-self: center;
+  min-block-size: 44px;
 }
 .of {
   margin: 0;

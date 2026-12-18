@@ -854,7 +854,8 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
           !ui.presenter &&
           !layoutStore.writingHidden &&
           ui.composeColumn === null &&
-          !activeHasOpenGroup
+          !activeHasOpenGroup &&
+          !(estimation.running && estimation.tab === 'phase')
         "
         ref="fabEl"
         class="compose-fab"

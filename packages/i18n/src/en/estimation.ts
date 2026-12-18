@@ -61,6 +61,8 @@ export const enEstimation: Record<keyof typeof frEstimation, string> = {
   'estimate.leave.message':
     'A vote is open and has not been revealed. Going on abandons it; the ticket stays in the queue and its vote can be opened again.',
   'estimate.leave.confirm': 'Leave anyway',
+  'estimate.queue.label': 'Queue',
+  'estimate.queue.open': 'Up next',
   'estimate.queue.title': 'Up next ({n})',
   'estimate.queue.earlier': 'Earlier',
   'estimate.queue.later': 'Later',
