@@ -112,12 +112,9 @@ export function withEstimatePhase(
   newId: () => string,
 ): AgendaState | null {
   const at = a.current + 1
-  const added = phases[at]
-  if (
-    phases.length !== a.phases.length + 1 ||
-    added?.kind !== 'estimate' ||
-    a.phases.some((p) => p.kind === 'estimate')
-  )
+  // With one phase more than the agenda, the index `at` (at most its length) is in the list.
+  const added = phases[at]!
+  if (phases.length !== a.phases.length + 1 || added.kind !== 'estimate' || a.phases.some((p) => p.kind === 'estimate'))
     return null
   const same = a.phases.every((p, i) => {
     const q = phases[i < at ? i : i + 1]!
