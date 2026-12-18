@@ -2,7 +2,8 @@ import { EMPTY_FILTER, type NoteFilter } from '@retroboard/application'
 import { safeStorage } from '~/utils/storage'
 import { legacySizes } from '~/utils/layout'
 import { closeIn, type OpenGroups, openIn, reconcile } from '~/utils/open-groups'
-export type ExportDest = 'files' | 'jira' | 'docs' | 'sheets' | 'slack' | 'agents' | 'report' | 'repo' | 'backup'
+export type ExportDest =
+  'files' | 'jira' | 'docs' | 'sheets' | 'slack' | 'agents' | 'report' | 'repo' | 'backup' | 'estimates'
 export type ColumnSize = 'narrow' | 'normal' | 'wide' | 'full'
 export type WriteSize = 'small' | 'normal' | 'large'
 export const WRITE_SIZES: readonly WriteSize[] = ['small', 'normal', 'large']

@@ -187,7 +187,7 @@ function onDrop() {
         @click.stop="ui.spotlightNoteId = note.id"
         ><Icon name="lucide:expand"
       /></IconButton>
-      <EstimationEstimateBadge
+      <LazyEstimationEstimateBadge
         v-if="estimation.estimates[note.id]"
         :id="note.id"
         :card="estimation.estimates[note.id]!.card"

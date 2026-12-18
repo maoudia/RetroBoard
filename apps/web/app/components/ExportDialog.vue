@@ -54,6 +54,7 @@ const pokerLabels = (key: string, params?: Record<string, string | number>): str
  */
 const ui = useUiStore()
 const board = useBoardStore()
+const estimation = useEstimationStore()
 const team = useTeamStore()
 const { push } = useToasts()
 const actions = useExportAction()
@@ -71,6 +72,7 @@ const DESTS = [
   { id: 'sheets', icon: 'lucide:sheet' },
   { id: 'slack', icon: 'lucide:message-square' },
   { id: 'agents', icon: 'lucide:bot' },
+  { id: 'estimates', icon: 'lucide:layers' },
   { id: 'report', icon: 'lucide:file-chart-column' },
   { id: 'repo', icon: 'lucide:folder-git-2' },
   { id: 'backup', icon: 'lucide:hard-drive' },
@@ -80,8 +82,9 @@ const advanced = computed(() => useSettingsStore().s.uiMode === 'advanced')
 const dests = computed(() =>
   DESTS.filter(
     (d) =>
-      (!isPoker.value || (d.id !== 'repo' && d.id !== 'backup')) &&
-      (advanced.value || d.id === 'files' || d.id === 'report'),
+      (!isPoker.value || (d.id !== 'repo' && d.id !== 'backup' && d.id !== 'estimates')) &&
+      (d.id !== 'estimates' || Object.keys(estimation.estimates).length > 0) &&
+      (advanced.value || d.id === 'files' || d.id === 'report' || d.id === 'estimates'),
   ),
 )
 const dest = ref<ExportDest>('files')
@@ -114,7 +117,9 @@ watch(
 const only = ref(false)
 /** Jira is actions already, and a backup is the whole board. */
 const filterable = computed(() =>
-  isPoker.value ? true : advanced.value && dest.value !== 'jira' && dest.value !== 'backup',
+  isPoker.value
+    ? true
+    : advanced.value && dest.value !== 'jira' && dest.value !== 'backup' && dest.value !== 'estimates',
 )
 const actionsOnly = computed(() => filterable.value && only.value)
 
@@ -339,6 +344,11 @@ async function postSlack() {
             :markdown="markdown"
             :json="toJson(subset)"
             :actions-only="actionsOnly"
+            :passphrase="secret"
+            @staged="staged = $event"
+          />
+          <LazyEstimationExportPane
+            v-else-if="dest === 'estimates' && !isPoker"
             :passphrase="secret"
             @staged="staged = $event"
           />
