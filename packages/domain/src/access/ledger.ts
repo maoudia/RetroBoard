@@ -298,10 +298,10 @@ export const steers = (ledger: Ledger, key: string): boolean =>
     ? key === ledger.lead || (key !== ledger.facilitatorKey && ledger.facilitators.includes(key))
     : ledger.facilitators.includes(key)
 
-/** "Everyone moderates" is on and the command is one of those it opens. */
+/** "Everyone moderates" is on and the command is one of those it opens (a poker body from the list, or a room tool: role changes never get here). */
 // Stryker disable next-line ConditionalExpression,OptionalChaining: a board command never gets here with a poker body, so the mutants of the guards change nothing
 const openToAll = (ledger: Ledger, body: EventBody): boolean =>
-  ledger.poker?.everyone === true && (body.t === 'poker' ? POKER_OPEN_TO_ALL.has(body.cmd.t) : body.t === 'cmd')
+  ledger.poker?.everyone === true && (body.t !== 'poker' || POKER_OPEN_TO_ALL.has(body.cmd.t))
 
 export type Role = 'facilitator' | 'co-facilitator' | 'participant'
 
