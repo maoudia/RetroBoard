@@ -35,3 +35,16 @@ export function takeEstimates(roomId: string): Estimates {
   }
   return found
 }
+
+/** The `estimate.set` commands an import's estimates make for the queued notes: the card waiting for the Jira key a note starts with. */
+export function importedEstimates(
+  notes: readonly { id: string; text: string }[],
+  items: readonly string[],
+  waiting: Estimates,
+  keyOfText: (text: string) => string | null,
+): { item: string; card: string }[] {
+  return notes.flatMap((n) => {
+    const card = items.includes(n.id) ? waiting[keyOfText(n.text) ?? ''] : undefined
+    return card ? [{ item: n.id, card }] : []
+  })
+}

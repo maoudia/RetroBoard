@@ -11,6 +11,7 @@ const { t, locale } = useT()
 const route = useRoute()
 const { $ports } = useNuxtApp()
 const board = useBoardStore()
+const estimation = useEstimationStore()
 const identity = useIdentityStore()
 const drafts = useDraftsStore()
 const recents = useRecentsStore()
@@ -167,6 +168,7 @@ async function enter() {
   if (!identity.named) ui.open('name')
   // Only the tab that just created this board may write its first event (the set-up hand-off is still there).
   const creator = hasSetupHandoff(roomId.value)
+  void estimation.bind(inv.ring)
   board.connect(
     roomId.value,
     identity.identity,
@@ -785,6 +787,14 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
         </div>
       </div>
 
+      <EstimationTabs v-if="board.ready && estimation.running" />
+      <main
+        v-if="board.ready && estimation.running && estimation.tab === 'phase'"
+        class="estimation"
+        data-testid="estimation"
+      >
+        <EstimationPhase />
+      </main>
       <main
         v-else-if="board.ready"
         ref="boardEl"
@@ -861,6 +871,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <RankingDialog />
       <LazyAgentsDialog v-if="ui.dialog === 'agents'" />
       <LazyEstimationTicketImport v-if="ui.dialog === 'tickets'" />
+      <LazyEstimationStarter v-if="ui.dialog === 'estimate'" />
       <ExportDialog />
       <ActionsReviewDialog />
       <OptionsDialog />
@@ -965,6 +976,12 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
   .chrome-hidden :deep(.votebar) {
     transition: none;
   }
+}
+.estimation {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
 }
 .board {
   flex: 1;

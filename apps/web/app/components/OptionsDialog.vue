@@ -389,6 +389,21 @@ const saveTitle = () => {
           </div>
         </section>
 
+        <section v-if="board.access.canSteer" class="grp" data-testid="opt-group-estimate">
+          <h3>{{ t('estimate.tab.phase') }}</h3>
+          <div class="line">
+            <span
+              ><strong>{{ t('options.estimate.go') }}</strong
+              ><small class="muted">{{ t('options.estimate.hint') }}</small></span
+            >
+            <span class="btns">
+              <button class="btn btn-sm" type="button" data-testid="opt-estimate" @click="ui.open('estimate')">
+                <Icon name="lucide:layers" /> {{ t('options.estimate.go') }}
+              </button>
+            </span>
+          </div>
+        </section>
+
         <section class="grp" data-testid="opt-group-tickets">
           <h3>{{ t('options.tickets') }}</h3>
           <div class="line">

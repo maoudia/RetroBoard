@@ -6,7 +6,9 @@ import {
   DEFAULT_NOTE_MAX_LENGTH,
   type CommandType,
   type ErrorCode,
+  type EventBody,
   type KeyRing,
+  type Ledger,
   PRIVILEGED_COMMANDS,
   roomWords,
   type Snapshot,
@@ -31,6 +33,8 @@ import {
  */
 export const useBoardStore = defineStore('board', () => {
   const snapshot = shallowRef<Snapshot | null>(null)
+  /** The folded ledger, for what the snapshot does not carry (the estimation phase reads its rounds from it). */
+  const ledger = shallowRef<Ledger | null>(null)
   const status = ref<ConnectionStatus>('closed')
   const lastError = ref<{ code: ErrorCode; at: number } | null>(null)
   const roomId = ref<string | null>(null)
@@ -76,6 +80,9 @@ export const useBoardStore = defineStore('board', () => {
         snapshot.value = next
         for (const l of listeners) l(prev, next)
       },
+      onLedger: (l) => {
+        ledger.value = l
+      },
       onError: (code) => {
         lastError.value = { code, at: Date.now() }
       },
@@ -119,6 +126,7 @@ export const useBoardStore = defineStore('board', () => {
     transport?.close()
     transport = null
     snapshot.value = null
+    ledger.value = null
     roomId.value = null
     status.value = 'closed'
   }
@@ -165,6 +173,10 @@ export const useBoardStore = defineStore('board', () => {
       | 'participant.remove',
     key: string,
   ) => transport?.sendRole?.(change, key) ?? false
+  /** Any event body (the estimation phase's): signed with the right key by the transport. */
+  const sendBody = (body: EventBody) => transport?.sendBody?.(body) ?? false
+  /** The key this session signs its content with: its seat in an estimation round. */
+  const actorKey = () => transport?.actorKey ?? null
   const sendKind = (kind: 'human' | 'agent') => transport?.sendKind?.(kind) ?? false
   const inviteAgent = (invite: AgentInviteRequest) => transport?.inviteAgent?.(invite) ?? Promise.resolve(null)
   const changeAgent = (key: string, change: { t: 'stop' } | { t: 'extend'; minutes: number }) =>
@@ -258,6 +270,9 @@ export const useBoardStore = defineStore('board', () => {
     roomCode,
     links,
     myKey,
+    ledger,
+    sendBody,
+    actorKey,
     connect,
     disconnect,
     updateIdentity,

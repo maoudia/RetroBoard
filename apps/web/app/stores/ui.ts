@@ -8,6 +8,7 @@ export type WriteSize = 'small' | 'normal' | 'large'
 export const WRITE_SIZES: readonly WriteSize[] = ['small', 'normal', 'large']
 export const COLUMN_SIZES: readonly ColumnSize[] = ['narrow', 'normal', 'wide', 'full']
 export type DialogName =
+  | 'estimate'
   | 'share'
   | 'options'
   | 'name'
