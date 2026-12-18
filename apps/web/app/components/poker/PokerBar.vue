@@ -4,6 +4,9 @@
 // name step show the name of the page. Language, theme, settings, help and guide links are in the profile dialog of the avatar, as everywhere.
 import { pt } from '~/poker/strings'
 
+const { t } = useT()
+const chatStore = useChatStore()
+
 /** `status` and `state` make it the bar of a room (the round is the page's heading); without them it is the name of the page. `invite` adds the Invite tool. */
 defineProps<{
   title: string
@@ -14,6 +17,8 @@ defineProps<{
   stories?: boolean
   summary?: boolean
   export?: boolean
+  chat?: boolean
+  activity?: boolean
 }>()
 const emit = defineEmits<{
   invite: [event: Event]
@@ -77,6 +82,20 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
     </button>
+    <ActivityFeed v-if="activity" class="wide-only" />
+    <button
+      v-if="$props.chat"
+      type="button"
+      class="icon-btn wide-only"
+      :aria-pressed="chatStore.open"
+      :aria-label="chatStore.unread ? t('chat.unread', { n: chatStore.unread }) : t('chat.title')"
+      :title="t('chat.title')"
+      data-testid="btn-chat"
+      @click="chatStore.toggle()"
+    >
+      <Icon name="lucide:message-circle" class="ico" /><span class="label">{{ t('chat.title') }}</span> {{ ' '
+      }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
+    </button>
     <button
       v-if="roles"
       type="button"
@@ -92,7 +111,7 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-/* Seven tools do not fit a 360 px phone: there Export is reached from the summary sheet (and the E key); the overflow menu of task 5.5 replaces this. */
+/* Seven tools do not fit a 360 px phone: there Export and the activity feed are hidden, Export is reached from the summary sheet (and the E key); the overflow menu of task 5.5 replaces this. */
 @media (max-width: 419px) {
   .wide-only {
     display: none;

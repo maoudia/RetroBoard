@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  type Command,
   COUNTDOWN_MAX,
   DEFAULT_DECK,
   emptyLedger,
@@ -1065,5 +1066,49 @@ describe('the theme of a room (change poker-in-retroboard, S2)', () => {
   it('does not change what a vote opens to', () => {
     const l = play([join(ALICE), theme(FAC, 'noel'), start('r1')])
     expect(state(l).rounds[0]).toMatchObject({ deck: DEFAULT_DECK })
+  })
+})
+
+describe('the room tools a poker room folds (change poker-in-retroboard, S4)', () => {
+  const cmd = (author: string, c: Command) => ev(author, { t: 'cmd', cmd: c, name: null, showName: false })
+  const tools: Command[] = [
+    { t: 'chat.post', text: 'hi' },
+    { t: 'timer.start' },
+    { t: 'talk.assign', speaker: ALICE, label: null },
+    { t: 'presenter.set', on: true },
+    { t: 'board.destroy' },
+  ]
+
+  it('folds a chat line into the board of the room, anyone can post', () => {
+    const l = play([join(ALICE), cmd(ALICE, { t: 'chat.post', text: 'hi' })])
+    expect(l.board.chat?.map((m) => m.text)).toEqual(['hi'])
+  })
+
+  it('refuses a privileged tool to a participant and accepts it from the moderator', () => {
+    const l = play([join(ALICE), cmd(FAC, { t: 'settings.update', talkMode: 'ring' })])
+    for (const c of tools.filter((t) => ['timer.start', 'talk.assign', 'board.destroy'].includes(t.t)))
+      expect(foldEvent(l, cmd(ALICE, c)), c.t).toMatchObject({ ok: false, reason: 'not-facilitator' })
+    expect(foldEvent(l, cmd(FAC, { t: 'timer.start' })).ok).toBe(true)
+    expect(foldEvent(l, cmd(FAC, { t: 'talk.assign', speaker: ALICE, label: null })).ok).toBe(true)
+  })
+
+  it('opens the timer to everyone when everyone moderates, never the closing of the room', () => {
+    const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
+    expect(foldEvent(l, cmd(ALICE, { t: 'timer.start' })).ok).toBe(true)
+    expect(foldEvent(l, cmd(ALICE, { t: 'board.destroy' }))).toMatchObject({ ok: false })
+  })
+
+  it('closes the room for good, and ignores every other board command and a poker body in a board', () => {
+    const closed = play([cmd(FAC, { t: 'board.destroy' })])
+    expect(closed.board.settings.destroyed).toBe(true)
+    expect(foldEvent(room(), cmd(FAC, { t: 'note.add', columnId: 'c', text: 'x' } as Command))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
+    const board = foldAll(emptyLedger(roomId), [genesis()])
+    expect(foldEvent(board, poker(FAC, { t: 'seat.join', name: 'x' }))).toMatchObject({
+      ok: false,
+      reason: 'forbidden',
+    })
   })
 })

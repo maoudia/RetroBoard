@@ -52,7 +52,7 @@ export interface GenesisBody {
   readonly maxParticipants?: number
   /**
    * The signature profile the board declares (change post-quantum-encryption, task 2.6): 2 when its facilitator signs with a hybrid identity, 3 when every
-   * participant does too (ADR-0053). Only a genesis whose facilitator is a hybrid identity may declare one. Absent: nothing is declared.
+   * participant does too (ADR-0054). Only a genesis whose facilitator is a hybrid identity may declare one. Absent: nothing is declared.
    */
   readonly sig?: SignatureFloor
 }
@@ -234,6 +234,27 @@ export const PRIVILEGED_COMMANDS: ReadonlySet<CommandType> = new Set<CommandType
   'turn.set',
 ])
 
+/**
+ * The board commands a poker room folds too: room tools, not board content (change poker-in-retroboard, S4, ADR-0054). They fold with the board reducer into
+ * `Ledger.board`, which a poker room keeps without columns or notes; any other board command is still ignored there.
+ */
+export const ROOM_TOOLS: ReadonlySet<string> = new Set([
+  'chat.post',
+  'chat.clear',
+  'chat.edit',
+  'chat.delete',
+  'timer.start',
+  'timer.pause',
+  'timer.reset',
+  'talk.assign',
+  'talk.end',
+  'talk.self',
+  'talk.done',
+  'presenter.set',
+  'settings.update',
+  'board.destroy',
+])
+
 /** Genesis and role changes are always privileged; commands depend on their type. */
 export const isPrivileged = (body: EventBody): boolean => {
   if (body.t === 'cmd') return PRIVILEGED_COMMANDS.has(body.cmd.t)
@@ -280,7 +301,8 @@ export const steers = (ledger: Ledger, key: string): boolean =>
 /** "Everyone moderates" is on and the command is one of those it opens. */
 // Stryker disable next-line ConditionalExpression,OptionalChaining: a board command never gets here with a poker body, so the mutants of the guards change nothing
 const openToAll = (ledger: Ledger, body: EventBody): boolean =>
-  body.t === 'poker' && ledger.poker?.everyone === true && POKER_OPEN_TO_ALL.has(body.cmd.t)
+  ledger.poker?.everyone === true &&
+  (body.t === 'poker' ? POKER_OPEN_TO_ALL.has(body.cmd.t) : body.t === 'cmd' && body.cmd.t !== 'board.destroy')
 
 export type Role = 'facilitator' | 'co-facilitator' | 'participant'
 
@@ -379,7 +401,11 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     if (refusal) return ignore(ledger, refusal)
   }
   // A room folds the content of its own kind and nothing else: a board command in a poker room, or a poker command on a board, is ignored by every replica.
-  if ((body.t === 'poker') !== (ledger.kind === 'poker') && (body.t === 'poker' || body.t === 'cmd'))
+  // The exception is the short list of room tools (ROOM_TOOLS), which both kinds fold.
+  if (
+    (body.t === 'poker') !== (ledger.kind === 'poker') &&
+    (body.t === 'poker' || (body.t === 'cmd' && !(ledger.kind === 'poker' && ROOM_TOOLS.has(body.cmd.t))))
+  )
     return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
   if (ledger.board.settings.destroyed) return ignore(ledger, 'closed')

@@ -12,7 +12,7 @@ const { t, locale } = useT()
  * and shows who is online with their connection state and what they are doing.
  */
 const chat = useChatStore()
-const board = useBoardStore()
+const board = useChatSource()
 const live = useLiveStore()
 const settings = useSettingsStore()
 const text = ref('')
@@ -214,7 +214,7 @@ const flip = () => {
         >
         <span class="tools">
           <button
-            v-if="board.access.canSteer && chat.messages.length"
+            v-if="board.canSteer && chat.messages.length"
             class="mini-btn"
             type="button"
             :aria-label="t('chat.clear')"
@@ -300,11 +300,7 @@ const flip = () => {
           >
             <span class="av" :style="avatar(p)">{{ initial(p.name) }}<ConnDot class="cd" :state="stateOf(p)" /></span>
             <span class="nm">{{ p.me ? t('chat.me') : (p.name ?? t('common.anonymous')) }}</span>
-            <Icon
-              v-if="p.role === 'facilitator' && !board.settings?.openFacilitation"
-              name="lucide:crown"
-              class="role"
-            />
+            <Icon v-if="p.role === 'facilitator' && !board.openFacilitation" name="lucide:crown" class="role" />
             <span v-if="typing(p)" class="dots" aria-hidden="true"><i /><i /><i /></span>
           </li>
         </ul>
@@ -338,7 +334,7 @@ const flip = () => {
                     :mine="g.mine"
                     :edited="m.edited"
                     :hue="hueOfGroup(g)"
-                    :can-moderate="board.access.canSteer"
+                    :can-moderate="board.canSteer"
                     :time="time(m.at)"
                   />
                 </div>

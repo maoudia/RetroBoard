@@ -1,10 +1,10 @@
 /** View model of the board chat (change board-chat): panel state and the unread count. Messages live in the board ledger. */
 export const useChatStore = defineStore('chat', () => {
-  const board = useBoardStore()
+  const source = useChatSource()
   const open = ref(false)
   /** Shrunk to a floating bubble at the edge (the drawer is not shown, the unread count stays). */
   const minimized = ref(false)
-  const messages = computed(() => board.snapshot?.chat ?? [])
+  const messages = computed(() => source.messages)
   /** Last message I have seen: what comes after it, written by others, is unread. Null with the baseline taken: nothing seen yet. */
   const lastSeenId = ref<string | null>(null)
   const baselined = ref(false)
@@ -12,7 +12,7 @@ export const useChatStore = defineStore('chat', () => {
     lastSeenId.value = messages.value.at(-1)?.id ?? null
   }
   watch(
-    () => board.ready,
+    () => source.ready,
     (ready) => {
       if (ready && !baselined.value) {
         seenUpToNow()
