@@ -8,9 +8,17 @@ import PokerCard from '~/components/poker/PokerCard.vue'
 import type { DeckChoice } from '~/poker/gallery'
 import { cardLabel, pt } from '~/poker/strings'
 
-const props = defineProps<{ choices: readonly DeckChoice[]; chosenId: string; canChoose: boolean }>()
+const props = defineProps<{
+  choices: readonly DeckChoice[]
+  chosenId: string
+  canChoose: boolean
+  /** In a room: when the deck chosen applies, `next` once cards are in, `empty` for an open round nobody has voted in, else at once. */
+  applies?: 'now' | 'next' | 'empty'
+  /** "Save to my team's decks" for whoever views the deck (it writes to this device only). */
+  saveable?: boolean
+}>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ use: [choice: DeckChoice] }>()
+const emit = defineEmits<{ use: [choice: DeckChoice, startNew: boolean]; save: [choice: DeckChoice] }>()
 const inView = ref(props.chosenId)
 watch(open, (on) => {
   if (on) inView.value = props.chosenId
@@ -19,8 +27,8 @@ const view = computed(() => props.choices.find((c) => c.id === inView.value) ?? 
 const team = computed(() => props.choices.filter((c) => c.team))
 const families = computed(() => props.choices.filter((c) => !c.team))
 const meanings = computed(() => SPECIAL_CARDS.filter((s) => specialsOf(view.value.cards).includes(s.token)))
-function use() {
-  emit('use', view.value)
+function use(startNew = false) {
+  emit('use', view.value, startNew)
   open.value = false
 }
 </script>
@@ -71,10 +79,18 @@ function use() {
       </ul>
       <p v-else class="muted">{{ pt('poker.gallery.noSpecial') }}</p>
     </div>
-    <template v-if="canChoose" #footer>
-      <button type="button" class="btn btn-primary" data-testid="poker-sheet-use" @click="use">
-        <Icon name="lucide:check" /> {{ pt('poker.gallery.use') }}
+    <template v-if="canChoose || saveable" #footer>
+      <button v-if="saveable" type="button" class="btn" data-testid="poker-sheet-save" @click="emit('save', view)">
+        <Icon name="lucide:users" /> {{ pt('poker.builder.team') }}
       </button>
+      <template v-if="canChoose">
+        <button v-if="applies === 'empty'" type="button" class="btn" data-testid="poker-sheet-new" @click="use(true)">
+          <Icon name="lucide:rotate-cw" /> {{ pt('poker.gallery.startNew') }}
+        </button>
+        <button type="button" class="btn btn-primary" data-testid="poker-sheet-use" @click="use(false)">
+          <Icon name="lucide:check" /> {{ applies === 'next' ? pt('poker.gallery.next') : pt('poker.gallery.use') }}
+        </button>
+      </template>
     </template>
   </BaseDialog>
 </template>

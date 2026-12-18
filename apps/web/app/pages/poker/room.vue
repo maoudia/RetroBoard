@@ -7,6 +7,7 @@ import { formatInvite, type KeyRing, parseInvite, participantRing, suggestThemeF
 import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
 import PokerBar from '~/components/poker/PokerBar.vue'
+import PokerDeckSwitch from '~/components/poker/PokerDeckSwitch.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
@@ -55,6 +56,7 @@ const passcode = ref<string | null>(null)
 const wrongCode = ref(false)
 const needsCode = computed(() => !!ring.value?.passcode && joined.value && passcode.value === null)
 const rolesOpen = ref(false)
+const deckOpen = ref(false)
 const storiesOpen = ref(false)
 const summaryOpen = ref(false)
 const importOpen = ref(false)
@@ -404,9 +406,11 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         export
         chat
         activity
+        deck
         @invite="openInvite"
         @export="openExport"
         @roles="rolesOpen = true"
+        @deck="deckOpen = true"
         @stories="storiesOpen = true"
         @summary="summaryOpen = true"
       />
@@ -558,6 +562,13 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :estimate-field="view.estimateField"
         :fresh="fresh"
         @import="importJira"
+      />
+      <PokerDeckSwitch
+        v-model:open="deckOpen"
+        :view="view"
+        @use="
+          (c, startNew) => client?.setDeck(c.cards, { look: c.look, ...(c.team ? { name: c.name } : {}) }, startNew)
+        "
       />
       <PokerRoles
         v-model:open="rolesOpen"

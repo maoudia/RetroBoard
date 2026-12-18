@@ -19,6 +19,7 @@ defineProps<{
   export?: boolean
   chat?: boolean
   activity?: boolean
+  deck?: boolean
 }>()
 const emit = defineEmits<{
   invite: [event: Event]
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   stories: [event: Event]
   summary: [event: Event]
   export: [event: Event]
+  deck: [event: Event]
 }>()
 </script>
 
@@ -95,6 +97,17 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:message-circle" class="ico" /><span class="label">{{ t('chat.title') }}</span> {{ ' '
       }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
+    </button>
+    <button
+      v-if="deck"
+      type="button"
+      class="icon-btn"
+      :aria-label="pt('poker.deck.open')"
+      :title="pt('poker.deck.open')"
+      data-testid="poker-deck-open"
+      @click="emit('deck', $event)"
+    >
+      <Icon name="lucide:layers" class="ico" /><span class="label">{{ pt('poker.deck.open') }}</span>
     </button>
     <button
       v-if="roles"

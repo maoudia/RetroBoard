@@ -160,6 +160,9 @@ export interface PokerView {
   readonly themeId: string | null
   /** The room's deck now, for the import to say whether the estimates it reads fit it. */
   readonly deck: readonly string[]
+  /** How the next round's cards are drawn, and the name the moderator gave the deck (null for none). */
+  readonly look: DeckLook
+  readonly deckName: string | null
   /** Deck index of my own card in this round. */
   readonly mine: number | null
   /** Whether my seat votes (a late seat of a full room watches). */
@@ -414,6 +417,25 @@ export class PokerClient {
     this.enqueue(async () =>
       this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, revote)),
     )
+  }
+
+  /** Rounds in which the deck was already changed: a room hears at most one `settings.update` and one `deck.style` a round (change poker-deck-studio, S8). */
+  private readonly deckChanged = new Set<number>()
+
+  /**
+   * Moderator: another deck for the next rounds, the cards and then how they are drawn. A round in progress keeps its own deck and look (frozen when it
+   * opened); `startNew` opens a new round at once, for a round nobody has voted in. False when this seat may not, or the deck was already changed this round.
+   */
+  setDeck(cards: readonly string[], style: DeckStyle, startNew = false): boolean {
+    const at = this.ledger.poker?.rounds.length ?? 0
+    if (!this.steerer || this.deckChanged.has(at)) return false
+    this.deckChanged.add(at)
+    this.enqueue(async () => {
+      await this.send_({ t: 'settings.update', deck: [...cards] })
+      await this.send_({ t: 'deck.style', ...style })
+    })
+    if (startNew) this.nextRound()
+    return true
   }
 
   /** Moderator: adds one story (a title the moderator typed). */
@@ -870,6 +892,8 @@ export class PokerClient {
       estimateField: poker?.estimateField ?? null,
       themeId: poker?.themeId ?? null,
       deck: poker?.deck ?? [],
+      look: poker?.look ?? 'plain',
+      deckName: poker?.deckName ?? null,
       seats,
       mine: round && this.mine?.round === round.id ? this.mine.index : null,
       voter: !!this.seat?.voter,

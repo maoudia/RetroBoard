@@ -48,6 +48,11 @@ const ICON = { info: 'circle-help', pass: 'skip-forward', split: 'split', known:
   --poker-card-w: 28px;
   min-block-size: 56px;
 }
+/* The checked look keeps the text colour: the accent on its soft tint is 4.4:1 in some themes. The ring says which is chosen. */
+.chip:has(input:checked) {
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--accent);
+}
 .group {
   display: flex;
   flex-wrap: wrap;

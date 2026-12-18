@@ -230,7 +230,7 @@ async function start() {
       </template>
     </PokerStep>
     <DeckBuilder v-model:open="building" :initial="draft" @use="useBuilt" />
-    <DeckSheet v-model:open="sheet" :choices="choices" :chosen-id="chosenId" can-choose @use="choose" />
+    <DeckSheet v-model:open="sheet" :choices="choices" :chosen-id="chosenId" can-choose @use="choose($event)" />
     <ConfirmDialog
       v-model:open="confirmOpen"
       danger
