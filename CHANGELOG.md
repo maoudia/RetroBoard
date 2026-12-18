@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.99.0](https://github.com/maoudia/RetroBoard/compare/v1.98.0...v1.99.0) (2026-12-18)
+
+
+### Features
+
+* **crypto:** participants sign events with Ed25519 and ML-DSA-65 on a &s=3 board ([a92b1af](https://github.com/maoudia/RetroBoard/commit/a92b1af70bdc19a127b2355357a80358f79979ea))
+* **domain:** the genesis declares the signature profile and crypto.floor only raises it; the shield claims from it ([f42062e](https://github.com/maoudia/RetroBoard/commit/f42062e61f426a31624f1843aaf85f7c23a57c33))
+* **web:** verify hybrid signatures in a pool of first-party workers with a cache of verified events ([789e786](https://github.com/maoudia/RetroBoard/commit/789e786d3e90d79a7451b3873ce7043850cac12e))
+
 ## [1.98.0](https://github.com/maoudia/RetroBoard/compare/v1.97.1...v1.98.0) (2026-12-18)
 
 
