@@ -10,6 +10,8 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 
 - [ ] `reliable-board-sync` 4.3: Owner field re-test on real devices (different networks, one phone on mobile data); verify owner sign-off comment on the epic issue.
   Epic: [#169](https://github.com/maoudia/RetroBoard/issues/169). Archived change: `openspec/changes/archive/2026-11-12-reliable-board-sync/`.
+- [ ] `stabilise-main` 6: **Pending legal check, not done.** Trademark search for "RetroBoard" at INPI and EUIPO (classes 9 and 42); note the result in the issue. If the name is taken, pick a fallback name: a rename touches three places listed in [`docs/brand.md`](brand.md) ("Renaming") and `pnpm brand:render` regenerates the images. An agent cannot run this check; the brand identity ships with the working name until it is done.
+  Epic: [#443](https://github.com/maoudia/RetroBoard/issues/443). Task issue: [#449](https://github.com/maoudia/RetroBoard/issues/449).
 
 ## R2
 

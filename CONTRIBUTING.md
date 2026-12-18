@@ -23,6 +23,10 @@ Conventions:
 - Never log note text, names, client ids or raw room ids.
 - Keep the CSP strict: no inline scripts or styles, no `unsafe-*`.
 
+## Brand
+
+Logos, colours, the signature and the press kit are in [docs/brand.md](docs/brand.md). Change an SVG source in `docs/brand/`, then run `pnpm brand:render` and commit the renders.
+
 ## License and contributions
 
 RetroBoard is source available under the PolyForm Noncommercial License 1.0.0 (see LICENSE and NOTICE), built in public by its owner. **Outside contributions are not accepted**: pull requests from forks are closed without review, and there is no Contributor License Agreement. Issues are welcome: bug reports, ideas and questions.
