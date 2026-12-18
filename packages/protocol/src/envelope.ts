@@ -198,18 +198,13 @@ export type ParsedEvent =
  * picklist would drop the event and let this client's agenda diverge): it is kept like any unknown event, and the notice tells the person to reload.
  */
 function onlyNewPhaseKind(event: UnknownBodyEvent): boolean {
-  const cmd = event.body.cmd as { t: string; phases?: unknown }
-  if (cmd.t !== 'agenda.set' || !Array.isArray(cmd.phases)) return false
-  let foreign = false
-  const phases = (cmd.phases as { kind?: unknown }[]).map((p) => {
-    if (typeof p?.kind !== 'string' || (PHASE_KINDS as readonly string[]).includes(p.kind)) return p
-    foreign = true
-    return { ...p, kind: 'write' }
-  })
-  // The same event with every foreign kind replaced by a known one is valid: the kind was the only fault.
-  return (
-    foreign && v.safeParse(SignedEventSchema, { ...event, body: { ...event.body, cmd: { ...cmd, phases } } }).success
+  const cmd = event.body.cmd as { phases?: unknown }
+  if (!Array.isArray(cmd.phases)) return false
+  const phases = (cmd.phases as { kind?: unknown }[]).map((p) =>
+    typeof p?.kind === 'string' && !(PHASE_KINDS as readonly string[]).includes(p.kind) ? { ...p, kind: 'write' } : p,
   )
+  // The same event with every foreign kind replaced by a known one is valid: the kind was the only fault.
+  return v.safeParse(SignedEventSchema, { ...event, body: { ...event.body, cmd: { ...cmd, phases } } }).success
 }
 
 /**

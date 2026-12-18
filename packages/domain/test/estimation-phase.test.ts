@@ -12,7 +12,10 @@ import {
   LEDGER_VERSION,
   MAX_QUEUE,
   MAX_ROUNDS,
+  emptyEstimation,
+  type EstimationState,
   openRound,
+  pruneEstimation,
   reduceEstimation,
   PHASE_KINDS,
   PRESET_KINDS,
@@ -414,5 +417,140 @@ describe('replay', () => {
     const b = foldAll(ledger, [...events])
     expect(JSON.stringify(a)).toBe(JSON.stringify(b))
     expect(a.estimation?.estimates[notes[0]!]?.card).toBe('8')
+  })
+})
+
+/** The reducer alone, with a facilitator and a board where every id exists: what the ledger would pass to it. */
+const reduce = (
+  s: EstimationState,
+  c: EstimationCommand,
+  facilitator = true,
+  exists: (id: string) => boolean = () => true,
+) => reduceEstimation(s, c, { key: FAC, facilitator, at: 1 }, exists)
+const ids = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `tk${String(from + i).padStart(6, '0')}`)
+const withQueue = (items: string[], extra: Partial<EstimationState> = {}): EstimationState => ({
+  ...emptyEstimation(),
+  queue: items,
+  current: items[0] ?? null,
+  ...extra,
+})
+
+describe('the reducer on its own', () => {
+  it('starts with nothing queued and no source', () => {
+    expect(emptyEstimation()).toMatchObject({ sources: [], queue: [], current: null })
+  })
+
+  it('takes a list of 4 to 32 characters of ids and nothing around them', () => {
+    const set = (items: unknown[]) => reduce(emptyEstimation(), { t: 'queue.set', items, sources: [] } as never).ok
+    expect(set(['abcd', 'a_b-c9'])).toBe(true)
+    expect(set(['abc'])).toBe(false)
+    expect(set(['a'.repeat(32)])).toBe(true)
+    expect(set(['a'.repeat(33)])).toBe(false)
+    expect(set(['abcd!'])).toBe(false)
+    expect(set(['!abcd'])).toBe(false)
+    expect(set([12345678])).toBe(false)
+    expect(set(['abcdef', 'abcd!'])).toBe(false)
+    expect(set(['abcdef', 'abcdef'])).toBe(false)
+    expect(set('abcdef' as never)).toBe(false)
+    expect(set(ids(MAX_QUEUE))).toBe(true)
+    expect(set(ids(MAX_QUEUE + 1))).toBe(false)
+  })
+
+  it('needs every ticket of a queue.set and a queue.add to be on the board, not one of them', () => {
+    const some = (id: string) => id === 'abcdef'
+    expect(reduce(emptyEstimation(), { t: 'queue.set', items: ['abcdef', 'ghijkl'], sources: [] }, true, some).ok).toBe(
+      false,
+    )
+    expect(reduce(emptyEstimation(), { t: 'queue.add', items: ['abcdef', 'ghijkl'] }, true, some).ok).toBe(false)
+    expect(reduce(emptyEstimation(), { t: 'queue.add', items: ['abcdef'] }, true, some).ok).toBe(true)
+  })
+
+  it('holds exactly 100 tickets after an add, and refuses the 101st', () => {
+    const s = withQueue(ids(MAX_QUEUE - 1))
+    expect(reduce(s, { t: 'queue.add', items: [`tk${'9'.repeat(6)}`] }).ok).toBe(true)
+    expect(reduce(s, { t: 'queue.add', items: ['tk999998', 'tk999999'] }).ok).toBe(false)
+  })
+
+  it('moves a ticket of the queue only, to a place of the queue', () => {
+    const [a, b, c] = ids(3) as [string, string, string]
+    const s = withQueue([a, b, c])
+    const moved = reduce(s, { t: 'queue.move', item: a, to: 2 })
+    expect(moved.ok && moved.state.queue).toEqual([b, c, a])
+    expect(reduce(s, { t: 'queue.move', item: 'tk000099', to: 1 }).ok).toBe(false)
+    expect(reduce(s, { t: 'queue.move', item: a, to: 1.5 }).ok).toBe(false)
+  })
+
+  it('keeps the current ticket when another one leaves, is skipped or is flagged', () => {
+    const [a, b, c] = ids(3) as [string, string, string]
+    const s = withQueue([a, b, c], { current: c })
+    const skipped = reduce(s, { t: 'queue.skip', item: a })
+    expect(skipped.ok && [skipped.state.queue, skipped.state.current]).toEqual([[b, c, a], c])
+    const flagged = reduce(s, { t: 'item.flag', item: a, flag: 'parked' })
+    expect(flagged.ok && flagged.state.current).toBe(c)
+  })
+
+  it('puts back a flagged ticket only, and only while there is room', () => {
+    const [a, ...rest] = ids(MAX_QUEUE) as [string, ...string[]]
+    const flagged = withQueue(rest, { flags: { [a]: 'parked' } })
+    expect(flagged.queue).toHaveLength(MAX_QUEUE - 1)
+    expect(reduce(flagged, { t: 'item.flag', item: a, flag: null }).ok).toBe(true)
+    expect(reduce(flagged, { t: 'item.flag', item: rest[0]!, flag: null }).ok).toBe(false)
+    const full = withQueue([...rest, 'tk999999'], { flags: { [a]: 'parked' } })
+    expect(full.queue).toHaveLength(MAX_QUEUE)
+    expect(reduce(full, { t: 'item.flag', item: a, flag: null }).ok).toBe(false)
+  })
+
+  it('takes the deck, the auto-reveal, the countdown and the hue as settings, and nothing else', () => {
+    const s = emptyEstimation()
+    for (const patch of [{ autoReveal: true }, { countdown: 5 }, { hue: 3 }, { deck: ['1', '2', '3'] }])
+      expect(reduce(s, { t: 'settings.update', ...patch }).ok, JSON.stringify(patch)).toBe(true)
+    expect(reduce(s, { t: 'settings.update', autoReveal: true, everyoneModerates: true } as never).ok).toBe(false)
+  })
+
+  it('refuses the decision of a round that no ticket is known for', () => {
+    const { ledger, notes } = board(1)
+    const l = play(ledger, queue(notes), start('r1', notes[0]!), join(ALICE), vote(ALICE, 'r1'), reveal('r1'))
+    const decision = { t: 'estimate.decide', round: 'r1', card: '5' } as const
+    expect(reduce(l.estimation!, decision).ok).toBe(true)
+    expect(reduce({ ...l.estimation!, items: {} }, decision).ok).toBe(false)
+  })
+
+  it('imports an estimate for a ticket of the board, from an import, with a real id and a card', () => {
+    const s = emptyEstimation()
+    const set = { t: 'estimate.set', item: 'abcdef', card: '5', source: 'import' } as const
+    expect(reduce(s, set).ok).toBe(true)
+    expect(reduce(s, { ...set, source: 'round' } as never).ok).toBe(false)
+    expect(reduce(s, { ...set, item: 'ab!' }).ok).toBe(false)
+    expect(reduce(s, set, true, () => false).ok).toBe(false)
+    expect(reduce(s, { ...set, card: '' }).ok).toBe(false)
+  })
+})
+
+describe('the prune of a deleted note', () => {
+  const [a, b, c] = ids(3) as [string, string, string]
+  const gone =
+    (...x: string[]) =>
+    (id: string) =>
+      !x.includes(id)
+
+  it('returns the very same state when every note is still there', () => {
+    const s = withQueue([a, b], { flags: { [c]: 'parked' } })
+    expect(pruneEstimation(s, () => true)).toBe(s)
+  })
+
+  it('prunes the queue alone, the flags alone, and each one of them', () => {
+    const s = withQueue([a, b])
+    expect(pruneEstimation(s, gone(a)).queue).toEqual([b])
+    const f = withQueue([a], { flags: { [b]: 'parked', [c]: 'split' } })
+    expect(pruneEstimation(f, gone(b)).flags).toEqual({ [c]: 'split' })
+    expect(pruneEstimation(f, gone(c)).flags).toEqual({ [b]: 'parked' })
+  })
+
+  it('keeps the current ticket while it is queued, or takes the head, and never leaves a gone one', () => {
+    const s = withQueue([a, b, c], { current: b })
+    expect(pruneEstimation(s, gone(c)).current).toBe(b)
+    expect(pruneEstimation(s, gone(b)).current).toBe(a)
+    expect(pruneEstimation({ ...s, current: null }, gone(c)).current).toBe(a)
+    expect(pruneEstimation(withQueue([a], { current: a }), gone(a)).current).toBeNull()
   })
 })
