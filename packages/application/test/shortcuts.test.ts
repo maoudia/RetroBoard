@@ -142,5 +142,12 @@ describe('resolvePokerShortcut', () => {
   })
   it('lists each step once with its own key', () => {
     expect(POKER_SHORTCUTS.map((d) => d.keys[0])).toEqual(['r', 'n', 'v'])
+    expect(POKER_BOARD_SHORTCUTS).toEqual(['share.open', 'export.open', 'presenter.toggle', 'help.open'])
+    for (const id of POKER_BOARD_SHORTCUTS) expect(SHORTCUTS.some((d) => d.id === id)).toBe(true)
+    expect(POKER_SHORTCUTS.map((d) => [d.id, d.label, d.display])).toEqual([
+      ['poker.reveal', 'kbd.poker.reveal', 'r'],
+      ['poker.next', 'kbd.poker.next', 'n'],
+      ['poker.revote', 'kbd.poker.revote', 'v'],
+    ])
   })
 })
