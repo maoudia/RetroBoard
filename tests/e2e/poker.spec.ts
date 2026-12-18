@@ -681,7 +681,7 @@ test('under forced colours the edges of the cards and the chosen card stay visib
   await ctx.close()
 })
 
-test('under forced colours the start page keeps the edges of its chips, and its round chips', async ({
+test('under forced colours the start page keeps the edge of its deck tiles and the ring of the chosen one', async ({
   browser,
   browserName,
 }) => {
@@ -703,12 +703,12 @@ test('under forced colours the start page keeps the edges of its chips, and its 
           outline: css.outlineStyle,
         }
       })
-  // A chip and a round chip have a visible edge in a colour that is not transparent.
-  for (const selector of ['.chip', '.round-chip']) {
-    const found = await edge(selector)
-    expect(found.style, selector).toBe('solid')
-    expect(found.colour, selector).not.toBe('rgba(0, 0, 0, 0)')
-  }
+  // A tile has a visible edge in a colour that is not transparent, and the chosen one a ring.
+  const found = await edge('.tile')
+  expect(found.style).toBe('solid')
+  expect(found.colour).not.toBe('rgba(0, 0, 0, 0)')
+  const ring = await edge('.tile.chosen')
+  expect(ring.outline).toBe('solid')
   await ctx.close()
 })
 
