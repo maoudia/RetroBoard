@@ -121,7 +121,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (poker-in-retroboard 6.4): total raised from 577.0 to 577.7 kB (577.5 measured) for the table's keys (the poker rows of the shortcut table and the help), the room's attention (the round opened and the reveal) and the presenter in the room. A lazy chunk counts in the total, so lazy-loading the help and the join card does not trim it (tried: +1.2 kB).
 // 2026-12-18 (brand-identity 1.2, 3.2): entry raised from 347.6 to 347.8 kB and total from 577.7 to 578.4 kB (578.4 measured) for the BrandMark component, the share-meta plugin and their fr/en strings.
 // 2026-12-18 (poker-in-retroboard 7.1): entry raised from 347.8 to 348.0 kB (347.9 measured) and total from 578.4 to 579.0 kB (578.8 measured) for "From a retro": the picker, the mapping of a board to stories (`storiesFromBoard`), its fr/en strings, and the board read of `useLiveCarryOver` that the carry-over of a new board now shares.
-const BUDGET = { entryKb: 348.0, totalKb: 579.0 }
+// 2026-12-18 (poker-in-retroboard 5.5): total raised from 579.0 to 579.6 kB (579.4 measured) for the phone and tablet More menu of the room's bar (`PokerMore`); the entry does not grow.
+const BUDGET = { entryKb: 348.0, totalKb: 579.6 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the

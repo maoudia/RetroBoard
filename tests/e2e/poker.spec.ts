@@ -1037,16 +1037,19 @@ test('the bar of a phone: the mark, the round with one status line, Invite, ligh
   ).toEqual([
     'poker-invite',
     'poker-stories-open',
-    'poker-export-open',
-    null, // the participants menu's wrapper
-    null, // the timer's own wrapper
-    null, // the activity feed's own wrapper
-    'btn-chat',
-    'poker-deck-open',
+    null, // the More menu's wrapper: Export, the people, the activity feed, chat and Deck are behind it on a phone
     'poker-roles',
     'btn-variant',
     'btn-profile',
   ])
+  // The tools behind More keep their names and ids; the menu opens over the room and a row works (Deck opens its sheet).
+  await page.getByTestId('poker-more').click()
+  for (const id of ['poker-export-open', 'btn-chat', 'poker-deck-open', 'btn-activity']) {
+    await expect(page.getByTestId('poker-more-panel').getByTestId(id), id).toBeVisible()
+  }
+  await noViolation(page, 'room-bar-more')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('poker-more-panel')).toBeHidden()
   // The label of Invite is for a tablet and up: on a phone its name comes from the aria-label.
   await expect(page.getByTestId('poker-invite')).toHaveAccessibleName('Invite')
   expect((await page.getByTestId('poker-invite').locator('.label').boundingBox())!.width).toBeLessThanOrEqual(1)
