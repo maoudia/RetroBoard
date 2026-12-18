@@ -72,8 +72,21 @@ for (const lang of LANGS) {
         await expect(a.getByTestId('poker-start-action')).toHaveText(
           lang.id === 'pseudo' ? /^\s*\[.*\]\s*$/ : /^[^[]+$/,
         )
+        await fits(a, 'start page')
+        // The gallery and the builder with a deck name of 24 characters and 24 cards (task 6.2).
+        await a.getByTestId('poker-deck-all').click()
+        await fits(a, 'deck sheet')
+        await a.keyboard.press('Escape')
         await a.getByTestId('poker-deck-make').click()
+        await a.getByTestId('poker-builder-name').fill('W'.repeat(24))
         await fits(a, 'deck builder')
+        await a.getByTestId('poker-builder-menu').click()
+        await a.getByTestId('poker-builder-import').click()
+        await a.getByTestId('poker-deck-import-text').fill(Array.from({ length: 24 }, (_, i) => `c${i}x`).join('\n'))
+        await fits(a, 'deck import')
+        await a.getByTestId('poker-deck-import-replace').click()
+        await expect(a.getByTestId('poker-builder-card')).toHaveCount(24)
+        await fits(a, 'deck builder, 24 cards')
         await a.keyboard.press('Escape')
         await fits(a, 'start page')
         await a.getByTestId('poker-start-action').click()

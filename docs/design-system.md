@@ -111,6 +111,16 @@ The rules of the Scrum Poker room in one page (the reasoning, the wireframes and
 - **Tokens and accessibility (K11).** Sizes of text from `--fs-*` and `--fluid-*`, radii from `--r-*`, space from `--sp-*`, no hex colour: `apps/web/test/poker-tokens.test.ts` audits the poker files with no baseline. Targets are 44 px, every control shows a focus ring, the hand is a radio group with arrow keys and typed card names, forced colours keep the edges and the chosen card, and axe and the contrast spec run on the start page, the name step and the room in lobby, voting, waiting and revealed, in the nine themes and both variants.
 - **Language and overflow (K12).** Every string has fr and en keys in `apps/web/app/poker/strings.ts` (a test fails on a key nobody uses); `pt()` goes through `pseudolocalize` under `?lang=pseudo`; `tests/e2e/poker-overflow.spec.ts` plays a room of eight with 24-character names at 360, 390, 768 and 1440 px in fr, en and pseudo and fails on anything that leaves the screen, a label on two lines or a hint on three.
 
+## Scrum Poker: decks, cards and skins (change poker-deck-studio)
+
+The deck is a thing you look at before you choose it. Code: `apps/web/app/components/poker/Deck*.vue`, pure parts in `apps/web/app/poker/{fan,gallery,deck-draft,deck-problems}.ts`.
+
+- **Gallery.** A hero fan of the chosen deck (5 cards, 3 on a tile), one radio tile per preset and saved team deck, "Make your own" opens the builder. Only shared parts: `.card`, `.chip`, `.btn`, `ToggleSwitch`, `BaseDialog`, `Dropdown`. Special cards are collapsed toggles; "Plain cards" draws values only and is a personal setting.
+- **A card is two zones that never overlap**: the picture of its place on the scale (decorative) and its label (the accessible name). A special card is its glyph alone, named by its word. No coffee card: "Pass" says it.
+- **Builder.** A copy of the deck, edited card by card; problems are said in words in a `role="alert"` and marked on the cards; nothing changes until "Use this deck". Reorder by drag, long press, `Alt`+arrows or Earlier/Later (never drag alone).
+- **Room switch.** `PokerDeckSwitch` (deck sheet from the bar): the moderator switches the deck between rounds or with cards in ("Applies from the next round"); a voter sees it read-only. At most one `settings.update` and one `deck.style` a round; saving a deck writes to the device only.
+- **Themes.** Every colour comes from the theme tokens; `tests/e2e/poker-deck-themes.spec.ts` checks contrast and axe in the 17 themes, light and dark (a checked chip uses `--text` on `--accent-soft` with an accent ring, not accent on accent-soft).
+
 ## Component primitives (change design-system-components, ADR-0047)
 
 - `packages/ui` holds the primitives: `Button`, `IconButton`, `Toggle` (the one on/off switch), `Segmented` and `Badge`. Their behaviour comes from Reka UI; their look comes only from the tokens above and the component tokens in `packages/ui/src/tokens.css` (`--ctl-*`, `--switch-*`), which alias the theme tokens.
