@@ -150,3 +150,43 @@ export function resolveShortcut(input: KeyInput, ctx: KeyContext): ShortcutMatch
   if (def.nativeKey && ctx.onControl) return null
   return def.id === 'column.focus' ? { id: def.id, digit } : { id: def.id }
 }
+
+export type PokerShortcutId = 'poker.reveal' | 'poker.next' | 'poker.revote'
+
+export interface PokerShortcutDef {
+  id: PokerShortcutId
+  keys: readonly string[]
+  label: string
+  display: string
+}
+
+/** The poker context of the table (change poker-in-retroboard 6.4): the moderator's three steps; share, export, help and the presenter are the board's own rows. */
+export const POKER_SHORTCUTS: readonly PokerShortcutDef[] = [
+  { id: 'poker.reveal', keys: ['r'], label: 'kbd.poker.reveal', display: 'r' },
+  { id: 'poker.next', keys: ['n'], label: 'kbd.poker.next', display: 'n' },
+  { id: 'poker.revote', keys: ['v'], label: 'kbd.poker.revote', display: 'v' },
+]
+
+/** The board rows a room keeps, in the order of the help dialog. */
+export const POKER_BOARD_SHORTCUTS: readonly ShortcutId[] = [
+  'share.open',
+  'export.open',
+  'presenter.toggle',
+  'help.open',
+]
+
+/**
+ * The poker step a key press triggers, or null. Same guard as the board (no field, no dialog, no Ctrl/Cmd/Alt, switch on), and a key
+ * that starts a card of the deck stays a typed card name ("n" in a deck with an "N" card is the card).
+ */
+export function resolvePokerShortcut(
+  input: KeyInput,
+  ctx: KeyContext,
+  deck: readonly string[],
+): PokerShortcutId | null {
+  if (!ctx.enabled || ctx.typing || ctx.dialogOpen || input.isComposing) return null
+  if (input.metaKey || input.ctrlKey || input.altKey || ctx.onControl) return null
+  const key = input.key.toLowerCase()
+  if (deck.some((c) => c.toLowerCase().startsWith(key))) return null
+  return POKER_SHORTCUTS.find((d) => d.keys.includes(key))?.id ?? null
+}

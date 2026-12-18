@@ -2,7 +2,14 @@
 // Scrum Poker room (change scrum-poker, ADR-0042, beta; look and layout from change poker-design-v2): one tab creates it, others join by the link,
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
-import { buildPokerSession, presetOf, resolveShortcut, presetOfId, secondsLeft } from '@retroboard/application'
+import {
+  buildPokerSession,
+  presetOf,
+  resolvePokerShortcut,
+  resolveShortcut,
+  presetOfId,
+  secondsLeft,
+} from '@retroboard/application'
 import { formatInvite, type KeyRing, parseInvite, participantRing, suggestThemeForDate } from '@retroboard/domain'
 import { issueLink } from '@retroboard/exporters'
 import { isValidDeck } from '@retroboard/domain'
@@ -17,6 +24,8 @@ import { createSealedStorage } from '~/adapters/sealed-storage'
 import { pokerLibraryEntry } from '~/poker/library'
 import { keyboardOwner } from '~/composables/useShortcuts'
 import { dayOf } from '~/utils/file-kind'
+import { raiseAttention } from '~/utils/attention-bus'
+import { chime } from '~/utils/sound'
 import type { PokerExportSource } from '~/utils/poker-export'
 import PokerSummary from '~/components/poker/PokerSummary.vue'
 import PokerRoles from '~/components/poker/PokerRoles.vue'
@@ -94,32 +103,55 @@ const exportSource = computed<PokerExportSource>(() => ({
       { voters },
     ),
 }))
-/** The `e` key of the boards opens the Export door of a room too. */
+/** The keys of the table (change poker-in-retroboard 6.4): the board's own `s`, `e`, `?` and Shift+p, and the moderator's `r`, `n` and `v`; a key that starts a card stays the hand's. */
 function onKey(e: KeyboardEvent) {
   if (!live.value) return
-  const owner = keyboardOwner(e.target)
-  const match = resolveShortcut(
-    {
-      key: e.key,
-      code: e.code,
-      ctrlKey: e.ctrlKey,
-      metaKey: e.metaKey,
-      altKey: e.altKey,
-      shiftKey: e.shiftKey,
-      isComposing: e.isComposing,
-      altGraph: e.getModifierState('AltGraph'),
-    },
-    {
-      enabled: useSettingsStore().s.shortcuts,
-      ...owner,
-      dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'),
-      facilitator: false,
-    },
-  )
-  if (match?.id === 'export.open') {
-    e.preventDefault()
-    openExport()
+  // A chosen card keeps the focus on its radio: that is not a field to type in, the keys of the table stay on.
+  const radio = e.target instanceof HTMLInputElement && e.target.type === 'radio'
+  const owner = radio ? { typing: false, onControl: false } : keyboardOwner(e.target)
+  const input = {
+    key: e.key,
+    code: e.code,
+    ctrlKey: e.ctrlKey,
+    metaKey: e.metaKey,
+    altKey: e.altKey,
+    shiftKey: e.shiftKey,
+    isComposing: e.isComposing,
+    altGraph: e.getModifierState('AltGraph'),
   }
+  const ctx = {
+    enabled: useSettingsStore().s.shortcuts,
+    ...owner,
+    dialogOpen: ui.dialog !== null || !!document.querySelector('dialog[open]'),
+    facilitator: false,
+  }
+  if (e.key === 'Escape' && ui.presenter && !ctx.dialogOpen) {
+    ui.presenter = false
+    return
+  }
+  const match = resolveShortcut(input, ctx)
+  const run: Partial<Record<string, () => void>> = {
+    'export.open': openExport,
+    'share.open': () => openInvite(e),
+    'help.open': () => ui.open('help'),
+    'presenter.toggle': () => (ui.presenter = !ui.presenter),
+  }
+  // The board's `n` and `v` (a note, a vote) mean the table's next round and vote again here.
+  const act = match ? run[match.id] : undefined
+  if (!act) return pokerStep(resolvePokerShortcut(input, ctx, view.value?.deck ?? []), e)
+  e.preventDefault()
+  act()
+}
+/** `r` reveals, `n` opens the next round or story, `v` votes again: only where the button is, for whoever may press it. */
+function pokerStep(id: ReturnType<typeof resolvePokerShortcut>, e: KeyboardEvent) {
+  if (!id || !client) return
+  if (id === 'poker.reveal' && action.value === 'reveal') client.reveal()
+  else if (dock.value === 'revealed' && view.value?.moderator && id === 'poker.revote') client.nextRound(true)
+  else if (dock.value === 'revealed' && view.value?.moderator && id === 'poker.next') {
+    if (hasNextStory.value) client.nextStory()
+    else client.nextRound()
+  } else return
+  e.preventDefault()
 }
 onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
@@ -369,6 +401,40 @@ const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
 watch(dock, (d) => {
   if (d === 'revealed') rise.value = true
 })
+// The reveal chime is the shared setting, off by default; the favicon dot says it too while the tab is hidden (6.4).
+watch(
+  () => round.value?.revealed,
+  (now, was) => {
+    if (!now || was) return
+    if (useSettingsStore().s.sound) chime()
+    raiseAttention([{ category: 'callback', at: Date.now() }])
+  },
+)
+// A round opened and I have not voted: only a voter, the first time the round is seen.
+watch(
+  () => round.value?.n,
+  (n, was) => {
+    if (n === undefined || n === was || round.value?.revealed || !view.value?.voter || view.value.mine !== null) return
+    raiseAttention([{ category: 'voting', at: Date.now() }])
+  },
+)
+useAttention()
+// Presenting: the page wears the presenter tokens, the bar slides away when the profile says so, and the room is told (the moderator's or anybody's, as on a board).
+const roomBoard = useRoomBoard()
+const hideBar = computed(() => ui.presenter && useSettingsStore().s.presenterHideMenus)
+watch(
+  () => ui.presenter,
+  (on) => {
+    if (on) document.documentElement.dataset.presenter = ''
+    else delete document.documentElement.dataset.presenter
+    if (roomBoard.ready) roomBoard.commands.setPresenting(on)
+  },
+)
+onBeforeUnmount(() => {
+  if (ui.presenter) roomBoard.commands.setPresenting(false)
+  ui.presenter = false
+  delete document.documentElement.dataset.presenter
+})
 /** After the reveal the filled button is the likely next step: Next round when the room agrees, Vote again when it does not (K9). */
 const primary = computed(() => primaryOf(view.value?.verdict ?? null, view.value?.special ?? null))
 /** The list has a story after the selected one: the moderator's next step is that story. */
@@ -415,6 +481,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
     <NameDialog />
     <template v-if="live && view">
       <PokerBar
+        v-show="!hideBar"
         :title="title"
         :status="status"
         :state="view.status"
@@ -436,6 +503,8 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @summary="summaryOpen = true"
       />
       <ChatPanel />
+      <ShortcutsDialog poker />
+      <PresenterJoin v-if="ui.presenter" />
       <DestroyDialog :phrase="pt('poker.pageTitle')" />
       <TalkBanner />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">

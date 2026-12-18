@@ -27,7 +27,8 @@ import { blinkAllowed, createBlink, titlePrefix } from '~/utils/tab-title'
  * shows the count on the favicon, as a title prefix (with an optional blink) and on the app badge. Nothing is sent anywhere; the digest and the system notifications come in later groups.
  */
 export function useAttention() {
-  const board = useBoardStore()
+  // The room's tools in a poker room, the board's session otherwise (change poker-in-retroboard 6.4).
+  const board = useRoomBoard()
   const identity = useIdentityStore()
   const settings = useSettingsStore()
   const chat = useChatStore()
