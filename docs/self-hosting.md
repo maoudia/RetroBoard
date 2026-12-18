@@ -172,6 +172,10 @@ gh attestation verify "retroboard-$v-static.tar.gz" --repo maoudia/RetroBoard   
 
 `cosign verify-blob` prints `Verified OK` and the signer is the `release.yml` run of the tag. Check the SBOM the same way with its own bundle. The container image is verified with the commands in the release notes.
 
+## Site origin and share images
+
+`apps/web/site.json` holds the origin of your instance (`origin`, default `https://retroboard.maoudia.com`) and the indexing switch. The absolute URL of the share image in the Open Graph and Twitter tags (`og:image`, `twitter:image`, `<origin>/og/<fr|en>.png`) is built from `origin`: set it to your own address before `pnpm generate`, or chat previews point at the hosted site. Boards, join and check pages share the product name only, never an image or a board title. The product name, the share images and the icons come from `docs/brand/` (`pnpm brand:render` regenerates them, see [brand](brand.md)).
+
 ## Notes
 
 * Pin an exact tag (`1.3.0`) for stable deployments; `latest` follows every release.

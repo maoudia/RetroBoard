@@ -1,6 +1,12 @@
 # RetroBoard
 
 <p align="center">
+  <img alt="RetroBoard: retros that end in actions" src="docs/brand/social-banner.png" width="640">
+</p>
+
+<p align="center"><a href="docs/brand.md">Brand and press kit</a></p>
+
+<p align="center">
   <b>Read and run it</b><br>
   <a href="https://retroboard.maoudia.com/guide/en/"><img alt="User guide: illustrated, English and French, generated from the real app" src="https://img.shields.io/badge/User%20guide-illustrated%20%C2%B7%20EN%20%7C%20FR-0066cc?labelColor=1d1d1f&style=for-the-badge&logo=gitbook&logoColor=white"></a>
   <a href="https://maoudia.github.io/RetroBoard/"><img alt="Quality reports" src="https://img.shields.io/badge/Quality%20reports-tests%20%C2%B7%20coverage%20%C2%B7%20mutation-8A4FFF?labelColor=1d1d1f&style=for-the-badge&logo=qameta&logoColor=white"></a>

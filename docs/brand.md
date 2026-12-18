@@ -2,7 +2,7 @@
 
 The visual identity of RetroBoard, written down once. Change: `brand-identity` (epic #450). The charter is the Studio theme (`packages/themes/src/studio.ts`) described in words: it adds no colour of its own, and `scripts/brand/test/charter.test.ts` fails when a value below differs from the theme or a text pair falls under 4.5:1.
 
-Status: the mark and the signature are **proposals waiting for the owner's approval** (comment on #450). Nothing here replaces the current favicon or the header yet.
+Status: the mark and the signature were drafted by the agent and accepted as the owner's choice (2026-12-18); the owner can still replace them: the mark is one SVG input and `pnpm brand:render` regenerates everything. The name is a working name until the trademark check (`docs/owner-checks.md`, R1).
 
 ## Signature
 
@@ -61,7 +61,7 @@ Every font is bundled with the site: no remote font, no CDN (CSP, `AGENTS.md`). 
 | [`mark-mono.svg`](brand/mark-mono.svg) | One colour (ink), for stamps, fax, embossing, single-colour print. |
 | [`lockup-mono.svg`](brand/lockup-mono.svg) | The lockup in one colour. |
 
-The app draws the mark inline with `currentColor` (a Vue component, task 1.2 of the change, after the owner's approval); the sources above are for everything else. PNG renders and the favicon set follow in group 2 of the change.
+The app draws the mark inline with `currentColor` (`apps/web/app/components/BrandMark.vue`, in the application bar, the landing nav and the setup page); the sources above are for everything else.
 
 ### Rules of use
 
@@ -87,6 +87,29 @@ The name "RetroBoard" is a working name until the trademark search (INPI, EUIPO)
 
 ## Files of the identity
 
-Listed here as they land; the press kit (logos in PNG, banner, screenshots) joins the list in group 3.
+Sources are SVG files in `docs/brand/`; `pnpm brand:render` (`scripts/brand/render.mjs`, Playwright) renders everything below and records the hash of each source in `docs/brand/renders.json`. `scripts/brand/test/renders.test.ts` (in `pnpm verify`) fails when a source changed and the renders did not.
 
-- [`brand/mark.svg`](brand/mark.svg), [`brand/mark-mono.svg`](brand/mark-mono.svg), [`brand/lockup.svg`](brand/lockup.svg), [`brand/lockup-mono.svg`](brand/lockup-mono.svg)
+| File | What |
+|---|---|
+| `docs/brand/favicon.svg` | Source of the favicon: the mark on an accent tile, with a dark variant through `prefers-color-scheme`. Copied to `apps/web/public/favicon.svg`. |
+| `apps/web/public/favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | The icon kit (the maskable icon keeps the mark inside the 80 percent safe zone). |
+| `apps/web/public/manifest.webmanifest` | Name from `brand.name`, `theme_color` from the accent token (written by the render). |
+| `docs/brand/og-template.svg` | Share template with `{title}`, `{signature}` and `{privacy}` placeholders, filled per language. |
+| `apps/web/public/og/fr.png`, `og/en.png` | Share images, 1200 x 630, under 200 kB. |
+| `docs/brand/social-banner.png` | GitHub social preview, 1280 x 640 (upload it in the repository settings; shown at the top of the README). |
+
+## Press kit
+
+Everything a journalist or a partner needs, all in `docs/brand/`:
+
+| Asset | Files |
+|---|---|
+| Mark, PNG 512 x 512 | [`mark-light.png`](brand/mark-light.png), [`mark-dark.png`](brand/mark-dark.png), [`mark-mono.png`](brand/mark-mono.png) |
+| Mark, SVG | [`mark.svg`](brand/mark.svg), [`mark-mono.svg`](brand/mark-mono.svg) |
+| Lockup, PNG | [`lockup-light.png`](brand/lockup-light.png), [`lockup-dark.png`](brand/lockup-dark.png), [`lockup-mono.png`](brand/lockup-mono.png) |
+| Lockup, SVG | [`lockup.svg`](brand/lockup.svg), [`lockup-mono.svg`](brand/lockup-mono.svg) |
+| Banner | [`social-banner.png`](brand/social-banner.png) |
+| Colours and signature | the tables above |
+| Screenshots (the guide pictures of the real app, English, light and dark) | `screenshots/create-form`, `screenshots/invite-share`, `screenshots/actions-drawer`, each `-light.webp` and `-dark.webp` |
+
+The `dark` files are for dark grounds (ink turned light, the loop in the dark accent). The screenshots are copied from `apps/web/public/guide/img/` by `pnpm brand:render`; retake them with `pnpm docs:tour`.
