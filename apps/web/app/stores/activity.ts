@@ -99,8 +99,9 @@ export const useActivityStore = defineStore('activity', () => {
   let prevRoomPeers: Peer[] | null = null
   let prevMarks: RoomMarks | null = null
   watch(
-    () => roomChat.value,
+    () => roomTools.value,
     (room) => {
+      const peers = room?.snapshot.peers ?? []
       if (!room) {
         prevRoomPeers = null
         prevMarks = null
@@ -109,10 +110,10 @@ export const useActivityStore = defineStore('activity', () => {
         return
       }
       const events = [
-        ...(room.peers.some((p) => p.me) ? presenceBetween(prevRoomPeers, room.peers, Date.now()) : []),
+        ...(peers.some((p) => p.me) ? presenceBetween(prevRoomPeers, peers, Date.now()) : []),
         ...roomActivityBetween(prevMarks, room.marks, Date.now()),
       ]
-      prevRoomPeers = room.peers.some((p) => p.me) ? [...room.peers] : null
+      prevRoomPeers = peers.some((p) => p.me) ? [...peers] : null
       prevMarks = room.marks
       if (!events.length) return
       entries.value = appendActivity(entries.value, events, seq)

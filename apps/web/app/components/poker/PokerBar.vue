@@ -20,6 +20,7 @@ defineProps<{
   chat?: boolean
   activity?: boolean
   deck?: boolean
+  timer?: boolean
 }>()
 const emit = defineEmits<{
   invite: [event: Event]
@@ -84,6 +85,7 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
     </button>
+    <TimerWidget v-if="timer" class="desk-only" />
     <ActivityFeed v-if="activity" class="wide-only" />
     <button
       v-if="$props.chat"
@@ -127,6 +129,12 @@ const emit = defineEmits<{
 /* Seven tools do not fit a 360 px phone: there Export, Deck and the activity feed are hidden; Export is reached from the summary sheet (and the E key) and Deck from the roles sheet; the overflow menu of task 5.5 replaces this. */
 @media (max-width: 419px) {
   .wide-only {
+    display: none;
+  }
+}
+/* The timer is the widest tool: from 900 px until the overflow menu of task 5.5 brings it to tablets and phones. */
+@media (max-width: 899px) {
+  .desk-only {
     display: none;
   }
 }

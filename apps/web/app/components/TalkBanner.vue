@@ -2,7 +2,7 @@
 import { talkClock } from '@retroboard/domain'
 import { peerHue } from '~/utils/avatar'
 const { t } = useT()
-const board = useBoardStore()
+const board = useRoomBoard()
 const { push } = useToasts()
 
 /**

@@ -5,7 +5,7 @@
 import type { ConsensusLevel, Outliers, RoundDigest, SpecialVerdict, Statistics } from '@retroboard/application'
 import CardDistribution from '~/components/poker/CardDistribution.vue'
 import ConsensusMeter from '~/components/poker/ConsensusMeter.vue'
-import ExplainTimer from '~/components/poker/ExplainTimer.vue'
+import ExplainAsk from '~/components/poker/ExplainAsk.vue'
 import { digestFigures, figure } from '~/poker/room-view'
 import type { SpecialPlay } from '~/poker/client'
 import { pt } from '~/poker/strings'
@@ -25,7 +25,7 @@ const props = defineProps<{
   /** The revealed rounds before this one on the same item, oldest first. */
   history?: readonly RoundDigest[]
 }>()
-const emit = defineEmits<{ use: [card: string] }>()
+const emit = defineEmits<{ use: [card: string]; explain: [kind: 'highest' | 'lowest'] }>()
 
 const share = computed(() => Math.round(props.stats.consensus * 100))
 /** An ordinal deck has no average: its median is a card, the one the room suggests. */
@@ -46,8 +46,6 @@ const signalLine = (p: SpecialPlay) =>
   p.id === 'pass'
     ? pt('poker.results.passed', { names: p.names.join(', ') })
     : pt('poker.results.signal', { card: pt(`poker.special.${p.id}`), names: p.names.join(', ') })
-/** The one timer sits on the first extreme card of the list: the people of both are asked in turn. */
-const firstFar = computed(() => (props.outliers?.highest ? 'highest' : 'lowest'))
 const far = computed(
   () =>
     [
@@ -88,7 +86,7 @@ const far = computed(
           <Icon :name="o.icon" />
           <span :data-testid="`poker-outlier-${o.kind}`">{{
             pt(o.key, { card: o.found.card, names: o.found.voters.join(', ') })
-          }}</span><ExplainTimer v-if="o.kind === firstFar" />
+          }}</span><ExplainAsk v-if="moderator" :kind="o.kind" @ask="emit('explain', $event)" />
         </li>
       </template>
     </ul>

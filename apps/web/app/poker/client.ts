@@ -60,7 +60,7 @@ import { peerHue } from '~/utils/avatar'
 import { seatNames } from '~/poker/people'
 import {
   currentRound,
-  type ChatMessage,
+  buildSnapshot,
   type Command,
   type EventBody,
   type KeyRing,
@@ -71,7 +71,7 @@ import {
   type PokerCommand,
   type Round,
   signingRoom,
-  type SnapshotChatMessage,
+  type Snapshot,
   steers,
   type StoryInput,
   type DeckLook,
@@ -186,11 +186,11 @@ export interface PokerView {
   readonly phase: 'paused' | 'finished'
   /** Rounds revealed so far: the summary has something to say once there is one. */
   readonly played: number
-  /** The room's chat (a room tool of the shared allowlist, S4), the people here and the links, for the shared chat panel. */
-  readonly chat: readonly SnapshotChatMessage[]
-  readonly peers: readonly Peer[]
+  /** The links and the connection, for the shared widgets of the room tools (S4). */
   readonly links: { readonly p2p: boolean; readonly direct: readonly string[] }
   readonly net: ConnectionStatus
+  /** The room tools' side of the ledger as a board snapshot (timer, talk turn, chat, presenter, settings), what the shared widgets read (S4). `now` is not part of the comparison. */
+  readonly tools: Snapshot
 }
 
 /** What the room needs of the shared transport: `EncryptedRelayTransport` is one. */
@@ -227,18 +227,6 @@ export interface PokerClientOptions {
 /** One throw of mine per this many milliseconds: at most 20 in the 10 seconds of the relay's window of 60 live frames. */
 const THROW_GAP_MS = 500
 
-/** The chat of the ledger as the shared panel reads it: a line is mine when I signed it; a tombstone names nobody. */
-const chatOf = (chat: readonly ChatMessage[] | undefined, me: string): SnapshotChatMessage[] =>
-  (chat ?? []).map((m) => ({
-    id: m.id,
-    name: m.name ?? null,
-    mine: m.cid === me,
-    at: m.at,
-    text: m.text ?? '',
-    ...(m.edited ? { edited: true as const } : {}),
-    ...(m.removed ? { removed: m.removed } : {}),
-  }))
-
 export class PokerClient {
   private transport: PokerTransport | null = null
   private status: PokerStatus = 'connecting'
@@ -259,6 +247,8 @@ export class PokerClient {
   private me = ''
   private closed = false
   private lastThrow = 0
+  /** The seats of the last view: who played the extreme cards. */
+  private explainers: readonly SeatView[] = []
   private opened = new Map<string, { key: string; cards: OpenedRound }>()
   private mine: { round: string; index: number } | null = null
   private readonly sent = new Set<string>()
@@ -401,6 +391,14 @@ export class PokerClient {
     const round = this.round
     if (!round || round.revealKey !== null || !this.roundSecret || round.opener !== this.me) return
     this.enqueue(async () => this.send_({ t: 'round.reveal', round: round.id, key: await this.revealKey_(round.id) }))
+  }
+
+  /** Moderator: gives the floor to the first person who played the highest or the lowest card of the revealed round ("please explain"), turning the talk mode on when it is off. */
+  explain(kind: 'highest' | 'lowest'): void {
+    const seat = this.explainers.find((s) => s.outlier === kind)
+    if (!this.canOpen || !seat) return
+    if (this.ledger.board.settings.talkMode === 'off') this.sendCommand({ t: 'settings.update', talkMode: 'ring' })
+    this.sendCommand({ t: 'talk.assign', speaker: seat.key, label: seat.name })
   }
 
   /** Moderator: keeps a card of the deck as the estimate of the revealed round, once. The ledger refuses a second one and every other replica ignores a non-moderator. */
@@ -753,7 +751,7 @@ export class PokerClient {
   /** The page is told of a view only when it differs from the last one: presence and link frames come often and would redraw the hand under a press. */
   private last = ''
   private shown(view: PokerView): void {
-    const key = JSON.stringify(view)
+    const key = JSON.stringify(view, (k, v) => (k === 'now' ? undefined : v))
     if (key === this.last) return
     this.last = key
     this.o.onChange(view)
@@ -830,6 +828,7 @@ export class PokerClient {
             ? 'lowest'
             : null,
     }))
+    this.explainers = seats
     const stories: StoryView[] = (poker?.stories ?? []).map((x) => {
       const played = (poker?.rounds ?? []).filter((r) => r.story === x.id)
       return {
@@ -902,10 +901,12 @@ export class PokerClient {
       summary,
       phase,
       played: all.filter((r) => r.revealKey !== null).length,
-      chat: chatOf(this.ledger.board.chat, this.me),
-      peers: this.peers,
       links: this.links,
       net: this.net,
+      tools: buildSnapshot(this.ledger.board, { cid: this.me, moderator: this.steerer }, [...this.peers], Date.now(), {
+        ...this.ledger.selfNames,
+        ...this.ledger.names,
+      }),
       round: round
         ? {
             n: poker!.rounds.length,

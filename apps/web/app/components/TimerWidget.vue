@@ -4,7 +4,7 @@ import { confetti } from '~/utils/fx'
 import { chime } from '~/utils/sound'
 const { t } = useT()
 
-const board = useBoardStore()
+const board = useRoomBoard()
 const theme = useThemeStore()
 const settings = useSettingsStore()
 const now = ref(Date.now())

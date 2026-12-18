@@ -160,7 +160,7 @@ watch(
   },
 )
 onBeforeUnmount(() => {
-  roomChat.value = null
+  roomTools.value = null
   useChatStore().close()
   client?.close()
   host.stop()
@@ -232,12 +232,11 @@ async function startClient() {
     channel: (signer, handlers) => $ports.pokerChannel(ring.value!, passcode.value ?? undefined, signer, handlers),
     onChange: (v) => {
       view.value = v
-      roomChat.value = {
-        messages: v.chat,
-        peers: v.peers,
+      roomTools.value = {
+        snapshot: v.tools,
         links: v.links,
         status: v.net,
-        canSteer: v.steerer,
+        canSteer: v.moderator,
         openFacilitation: v.everyone,
         marks: { played: v.played, estimates: v.stories.filter((x) => x.estimate !== null).length },
         send: (cmd) => client?.sendCommand(cmd) ?? false,
@@ -407,6 +406,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         chat
         activity
         deck
+        timer
         @invite="openInvite"
         @export="openExport"
         @roles="rolesOpen = true"
@@ -415,6 +415,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @summary="summaryOpen = true"
       />
       <ChatPanel />
+      <TalkBanner />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">
         {{ announcement }}
       </div>
@@ -472,6 +473,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           :moderator="view.moderator"
           :history="view.history"
           @use="client?.decide($event)"
+          @explain="client?.explain($event)"
         />
         <aside v-else-if="beside" class="panel" :aria-label="pt('poker.results.title')" data-testid="poker-panel">
           <p class="round">{{ title }}</p>
