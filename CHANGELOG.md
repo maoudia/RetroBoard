@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.98.0](https://github.com/maoudia/RetroBoard/compare/v1.97.1...v1.98.0) (2026-12-18)
+
+
+### Features
+
+* **poker:** the room on the shared transport, sealed seats, people ([267cf1e](https://github.com/maoudia/RetroBoard/commit/267cf1e102ee2e648c1da7b8cd523b5d84823f32))
+
 ## [1.97.1](https://github.com/maoudia/RetroBoard/compare/v1.97.0...v1.97.1) (2026-12-17)
 
 
