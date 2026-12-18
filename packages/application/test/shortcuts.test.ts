@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  POKER_BOARD_SHORTCUTS,
   POKER_SHORTCUTS,
   resolvePokerShortcut,
   resolveShortcut,
