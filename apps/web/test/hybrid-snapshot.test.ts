@@ -20,6 +20,8 @@ const ROOM = 'HybridSnapRoomHybridSn'
 const OTHER = 'OtherSnapRoomOtherSnaP'
 const SECRET = toBase64Url(randomKey(32))
 const id = (n: number) => `01J${String(n).padStart(23, '0')}`
+/** A copy of a base64url value with one character of its middle changed: never the same value, whatever it was. */
+const flipped = (s: string): string => `${s.slice(0, 40)}${s[40] === 'A' ? 'B' : 'A'}${s.slice(41)}`
 const seedStore = (seed: string) => ({ get: () => seed, set: () => {} })
 
 let log: EventLog<SignedEvent>
@@ -110,7 +112,7 @@ describe('a snapshot signed by the hybrid facilitator', () => {
     expect(snapshotMessage(snap)).toContain(ROOM)
   })
   it('is refused when its genesis is not signed by the key it names', async () => {
-    const forgedGenesis = { ...genesis, sig: `${genesis.sig.slice(0, -2)}AA` }
+    const forgedGenesis = { ...genesis, sig: flipped(genesis.sig) }
     expect(await verdict({ ...snap, genesis: forgedGenesis })).not.toBe('accepted')
     const { pq: _pq, ...noProof } = genesis
     expect(await verdict({ ...snap, genesis: noProof as SignedEvent })).not.toBe('accepted')
