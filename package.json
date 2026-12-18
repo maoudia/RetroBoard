@@ -48,6 +48,7 @@
     "prepush": "node scripts/quality/prepush.mjs",
     "adr:check": "node scripts/adr/check.mjs && markdownlint-cli2 \"docs/adr/*.md\"",
     "commits:check": "node scripts/commits/check.mjs",
+    "brand:render": "node scripts/brand/render.mjs",
     "docs:tour": "node scripts/docs/tour.mjs",
     "docs:guide": "node scripts/docs/guide.mjs",
     "docs:check": "node scripts/docs/check.mjs",

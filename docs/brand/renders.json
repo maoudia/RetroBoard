@@ -1,0 +1,28 @@
+{
+  "sources": {
+    "docs/brand/mark.svg": "2cdbc045e1859959",
+    "docs/brand/favicon.svg": "f5a7fb3c596969ff",
+    "docs/brand/og-template.svg": "767f1f5ef913ba22",
+    "docs/brand/lockup.svg": "8ae74c60881556d9",
+    "docs/brand/mark-mono.svg": "c4816059893c9503",
+    "docs/brand/lockup-mono.svg": "4fd8f47c61611756",
+    "packages/themes/src/studio.ts": "27c40447145fc46a",
+    "packages/i18n/src/en/common.ts": "c271dc4fc89d1aec",
+    "text:share": "5e578346f1022d5c"
+  },
+  "renders": [
+    "apps/web/public/apple-touch-icon.png",
+    "apps/web/public/icon-192.png",
+    "apps/web/public/icon-512.png",
+    "apps/web/public/icon-maskable-512.png",
+    "apps/web/public/og/en.png",
+    "apps/web/public/og/fr.png",
+    "docs/brand/lockup-dark.png",
+    "docs/brand/lockup-light.png",
+    "docs/brand/lockup-mono.png",
+    "docs/brand/mark-dark.png",
+    "docs/brand/mark-light.png",
+    "docs/brand/mark-mono.png",
+    "docs/brand/social-banner.png"
+  ]
+}
