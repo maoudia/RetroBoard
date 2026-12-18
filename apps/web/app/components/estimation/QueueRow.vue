@@ -53,11 +53,11 @@ function key(e: KeyboardEvent) {
     <span class="meta">{{ queued ? index + 1 : '' }}</span>
     <span class="body">
       <b v-if="row.key">{{ row.key }}</b> {{ row.title }}
-      <span v-if="row.state !== 'queued'" class="badge" :data-state="row.state">
+      <span v-if="row.state !== 'queued'" class="qstate" :data-state="row.state">
         <Icon :name="row.state === 'parked' ? 'lucide:pause' : 'lucide:split'" />
         {{ t(`estimate.flag.${row.state}`) }}
       </span>
-      <span v-else-if="row.current" class="badge" data-state="now">{{ t('estimate.queue.now') }}</span>
+      <span v-else-if="row.current" class="qstate" data-state="now">{{ t('estimate.queue.now') }}</span>
     </span>
     <span v-if="facilitator" class="acts">
       <template v-if="queued">
@@ -127,7 +127,7 @@ function key(e: KeyboardEvent) {
   min-inline-size: 1.5em;
   text-align: end;
 }
-.badge {
+.qstate {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);

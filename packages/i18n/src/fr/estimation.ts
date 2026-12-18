@@ -60,6 +60,8 @@ export const frEstimation = {
   'estimate.leave.message':
     'Un vote est ouvert et n’a pas été révélé. Continuer l’abandonne ; le ticket reste dans la file et son vote peut être rouvert.',
   'estimate.leave.confirm': 'Quitter quand même',
+  'estimate.queue.label': 'File',
+  'estimate.queue.open': 'À suivre',
   'estimate.queue.title': 'À suivre ({n})',
   'estimate.queue.earlier': 'Plus tôt',
   'estimate.queue.later': 'Plus tard',

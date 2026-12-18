@@ -21,6 +21,9 @@ async function start(page: Page, count: number, before?: () => Promise<unknown>)
   await page.getByTestId('btn-options').click()
   await page.getByTestId('opt-estimate').click()
   await page.getByTestId('estimate-go').click()
+  // On a phone and a tablet the queue is in a sheet under the ticket.
+  const sheet = page.getByTestId('estimate-queue-open')
+  if (await sheet.isVisible()) await sheet.click()
   await expect(page.getByTestId('estimate-queue')).toBeVisible()
 }
 
