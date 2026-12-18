@@ -30,7 +30,9 @@ const open = computed({
 })
 
 const BUILT = 'built'
-const picked = ref<string[] | null>(ui.estimateColumn ? [ui.estimateColumn] : null)
+const picked = ref<string[] | null>(estimation.column ? [estimation.column] : null)
+// The column of the menu is for this opening only.
+onBeforeUnmount(() => (estimation.column = null))
 const withEstimated = ref(false)
 const cards = ref<readonly string[]>(presetCards(DEFAULT_PRESET))
 const look = ref<DeckLook>(presetOfId(DEFAULT_PRESET).look)

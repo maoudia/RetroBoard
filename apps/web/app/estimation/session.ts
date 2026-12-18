@@ -33,6 +33,10 @@ export class EstimationSession {
   readonly signer = ref<string | null>(null)
   readonly opened = shallowRef(new Map<string, { key: string; cards: OpenedRound }>())
   readonly mine = ref<{ round: string; index: number } | null>(null)
+  /** The column the starter opens on, once (the column menu); null: every column that holds notes. */
+  readonly column = ref<string | null>(null)
+  /** The facilitator asked to leave the phase with a vote open: the page asks to confirm. */
+  readonly leaving = ref(false)
   /** The board shows its columns or the estimation: each person may look at the board and come back. */
   readonly tab = ref<'phase' | 'board'>('phase')
 
@@ -173,6 +177,12 @@ export class EstimationSession {
   /** A command of the queue or a flag (move, skip, pick, add, put back, park, split): the facilitator's alone. */
   command(cmd: EstimationCommand): void {
     if (this.facilitator.value) this.send(cmd)
+  }
+
+  /** The facilitator leaves the phase for the next one: with a vote open, once they have said they mean it. */
+  nextPhase(): void {
+    if (this.roundOpen.value) this.leaving.value = true
+    else this.board.commands.nextPhase()
   }
 
   /** Keeps a card of the deck as the ticket's estimate, once. */

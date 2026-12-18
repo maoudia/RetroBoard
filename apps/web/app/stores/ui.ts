@@ -186,12 +186,6 @@ export const useUiStore = defineStore('ui', () => {
     exportDest.value = dest
     dialog.value = 'export'
   }
-  /** The column the estimation starter opens on, once (the column menu); null: all the columns that hold notes. */
-  const estimateColumn = ref<string | null>(null)
-  function openEstimate(column: string | null = null) {
-    estimateColumn.value = column
-    dialog.value = 'estimate'
-  }
   /** Note or cluster whose colour is being picked in the palette sheet. */
   const paletteTarget = ref<{ kind: 'note' | 'group'; id: string } | null>(null)
   /** Note the keyboard asked to edit (Enter on a focused note). */
@@ -242,8 +236,6 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   return {
-    estimateColumn,
-    openEstimate,
     pairCode,
     composerEdit,
     editInComposer,
