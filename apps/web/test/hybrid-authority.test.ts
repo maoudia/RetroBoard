@@ -21,6 +21,8 @@ import { createBoardAs, type Peer, World } from './sync-harness'
 const SECRET = toBase64Url(randomKey(32))
 const ROOM = 'RoomRoomRoomRoomRoomRo'
 const body = { t: 'genesis', roomId: ROOM, facilitatorKey: '' } as const
+/** A copy of a base64url value with one character of its middle changed: never the same value, whatever it was. */
+const flipped = (s: string): string => `${s.slice(0, 40)}${s[40] === 'A' ? 'B' : 'A'}${s.slice(41)}`
 const draft = { id: '01HYBRIDAUTHORITY00000001', at: 1_000 }
 
 describe('the hybrid facilitator identity', () => {
@@ -126,7 +128,7 @@ describe('the hybrid participant identity (ADR-0053)', () => {
     const { pq, ...stripped } = event
     expect(await verifyEvent(ed25519Verifier, ROOM, stripped as SignedEvent)).toBeNull()
     expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, at: 2_000 })).toBeNull()
-    expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, pq: `${pq!.slice(0, -2)}AA` })).toBeNull()
+    expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, pq: flipped(pq!) })).toBeNull()
     const root = (await signerFor(SECRET, true))!
     const rootEvent = await signEvent(root, ROOM, { ...draft, body: note })
     expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, pq: rootEvent.pq })).toBeNull()

@@ -274,6 +274,10 @@ describe('the event profile (ADR-0053: Ed25519 and ML-DSA-65)', () => {
     )
     expect(await verifyHybrid(other.id, signature, proof, message)).toBe(false)
     expect(await verifyHybrid(k.id, signature, proof.slice(0, -1), message)).toBe(false)
+    // An identity of no hybrid profile (a classical key, any other shape) is refused before anything is read from the proof.
+    for (const notHybrid of ['A'.repeat(43), `Af${'a'.repeat(42)}`, '']) {
+      expect(await verifyHybrid(notHybrid, signature, proof, message)).toBe(false)
+    }
   })
   it('does not verify as the other profile, nor the other way round', async () => {
     const e = await hybridSigningKeys(seed, 'event')
