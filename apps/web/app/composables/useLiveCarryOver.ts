@@ -58,76 +58,45 @@ export function useLiveCarryOver() {
   const { $ports } = useNuxtApp()
 
   /**
-   * Fetch actions from a live board.
-   * This creates a temporary transport to the board, waits for sync, then extracts actions.
+   * Reads a board once through a temporary transport (the local copy first, then the relay): resolves with the snapshot as soon as
+   * `enough` accepts it, with the last one at the timeout, or null. Nothing is written to the board.
    */
-  async function loadFromLiveBoard(boardUrl: string, timeoutMs = 5000): Promise<ImportedAction[] | null> {
+  async function loadBoardSnapshot(
+    boardUrl: string,
+    enough: (snap: Snapshot) => boolean,
+    timeoutMs = 5000,
+  ): Promise<Snapshot | null> {
     if (!boardUrl.trim() || !$ports) return null
-
     const parsed = parseBoardUrl(boardUrl)
     if (!parsed) return null
-
-    // For encrypted boards, we need to parse the invite to get the keys
     const invite = inviteFromHash(parsed.hash)
     if (!invite || invite.kind !== 'encrypted') return null
-
     try {
-      // Create a channel factory and transport for this board
       const channelFactory = $ports.encryptedChannelFactory(invite.ring, undefined, {
         solo: isSolo(invite.ring.roomId),
       })
       const { randomId } = await import('~/utils/storage')
-
-      return await new Promise<ImportedAction[] | null>((resolve) => {
-        let snapshot: Snapshot | null = null
+      return await new Promise<Snapshot | null>((resolve) => {
+        let last: Snapshot | null = null
         let transport: ReturnType<typeof channelFactory> | null = null
-        let timeoutHandle: ReturnType<typeof setTimeout> | null = null
         let closed = false
-
-        const handleSnapshot = (snap: Snapshot) => {
-          snapshot = snap
-          // Once we have actions, close immediately
-          if (snap.actions && Object.keys(snap.actions).length > 0 && !closed) {
-            closed = true
-            if (transport) transport.close()
-            if (timeoutHandle) clearTimeout(timeoutHandle)
-            const actions = extractActionsFromSnapshot(snap, snap.settings?.title)
-            resolve(actions.length > 0 ? actions : null)
-          }
+        let timeoutHandle: ReturnType<typeof setTimeout> | null = null
+        const finish = (snap: Snapshot | null) => {
+          if (closed) return
+          closed = true
+          transport?.close()
+          if (timeoutHandle) clearTimeout(timeoutHandle)
+          resolve(snap)
         }
-
-        const handleError = () => {
-          if (!closed) {
-            closed = true
-            if (transport) transport.close()
-            if (timeoutHandle) clearTimeout(timeoutHandle)
-            resolve(null)
-          }
-        }
-
-        // Set up timeout
-        timeoutHandle = setTimeout(() => {
-          if (!closed) {
-            closed = true
-            if (transport) transport.close()
-            const actions = snapshot ? extractActionsFromSnapshot(snapshot) : null
-            resolve(actions && actions.length > 0 ? actions : null)
-          }
-        }, timeoutMs)
-
-        // Create the transport
+        timeoutHandle = setTimeout(() => finish(last), timeoutMs)
+        const handleError = () => finish(null)
         try {
-          // Create identity for the temporary connection
-          const identity = {
-            cid: randomId(16),
-            hue: Math.random() * 360,
-            name: 'Import',
-            showName: false,
-          }
-
-          // Create channel via the factory
+          const identity = { cid: randomId(16), hue: Math.random() * 360, name: 'Import', showName: false }
           const channel = channelFactory(parsed.roomId, {
-            onSnapshot: handleSnapshot,
+            onSnapshot: (snap: Snapshot) => {
+              last = snap
+              if (enough(snap)) finish(snap)
+            },
             onError: handleError,
             onStatus: () => {},
             onAccessDenied: handleError,
@@ -140,13 +109,10 @@ export function useLiveCarryOver() {
             onReplica: () => {},
             onLocalCopy: () => {},
           })
-
           transport = channel
-          // Start the connection
           channel.connect(identity)
         } catch {
-          if (timeoutHandle) clearTimeout(timeoutHandle)
-          resolve(null)
+          finish(null)
         }
       })
     } catch {
@@ -154,5 +120,12 @@ export function useLiveCarryOver() {
     }
   }
 
-  return { loadFromLiveBoard }
+  /** The open actions of a live board, once synchronized (the carry-over of a new board). */
+  async function loadFromLiveBoard(boardUrl: string, timeoutMs = 5000): Promise<ImportedAction[] | null> {
+    const snap = await loadBoardSnapshot(boardUrl, (s) => (s.actions?.length ?? 0) > 0, timeoutMs)
+    const actions = snap ? extractActionsFromSnapshot(snap, snap.settings?.title) : []
+    return actions.length > 0 ? actions : null
+  }
+
+  return { loadFromLiveBoard, loadBoardSnapshot }
 }

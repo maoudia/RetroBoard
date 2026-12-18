@@ -17,6 +17,7 @@ import PokerBar from '~/components/poker/PokerBar.vue'
 import PokerDeckSwitch from '~/components/poker/PokerDeckSwitch.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
+import PokerFromRetro from '~/components/poker/PokerFromRetro.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
 import { createLocalSealer } from '~/adapters/device-key'
@@ -69,6 +70,7 @@ const deckOpen = ref(false)
 const storiesOpen = ref(false)
 const summaryOpen = ref(false)
 const importOpen = ref(false)
+const retroOpen = ref(false)
 /** The emoji in the air: each stays a couple of seconds (task 5.2), at most a handful at once. */
 const flying = ref<{ id: number; name: string; emoji: string }[]>([])
 let flown = 0
@@ -638,12 +640,17 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :site="view.jiraSite"
         :field="view.estimateField"
         @import-jira="((storiesOpen = false), (importOpen = true))"
+        @from-retro="((storiesOpen = false), (retroOpen = true))"
         @add="client?.addStory($event)"
         @paste="client?.importStories($event)"
         @select="(client?.selectStory($event), (storiesOpen = false))"
         @edit="(id, t, k) => client?.editStory(id, t, k)"
         @remove="client?.removeStory($event)"
         @move="(id, to) => client?.moveStory(id, to)"
+      />
+      <PokerFromRetro
+        v-model:open="retroOpen"
+        @add="(titles) => (client?.importStories(titles.join('\n')), (storiesOpen = true))"
       />
       <PokerImport
         v-model:open="importOpen"

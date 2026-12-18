@@ -15,6 +15,7 @@ const CHECKBOX_OK = new Set([
   'components/CheckPill.vue',
   'components/ActionsDrawer.vue',
   'components/CarryOverPicker.vue',
+  'components/poker/PokerFromRetro.vue',
   'components/SyncSettings.vue',
   'components/AgendaRing.vue',
 ])
