@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change agents-first-class. Update Purpose after archive.
+Agent participants are labelled for every human, and every author is marked as human or agent.
 
 ## Requirements
 
