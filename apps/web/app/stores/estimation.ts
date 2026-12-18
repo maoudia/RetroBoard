@@ -1,10 +1,13 @@
 /** The estimation phase of the board you are in (change board-estimation-phase): the session of `~/estimation/session`, as a store the components read. */
+import { createLocalSealer } from '~/adapters/device-key'
+import { createSealedStorage } from '~/adapters/sealed-storage'
 import { EstimationSession } from '~/estimation/session'
 
 export const useEstimationStore = defineStore('estimation', () => {
   const board = useBoardStore()
   const identity = useIdentityStore()
-  const s = new EstimationSession(board, () => identity.identity.name || '?')
+  const sealed = typeof indexedDB === 'undefined' ? undefined : createSealedStorage(createLocalSealer(), sessionStorage)
+  const s = new EstimationSession(board, () => identity.identity.name || '?', sealed)
   watch(
     () => [board.ledger, s.running.value] as const,
     () => s.onChange(),

@@ -51,7 +51,7 @@ export const enEstimation: Record<keyof typeof frEstimation, string> = {
   'estimate.start.none': 'No notes to estimate in these columns.',
   'estimate.start.cut': 'The queue keeps {max} tickets: {n} are left out.',
   'estimate.start.blocked': 'The agenda has no estimation phase left ahead of it.',
-  'estimate.start.facilitator': 'Only facilitators start the estimation.',
+  'estimate.start.facilitator': 'Only facilitators run the estimation. Everyone votes.',
   'estimate.ticket.of': 'Ticket {n} of {total}',
   'estimate.ticket.none': 'Nothing left to estimate: the queue is empty.',
   'estimate.ticket.open': 'Open the vote',

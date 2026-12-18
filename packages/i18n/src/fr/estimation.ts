@@ -50,7 +50,7 @@ export const frEstimation = {
   'estimate.start.none': 'Aucune note à estimer dans ces colonnes.',
   'estimate.start.cut': 'La file garde {max} tickets : {n} ne sont pas repris.',
   'estimate.start.blocked': 'L’ordre du jour n’a plus de phase d’estimation devant lui.',
-  'estimate.start.facilitator': 'Seuls les facilitateurs lancent l’estimation.',
+  'estimate.start.facilitator': 'Seuls les facilitateurs animent l’estimation. Tout le monde vote.',
   'estimate.ticket.of': 'Ticket {n} sur {total}',
   'estimate.ticket.none': 'Plus rien à estimer : la file est vide.',
   'estimate.ticket.open': 'Ouvrir le vote',

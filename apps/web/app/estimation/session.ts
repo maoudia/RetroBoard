@@ -12,6 +12,7 @@ import {
   type KeyRing,
   openRound,
 } from '@retroboard/domain'
+import type { SealedStorage } from '~/adapters/sealed-storage'
 import { signerFor } from '~/adapters/signing'
 import { type EntryPlan, entryPlan, withEstimate } from '~/estimation/entry'
 import { openWith, revealKey, roundPub, sealTo } from '~/estimation/keys'
@@ -43,6 +44,8 @@ export class EstimationSession {
   constructor(
     private readonly board: ReturnType<typeof useBoardStore>,
     private readonly name: () => string,
+    /** Where my card of the open round is kept, sealed with the device key; absent in a private mode: kept in memory only. */
+    private readonly sealed?: SealedStorage,
   ) {}
 
   readonly state = computed<EstimationState | null>(() => this.board.ledger?.estimation ?? null)
@@ -83,9 +86,11 @@ export class EstimationSession {
     })
   })
 
+  private readonly slot = (ring: KeyRing) => `retroboard:estimate:card:${ring.roomId}`
+
   async bind(ring: KeyRing): Promise<void> {
     this.ring = ring
-    this.mine.value = null
+    this.mine.value = (await this.sealed?.read<typeof this.mine.value>(this.slot(ring), null)) ?? null
     this.sent.clear()
     this.opened.value = new Map()
     this.secret.value = ring.facilitatorSecret ? fromBase64Url(ring.facilitatorSecret) : null
@@ -149,6 +154,7 @@ export class EstimationSession {
     const seat = this.state.value?.poker.seats.find((s) => s.key === this.me.value)
     if (!round || !seat?.voter || !Number.isInteger(index) || index < 0 || index >= round.deck.length) return
     this.mine.value = { round: round.id, index }
+    void this.sealed?.write(this.slot(this.ring!), this.mine.value)
     this.enqueue(() => this.sendCard(round.pub, round.id, index))
   }
 
