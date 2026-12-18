@@ -77,6 +77,7 @@ function add() {
       </button>
     </form>
     <p class="sr-only" role="status" data-testid="estimate-queue-said">{{ said }}</p>
+    <EstimationSummary />
   </section>
 </template>
 

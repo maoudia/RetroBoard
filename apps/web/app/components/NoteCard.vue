@@ -191,6 +191,7 @@ function onDrop() {
         v-if="estimation.estimates[note.id]"
         :id="note.id"
         :card="estimation.estimates[note.id]!.card"
+        :was="estimation.estimates[note.id]!.source === 'import'"
       />
       <LiveMarkers :peers="live.onNote.get(note.id)" :testid="`live-note-${note.id}`" />
       <!-- Notes inside a votable cluster are voted through the cluster. -->

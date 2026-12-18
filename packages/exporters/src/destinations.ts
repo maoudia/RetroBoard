@@ -5,7 +5,8 @@
  */
 import type { Report } from '@retroboard/application'
 import type { Snapshot } from '@retroboard/domain'
-import { escapeHtml, itemMarks, type ReportLabels } from './report-html'
+import { estimationPlain, estimationRows, estimationSlack } from './estimation-section'
+import { escapeHtml, estimationHtml, itemMarks, type ReportLabels } from './report-html'
 
 export interface DestinationOptions {
   /** Only the actions, with owner, status and due date. */
@@ -48,6 +49,7 @@ export function toDocHtml(r: Report, t: ReportLabels, o: DestinationOptions = {}
       )
     }
   }
+  out.push(...estimationHtml(r.estimation, t, e))
   out.push(`<h2>${e(t('report.actions'))}</h2>`)
   if (!r.actions.length) out.push(`<p>${e(t('report.noAction'))}</p>`)
   else {
@@ -79,6 +81,7 @@ export function toPlainText(r: Report, t: ReportLabels, o: DestinationOptions = 
       out.push('')
     }
   }
+  out.push(...estimationPlain(r.estimation, t))
   out.push(t('report.actions'))
   for (const a of r.actions)
     out.push(`- ${oneLine(a.text)} | ${a.owner || '-'} | ${status(t, a.status)} | ${a.due ?? '-'}`)
@@ -104,6 +107,7 @@ export function toSlack(r: Report, t: ReportLabels, o: DestinationOptions = {}):
       r.podium.forEach((p) => out.push(`${p.rank}. ${e(p.title)} (${e(t('report.votesN', { n: p.votes }))})`))
     }
   }
+  out.push(...estimationSlack(r.estimation, t, e))
   out.push('', `*${e(t('report.actions'))}*`)
   if (!r.actions.length) out.push(`_${e(t('report.noAction'))}_`)
   for (const a of r.actions)
@@ -149,6 +153,7 @@ export function toSheetsTsv(r: Report, t: ReportLabels, o: DestinationOptions = 
       }
     }
   }
+  rows.push(...estimationRows(r.estimation, t))
   return rows.map((row) => row.map(tsvCell).join('\t')).join('\n') + '\n'
 }
 

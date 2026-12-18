@@ -96,6 +96,8 @@ export const frChat = {
   'activity.participant.left': '{name} a quitté le board',
   'activity.round.revealed': 'Le tour a été révélé',
   'activity.estimate.set': 'Une estimation a été retenue',
+  'activity.estimate.assigned': '{name} a retenu {card} sur {ticket}',
+  'activity.estimate.cleared': "L'estimation de {ticket} a été retirée",
   'activity.reveal.started': 'Révélation des idées en cours',
   'activity.published.one': '{name} a publié {n} idée dans {column}',
   'activity.published.other': '{name} a publié {n} idées dans {column}',

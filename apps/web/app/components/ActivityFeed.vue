@@ -8,7 +8,12 @@ const label = (e: ActivityEntry) =>
     ? publishLabel(e, t)
     : t(
         `activity.${e.kind}` as never,
-        { phase: e.phase ? t(`agenda.phase.${e.phase}` as never) : '', name: e.name ?? t('common.anonymous') } as never,
+        {
+          phase: e.phase ? t(`agenda.phase.${e.phase}` as never) : '',
+          name: e.name ?? t('common.anonymous'),
+          ticket: e.ticket ?? '',
+          card: e.card ?? '',
+        } as never,
       )
 </script>
 
