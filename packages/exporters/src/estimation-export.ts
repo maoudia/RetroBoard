@@ -14,9 +14,10 @@ export interface EstimateTableLabels {
   readonly state: (state: string) => string
 }
 
-/** A pipe or a line break would break a table cell. */
+/** A backslash (escaped first, so it cannot cancel the escape of a pipe), a pipe or a line break would break a table cell. */
 const cell = (s: string): string =>
   s
+    .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .replace(/[\r\n]+/g, ' ')
     .trim()

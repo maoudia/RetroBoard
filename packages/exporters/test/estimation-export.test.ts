@@ -39,3 +39,15 @@ describe('the CSV for Jira, read back by the import parsers', () => {
     ])
   })
 })
+
+describe('a table cell', () => {
+  it('escapes every backslash before every pipe, so a backslash cannot undo the escape of a pipe', () => {
+    const out = toEstimatesMarkdown([{ key: null, title: 'a\\|b | c\\', estimate: '5', state: 'open' }], {
+      ticket: 'T',
+      title: 'N',
+      estimate: 'E',
+      state: (x) => x,
+    })
+    expect(out).toContain('| a\\\\\\|b \\| c\\\\ | 5 |')
+  })
+})
