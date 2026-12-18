@@ -94,6 +94,16 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
         <Icon name="lucide:arrow-right" /> {{ t('column.right') }}
       </button>
       <div class="dd-sep" />
+      <button
+        v-if="board.access.canSteer && noteCount > 0"
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        data-testid="col-estimate"
+        @click="(ui.openEstimate(column.id), close())"
+      >
+        <Icon name="lucide:ticket" /> {{ t('estimate.column') }}
+      </button>
       <template v-if="board.access.canSteer">
         <p class="dd-label muted">{{ t('column.colourAll') }}</p>
         <div

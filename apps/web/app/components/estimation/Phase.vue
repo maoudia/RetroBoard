@@ -26,18 +26,13 @@ const canOpen = computed(() => !!view.value?.moderator && !!view.value.item && !
 const canReveal = computed(
   () => !!view.value?.canReveal && !!round.value && !round.value.revealed && round.value.voted > 0,
 )
-const position = computed(() => {
-  const e = estimation.state
-  if (!e) return 0
-  return Object.keys(e.estimates).length + 1
-})
 </script>
 
 <template>
   <section v-if="view" class="phase" data-testid="estimate-phase">
     <div class="region" tabindex="0">
       <p v-if="view.item" class="of muted" data-testid="estimate-position">
-        {{ t('estimate.ticket.of', { n: position, total: position - 1 + view.left }) }}
+        {{ t('estimate.ticket.of', estimation.progress ?? { n: 1, total: 1 }) }}
       </p>
       <p v-else class="of muted" data-testid="estimate-empty">{{ t('estimate.ticket.none') }}</p>
       <div v-if="note" class="ticket" data-testid="estimate-ticket"><NoteCard :note="note" /></div>

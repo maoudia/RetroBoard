@@ -6,6 +6,7 @@ import {
   CAPABILITIES,
   CAPABILITY_COMMANDS,
   type CommandType,
+  newAgenda,
   normalizePolicy,
   PRIVILEGED_COMMANDS,
   PHASE_KINDS,
@@ -62,6 +63,26 @@ describe('phase policy', () => {
         expect(phaseAllows({ kind, policy: {} }, command)).toBe(expected)
       }
     }
+  })
+
+  it('the estimate phase closes writing, editing, grouping, moving, votes and actions to participants, and leaves chat', () => {
+    for (const command of [
+      'note.add',
+      'note.edit',
+      'note.delete',
+      'note.move',
+      'note.group',
+      'vote.add',
+      'action.add',
+    ] as const)
+      expect(phaseAllows('estimate', command), command).toBe(false)
+    const running = { ...newAgenda([{ kind: 'estimate', minutes: 1 }], () => 'p1'), current: 0 }
+    expect(allowedInPhase(running, 'note.add')).toBe(false)
+    expect(allowedInPhase(running, 'chat.post')).toBe(true)
+    for (const c of ['write', 'publish', 'group', 'vote', 'actions', 'freeze'] as const)
+      expect(capabilityOn({ kind: 'estimate' }, c), c).toBe(false)
+    // a facilitator may open one capability for the phase, as for any other
+    expect(phaseAllows({ kind: 'estimate', policy: { write: true } }, 'note.add')).toBe(true)
   })
 
   it('a value equal to the preset is stored as no value', () => {

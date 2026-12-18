@@ -102,6 +102,32 @@ export function newAgenda(
   }
 }
 
+/**
+ * A running agenda may be given one estimate phase right after the current one (change board-estimation-phase, task 2.3): the new list must be the
+ * running one with that phase inserted and nothing else changed. Returns the agenda with the phase in, or null for any other list.
+ */
+export function withEstimatePhase(
+  a: AgendaState,
+  phases: readonly PhaseInput[],
+  newId: () => string,
+): AgendaState | null {
+  const at = a.current + 1
+  const added = phases[at]
+  if (
+    phases.length !== a.phases.length + 1 ||
+    added?.kind !== 'estimate' ||
+    a.phases.some((p) => p.kind === 'estimate')
+  )
+    return null
+  const same = a.phases.every((p, i) => {
+    const q = phases[i < at ? i : i + 1]!
+    return q.kind === p.kind && Math.round(q.minutes * MIN) === p.plannedMs
+  })
+  if (!same) return null
+  const [phase] = newAgenda([added], newId).phases
+  return { ...a, phases: [...a.phases.slice(0, at), phase!, ...a.phases.slice(at)] }
+}
+
 export const agendaRunning = (a: AgendaState | null): a is AgendaState =>
   !!a && a.current >= 0 && a.current < a.phases.length
 

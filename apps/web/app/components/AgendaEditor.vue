@@ -165,6 +165,15 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
           </details>
         </li>
       </ol>
+      <button
+        v-if="!model.phases.some((p) => p.kind === 'estimate')"
+        type="button"
+        class="btn btn-sm"
+        data-testid="agenda-add-estimate"
+        @click="patch({ phases: [...model.phases, { kind: 'estimate', minutes: 40 }] })"
+      >
+        <Icon name="lucide:plus" /> {{ t('agenda.addEstimate') }}
+      </button>
       <p class="muted" data-testid="agenda-total">{{ t('agenda.totalPlanned', { n: total }) }}</p>
       <CheckPill
         :model-value="model.rules"

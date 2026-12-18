@@ -70,6 +70,7 @@ export const enFacilitation: Record<keyof typeof frFacilitation, string> = {
   'agenda.phase.actions': 'Actions',
   'agenda.phase.close': 'Close',
   'agenda.phase.estimate': 'Estimate',
+  'agenda.addEstimate': 'Add an estimate phase',
   'agenda.now': 'Now: {phase}',
   'agenda.notStarted': 'Not started',
   'agenda.ended': 'Agenda finished',

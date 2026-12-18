@@ -56,6 +56,11 @@ export const enEstimation: Record<keyof typeof frEstimation, string> = {
   'estimate.ticket.none': 'Nothing left to estimate: the queue is empty.',
   'estimate.ticket.open': 'Open the vote',
   'estimate.ticket.revote': 'Vote again',
+  'estimate.column': 'Estimate this column',
+  'estimate.leave.title': 'Leave the estimation?',
+  'estimate.leave.message':
+    'A vote is open and has not been revealed. Going on abandons it; the ticket stays in the queue and its vote can be opened again.',
+  'estimate.leave.confirm': 'Leave anyway',
   'estimate.queue.title': 'Up next ({n})',
   'estimate.queue.earlier': 'Earlier',
   'estimate.queue.later': 'Later',
