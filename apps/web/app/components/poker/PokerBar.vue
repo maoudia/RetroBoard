@@ -3,9 +3,24 @@
 // the board puts its equivalent: Invite is the first tool, as Share is on a board. A room shows the round with one status line; the start page and the
 // name step show the name of the page. Language, theme, settings, help and guide links are in the profile dialog of the avatar, as everywhere.
 import { pt } from '~/poker/strings'
+import PokerMore from './PokerMore.vue'
 
 const { t } = useT()
 const chatStore = useChatStore()
+const activityStore = useActivityStore()
+// Under 900 px (a phone, a tablet) there is no room for seven tools: the Summary, Export, the people, the activity feed, chat and Deck move behind one More button.
+const phone = ref(false)
+let query: MediaQueryList | undefined
+const sync = () => (phone.value = !!query?.matches)
+onMounted(() => {
+  query = window.matchMedia('(max-width: 899px)')
+  sync()
+  query.addEventListener('change', sync)
+})
+onBeforeUnmount(() => query?.removeEventListener('change', sync))
+/** Draws its content in place; the same tools sit in the More menu on a phone. */
+const Plain = (_: unknown, { slots }: { slots: { default?: () => unknown } }) => slots.default?.()
+const unread = computed(() => chatStore.unread + activityStore.unread)
 
 /** `status` and `state` make it the bar of a room (the round is the page's heading); without them it is the name of the page. `invite` adds the Invite tool. */
 defineProps<{
@@ -64,55 +79,57 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:list-checks" class="ico" /><span class="label">{{ pt('poker.stories.open') }}</span>
     </button>
-    <button
-      v-if="summary"
-      type="button"
-      class="icon-btn"
-      :aria-label="pt('poker.summary.open')"
-      :title="pt('poker.summary.open')"
-      data-testid="poker-summary-open"
-      @click="emit('summary', $event)"
-    >
-      <Icon name="lucide:sigma" class="ico" /><span class="label">{{ pt('poker.summary.open') }}</span>
-    </button>
-    <button
-      v-if="$props.export"
-      type="button"
-      class="icon-btn wide-only"
-      :aria-label="pt('poker.export.open')"
-      :title="pt('poker.export.open')"
-      data-testid="poker-export-open"
-      @click="emit('export', $event)"
-    >
-      <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
-    </button>
-    <span v-if="participants" class="people wide-only"><ParticipantsMenu /></span>
-    <TimerWidget v-if="timer" class="desk-only" />
-    <ActivityFeed v-if="activity" class="wide-only" />
-    <button
-      v-if="$props.chat"
-      type="button"
-      class="icon-btn wide-only"
-      :aria-pressed="chatStore.open"
-      :aria-label="chatStore.unread ? t('chat.unread', { n: chatStore.unread }) : t('chat.title')"
-      :title="t('chat.title')"
-      data-testid="btn-chat"
-      @click="chatStore.toggle()"
-    >
-      <Icon name="lucide:message-circle" class="ico" /><span class="label">{{ t('chat.title') }}</span> {{ ' '
-      }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
-    </button>
-    <button
-      v-if="deck"
-      type="button"
-      class="icon-btn wide-only"
-      :aria-label="pt('poker.deck.open')"
-      :title="pt('poker.deck.open')"
-      data-testid="poker-deck-open"
-      @click="emit('deck', $event)"
-    >
-      <Icon name="lucide:layers" class="ico" /><span class="label">{{ pt('poker.deck.open') }}</span>
-    </button>
+    <TimerWidget v-if="timer && !phone" class="desk-only" />
+    <component :is="phone ? PokerMore : Plain" :unread="unread">
+      <button
+        v-if="summary"
+        type="button"
+        class="icon-btn"
+        :aria-label="pt('poker.summary.open')"
+        :title="pt('poker.summary.open')"
+        data-testid="poker-summary-open"
+        @click="emit('summary', $event)"
+      >
+        <Icon name="lucide:sigma" class="ico" /><span class="label">{{ pt('poker.summary.open') }}</span>
+      </button>
+      <button
+        v-if="$props.export"
+        type="button"
+        class="icon-btn"
+        :aria-label="pt('poker.export.open')"
+        :title="pt('poker.export.open')"
+        data-testid="poker-export-open"
+        @click="emit('export', $event)"
+      >
+        <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
+      </button>
+      <span v-if="participants" class="people"><ParticipantsMenu /></span>
+      <ActivityFeed v-if="activity" />
+      <button
+        v-if="$props.chat"
+        type="button"
+        class="icon-btn"
+        :aria-pressed="chatStore.open"
+        :aria-label="chatStore.unread ? t('chat.unread', { n: chatStore.unread }) : t('chat.title')"
+        :title="t('chat.title')"
+        data-testid="btn-chat"
+        @click="chatStore.toggle()"
+      >
+        <Icon name="lucide:message-circle" class="ico" /><span class="label">{{ t('chat.title') }}</span> {{ ' '
+        }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
+      </button>
+      <button
+        v-if="deck"
+        type="button"
+        class="icon-btn"
+        :aria-label="pt('poker.deck.open')"
+        :title="pt('poker.deck.open')"
+        data-testid="poker-deck-open"
+        @click="emit('deck', $event)"
+      >
+        <Icon name="lucide:layers" class="ico" /><span class="label">{{ pt('poker.deck.open') }}</span>
+      </button>
+    </component>
     <button
       v-if="roles"
       type="button"
@@ -128,13 +145,7 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-/* Seven tools do not fit a 360 px phone: there Export, Deck and the activity feed are hidden; Export is reached from the summary sheet (and the E key) and Deck from the roles sheet; the overflow menu of task 5.5 replaces this. */
-@media (max-width: 419px) {
-  .wide-only {
-    display: none;
-  }
-}
-/* The timer is the widest tool: from 900 px until the overflow menu of task 5.5 brings it to tablets and phones. */
+/* The timer is the widest tool: from 900 px (the phone's More menu leaves it out). */
 @media (max-width: 899px) {
   .desk-only {
     display: none;
