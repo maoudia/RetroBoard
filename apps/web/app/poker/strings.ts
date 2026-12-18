@@ -324,6 +324,9 @@ export const pokerFr = {
   'poker.retro.empty': 'Ce tableau n’a rien à estimer, ou il n’a pas pu être lu ici.',
   'poker.retro.actions': 'Actions ouvertes',
   'poker.retro.add': 'Ajouter {n} à la liste',
+  'poker.durability.propose':
+    'Seul ce navigateur garde cette salle, et il peut la vider. Enregistre un fichier pour en garder une copie.',
+  'poker.durability.save': 'Enregistrer',
   'poker.jira.title': 'Reporter dans Jira',
   'poker.jira.hint':
     'Estimations des stories qui ont une clé, sous le champ « {field} ». Collez le tableau dans Jira, ou importez le CSV.',
@@ -686,6 +689,8 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.retro.empty': 'This board has nothing to estimate, or it could not be read here.',
   'poker.retro.actions': 'Open actions',
   'poker.retro.add': 'Add {n} to the list',
+  'poker.durability.propose': 'Only this browser holds this room, and it may clear it. Save a file to keep a copy.',
+  'poker.durability.save': 'Save file',
   'poker.jira.title': 'Back to Jira',
   'poker.jira.hint':
     'Estimates of the stories that have a key, under the field "{field}". Paste the table into Jira, or import the CSV.',
