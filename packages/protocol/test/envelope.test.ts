@@ -8,6 +8,7 @@ import {
   parseRelayFrame,
   parseSignedEvent,
 } from '../src'
+import { ESTIMATION_COMMAND_TAGS } from '../src/estimation'
 import { POKER_COMMAND_TAGS } from '../src/poker'
 
 const env = {
@@ -712,6 +713,78 @@ describe('note.approve on the wire', () => {
         sig,
         body: { t: 'cmd', cmd: { t: 'note.approve' }, name: null, showName: false },
       }),
+    ).toBeNull()
+  })
+})
+
+describe('the estimation phase of a board (ADR-0046)', () => {
+  const sealed = 's'.repeat(134)
+  const signed = (body: unknown) => ({ id: env.id, at: 1_000, author: key, body, sig: 'S'.repeat(86) })
+
+  it('reads every command of the phase and refuses a known command that does not fit', () => {
+    expect([...ESTIMATION_COMMAND_TAGS].sort()).toEqual(
+      [
+        'estimate.clear',
+        'estimate.decide',
+        'estimate.set',
+        'deck.style',
+        'item.flag',
+        'queue.add',
+        'queue.move',
+        'queue.pick',
+        'queue.set',
+        'queue.skip',
+        'round.reveal',
+        'round.start',
+        'seat.join',
+        'settings.update',
+        'vote.seal',
+      ].sort(),
+    )
+    const cmds = [
+      { t: 'round.start', round: 'r1', pub: 'p', item: 'note0001' },
+      { t: 'queue.set', items: ['note0001'], sources: ['col00001'], deck: ['1', '2'] },
+      { t: 'item.flag', item: 'note0001', flag: null },
+      { t: 'estimate.set', item: 'note0001', card: '5', source: 'import' },
+      { t: 'vote.seal', round: 'r1', sealed },
+    ]
+    for (const cmd of cmds)
+      expect(parseEventOrUnknown(signed({ t: 'estimation', cmd })), cmd.t).toMatchObject({ kind: 'known' })
+    for (const cmd of [
+      { t: 'round.start', round: 'r1', pub: 'p' },
+      { t: 'queue.set', items: 'note0001', sources: [] },
+      { t: 'item.flag', item: 'note0001', flag: 'later' },
+      { t: 'estimate.set', item: 'note0001', card: '5', source: 'round' },
+    ])
+      expect(parseEventOrUnknown(signed({ t: 'estimation', cmd })), cmd.t).toBeNull()
+  })
+
+  it('keeps a command of a newer version as unknown, so an older client passes it on', () => {
+    const body = { t: 'estimation', cmd: { t: 'story.add', id: 'a', title: 'a' } }
+    expect(parseEventOrUnknown(signed(body))).toEqual({ kind: 'unknown', event: signed(body) })
+  })
+
+  it('keeps an agenda with a phase kind it does not know as unknown, not as invalid', () => {
+    const agenda = (kind: string, minutes = 5) =>
+      signed({
+        t: 'cmd',
+        cmd: {
+          t: 'agenda.set',
+          phases: [
+            { kind: 'write', minutes: 5 },
+            { kind, minutes },
+          ],
+        },
+        name: null,
+        showName: false,
+      })
+    expect(parseEventOrUnknown(agenda('estimate'))).toMatchObject({ kind: 'known' })
+    expect(parseEventOrUnknown(agenda('refine'))).toEqual({ kind: 'unknown', event: agenda('refine') })
+    // another fault stays a fault: a bad number of minutes, a kind that is no string
+    expect(parseEventOrUnknown(agenda('refine', 0))).toBeNull()
+    expect(parseEventOrUnknown(agenda(5 as unknown as string))).toBeNull()
+    expect(
+      parseEventOrUnknown(signed({ t: 'cmd', cmd: { t: 'agenda.set', phases: 'x' }, name: null, showName: false })),
     ).toBeNull()
   })
 })

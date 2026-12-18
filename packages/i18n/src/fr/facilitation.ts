@@ -68,6 +68,7 @@ export const frFacilitation = {
   'agenda.phase.rank': 'Classement',
   'agenda.phase.actions': 'Actions',
   'agenda.phase.close': 'Clôture',
+  'agenda.phase.estimate': 'Estimation',
   'agenda.now': 'Maintenant : {phase}',
   'agenda.notStarted': 'Pas commencé',
   'agenda.ended': 'Déroulé terminé',

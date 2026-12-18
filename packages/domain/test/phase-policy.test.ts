@@ -49,6 +49,7 @@ const OLD: Record<PhaseKind, CommandType[]> = {
   rank: ['action.add'],
   actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
   close: ['roti.set'],
+  estimate: [],
 }
 
 describe('phase policy', () => {

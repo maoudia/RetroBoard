@@ -10,6 +10,7 @@ import {
   MAX_REVEAL_ITEMS,
   NOTE_COLOR_EXTENDED,
   NOTE_TEXT_MIN,
+  PHASE_KINDS,
   TALK_BUDGET_MAX_S,
   TALK_BUDGET_MIN_S,
 } from '@retroboard/domain'
@@ -265,7 +266,7 @@ export const CommandSchema = v.variant('t', [
     phases: v.pipe(
       v.array(
         v.object({
-          kind: v.picklist(['checkin', 'review', 'write', 'group', 'vote', 'rank', 'actions', 'close']),
+          kind: v.picklist(PHASE_KINDS),
           minutes: v.pipe(v.number(), v.minValue(1), v.maxValue(LIMITS.maxPhaseMinutes)),
           policy: v.optional(PhasePolicyShape),
         }),

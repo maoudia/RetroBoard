@@ -25,6 +25,15 @@ import {
   type PokerState,
   reducePoker,
 } from '../estimation/poker'
+import {
+  type EstimationCommand,
+  type EstimationState,
+  emptyEstimation,
+  estimationRunning,
+  isEstimationPrivileged,
+  pruneEstimation,
+  reduceEstimation,
+} from '../estimation/estimation'
 import { ROOM_ID_RE, isHybridId, isIdentityKey } from './keyring'
 import {
   type AgentExtendBody,
@@ -39,7 +48,7 @@ import {
  * Version of the fold rules. A signed snapshot carries the ledger a fold produced: a joiner only trusts one made with its own
  * rules, so bump this whenever a change alters what folding the same events yields (ADR-0037).
  */
-export const LEDGER_VERSION = 2
+export const LEDGER_VERSION = 3
 
 /** The kind of room is written once, in the genesis: absent means a board, `poker` a Scrum Poker room (ADR-0042). It travels inside the encrypted payload. */
 export type RoomKind = 'poker'
@@ -111,6 +120,11 @@ export interface PokerBody {
   readonly t: 'poker'
   readonly cmd: PokerCommand
 }
+/** A command of the estimation phase of a board (change board-estimation-phase, ADR-0046): only a board whose running phase is `estimate` folds it. */
+export interface EstimationBody {
+  readonly t: 'estimation'
+  readonly cmd: EstimationCommand
+}
 export type EventBody =
   | GenesisBody
   | CommandBody
@@ -119,6 +133,7 @@ export type EventBody =
   | SelfNameBody
   | KindBody
   | PokerBody
+  | EstimationBody
   | AgentInviteBody
   | AgentRevokeBody
   | AgentExtendBody
@@ -157,6 +172,8 @@ export interface Ledger {
   readonly kind?: RoomKind
   /** The state of a poker room (kind `poker`); the `board` of such a ledger stays empty. */
   readonly poker?: PokerState
+  /** The estimation of a board (change board-estimation-phase): absent until a facilitator starts the phase, and on every other board it stays so. */
+  readonly estimation?: EstimationState
   /** Agent invitations by the agent's key (change retro-mcp-and-agent-sessions). Absent until the first one. */
   readonly agents?: Readonly<Record<string, AgentGrant>>
   /** Set by a genesis that names a cap on participants (change board-creation-v2). */
@@ -258,6 +275,7 @@ export const ROOM_TOOLS: ReadonlySet<string> = new Set([
 /** Genesis and role changes are always privileged; commands depend on their type. */
 export const isPrivileged = (body: EventBody): boolean => {
   if (body.t === 'cmd') return PRIVILEGED_COMMANDS.has(body.cmd.t)
+  if (body.t === 'estimation') return isEstimationPrivileged(body.cmd.t)
   return body.t === 'poker'
     ? POKER_PRIVILEGED.has(body.cmd.t)
     : body.t !== 'participant.self' && body.t !== 'participant.kind'
@@ -286,6 +304,7 @@ const isRoleChange = (
   body.t !== 'participant.self' &&
   body.t !== 'participant.kind' &&
   body.t !== 'poker' &&
+  body.t !== 'estimation' &&
   // Stryker disable next-line ConditionalExpression,StringLiteral: the floor branch of the fold returns before this guard is asked, so the exclusion only narrows the type
   body.t !== 'crypto.floor'
 
@@ -406,6 +425,10 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     (body.t === 'poker' || (body.t === 'cmd' && !ROOM_TOOLS.has(body.cmd.t)))
   )
     return ignore(ledger, 'forbidden')
+  // The estimation is folded by a board while its running phase is an estimation phase, and by nothing else: a poker room, a board in another phase and a board
+  // with no agenda ignore it, identically on every replica (ADR-0046).
+  if (body.t === 'estimation' && (ledger.kind === 'poker' || !estimationRunning(ledger.board.agenda)))
+    return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
   if (ledger.board.settings.destroyed) return ignore(ledger, 'closed')
   if (body.t === 'crypto.floor') {
@@ -427,6 +450,9 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     if (!isIdentityKey(body.key)) return ignore(ledger, 'invalid')
     // A takeover is the facilitator link at work: signed by the capability key, never by a co-facilitator's session key.
     if (body.t === 'role.claim' && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
+  } else if (body.t === 'estimation' && isEstimationPrivileged(body.cmd.t) && !ledger.facilitators.includes(author)) {
+    // A reveal belongs to the device that holds the round's key, so "Everyone facilitates" does not reach the estimation: facilitators run it, everyone plays.
+    return ignore(ledger, 'not-facilitator')
   } else if (
     body.t === 'cmd' &&
     (body.cmd.t === 'board.destroy' || body.cmd.t === 'note.approve' || holdsSealedBallot(body.cmd)) &&
@@ -537,6 +563,16 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       const out = reducePoker(ledger.poker!, body.cmd, { key: author, moderator: steers(ledger, author), at: event.at })
       return out.ok ? applied(ledger, { poker: out.state }) : ignore(ledger, 'invalid')
     }
+    case 'estimation': {
+      const exists = (id: string) => id in ledger.board.notes
+      const out = reduceEstimation(
+        ledger.estimation ?? emptyEstimation(),
+        body.cmd,
+        { key: author, facilitator: ledger.facilitators.includes(author), at: event.at },
+        exists,
+      )
+      return out.ok ? applied(ledger, { estimation: out.state }) : ignore(ledger, 'invalid')
+    }
     case 'participant.kind': {
       const keys = (ledger.agentKeys ?? []).filter((k) => k !== author)
       return applied(ledger, { agentKeys: body.kind === 'agent' ? [...keys, author] : keys })
@@ -561,6 +597,8 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       const mine = ledger.agents?.[author]
       return applied(ledger, {
         board: out.state,
+        // A deleted note leaves the queue.
+        ...(ledger.estimation ? { estimation: pruneEstimation(ledger.estimation, (id) => id in out.state.notes) } : {}),
         ...(mine && added ? { agents: { ...ledger.agents, [author]: { ...mine, used: mine.used + added } } } : {}),
       })
     }
