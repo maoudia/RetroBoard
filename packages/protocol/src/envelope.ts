@@ -100,7 +100,9 @@ const EventBodySchema = v.variant('t', [
     maxParticipants: v.optional(
       v.pipe(v.number(), v.integer(), v.minValue(MIN_PARTICIPANTS), v.maxValue(LIMITS.maxConnections)),
     ),
+    sig: v.optional(v.picklist([2, 3])),
   }),
+  v.strictObject({ t: v.literal('crypto.floor'), level: v.picklist([2, 3]) }),
   v.strictObject({ t: v.literal('cmd'), cmd: CommandSchema, name: Name, showName: v.boolean() }),
   v.strictObject({
     t: v.picklist([

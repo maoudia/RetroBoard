@@ -160,6 +160,8 @@ describe('a board whose participants are hybrid too', () => {
     bob.note('by bob')
     expect(await world.until(() => world.converged() && bob.notes.length === 2)).toBe(true)
     expect(bob.notes).toEqual(['by alice', 'by bob'])
+    // The genesis declared the profile, and a participant reads it from the board, not from the link.
+    expect(bob.snapshot?.floor).toBe(3)
   })
 })
 
@@ -186,6 +188,7 @@ describe('a board whose facilitator is hybrid', () => {
     const rows = [...(bob.replica.rows.get(world.roomId)?.values() ?? [])]
     expect(rows.length).toBeGreaterThan(2)
     expect(bob.notes).toEqual(['by alice', 'by bob'])
+    expect(bob.snapshot?.floor).toBe(2)
   })
 
   it('shows nothing to a participant of an s=2 link when the genesis was signed classically', async () => {
@@ -198,6 +201,7 @@ describe('a board whose facilitator is hybrid', () => {
     // A control: someone with the same classical link sees the board and the note.
     const carol = await classicWorld.join('carol')
     expect(await classicWorld.until(() => carol.notes.length === 1)).toBe(true)
+    expect(carol.snapshot?.floor).toBeUndefined()
     // ...is not a board for someone whose link demands a hybrid facilitator.
     classicWorld.sig = 2
     const bob: Peer = await classicWorld.join('bob')

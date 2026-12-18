@@ -285,6 +285,7 @@ export class EncryptedRelayTransport extends TransportCommands implements BoardT
         { ...ledger.selfNames, ...ledger.names },
       ),
       ...this.agentSessions(),
+      ...(ledger.floor ? { floor: ledger.floor } : {}),
       access,
     })
   }

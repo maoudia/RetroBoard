@@ -155,6 +155,20 @@ describe('board file and v2 payload details', () => {
     expect(parsePresence({ ...base, conn: 'no' })).toBeNull()
   })
 
+  it('accepts a genesis that declares a signature profile of 2 or 3 and the crypto.floor event of those levels, and nothing else', async () => {
+    const { parseSignedEvent } = await import('../src')
+    const hybrid = `Ag${'a'.repeat(42)}`
+    const wrap = (body: unknown) => ({ id: env.id, at: 1, author: hybrid, sig: 'A'.repeat(86), body })
+    const genesis = { t: 'genesis', roomId: env.room, facilitatorKey: hybrid }
+    for (const sig of [2, 3]) expect(parseSignedEvent(wrap({ ...genesis, sig }))).not.toBeNull()
+    expect(parseSignedEvent(wrap(genesis))).not.toBeNull()
+    for (const sig of [0, 1, 4, '3', null]) expect(parseSignedEvent(wrap({ ...genesis, sig }))).toBeNull()
+    for (const level of [2, 3]) expect(parseSignedEvent(wrap({ t: 'crypto.floor', level }))).not.toBeNull()
+    for (const level of [0, 1, 4, '3', undefined])
+      expect(parseSignedEvent(wrap({ t: 'crypto.floor', level }))).toBeNull()
+    expect(parseSignedEvent(wrap({ t: 'crypto.floor', level: 3, extra: 1 }))).toBeNull()
+  })
+
   it.each([
     'role.delegate',
     'role.revoke',

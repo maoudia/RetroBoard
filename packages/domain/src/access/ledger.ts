@@ -25,7 +25,7 @@ import {
   type PokerState,
   reducePoker,
 } from '../estimation/poker'
-import { ROOM_ID_RE, isIdentityKey } from './keyring'
+import { ROOM_ID_RE, isHybridId, isIdentityKey } from './keyring'
 import {
   type AgentExtendBody,
   type AgentGrant,
@@ -50,6 +50,18 @@ export interface GenesisBody {
   readonly kind?: RoomKind
   /** Most participants the facilitator allows (change board-creation-v2): the relay enforces it at admission, the peers again from here. Absent: the relay's own cap. */
   readonly maxParticipants?: number
+  /**
+   * The signature profile the board declares (change post-quantum-encryption, task 2.6): 2 when its facilitator signs with a hybrid identity, 3 when every
+   * participant does too (ADR-0053). Only a genesis whose facilitator is a hybrid identity may declare one. Absent: nothing is declared.
+   */
+  readonly sig?: SignatureFloor
+}
+/** The weakest signature profile a board accepts: 2 hybrid facilitator, 3 hybrid facilitator and participants. */
+export type SignatureFloor = 2 | 3
+/** Raises the floor of the board (facilitator only). A lower or equal one is ignored by every replica, so the floor only rises. */
+export interface FloorBody {
+  readonly t: 'crypto.floor'
+  readonly level: SignatureFloor
 }
 export interface CommandBody {
   readonly t: 'cmd'
@@ -110,6 +122,7 @@ export type EventBody =
   | AgentInviteBody
   | AgentRevokeBody
   | AgentExtendBody
+  | FloorBody
 
 export interface VerifiedEvent {
   /** Globally unique, sortable (ULID). Seeds deterministic ids created by this event. */
@@ -148,6 +161,8 @@ export interface Ledger {
   readonly agents?: Readonly<Record<string, AgentGrant>>
   /** Set by a genesis that names a cap on participants (change board-creation-v2). */
   readonly maxParticipants?: number
+  /** The signature profile the genesis declared, raised by `crypto.floor` events and never lowered. Absent: none declared. */
+  readonly floor?: SignatureFloor
   readonly applied: number
   /** Clocks of each author's recent accepted events (rate limit window). */
   readonly recent: Readonly<Record<string, readonly number[]>>
@@ -246,7 +261,12 @@ const setsOpenFacilitation = (cmd: Command): boolean =>
 const isRoleChange = (
   body: Exclude<EventBody, { t: 'genesis' }>,
 ): body is RoleBody | RenameBody | AgentInviteBody | AgentRevokeBody | AgentExtendBody =>
-  body.t !== 'cmd' && body.t !== 'participant.self' && body.t !== 'participant.kind' && body.t !== 'poker'
+  body.t !== 'cmd' &&
+  body.t !== 'participant.self' &&
+  body.t !== 'participant.kind' &&
+  body.t !== 'poker' &&
+  // Stryker disable next-line ConditionalExpression,StringLiteral: the floor branch of the fold returns before this guard is asked, so the exclusion only narrows the type
+  body.t !== 'crypto.floor'
 
 /**
  * Who steers: on a board every facilitator and co-facilitator. In a poker room the `lead` and the people it delegated to; the creator's own key, once it handed the
@@ -337,7 +357,8 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       ROOM_ID_RE.test(body.roomId) &&
       isIdentityKey(body.facilitatorKey) &&
       author === body.facilitatorKey &&
-      (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants))
+      (body.maxParticipants === undefined || isParticipantCap(body.maxParticipants)) &&
+      (body.sig === undefined || ((body.sig === 2 || body.sig === 3) && isHybridId(body.facilitatorKey)))
     if (!valid) return ignore(ledger, 'bad-genesis')
     return applied(ledger, {
       facilitatorKey: author,
@@ -345,6 +366,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
       facilitators: [author],
       ...(body.kind === 'poker' ? { kind: 'poker' as const, poker: emptyPoker() } : {}),
       ...(body.maxParticipants !== undefined ? { maxParticipants: body.maxParticipants } : {}),
+      ...(body.sig !== undefined ? { floor: body.sig } : {}),
     })
   }
   if (ledger.facilitatorKey === null) return ignore(ledger, 'no-genesis')
@@ -361,6 +383,17 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
   if (ledger.board.settings.destroyed) return ignore(ledger, 'closed')
+  if (body.t === 'crypto.floor') {
+    // The lead or the root key raises the floor; it needs a hybrid root to stand on, and it never goes down or stays.
+    if (author !== ledger.lead && author !== ledger.facilitatorKey) return ignore(ledger, 'not-facilitator')
+    if (
+      (body.level !== 2 && body.level !== 3) ||
+      body.level <= (ledger.floor ?? 0) ||
+      !isHybridId(ledger.facilitatorKey)
+    )
+      return ignore(ledger, 'invalid')
+    return applied(ledger, { floor: body.level })
+  }
   if (isRoleChange(body)) {
     // Agent invitations are steered by any facilitator, role changes only by the lead or the root key.
     const agentBody = body.t === 'agent.invite' || body.t === 'agent.revoke' || body.t === 'agent.extend'

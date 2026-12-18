@@ -241,7 +241,7 @@ export const enLanding: Record<keyof typeof frLanding, string> = {
   'landing.pq.relay.p': 'No readable content and no key ever reaches the server, and nothing is stored.',
   'landing.pq.limits.h': 'Honest about the limits',
   'landing.pq.limits.p':
-    'Signatures that prove who wrote what are classical for now, and boards made before this release keep their earlier keys.',
+    'On boards made since this release, who wrote what is signed with a classical and a post-quantum algorithm together. Poker rooms stay classical for now, and boards made before keep their earlier keys.',
   'landing.pq.more': 'Read the security details',
   'security.nav': 'Security',
 }
