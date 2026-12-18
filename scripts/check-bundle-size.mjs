@@ -126,6 +126,7 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (board-estimation-phase 2.1 to 2.4): entry raised from 353.9 to 354.7 kB and total from 606.6 to 610.4 kB (354.6 and 610.3 measured) for the queue panel and its rows, the exits of a revealed round, the leave confirmation, the agenda entry points (the estimate phase in the editor, "Estimate this column", the ticket count in the stepper) and their fr/en strings.
 // 2026-12-18 (poker-in-retroboard 8.1): total raised from 610.4 to 610.5 kB (610.5 measured on CI) for the room's save-a-file proposal (`usePokerDurability` and its two strings); the entry does not grow.
 // 2026-12-18 (board-estimation-phase 4.1 to 4.3): total raised from 610.5 to 610.8 kB (610.7 measured) for the phase view on every screen (queue sheet, bar).
+// 2026-12-18 (poker-in-retroboard 8.2): total raised from 610.5 to 610.7 kB (610.7 measured) for the sync shield in the room's bar; the entry does not grow.
 const BUDGET = { entryKb: 354.7, totalKb: 610.8 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:

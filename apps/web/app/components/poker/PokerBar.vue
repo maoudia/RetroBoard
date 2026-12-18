@@ -81,6 +81,7 @@ const emit = defineEmits<{
     </button>
     <TimerWidget v-if="timer && !phone" class="desk-only" />
     <component :is="phone ? PokerMore : Plain" :unread="unread">
+      <SyncShield v-if="status !== undefined" />
       <button
         v-if="summary"
         type="button"

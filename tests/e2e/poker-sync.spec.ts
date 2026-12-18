@@ -149,3 +149,14 @@ test('a poker room syncs through the vault: the second computer lists it and ope
   await ctxA.close()
   await ctxB.close()
 })
+
+test('the room has the sync shield of the product in its bar', async ({ page }) => {
+  await page.goto('/poker')
+  await page.getByTestId('poker-start-action').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
+  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  const shield = page.getByTestId('sync-shield')
+  await expect(shield).toBeVisible()
+  await expect(shield).toHaveAccessibleName(/./)
+})
