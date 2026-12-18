@@ -1384,7 +1384,8 @@ test('the reveal flips every card in 280 ms, all within 60 ms of each other, non
     Math.max(...run.seen.map((f) => f.start + f.delay + f.duration)) - Math.min(...starts),
     'every flip is over 400 ms after the reveal',
   ).toBeLessThan(400)
-  expect(run.lastRunning - run.first, 'none is running 400 ms after the first').toBeLessThan(400)
+  // Observed by a sampler on the page's frames: a loaded CI runner delays a frame by tens of ms, so only this sampled bound has slack (the exact bounds above are the contract).
+  expect(run.lastRunning - run.first, 'none is running 500 ms after the first').toBeLessThan(500)
 
   // Reduced motion, from the system: a new round, the same reveal, no transition at all and the faces are there at once.
   await page.getByTestId('poker-next').click()
