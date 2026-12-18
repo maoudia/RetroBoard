@@ -150,9 +150,9 @@ describe('bounds, exactly', () => {
     expect(init([])).toBeNull()
   })
 
-  it('takes ciphertext up to the size of a message in base64url, and not one character more', () => {
-    expect(parseEnvelope({ ...env, ct: 'a'.repeat(32_768) })).toBeTruthy()
-    expect(parseEnvelope({ ...env, ct: 'a'.repeat(32_769) })).toBeNull()
+  it('takes ciphertext up to the size of a message and a hybrid proof in base64url, and not one character more', () => {
+    expect(parseEnvelope({ ...env, ct: 'a'.repeat(46_422) })).toBeTruthy()
+    expect(parseEnvelope({ ...env, ct: 'a'.repeat(46_423) })).toBeNull()
   })
 
   it('takes a real calendar date only', () => {

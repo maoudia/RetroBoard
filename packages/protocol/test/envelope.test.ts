@@ -32,7 +32,7 @@ describe('envelope v2', () => {
     { ...env, hlc: -1 },
     { ...env, hlc: 1.5 },
     { ...env, ct: 'not base64!' },
-    { ...env, ct: 'a'.repeat(40_000) },
+    { ...env, ct: 'a'.repeat(50_000) },
     { ...env, extra: 'plaintext leak' },
   ])('rejects %j', (bad) => {
     expect(parseEnvelope(bad)).toBeNull()
@@ -241,7 +241,7 @@ describe('board file and v2 payload details', () => {
       parseRelayFrame({ t: 'env', envs: Array.from({ length: MAX_ENVELOPES_PER_MESSAGE + 1 }, () => env) }),
     ).toBeNull()
     expect(parseRelayFrame({ t: 'eph', env })).not.toBeNull()
-    expect([MAX_FRAME_BYTES, RELAY_BUFFER, RELAY_BUFFER_BYTES]).toEqual([256 * 1024, 2_000, 4 * 1024 * 1024])
+    expect([MAX_FRAME_BYTES, RELAY_BUFFER, RELAY_BUFFER_BYTES]).toEqual([256 * 1024, 2_000, 16 * 1024 * 1024])
   })
 })
 

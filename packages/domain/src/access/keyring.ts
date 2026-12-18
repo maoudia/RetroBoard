@@ -41,10 +41,16 @@ export const isSealKey = (s: string): boolean => KEY_RE.test(s) || BUNDLE_RE.tes
  */
 export const HYBRID_ID_RE = /^A[g-v][A-Za-z0-9_-]{42}$/
 export const isHybridId = (s: string): boolean => HYBRID_ID_RE.test(s)
-/** Who signed something: a classical 43-character key or a hybrid identity. */
-export const isIdentityKey = (s: string): boolean => KEY_RE.test(s) || HYBRID_ID_RE.test(s)
+/** The identity of an event signer on a board that signs events hybrid (ADR-0053): the same shape, another prefix byte. */
+export const EVENT_ID_RE_HYBRID = /^A[w-z0-9_-][A-Za-z0-9_-]{42}$/
+export const isEventSignerId = (s: string): boolean => EVENT_ID_RE_HYBRID.test(s)
+/** Who signed something: a classical 43-character key or a hybrid identity (facilitator authority or event signer). */
+export const isIdentityKey = (s: string): boolean =>
+  KEY_RE.test(s) || HYBRID_ID_RE.test(s) || EVENT_ID_RE_HYBRID.test(s)
 /** Characters of a hybrid signature proof in base64url (7,251 bytes: Ed25519 key, ML-DSA-87 key and signature). */
 export const HYBRID_PROOF_CHARS = 9668
+/** The same for an event signer (5,293 bytes: Ed25519 key, ML-DSA-65 key and signature). */
+export const HYBRID_EVENT_PROOF_CHARS = 7058
 const isSecret = (s: string): boolean => KEY_RE.test(s) || SECRET128_RE.test(s)
 const COMPACT_RE = /^[A-Za-z0-9_-]+$/
 
@@ -69,10 +75,10 @@ export interface KeyRing {
    */
   readonly pq?: true
   /**
-   * 2 for a post-quantum board whose facilitator signs with a hybrid identity (`&s=2`, change post-quantum-encryption, group 2): the genesis
+   * 3 for a post-quantum board whose participants sign their events hybrid too (`&s=3`, ADR-0053). 2 for a post-quantum board whose facilitator signs with a hybrid identity (`&s=2`, change post-quantum-encryption, group 2): the genesis
    * must name a hybrid facilitator and a classical one is refused. Absent: the facilitator signs with Ed25519, as on every earlier board.
    */
-  readonly sig?: 2
+  readonly sig?: 2 | 3
 }
 
 /** The room id events of this ring are signed for and verified against. */
@@ -202,7 +208,7 @@ export function parseInvite(
     for (const name of fields.keys()) if (!['q', 'p', 'm', 'd', 's'].includes(name)) return null
     // `s` names the signature profile of the facilitator; a value this version does not know is refused, never read as the classical one.
     const s = fields.get('s')
-    if (s !== undefined && s !== '2') return null
+    if (s !== undefined && s !== '2' && s !== '3') return null
     // 65: participant; 108: facilitator with a 256-bit secret; 87: facilitator of an upgraded board, whose secret is 128-bit.
     if (!COMPACT_RE.test(post) || ![65, 87, 108].includes(post.length)) return null
     const facilitatorSecret = post.slice(65)
@@ -213,7 +219,7 @@ export function parseInvite(
         roomKey: post.slice(22, 65),
         ...(facilitatorSecret ? { facilitatorSecret } : {}),
         pq: true,
-        ...(s ? { sig: 2 as const } : {}),
+        ...(s ? { sig: s === '3' ? (3 as const) : (2 as const) } : {}),
         ...passcode,
         ...cap,
         ...domain,

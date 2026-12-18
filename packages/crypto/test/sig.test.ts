@@ -1,7 +1,10 @@
 import { createHash, createPublicKey, verify as osslVerify } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  EVENT_PROOF_BYTES,
+  EVENT_SIG_CONTEXT,
   hybridSigningKeys,
+  isEventId,
   isHybridId,
   mlDsaSelfTest,
   proofBytes,
@@ -218,5 +221,93 @@ describe('the self-test checks a tampered message under the same context', () =>
       { message: 'rb/self-test', context: SIG_CONTEXT },
       { message: 'rb/self-tesT', context: SIG_CONTEXT },
     ])
+  })
+})
+
+describe('the event profile (ADR-0053: Ed25519 and ML-DSA-65)', () => {
+  const sizes = { ed: 32, pub: 1952, sig: 3309 }
+  it('has its own identity prefix, shaped like no other identity', async () => {
+    const e = await hybridSigningKeys(seed, 'event')
+    const r = await hybridSigningKeys(seed, 'root')
+    expect(e.id).toHaveLength(44)
+    expect(isEventId(e.id)).toBe(true)
+    expect(isHybridId(e.id)).toBe(false)
+    expect(isEventId(r.id)).toBe(false)
+    expect(e.id).not.toBe(r.id)
+    expect(Buffer.from(e.id, 'base64url')[0]).toBe(3)
+    expect(Buffer.from(e.id, 'base64url').subarray(1)).toEqual(
+      createHash('sha384').update(e.edPublic).update(e.dsaPublic).digest().subarray(0, 32),
+    )
+    for (const bad of ['', 'A'.repeat(43), 'Ag' + 'A'.repeat(42), `${e.id}A`, `${e.id.slice(0, 43)}!`]) {
+      expect(isEventId(bad)).toBe(false)
+    }
+  })
+  it('signs and verifies with both halves and the sizes the schemas are built from', async () => {
+    const k = await hybridSigningKeys(seed, 'event')
+    const { signature, proof } = await signHybrid(k, message)
+    expect(signature).toHaveLength(64)
+    expect(proof).toHaveLength(sizes.ed + sizes.pub + sizes.sig)
+    expect(proof).toHaveLength(EVENT_PROOF_BYTES)
+    expect(await verifyHybrid(k.id, signature, proof, message)).toBe(true)
+  })
+  it('needs both halves, the same message and the same identity', async () => {
+    const k = await hybridSigningKeys(seed, 'event')
+    const { signature, proof } = await signHybrid(k, message)
+    expect(await verifyHybrid(k.id, flipAt(signature, 3), proof, message)).toBe(false)
+    expect(await verifyHybrid(k.id, signature, flipAt(proof, EVENT_PROOF_BYTES - 5), message)).toBe(false)
+    expect(await verifyHybrid(k.id, signature, flipAt(proof, 40), message)).toBe(false)
+    expect(await verifyHybrid(k.id, signature, proof, utf8('another'))).toBe(false)
+    const other = await hybridSigningKeys(
+      Uint8Array.from(seed, (v) => v ^ 1),
+      'event',
+    )
+    expect(await verifyHybrid(other.id, signature, proof, message)).toBe(false)
+    expect(await verifyHybrid(k.id, signature, proof.slice(0, -1), message)).toBe(false)
+  })
+  it('does not verify as the other profile, nor the other way round', async () => {
+    const e = await hybridSigningKeys(seed, 'event')
+    const r = await hybridSigningKeys(seed, 'root')
+    const es = await signHybrid(e, message)
+    const rs = await signHybrid(r, message)
+    expect(await verifyHybrid(r.id, es.signature, es.proof, message)).toBe(false)
+    expect(await verifyHybrid(e.id, rs.signature, rs.proof, message)).toBe(false)
+  })
+  it('signs under its own domain string: the Ed25519 half covers it, and the ML-DSA seed is the HKDF of its own label', async () => {
+    const k = await hybridSigningKeys(seed, 'event')
+    const { signature } = await signHybrid(k, message)
+    expect(EVENT_SIG_CONTEXT).toBe('rb/sig/pq1/event')
+    expect(await verify(k.edPublic, signature, utf8(`${EVENT_SIG_CONTEXT}\nrb/event/v1\nroom\n{}`))).toBe(true)
+    expect(await verify(k.edPublic, signature, utf8(`${SIG_CONTEXT}\nrb/event/v1\nroom\n{}`))).toBe(false)
+    const { hkdf384 } = await import('../src')
+    const { ml_dsa65 } = await import('@noble/post-quantum/ml-dsa.js')
+    const expected = ml_dsa65.keygen(await hkdf384(seed, new Uint8Array(), utf8('rb/sig/pq1/mldsa65'), 32)).publicKey
+    expect(Buffer.from(k.dsaPublic)).toEqual(Buffer.from(expected))
+  })
+  it('is what an independent implementation (OpenSSL) accepts', async () => {
+    const k = await hybridSigningKeys(seed, 'event')
+    const { proof } = await signHybrid(k, message)
+    const spki = createPublicKey({
+      key: Buffer.from(k.dsaPublic),
+      format: 'raw-public',
+      asymmetricKeyType: 'ml-dsa-65',
+    } as never)
+    const signed = Buffer.concat([Buffer.from(`${EVENT_SIG_CONTEXT}\n`), Buffer.from(message)])
+    expect(
+      osslVerify(
+        null,
+        signed,
+        { key: spki, context: Buffer.from(EVENT_SIG_CONTEXT) } as never,
+        Buffer.from(proof.subarray(32 + 1952)),
+      ),
+    ).toBe(true)
+  })
+  it('its known-answer self-test passes with the library and fails for a backend that gives another key', async () => {
+    expect(await mlDsaSelfTest('event')).toBe(true)
+    const real = (await import('@noble/post-quantum/ml-dsa.js')).ml_dsa65
+    useMlDsa({ ...real, keygen: () => real.keygen(Uint8Array.from({ length: 32 }, (_, i) => i + 1)) } as never, 'event')
+    expect(await mlDsaSelfTest('event')).toBe(false)
+    await expect(hybridSigningKeys(seed, 'event')).rejects.toThrow('post-quantum self-test failed')
+    useMlDsa(null, 'event')
+    expect(await mlDsaSelfTest('event')).toBe(true)
   })
 })

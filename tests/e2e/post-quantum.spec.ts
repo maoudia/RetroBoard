@@ -8,7 +8,7 @@ test('a new board has a post-quantum link and its shield says so; a board of an 
   browser,
 }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', keepShare: true })
-  expect(new URL(page.url()).hash).toMatch(/^#q=[A-Za-z0-9_-]{108}&s=2$/)
+  expect(new URL(page.url()).hash).toMatch(/^#q=[A-Za-z0-9_-]{108}&s=3$/)
   await page.keyboard.press('Escape')
   const shield = page.getByTestId('encryption-badge')
   await expect(shield).toHaveAttribute('data-state', 'pq')

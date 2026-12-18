@@ -85,7 +85,7 @@ Security and privacy note (relay and third parties): the relay sees the same fie
 | Presence key | `xkey` (43 chars, X25519) | `kid` (43 chars) plus `bundle` (about 2.2 KB, once) | field | `xkey` absent: old peers cannot be handed anything on a `q` board, by design |
 | Sealed hand-off blob | `ephPub|nonce|ct|tag` | `0x02|suite|...` as in section 3 | recipient key type | n/a |
 | Sealed ballot, card | base64url of the old blob | base64url of the new blob | board floor | refuses |
-| Signed event | `sig` 86 chars | `sig` as a tagged value, `author` = key id (group 2) | genesis declares the signature profile | drops, as it does for an unknown body today |
+| Signed event | `sig` 86 chars | `sig` (Ed25519 half) and `pq` (keys and ML-DSA-65 signature), `author` = key id with the event prefix, on a `&s=3` link (group 2, ADR-0053) | the link marker `&s=3` | an old client reads a 44-character author as invalid and drops it |
 | Vault object | `RBOB`, version 1, cipher 1 | version 2, cipher 1 (AES-256-GCM) and suite byte, SHA-384 header hash (group 3) | header | `readObjectHeader` returns null, the existing refusal |
 | `info.json` | `version:1`, `minReader:1`, `cipher` | `version:2`, `minReader:2`, `suite` | `minReader` | "newer version" message already exists in the `.rbv` reader |
 | `.rbv` | `RBVF`, version 1 | version 2 only if the layout changes; the objects inside carry the suite | magic and version | `newer-version` error already exists |

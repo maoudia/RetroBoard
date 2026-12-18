@@ -2,7 +2,9 @@ import { fromBase64Url, randomKey, toBase64Url, utf8 } from '@retroboard/crypto'
 import { signedMessage, signEvent, verifyEvent, type SignedEvent } from '@retroboard/application'
 import {
   formatInvite,
+  HYBRID_EVENT_PROOF_CHARS,
   HYBRID_PROOF_CHARS,
+  isEventSignerId,
   isHybridId,
   type KeyRing,
   meetsFloor,
@@ -76,7 +78,13 @@ describe('the floor of the link', () => {
     expect(parseInvite(link)).toEqual({ kind: 'encrypted', ring: participantRing(ring) })
     expect(participantRing(ring).sig).toBe(2)
     expect(movedRing(ring, { roomId: 'NewRoomNewRoomNewRoomN', roomKey: ring.roomKey }).sig).toBe(2)
-    expect(parseInvite(link.replace('&s=2', '&s=3'))).toBeNull()
+    expect(parseInvite(link.replace('&s=2', '&s=3'))).toEqual({
+      kind: 'encrypted',
+      ring: participantRing({ ...ring, sig: 3 }),
+    })
+    expect(formatInvite({ ...ring, sig: 3 }).endsWith('&s=3')).toBe(true)
+    expect(movedRing({ ...ring, sig: 3 }, { roomId: 'NewRoomNewRoomNewRoomN', roomKey: ring.roomKey }).sig).toBe(3)
+    expect(parseInvite(link.replace('&s=2', '&s=4'))).toBeNull()
     expect(parseInvite(`c=${ROOM}${'k'.repeat(22)}&s=2`)).toBeNull()
   })
   it('refuses a classical genesis only on an s=2 link', () => {
@@ -85,6 +93,73 @@ describe('the floor of the link', () => {
     expect(meetsFloor({}, classical)).toBe(true)
     expect(meetsFloor({ sig: 2 }, { t: 'genesis', facilitatorKey: `Ag${'x'.repeat(42)}` })).toBe(true)
     expect(meetsFloor({ sig: 2 }, { t: 'cmd' })).toBe(true)
+  })
+})
+
+describe('the hybrid participant identity (ADR-0053)', () => {
+  const store = (seed: string) => ({ get: () => seed, set: () => {} })
+  const SEED = toBase64Url(randomKey(32))
+  const note = { t: 'participant.self', name: 'n' } as const
+  it('is 44 characters of its own profile, signs with both halves, and fits a frame', async () => {
+    const signer = await createSessionSigner(store(SEED), true)
+    expect(isEventSignerId(signer.publicKey)).toBe(true)
+    expect(isHybridId(signer.publicKey)).toBe(false)
+    const event = await signEvent(signer, ROOM, { ...draft, body: note })
+    expect(event.pq).toHaveLength(HYBRID_EVENT_PROOF_CHARS)
+    expect(parseSignedEvent(event)).not.toBeNull()
+    expect(await verifyEvent(ed25519Verifier, ROOM, event)).not.toBeNull()
+    expect(JSON.stringify(event).length).toBeLessThan(8_000)
+  })
+  it('keeps the classical identity of the same seed apart, and both verify', async () => {
+    const hybrid = await createSessionSigner(store(SEED), true)
+    const classic = await createSessionSigner(store(SEED))
+    expect(classic.publicKey).toHaveLength(43)
+    expect(hybrid.publicKey).not.toBe(classic.publicKey)
+    expect((await createSessionSigner(store(SEED), true)).publicKey).toBe(hybrid.publicKey)
+    expect(
+      await verifyEvent(ed25519Verifier, ROOM, await signEvent(classic, ROOM, { ...draft, body: note })),
+    ).not.toBeNull()
+  })
+  it('is refused without the post-quantum half, with another event, a flipped proof, or the proof of the other profile', async () => {
+    const signer = await createSessionSigner(store(SEED), true)
+    const event = await signEvent(signer, ROOM, { ...draft, body: note })
+    const { pq, ...stripped } = event
+    expect(await verifyEvent(ed25519Verifier, ROOM, stripped as SignedEvent)).toBeNull()
+    expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, at: 2_000 })).toBeNull()
+    expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, pq: `${pq!.slice(0, -2)}AA` })).toBeNull()
+    const root = (await signerFor(SECRET, true))!
+    const rootEvent = await signEvent(root, ROOM, { ...draft, body: note })
+    expect(await verifyEvent(ed25519Verifier, ROOM, { ...event, pq: rootEvent.pq })).toBeNull()
+    expect(await verifyEvent(ed25519Verifier, ROOM, { ...rootEvent, author: signer.publicKey })).toBeNull()
+  })
+  it('has a proof the wire accepts at its own length and at the facilitator length only', async () => {
+    const signer = await createSessionSigner(store(SEED), true)
+    const event = await signEvent(signer, ROOM, { ...draft, body: note })
+    expect(parseSignedEvent({ ...event, pq: `${event.pq}A` })).toBeNull()
+    expect(parseSignedEvent({ ...event, pq: event.pq!.slice(0, -1) })).toBeNull()
+    expect(parseSignedEvent({ ...event, pq: 'A'.repeat(HYBRID_PROOF_CHARS) })).not.toBeNull()
+  })
+})
+
+describe('a board whose participants are hybrid too', () => {
+  let world: World
+  afterEach(() => world?.dispose())
+  it('converges for a facilitator and a participant who both sign with ML-DSA', async () => {
+    world = new World({
+      roomId: 'HybridRoomHybridRoomHy',
+      roomKey: toBase64Url(randomKey(32)),
+      facilitatorSecret: toBase64Url(randomKey(32)),
+      pq: true,
+      sig: 3,
+    })
+    const alice = await world.join('alice', { facilitator: true })
+    await createBoardAs(world, alice)
+    const bob = await world.join('bob')
+    expect(await world.until(() => bob.status === 'open' && bob.snapshot !== undefined)).toBe(true)
+    alice.note('by alice')
+    bob.note('by bob')
+    expect(await world.until(() => world.converged() && bob.notes.length === 2)).toBe(true)
+    expect(bob.notes).toEqual(['by alice', 'by bob'])
   })
 })
 

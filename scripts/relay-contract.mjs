@@ -199,6 +199,25 @@ export async function runContract(base, deps = {}) {
     check(same(replay, [env.id, fresh.id]), 'a late joiner gets each buffered envelope once in its history')
   }
 
+  // An event of a post-quantum board is about 10,000 characters of ciphertext (a hybrid signature inside): it is relayed and replayed whole.
+  {
+    const room = randomRoom()
+    const [a, b] = [join(room), join(room)]
+    await Promise.all([a.open(), b.open()])
+    const big = envelope(room, randomBytes(7_500).toString('base64url'))
+    a.send({ t: 'pub', envs: [big] })
+    check(
+      await b.until((fs) => fs.some((f) => f.t === 'env' && f.envs.some((e) => e.id === big.id && e.ct === big.ct))),
+      'an envelope of a post-quantum event (about 10,000 characters of ciphertext) is relayed whole',
+    )
+    const late = join(room)
+    await late.open()
+    check(
+      late.history.some((f) => f.envs.some((e) => e.id === big.id && e.ct === big.ct)),
+      'and replayed whole to a late joiner',
+    )
+  }
+
   // Live frames: fan-out without the sender, never buffered.
   {
     const room = randomRoom()

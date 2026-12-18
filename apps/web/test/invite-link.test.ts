@@ -8,7 +8,7 @@ describe('board links', () => {
     const link = participantLink(invite, 'https://retroboard.maoudia.com')
     expect(link.startsWith('https://retroboard.maoudia.com/boards#q=')).toBe(true)
     expect(link.split('#')[1]).toHaveLength(71)
-    expect(link.endsWith('&s=2')).toBe(true)
+    expect(link.endsWith('&s=3')).toBe(true)
     expect(link).not.toContain(invite.ring.facilitatorSecret)
   })
 
@@ -17,7 +17,7 @@ describe('board links', () => {
     expect(invite.ring.roomKey).toHaveLength(43)
     expect(invite.ring.facilitatorSecret).toHaveLength(43)
     expect(invite.ring.pq).toBe(true)
-    expect(invite.ring.sig).toBe(2)
+    expect(invite.ring.sig).toBe(3)
     expect(inviteFromHash(boardHash(invite, 'facilitator'))).toEqual(invite)
   })
 

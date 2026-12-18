@@ -53,3 +53,12 @@ Consequences for the limits (applied in task 2.3, with protocol version 3, never
 ## More Information
 
 OpenSpec change `post-quantum-encryption` (design 2 and 5). Related: ADR-0048, ADR-0037. FIPS 204 for the sizes. Revisit when the phone entry of the benchmark exists (`quality/pq-benchmark.json` asks for a real phone) or when browsers ship native ML-DSA: a smaller set is a new profile id in the registry, never a change of an existing one.
+
+### Implementation note (2026-12-18, task 2.3)
+
+Two choices of the build differ from the sentences above, and are the ones to read:
+
+* **The bundle travels in the proof of each event, not once per participant.** An event of an event-profile identity carries `pq` = Ed25519 key (32) + ML-DSA-65 key (1,952) + ML-DSA-65 signature (3,309), 5,293 bytes, 7,058 characters. The identity is the hash of the keys in the proof, so an event proves itself with no directory, no announcement and no ordering. An announced bundle would have saved about 2.6 KB per event, but a joiner that starts from a snapshot would meet authors whose announcement it never saw and could not verify their events until a re-announcement; carrying the keys removes that failure and the buffer it needed. An event is about 8 KB in an envelope.
+* **`RELAY_BUFFER_BYTES` is 16 MB** (2,000 events at 8 KB), not 12 MB, and `MAX_CT_CHARS` allows `LIMITS.maxMessageBytes` plus 10 KB of proof, because the signature is inside the ciphertext. Both stay far under the 128 MB of a Durable Object; the buffer is memory only.
+
+The profile is named by the link, not read from state: a `&s=3` link (new boards) makes every participant sign with this profile, `&s=2` keeps participants classical. Classical authors stay accepted on every board, because the identity of a participant is the hash of their keys, so a classical identity can never stand in for a hybrid one; what the profile protects is a participant's authorship, not who may join.
