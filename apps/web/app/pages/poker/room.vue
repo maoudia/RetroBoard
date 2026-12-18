@@ -354,6 +354,11 @@ watch(view, (now, before) => {
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
 const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
+usePokerDurability(
+  computed(() => ring.value?.roomId ?? ''),
+  computed(() => round.value?.revealed),
+  openExport,
+)
 // Every card of the room (the hand, the seats, the distribution) wears the look of the round on the table.
 provide(
   CARD_STYLE,
