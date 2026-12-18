@@ -1,0 +1,37 @@
+/** English dictionary: the estimation phase of a board. */
+import type { frEstimation } from '../fr/estimation'
+
+export const enEstimation: Record<keyof typeof frEstimation, string> = {
+  'options.tickets': 'Tickets',
+  'options.tickets.hint': 'Jira tickets as notes, to estimate next with cards.',
+  'options.tickets.go': 'Import tickets',
+  'tickets.title': 'Import tickets',
+  'tickets.lead':
+    "Paste what you copied in Jira or open the exported CSV: nothing is sent to Jira. Each ticket becomes a 'KEY Title' note in the Tickets column.",
+  'tickets.paste.label': 'Paste the list copied from Jira, keys such as PAY-123, or one title per line',
+  'tickets.file.label': 'Or open a CSV file exported from Jira (Export, CSV, current fields)',
+  'tickets.file.drop': 'You can also drop the file here.',
+  'tickets.lines': 'Read as a list: one ticket per line.',
+  'tickets.preview': 'Preview',
+  'tickets.counts': 'To add: {added}. To update: {updated}. Already there: {same}.',
+  'tickets.row.new': 'new',
+  'tickets.row.update': 'update',
+  'tickets.row.same': 'already there',
+  'tickets.more': '… and {n} more.',
+  'tickets.over': '{over} tickets do not fit the {max} notes of a board: they are left out.',
+  'tickets.cut': '{n} titles are cut to the note length of this board.',
+  'tickets.errors': 'Skipped rows',
+  'tickets.error.row': 'Row {row}: {reason}',
+  'tickets.reason.no-key-or-title': 'no key and no title',
+  'tickets.reason.too-large': 'cell too large',
+  'tickets.reason.malformed': 'unreadable row',
+  'tickets.notice.too-many-rows': 'Only the first 10,000 rows are read.',
+  'tickets.notice.input-too-large': 'The content is too large: 5 MB at most.',
+  'tickets.notice.unreadable': 'The content looks cut off: a quote is never closed.',
+  'tickets.notice.empty': 'Nothing to import in this content.',
+  'tickets.go': 'Import',
+  'tickets.clear': 'Clear',
+  'tickets.done': '{added} tickets added, {updated} updated.',
+  'tickets.column.full': 'The board already has {max} columns: delete one to create the Tickets column.',
+  'tickets.failed': 'The tickets could not be imported: the board is locked or the phase does not allow it.',
+}

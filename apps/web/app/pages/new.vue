@@ -122,8 +122,17 @@ function onAgenda(next: AgendaDraft) {
   agenda.value = next
   agendaEdited.value = true
 }
-function onMinutes(minutes: number) {
+/** A format with an agenda of its own (the backlog refinement) brings it, until the agenda is edited by hand; leaving that format restores the one-hour preset. */
+const formatAgenda = ref(false)
+function onFormat(id: string) {
   if (agendaEdited.value) return
+  const own = getTemplate(id)?.agenda
+  if (own) agenda.value = { ...agenda.value, phases: own.map((p) => ({ ...p })) }
+  else if (formatAgenda.value) agenda.value = { ...agenda.value, phases: presetPhases(60) }
+  formatAgenda.value = !!own
+}
+function onMinutes(minutes: number) {
+  if (agendaEdited.value || formatAgenda.value) return
   const preset = ([30, 45, 60, 90] as const).find((n) => n >= minutes) ?? 90
   agenda.value = { ...agenda.value, phases: presetPhases(preset) }
 }
@@ -342,6 +351,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
           :submit-label="t('new.submit')"
           @update:theme-id="theme.use($event, false)"
           @update:minutes="onMinutes"
+          @update:format="onFormat"
           @meeting="onMeeting"
           @next="go(1)"
           @submit="create"

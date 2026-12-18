@@ -24,6 +24,7 @@ export type DialogName =
   | 'toClose'
   | 'sync'
   | 'agents'
+  | 'tickets'
   | null
 
 /** Purely visual state shared by components. */

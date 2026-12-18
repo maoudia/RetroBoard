@@ -16,15 +16,7 @@ export interface RevealCount {
   votes: number
 }
 export type PhaseKindName =
-  | 'checkin'
-  | 'review'
-  | 'write'
-  | 'group'
-  | 'vote'
-  | 'rank'
-  | 'actions'
-  | 'close'
-  | 'estimate'
+  'checkin' | 'review' | 'write' | 'group' | 'vote' | 'rank' | 'actions' | 'close' | 'estimate'
 export type ActionStatusName = 'todo' | 'doing' | 'done' | 'blocked' | 'dropped'
 /** An action carried over from a previous retro (team profile, board file, JSON or CSV export). */
 export interface ImportedAction {
