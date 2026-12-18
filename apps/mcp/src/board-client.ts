@@ -16,7 +16,7 @@ import {
   deriveContentKeyPq,
   fromBase64Url,
   fromUtf8,
-  isHybridId,
+  isPqId,
   open,
   proofBytes,
   seal,
@@ -202,7 +202,7 @@ export class BoardClient {
       verify: async (publicKey, signature, message, proof) => {
         const sig = fromBase64Url(signature)
         // The identity names the scheme: a hybrid one (the facilitator of a post-quantum board) verifies only with both halves.
-        if (isHybridId(publicKey)) {
+        if (isPqId(publicKey)) {
           const bytes = proof ? proofBytes(proof) : null
           return !!sig && !!bytes && verifyHybrid(publicKey, sig, bytes, utf8(message))
         }

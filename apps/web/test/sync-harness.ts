@@ -511,7 +511,7 @@ export class World {
   /** A post-quantum board (a `q=` link): content key under SHA-384, hybrid hand-offs (change post-quantum-encryption). */
   pq = false
   /** The facilitator signs with a hybrid identity (`&s=2`). */
-  sig: 2 | undefined
+  sig: 2 | 3 | undefined
 
   /** `ring`: the room is the one a board moved to; its keys and signing room are used as they are. */
   constructor(ring?: KeyRing) {
@@ -568,10 +568,10 @@ export class World {
         roomKey: this.roomKey,
         ...(this.pq ? { pq: true as const } : {}),
       }),
-      session: await createSessionSigner(seedStore),
+      session: await createSessionSigner(seedStore, this.sig === 3),
       agreement: (peer.agreement = await createSessionAgreement(seedStore, this.pq)),
       contentKeyFor: (next: KeyRing) => deriveRingContentKey(next),
-      facilitator: opts.facilitator ? await signerFor(this.facilitatorSecret, this.sig === 2) : null,
+      facilitator: opts.facilitator ? await signerFor(this.facilitatorSecret, this.sig !== undefined) : null,
       verifier: {
         verify: (k, sig, m, proof) => {
           peer.verifies++

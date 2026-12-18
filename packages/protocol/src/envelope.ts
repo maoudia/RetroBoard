@@ -16,6 +16,7 @@ import {
   LIMITS,
   MIN_PARTICIPANTS,
   ROOM_ID_RE,
+  HYBRID_EVENT_PROOF_CHARS,
   HYBRID_PROOF_CHARS,
   isIdentityKey,
 } from '@retroboard/domain'
@@ -25,15 +26,15 @@ import { CommandSchema } from './v1'
 export const PROTOCOL_VERSION = 2
 export const EVENT_ID_RE = /^[0-9A-Za-z]{16,32}$/
 const B64URL_RE = /^[A-Za-z0-9_-]+$/
-/** Base64url of at most maxMessageBytes of ciphertext (4/3 expansion). */
-const MAX_CT_CHARS = Math.ceil((LIMITS.maxMessageBytes * 4) / 3)
+/** Base64url of at most maxMessageBytes plus the hybrid proof an event may carry (ADR-0053) of ciphertext (4/3 expansion). */
+const MAX_CT_CHARS = Math.ceil(((LIMITS.maxMessageBytes + 10_240) * 4) / 3)
 /** Ring buffer and history page size on the relay. */
 export const RELAY_BUFFER = 2_000
 export const MAX_ENVELOPES_PER_MESSAGE = 200
 /** Max WebSocket frame on protocol v2 (Cloudflare accepts 1 MiB). */
 export const MAX_FRAME_BYTES = 256 * 1024
 /** Memory budget of the relay ring buffer. */
-export const RELAY_BUFFER_BYTES = 4 * 1024 * 1024
+export const RELAY_BUFFER_BYTES = 16 * 1024 * 1024
 
 const Hlc = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER))
 const ConnId = v.pipe(v.string(), v.regex(/^[A-Za-z0-9]{8,16}$/))
@@ -83,7 +84,11 @@ const Key = v.pipe(v.string(), v.regex(KEY_RE))
 /** Who signed: a classical key (43) or a hybrid identity (44, change post-quantum-encryption). */
 const Identity = v.pipe(v.string(), v.check(isIdentityKey))
 /** The proof of a hybrid signature, carried by the events and snapshots of a hybrid identity. */
-const Proof = v.pipe(v.string(), v.regex(B64URL_RE), v.length(HYBRID_PROOF_CHARS))
+const Proof = v.pipe(
+  v.string(),
+  v.regex(B64URL_RE),
+  v.check((s) => s.length === HYBRID_PROOF_CHARS || s.length === HYBRID_EVENT_PROOF_CHARS),
+)
 const Name = v.nullable(v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.displayName)))
 
 const EventBodySchema = v.variant('t', [

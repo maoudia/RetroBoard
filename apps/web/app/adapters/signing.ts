@@ -12,12 +12,13 @@ import {
   hkdf384,
   hybridKeyPair,
   hybridSigningKeys,
-  isHybridId,
+  isPqId,
   proofBytes,
   proveHybrid,
   signClassicHalf,
   verifyHybrid,
   type KeyPair,
+  type SigKind,
   openFrom,
   openHybrid,
   sign,
@@ -52,11 +53,13 @@ const sessionSeedStore: SeedStore = {
   },
 }
 
-export async function createSessionSigner(store: SeedStore = sessionSeedStore): Promise<SignerPort> {
+/** `hybrid` (a `&s=3` board, ADR-0053): the session key is an event-profile hybrid identity made from the same stored seed. */
+export async function createSessionSigner(store: SeedStore = sessionSeedStore, hybrid = false): Promise<SignerPort> {
   const saved = store.get()
   const seed = saved ? fromBase64Url(saved) : null
   const pair = await signingKeyPair(seed?.length === 32 ? seed : undefined)
   if (!saved || seed?.length !== 32) store.set(toBase64Url(pair.privateKey))
+  if (hybrid) return hybridSignerFrom(pair.privateKey, 'event')
   return signerFromSeed(pair.privateKey, toBase64Url(pair.publicKey))
 }
 
@@ -122,9 +125,9 @@ export async function ballotKeysFor(secretB64: string): Promise<KeyPair | null> 
   return seed ? ballotKeyPair(seed) : null
 }
 
-/** A hybrid signer from an Ed25519 seed: `sign` is the Ed25519 half, `proof` the ML-DSA-87 half with the keys that make the identity. */
-export async function hybridSignerFrom(seed: Uint8Array): Promise<SignerPort> {
-  const keys = await hybridSigningKeys(seed)
+/** A hybrid signer from an Ed25519 seed: `sign` is the Ed25519 half, `proof` the ML-DSA half with the keys that make the identity. */
+export async function hybridSignerFrom(seed: Uint8Array, kind: SigKind = 'root'): Promise<SignerPort> {
+  const keys = await hybridSigningKeys(seed, kind)
   return {
     publicKey: keys.id,
     sign: async (message) => toBase64Url(await signClassicHalf(keys, utf8(message))),
@@ -141,7 +144,7 @@ export const ed25519Verifier: VerifierPort = {
   async verify(publicKey, signature, message, proof) {
     const sig = fromBase64Url(signature)
     // The identity names the scheme: a hybrid one verifies only with both halves, a classical key only as Ed25519.
-    if (isHybridId(publicKey)) {
+    if (isPqId(publicKey)) {
       const bytes = proof ? proofBytes(proof) : null
       return !!sig && !!bytes && verifyHybrid(publicKey, sig, bytes, utf8(message))
     }
