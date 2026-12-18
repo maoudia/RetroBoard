@@ -4,6 +4,7 @@
 import PokerBar from '~/components/poker/PokerBar.vue'
 import { pt } from '~/poker/strings'
 
+defineProps<{ wide?: boolean }>()
 const emit = defineEmits<{ submit: [] }>()
 </script>
 
@@ -11,7 +12,7 @@ const emit = defineEmits<{ submit: [] }>()
   <div class="step">
     <PokerBar :title="pt('poker.pageTitle')" />
     <form class="form" @submit.prevent="emit('submit')">
-      <div class="body"><slot /></div>
+      <div class="body" :class="{ wide }"><slot /></div>
       <div class="foot"><slot name="foot" /></div>
     </form>
   </div>
@@ -70,6 +71,14 @@ const emit = defineEmits<{ submit: [] }>()
   }
   .foot :deep(.primary) {
     min-block-size: 56px;
+  }
+}
+.body.wide {
+  max-inline-size: 36rem;
+}
+@media (min-width: 1024px) {
+  .body.wide {
+    max-inline-size: 72rem;
   }
 }
 </style>
