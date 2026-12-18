@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.101.0](https://github.com/maoudia/RetroBoard/compare/v1.100.0...v1.101.0) (2026-12-18)
+
+
+### Features
+
+* **web:** the room's timer and the speaking turn for 'please explain' on the shared widgets ([3f7f777](https://github.com/maoudia/RetroBoard/commit/3f7f77702da2d8770b4b5e44a22bc73b0e46ebc9))
+
 ## [1.100.0](https://github.com/maoudia/RetroBoard/compare/v1.99.0...v1.100.0) (2026-12-18)
 
 
