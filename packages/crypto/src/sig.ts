@@ -161,8 +161,41 @@ export const signHybrid = async (keys: HybridSigningKeys, message: Uint8Array): 
   proof: await proveHybrid(keys, message),
 })
 
-/** True only when the identity matches the keys of the proof and BOTH signatures cover the message. Never throws. */
+export type HybridVerifier = (
+  id: string,
+  signature: Uint8Array,
+  proof: Uint8Array,
+  message: Uint8Array,
+) => Promise<boolean>
+let offThread: HybridVerifier | null = null
+/**
+ * Routes verification somewhere else, in the app a pool of first-party workers, so a cold open of a long board never freezes the page (task 2.5).
+ * `null` puts it back in this thread. A worker that fails is not an answer: the check is made here instead, so it is never skipped.
+ */
+export function useHybridVerifier(verifier: HybridVerifier | null): void {
+  offThread = verifier
+}
+
+/** The check of `verifyHybrid`, in this thread: what a worker runs. */
 export async function verifyHybrid(
+  id: string,
+  signature: Uint8Array,
+  proof: Uint8Array,
+  message: Uint8Array,
+): Promise<boolean> {
+  // Stryker disable next-line ConditionalExpression: forced true, `null` is called, throws, and the catch verifies here: the same answer
+  if (offThread) {
+    try {
+      return await offThread(id, signature, proof, message)
+    } catch {
+      /* the worker is gone: verify here */
+    }
+  }
+  return verifyHybridHere(id, signature, proof, message)
+}
+
+/** True only when the identity matches the keys of the proof and BOTH signatures cover the message. Never throws. */
+export async function verifyHybridHere(
   id: string,
   signature: Uint8Array,
   proof: Uint8Array,
@@ -171,7 +204,7 @@ export async function verifyHybrid(
   try {
     // The identity names its profile; anything else is not a hybrid identity.
     const kind: SigKind | null = isHybridId(id) ? 'root' : isEventId(id) ? 'event' : null
-    // Stryker disable next-line ConditionalExpression: an early exit only, a proof of another length fails the identity check or the library and returns false the same way
+    // Stryker disable next-line ConditionalExpression,LogicalOperator: an early exit only, a proof of another length fails the identity check or the library and returns false the same way
     if (!kind || proof.length !== proofSize(kind)) return false
     const { publicBytes } = PROFILES[kind]
     const edPublic = proof.slice(0, ED_BYTES)

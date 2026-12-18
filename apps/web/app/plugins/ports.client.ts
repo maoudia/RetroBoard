@@ -19,6 +19,7 @@ import {
   openVaultDb,
   type PasscodeVault,
 } from '~/adapters/passcode-vault'
+import { createVerifyWorker, installVerifyWorkers, verifyPoolSize } from '~/adapters/verify-client'
 import { createSessionAgreement, createSessionSigner, ed25519Verifier, signerFor } from '~/adapters/signing'
 import { LocalRelaySocket } from '~/transport/local-relay'
 import { buildWs2Url, EncryptedRelayTransport } from '~/transport/encrypted'
@@ -122,6 +123,14 @@ export default defineNuxtPlugin(() => {
         : {}
     } catch {
       return {}
+    }
+  }
+  // Verification of hybrid signatures runs in first-party workers where the browser has them (task 2.5); without one it runs in the page.
+  if (typeof Worker !== 'undefined') {
+    try {
+      installVerifyWorkers(createVerifyWorker, verifyPoolSize(navigator.hardwareConcurrency ?? 2))
+    } catch {
+      /* no worker: the check runs in the page */
     }
   }
   const ports: Ports = {

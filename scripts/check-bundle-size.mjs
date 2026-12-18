@@ -105,7 +105,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-17 (poker-in-retroboard, group 4): entry raised from 344 to 345 kB (344.5 measured) for the session model (buildPokerSession) the room shares with the entry chunk; the writers and the report stay lazy.
 // 2026-12-18 (post-quantum-encryption, rebase on the code health pull): entry raised from 345 to 345.2 kB (345.1 measured on top of main) for the vault format upgrade (the version 2 object, the upgrade button and the board link move); the total stays inside 565 kB (563.1 measured).
 // 2026-12-18 (post-quantum-encryption 2.3): entry raised from 345.2 to 345.6 kB (345.5 measured) for the event-profile identity (the `&s=3` link, the second signature profile and its proof length); the total stays inside 565 kB (563.5 measured).
-const BUDGET = { entryKb: 345.6, totalKb: 565.0 }
+// 2026-12-18 (post-quantum-encryption 2.5): the verification worker (marker: its own name) is a script fetched when the first event of a board is verified, with its own copy of the signature code, so it is reported and not counted.
+// 2026-12-18 (post-quantum-encryption 2.5): entry raised from 345.6 to 346 kB (345.9 measured) for the install of the verification workers (the pool is a module of its own, loaded with the page; the signature code stays out of the entry); the total stays inside 565 kB (563.9 measured).
+const BUDGET = { entryKb: 346.0, totalKb: 565.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
@@ -127,6 +129,7 @@ const OPT_IN_SMALL = [
   /retroboard:poker:card:/,
   /poker-start-everyone/,
   /poker-public/,
+  /rb-verify-worker/,
 ]
 
 const assets = join(dir, '_nuxt')

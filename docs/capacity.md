@@ -12,6 +12,7 @@ Measured on 2026-10-24 with `pnpm load:relay` (scripts/load/relay-load.mjs) agai
 | Board messages per socket | 80 frames / 10 s, socket closed above (abuse) | `packages/protocol/src/budgets.ts` `FRAME_MAX` (also applied by the in-tab relay of solo boards) |
 | Live frames (cursors, focus) per socket | 60 / 10 s, excess dropped silently | `packages/protocol/src/budgets.ts` `EPH_MAX` |
 | Events kept by the relay for late joiners | 2,000 envelopes or 16 MB (an event of a post-quantum board is about 8 KB), then peers re-seed | `RELAY_BUFFER`, `RELAY_BUFFER_BYTES` |
+| Verifying the signatures of a long post-quantum board | 3,000 events: 0.6 s with a pool of 3 workers, 1.5 s with one, and the page's longest gap between frames stays at one frame (17 ms) under a 6x CPU throttle; the pool is `min(4, cores - 1)` first-party workers (`apps/web/app/adapters/verify-client.ts`). Measured by `pnpm pq:coldopen` on a developer machine (the throttle slows the page, not its workers: a phone's worker speed is an owner check) | `quality/pq-coldopen.mjs` |
 | Cursor rate per participant | 4 Hz up to 10 people, 2 Hz up to 20, 1 Hz above | `cursorInterval()` |
 
 With the mesh, up to 12 people every browser links to every other; above, each links to
