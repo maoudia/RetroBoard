@@ -318,3 +318,35 @@ The glyphs, the skins, the gallery, the builder, the import and their strings SH
 #### Scenario: Other pages
 - **WHEN** the landing page or a board is opened
 - **THEN** no code of the gallery, the builder or the glyphs is requested
+
+## MODIFIED Requirements
+
+### Requirement: The start page is one decision and one button
+The start page SHALL offer a headline with the Beta tag once, one lead line, the deck gallery (a hero fan of the chosen deck and one tile per preset, with Fibonacci chosen), a "Make your own" tile that opens the deck builder, one muted privacy line and one filled "Create the room" button fixed at the bottom of a phone and at least 48 px high. Creating SHALL take one press.
+
+#### Scenario: One press
+- **WHEN** a visitor opens `/poker` and presses "Create the room"
+- **THEN** the room opens with the Fibonacci deck and asks for a name
+
+#### Scenario: A preset fills the chips
+- **WHEN** the visitor chooses T-shirt
+- **THEN** the hero fan shows XS, S, M, L, XL, XXL and ?, and no typed field is shown
+
+#### Scenario: A custom deck
+- **WHEN** the visitor builds a deck of the cards 1, 2, 4, 8 and ?
+- **THEN** the hero fan shows exactly those cards, and a deck with a duplicate or a card of 7 characters is refused with a message and cannot be used
+
+### Requirement: Decks
+The room SHALL offer Fibonacci, modified Fibonacci, T-shirt sizes, powers of two, hours and days, each with a "?" card and no coffee card, and SHALL let the moderator build a custom deck of 2 to 24 different cards of at most 6 characters in the deck builder (or import it from a typed list). A team's default deck SHALL be kept in the local team space. The moderator SHALL switch the deck from the room, and a round with no ballot follows the new deck at once.
+
+#### Scenario: Custom deck
+- **WHEN** a moderator builds the cards 1, 2, 4, 8 and ?
+- **THEN** the hand shows exactly those cards in that order
+
+#### Scenario: Invalid deck
+- **WHEN** a custom deck has fewer than two cards or a duplicate card
+- **THEN** it is refused with a message and the previous deck stays
+
+#### Scenario: Switch in the room
+- **WHEN** the moderator opens the deck sheet and uses another deck while ballots are in
+- **THEN** the deck applies from the next round and the current ballots are kept

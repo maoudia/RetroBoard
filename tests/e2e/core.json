@@ -1,6 +1,8 @@
 {
   "comment": "The push gate: data loss, encryption, sync, the daily flow, facilitation and accessibility (axe on every route and dialog, theme contrast, keyboard). Everything else runs nightly (pnpm e2e).",
   "specs": [
+    "poker-deck-themes",
+    "poker-deck-room",
     "encryption",
     "agents",
     "post-quantum",
