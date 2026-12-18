@@ -1,6 +1,6 @@
 import type { Peer } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
-import { presenceBetween } from '../src'
+import { presenceBetween, roomActivityBetween } from '../src'
 
 const peer = (name: string, key: string, over: Partial<Peer> = {}): Peer => ({
   name,
@@ -55,5 +55,15 @@ describe('presenceBetween', () => {
         13,
       ),
     ).toEqual([])
+  })
+})
+
+describe('the activity of a poker room (change poker-in-retroboard, task 6.1)', () => {
+  const marks = (played: number, estimates: number) => ({ played, estimates })
+  it('has no baseline event, then names a reveal and an estimate', () => {
+    expect(roomActivityBetween(null, marks(1, 1), 5)).toEqual([])
+    expect(roomActivityBetween(marks(0, 0), marks(1, 0), 5)).toEqual([{ kind: 'round.revealed', at: 5 }])
+    expect(roomActivityBetween(marks(1, 0), marks(1, 1), 6)).toEqual([{ kind: 'estimate.set', at: 6 }])
+    expect(roomActivityBetween(marks(1, 1), marks(1, 1), 7)).toEqual([])
   })
 })

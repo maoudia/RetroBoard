@@ -3,6 +3,8 @@ import {
   appendActivity,
   createPublishBatcher,
   presenceBetween,
+  roomActivityBetween,
+  type RoomMarks,
   publishedBetween,
   type ActivityEntry,
   type ActivityEvent,
@@ -86,6 +88,32 @@ export const useActivityStore = defineStore('activity', () => {
       }
       const events = presenceBetween(prevPeers, next, Date.now())
       prevPeers = [...next]
+      if (!events.length) return
+      entries.value = appendActivity(entries.value, events, seq)
+      seq += events.length
+      unread.value += events.length
+      announce(events)
+    },
+  )
+  // A poker room (change poker-in-retroboard, task 6.1): the same feed and the same arrival toast over the room's people and its progress.
+  let prevRoomPeers: Peer[] | null = null
+  let prevMarks: RoomMarks | null = null
+  watch(
+    () => roomChat.value,
+    (room) => {
+      if (!room) {
+        prevRoomPeers = null
+        prevMarks = null
+        entries.value = []
+        unread.value = 0
+        return
+      }
+      const events = [
+        ...(room.peers.some((p) => p.me) ? presenceBetween(prevRoomPeers, room.peers, Date.now()) : []),
+        ...roomActivityBetween(prevMarks, room.marks, Date.now()),
+      ]
+      prevRoomPeers = room.peers.some((p) => p.me) ? [...room.peers] : null
+      prevMarks = room.marks
       if (!events.length) return
       entries.value = appendActivity(entries.value, events, seq)
       seq += events.length

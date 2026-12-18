@@ -158,6 +158,8 @@ watch(
   },
 )
 onBeforeUnmount(() => {
+  roomChat.value = null
+  useChatStore().close()
   client?.close()
   host.stop()
   void theme.use(deviceSettings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
@@ -228,6 +230,16 @@ async function startClient() {
     channel: (signer, handlers) => $ports.pokerChannel(ring.value!, passcode.value ?? undefined, signer, handlers),
     onChange: (v) => {
       view.value = v
+      roomChat.value = {
+        messages: v.chat,
+        peers: v.peers,
+        links: v.links,
+        status: v.net,
+        canSteer: v.steerer,
+        openFacilitation: v.everyone,
+        marks: { played: v.played, estimates: v.stories.filter((x) => x.estimate !== null).length },
+        send: (cmd) => client?.sendCommand(cmd) ?? false,
+      }
       if (v.status === 'live') void listRoom(v)
       // A wrong remembered or typed passcode is forgotten, so the prompt is not skipped for ever.
       if (v.status === 'locked' && ring.value) {
@@ -390,12 +402,15 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         stories
         :summary="view.played > 0"
         export
+        chat
+        activity
         @invite="openInvite"
         @export="openExport"
         @roles="rolesOpen = true"
         @stories="storiesOpen = true"
         @summary="summaryOpen = true"
       />
+      <ChatPanel />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">
         {{ announcement }}
       </div>

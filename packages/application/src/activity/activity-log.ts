@@ -12,6 +12,8 @@ export type ActivityKind =
   | 'participant.joined'
   | 'participant.left'
   | 'published'
+  | 'round.revealed'
+  | 'estimate.set'
 
 export interface ActivityEvent {
   kind: ActivityKind
@@ -72,6 +74,21 @@ export function presenceBetween(prev: readonly Peer[] | null, next: readonly Pee
   for (const p of before)
     if (p.name && !after.some((q) => same(p, q))) out.push({ kind: 'participant.left', at, name: p.name })
   return out
+}
+
+/** What a poker room shows of its progress: the rounds revealed so far and the items that have an estimate. */
+export interface RoomMarks {
+  readonly played: number
+  readonly estimates: number
+}
+
+/** The room's events between two views (change poker-in-retroboard, task 6.1): a round revealed, an estimate set. A null `prev` is the baseline. Pure. */
+export function roomActivityBetween(prev: RoomMarks | null, next: RoomMarks, at: number): ActivityEvent[] {
+  if (!prev) return []
+  return [
+    ...(next.played > prev.played ? [{ kind: 'round.revealed' as const, at }] : []),
+    ...(next.estimates > prev.estimates ? [{ kind: 'estimate.set' as const, at }] : []),
+  ]
 }
 
 /** Newest first, capped. */

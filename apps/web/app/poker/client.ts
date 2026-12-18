@@ -60,6 +60,8 @@ import { peerHue } from '~/utils/avatar'
 import { seatNames } from '~/poker/people'
 import {
   currentRound,
+  type ChatMessage,
+  type Command,
   type EventBody,
   type KeyRing,
   type Ledger,
@@ -69,6 +71,7 @@ import {
   type PokerCommand,
   type Round,
   signingRoom,
+  type SnapshotChatMessage,
   steers,
   type StoryInput,
   type DeckLook,
@@ -180,6 +183,11 @@ export interface PokerView {
   readonly phase: 'paused' | 'finished'
   /** Rounds revealed so far: the summary has something to say once there is one. */
   readonly played: number
+  /** The room's chat (a room tool of the shared allowlist, S4), the people here and the links, for the shared chat panel. */
+  readonly chat: readonly SnapshotChatMessage[]
+  readonly peers: readonly Peer[]
+  readonly links: { readonly p2p: boolean; readonly direct: readonly string[] }
+  readonly net: ConnectionStatus
 }
 
 /** What the room needs of the shared transport: `EncryptedRelayTransport` is one. */
@@ -215,6 +223,18 @@ export interface PokerClientOptions {
 
 /** One throw of mine per this many milliseconds: at most 20 in the 10 seconds of the relay's window of 60 live frames. */
 const THROW_GAP_MS = 500
+
+/** The chat of the ledger as the shared panel reads it: a line is mine when I signed it; a tombstone names nobody. */
+const chatOf = (chat: readonly ChatMessage[] | undefined, me: string): SnapshotChatMessage[] =>
+  (chat ?? []).map((m) => ({
+    id: m.id,
+    name: m.name ?? null,
+    mine: m.cid === me,
+    at: m.at,
+    text: m.text ?? '',
+    ...(m.edited ? { edited: true as const } : {}),
+    ...(m.removed ? { removed: m.removed } : {}),
+  }))
 
 export class PokerClient {
   private transport: PokerTransport | null = null
@@ -679,6 +699,11 @@ export class PokerClient {
     return Promise.resolve()
   }
 
+  /** A board command of the shared allowlist (a chat line, the timer), signed as mine and carrying my name; false when the room is not connected. */
+  sendCommand(cmd: Command): boolean {
+    return this.transport?.sendBody({ t: 'cmd', cmd, name: this.o.name, showName: true }) ?? false
+  }
+
   /** Throws an emoji of the fixed list at the table: a live frame sealed with the room key, not an event (nothing is signed, logged or kept). */
   throwEmoji(emoji: string): void {
     const now = Date.now()
@@ -853,6 +878,10 @@ export class PokerClient {
       summary,
       phase,
       played: all.filter((r) => r.revealKey !== null).length,
+      chat: chatOf(this.ledger.board.chat, this.me),
+      peers: this.peers,
+      links: this.links,
+      net: this.net,
       round: round
         ? {
             n: poker!.rounds.length,
