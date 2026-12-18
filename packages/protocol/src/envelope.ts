@@ -15,11 +15,13 @@ import {
   KEY_RE,
   LIMITS,
   MIN_PARTICIPANTS,
+  PHASE_KINDS,
   ROOM_ID_RE,
   HYBRID_EVENT_PROOF_CHARS,
   HYBRID_PROOF_CHARS,
   isIdentityKey,
 } from '@retroboard/domain'
+import { ESTIMATION_COMMAND_TAGS, EstimationCommandSchema } from './estimation'
 import { POKER_COMMAND_TAGS, PokerCommandSchema } from './poker'
 import { CommandSchema } from './v1'
 
@@ -124,6 +126,7 @@ const EventBodySchema = v.variant('t', [
   v.strictObject({ t: v.literal('participant.self'), name: v.pipe(v.string(), v.maxLength(LIMITS.displayName)) }),
   v.strictObject({ t: v.literal('participant.kind'), kind: v.picklist(['human', 'agent']) }),
   v.strictObject({ t: v.literal('poker'), cmd: PokerCommandSchema }),
+  v.strictObject({ t: v.literal('estimation'), cmd: EstimationCommandSchema }),
   v.strictObject({
     t: v.literal('agent.invite'),
     key: Key,
@@ -178,6 +181,9 @@ const UnknownCommandEventSchema = unknownBodyEvent(
 const UnknownPokerEventSchema = unknownBodyEvent(
   v.looseObject({ t: v.literal('poker'), cmd: v.looseObject({ t: v.string() }) }),
 )
+const UnknownEstimationEventSchema = unknownBodyEvent(
+  v.looseObject({ t: v.literal('estimation'), cmd: v.looseObject({ t: v.string() }) }),
+)
 const UnknownTagEventSchema = unknownBodyEvent(v.looseObject({ t: v.string() }))
 
 /** A signed event written by a version that has a body or a command this one lacks. The signature covers `body` as received. */
@@ -188,6 +194,25 @@ export type ParsedEvent =
   | { readonly kind: 'unknown'; readonly event: UnknownBodyEvent }
 
 /**
+ * An `agenda.set` whose only fault is a phase kind this version lacks was written by a newer version (a new kind is added by a facilitator, and the old
+ * picklist would drop the event and let this client's agenda diverge): it is kept like any unknown event, and the notice tells the person to reload.
+ */
+function onlyNewPhaseKind(event: UnknownBodyEvent): boolean {
+  const cmd = event.body.cmd as { t: string; phases?: unknown }
+  if (cmd.t !== 'agenda.set' || !Array.isArray(cmd.phases)) return false
+  let foreign = false
+  const phases = (cmd.phases as { kind?: unknown }[]).map((p) => {
+    if (typeof p?.kind !== 'string' || (PHASE_KINDS as readonly string[]).includes(p.kind)) return p
+    foreign = true
+    return { ...p, kind: 'write' }
+  })
+  // The same event with every foreign kind replaced by a known one is valid: the kind was the only fault.
+  return (
+    foreign && v.safeParse(SignedEventSchema, { ...event, body: { ...event.body, cmd: { ...cmd, phases } } }).success
+  )
+}
+
+/**
  * Tells a signed event with a body this version cannot read ("unknown": keep it, pass it on, do not fold it) from an invalid one (null: drop it).
  * A body or command tag this version lacks is unknown; a known tag with fields that do not fit is invalid.
  * The signature is not checked here.
@@ -196,11 +221,18 @@ export function parseEventOrUnknown(input: unknown): ParsedEvent | null {
   const known = v.safeParse(SignedEventSchema, input)
   if (known.success) return { kind: 'known', event: known.output }
   const command = v.safeParse(UnknownCommandEventSchema, input)
-  if (command.success)
-    return COMMAND_TAGS.has(command.output.body.cmd.t) ? null : { kind: 'unknown', event: command.output }
+  if (command.success) {
+    if (!COMMAND_TAGS.has(command.output.body.cmd.t)) return { kind: 'unknown', event: command.output }
+    return onlyNewPhaseKind(command.output) ? { kind: 'unknown', event: command.output } : null
+  }
   const poker = v.safeParse(UnknownPokerEventSchema, input)
   if (poker.success)
     return POKER_COMMAND_TAGS.has(poker.output.body.cmd.t) ? null : { kind: 'unknown', event: poker.output }
+  const estimation = v.safeParse(UnknownEstimationEventSchema, input)
+  if (estimation.success)
+    return ESTIMATION_COMMAND_TAGS.has(estimation.output.body.cmd.t)
+      ? null
+      : { kind: 'unknown', event: estimation.output }
   const other = v.safeParse(UnknownTagEventSchema, input)
   return other.success && !BODY_TAGS.has(other.output.body.t) ? { kind: 'unknown', event: other.output } : null
 }

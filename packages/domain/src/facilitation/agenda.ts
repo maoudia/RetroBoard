@@ -4,8 +4,12 @@
  */
 import type { CommandType } from '../shared/commands'
 
-export const PHASE_KINDS = ['checkin', 'review', 'write', 'group', 'vote', 'rank', 'actions', 'close'] as const
+/** The phases of the four agenda presets, in order. */
+export const PRESET_KINDS = ['checkin', 'review', 'write', 'group', 'vote', 'rank', 'actions', 'close'] as const
+/** `estimate` (change board-estimation-phase) is added by the facilitator: no preset holds it. */
+export const PHASE_KINDS = [...PRESET_KINDS, 'estimate'] as const
 export type PhaseKind = (typeof PHASE_KINDS)[number]
+export type PresetKind = (typeof PRESET_KINDS)[number]
 
 export interface Phase {
   id: string
@@ -63,7 +67,7 @@ export const MIN = 60_000
 export const PHASE_FLOOR_MS = 60_000
 
 /** Minutes per phase for each preset total (sums are exact). */
-export const AGENDA_PRESETS: Record<30 | 45 | 60 | 90, Record<PhaseKind, number>> = {
+export const AGENDA_PRESETS: Record<30 | 45 | 60 | 90, Record<PresetKind, number>> = {
   30: { checkin: 2, review: 3, write: 6, group: 4, vote: 3, rank: 2, actions: 7, close: 3 },
   45: { checkin: 3, review: 4, write: 8, group: 6, vote: 4, rank: 3, actions: 12, close: 5 },
   60: { checkin: 5, review: 5, write: 10, group: 8, vote: 5, rank: 5, actions: 15, close: 7 },
@@ -77,7 +81,7 @@ export interface PhaseInput {
 }
 
 export const presetPhases = (total: keyof typeof AGENDA_PRESETS): PhaseInput[] =>
-  PHASE_KINDS.map((kind) => ({ kind, minutes: AGENDA_PRESETS[total][kind] }))
+  PRESET_KINDS.map((kind) => ({ kind, minutes: AGENDA_PRESETS[total][kind] }))
 
 export function newAgenda(
   phases: readonly PhaseInput[],
@@ -210,6 +214,8 @@ export const PHASE_PRESETS: Record<PhaseKind, readonly CommandType[]> = {
   rank: ['action.add'],
   actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
   close: ['roti.set'],
+  // Nobody writes, groups or moves notes while the tickets are estimated; the estimation has its own commands (the estimation body).
+  estimate: [],
 }
 
 export const CAPABILITIES = ['write', 'publish', 'group', 'vote', 'actions', 'freeze'] as const

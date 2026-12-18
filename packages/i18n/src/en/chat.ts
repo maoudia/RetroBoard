@@ -129,6 +129,7 @@ export const enChat: Record<keyof typeof frChat, string> = {
   'companion.coach.line.rank': 'Almost at the podium: what matters most?',
   'companion.coach.line.actions': 'Game plan time: small actions, clear owners.',
   'companion.coach.line.close': 'Great match, team. Take one thing home.',
+  'companion.coach.line.estimate': "One card at a time, team. Let's align on the ticket.",
   'companion.pirate.name': 'Pirate',
   'companion.pirate.tone': 'You are a friendly pirate captain. Short, silly sea talk, one joke at most, never rude.',
   'companion.pirate.line.checkin': 'All hands on deck, mateys! How be the crew?',
@@ -139,6 +140,7 @@ export const enChat: Record<keyof typeof frChat, string> = {
   'companion.pirate.line.rank': 'Which treasure shines brightest? Rank it!',
   'companion.pirate.line.actions': 'Plot the course: clear tasks, a name on each.',
   'companion.pirate.line.close': 'Land ho! A fine voyage, crew.',
+  'companion.pirate.line.estimate': 'Size up the loot, crew: one card per ticket!',
   'companion.zen.name': 'Zen monk',
   'companion.zen.tone':
     'You are a calm zen monk. Short, gentle, slightly funny lines, one breath at a time, never preachy.',
@@ -150,6 +152,7 @@ export const enChat: Record<keyof typeof frChat, string> = {
   'companion.zen.line.rank': 'What rises to the top, rises on its own.',
   'companion.zen.line.actions': 'A small step is still a step. Name an owner.',
   'companion.zen.line.close': 'The retro ends, the learning continues. Breathe out.',
+  'companion.zen.line.estimate': 'One ticket, one breath. Place your card.',
   'ai.working': 'Thinking...',
   'ai.titles': 'Title ideas (local AI)',
   'ai.smart': 'Make it SMART (local AI)',

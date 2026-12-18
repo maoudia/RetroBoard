@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEDGER_VERSION, type VerifiedEvent } from '@retroboard/domain'
+import { emptyLedger, type EventBody, LEDGER_VERSION, openRound, type VerifiedEvent } from '@retroboard/domain'
 import {
   CHECKPOINT_EVERY,
   EventLog,
@@ -333,5 +333,77 @@ describe('snapshot signed by a hybrid identity', () => {
     const withProof = await signSnapshot(hybrid, roomId, id(900_001), cp, events[0]!)
     expect(withProof.pq).toBe(withProof.sig.replace(`${FAC}:`, 'proof:'))
     expect((await signSnapshot(signer(FAC), roomId, id(900_001), cp, events[0]!)).pq).toBeUndefined()
+  })
+})
+
+describe('a board that estimates (ADR-0046)', () => {
+  const column = emptyLedger(roomId).board.columns[0]!.id
+  // The note made by the event of id(2) takes the id the fold derives from it.
+  const note = `${id(2).slice(-10)}0`
+  const key = (c: string, n: number) => c.repeat(n).slice(0, n)
+  const estimation = (cmd: object): EventBody => ({ t: 'estimation', cmd }) as EventBody
+  const chat = (n: number): EventBody => ({
+    t: 'cmd',
+    cmd: { t: 'chat.post', text: `line ${n}` },
+    name: null,
+    showName: false,
+  })
+
+  async function log(revealAt: number | null): Promise<EventLog<SignedEvent>> {
+    const head: [string, EventBody][] = [
+      [FAC, { t: 'genesis', roomId, facilitatorKey: FAC }],
+      [
+        FAC,
+        { t: 'cmd', cmd: { t: 'note.add', columnId: column, text: 'PROJ-1 A ticket' }, name: null, showName: false },
+      ],
+      [
+        FAC,
+        {
+          t: 'cmd',
+          cmd: { t: 'agenda.set', phases: [{ kind: 'estimate', minutes: 10 }] },
+          name: null,
+          showName: false,
+        },
+      ],
+      [FAC, { t: 'cmd', cmd: { t: 'agenda.start' }, name: null, showName: false }],
+      [FAC, estimation({ t: 'queue.set', items: [note], sources: [column] })],
+      [ALICE, estimation({ t: 'seat.join', name: 'Alice' })],
+      [FAC, estimation({ t: 'round.start', round: 'r1', pub: key('p', 43), item: note })],
+      [ALICE, estimation({ t: 'vote.seal', round: 'r1', sealed: key('s', 134) })],
+    ]
+    const out = new EventLog<SignedEvent>(roomId)
+    for (let i = 0; i < 2 * CHECKPOINT_EVERY; i++) {
+      const [author, body] =
+        i < head.length
+          ? head[i]!
+          : i === revealAt
+            ? [FAC, estimation({ t: 'round.reveal', round: 'r1', key: key('k', 43) })]
+            : [ALICE, chat(i)]
+      out.insert(
+        await signEvent(signer(author as string), roomId, { id: id(i + 1), at: 10 + i * 250, body: body as EventBody }),
+      )
+    }
+    return out
+  }
+
+  it('is never cut while a round is open, and is cut once the round is revealed', async () => {
+    const open = await log(null)
+    expect(openRound(open.ledger.estimation)).toBeDefined()
+    expect(open.checkpointBefore(Number.MAX_SAFE_INTEGER, 0, 1)).toBeNull()
+    const revealed = await log(CHECKPOINT_EVERY + 50)
+    const cut = revealed.checkpointBefore(Number.MAX_SAFE_INTEGER, 0, 1)!
+    expect(cut.ids).toHaveLength(2 * CHECKPOINT_EVERY)
+    expect(openRound(cut.ledger.estimation)).toBeUndefined()
+    // the first checkpoint was taken with the round open, so a cut that is not allowed after the second falls back to none
+    expect(revealed.checkpointBefore(10 + (CHECKPOINT_EVERY + 20) * 250, 0, 1)).toBeNull()
+  })
+
+  it('is not trusted by a client of the older fold rules', async () => {
+    const { log: l, events } = await longLog()
+    const snap = await snapshotOf(l, events)
+    expect(await verifySnapshot(verifier, roomId, { ...snap, fold: LEDGER_VERSION - 1 })).toEqual({
+      ok: false,
+      reason: 'version',
+    })
   })
 })

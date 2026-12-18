@@ -130,6 +130,7 @@ export const frChat = {
   'companion.coach.line.rank': "Presque sur le podium : qu'est-ce qui compte le plus ?",
   'companion.coach.line.actions': 'Plan de jeu : de petites actions, des responsables clairs.',
   'companion.coach.line.close': "Beau match, l'équipe. Repartez avec une seule chose.",
+  'companion.coach.line.estimate': "Une carte à la fois, l'équipe. On s'aligne sur le ticket.",
   'companion.pirate.name': 'Pirate',
   'companion.pirate.tone':
     'Tu es un capitaine pirate sympathique. Phrases courtes de marin rigolo, une blague au plus, jamais grossier.',
@@ -141,6 +142,7 @@ export const frChat = {
   'companion.pirate.line.rank': 'Quel trésor brille le plus ? Classez-les !',
   'companion.pirate.line.actions': 'Traçons la route : des tâches claires, un nom sur chacune.',
   'companion.pirate.line.close': "Terre en vue ! Beau voyage, l'équipage.",
+  'companion.pirate.line.estimate': "Estimons le butin, l'équipage : une carte par ticket !",
   'companion.zen.name': 'Moine zen',
   'companion.zen.tone':
     'Tu es un moine zen calme. Phrases courtes, douces, un peu drôles, une respiration à la fois, jamais moralisateur.',
@@ -152,6 +154,7 @@ export const frChat = {
   'companion.zen.line.rank': 'Ce qui monte, monte tout seul.',
   'companion.zen.line.actions': 'Un petit pas reste un pas. Nommez un responsable.',
   'companion.zen.line.close': "La rétro finit, l'apprentissage continue. Expirez.",
+  'companion.zen.line.estimate': 'Un ticket, une respiration. Posez votre carte.',
   'ai.working': 'Réflexion...',
   'ai.titles': 'Idées de titre (IA locale)',
   'ai.smart': 'Rendre SMART (IA locale)',

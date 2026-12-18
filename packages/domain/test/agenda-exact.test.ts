@@ -224,6 +224,7 @@ describe('what a phase is about, exactly', () => {
     rank: ['action.add'],
     actions: ['action.add', 'action.update', 'action.status', 'action.toggle', 'action.delete'],
     close: ['roti.set'],
+    estimate: [],
   }
   const everything = [
     ...new Set(Object.values(EXPECTED).flat()),

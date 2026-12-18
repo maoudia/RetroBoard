@@ -11,6 +11,7 @@ import {
   newAgenda,
   PHASE_FLOOR_MS,
   PHASE_KINDS,
+  PRESET_KINDS,
   phaseClock,
   presetPhases,
 } from '../src'
@@ -36,7 +37,7 @@ const started = (minutes: number[], current = 0, startedAt = 0): AgendaState => 
 describe('presets', () => {
   it.each([30, 45, 60, 90] as const)('the %i-minute preset has 8 phases summing exactly', (total) => {
     const phases = presetPhases(total)
-    expect(phases.map((p) => p.kind)).toEqual([...PHASE_KINDS])
+    expect(phases.map((p) => p.kind)).toEqual([...PRESET_KINDS])
     expect(phases.reduce((n, p) => n + p.minutes, 0)).toBe(total)
     expect(Object.keys(AGENDA_PRESETS[total])).toHaveLength(8)
   })
