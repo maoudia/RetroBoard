@@ -86,7 +86,7 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
     </button>
-    <ParticipantsMenu v-if="participants" class="wide-only" />
+    <span v-if="participants" class="people wide-only"><ParticipantsMenu /></span>
     <TimerWidget v-if="timer" class="desk-only" />
     <ActivityFeed v-if="activity" class="wide-only" />
     <button
