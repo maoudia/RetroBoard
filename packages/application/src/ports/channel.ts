@@ -1,4 +1,13 @@
-import type { Command, CursorFrame, ErrorCode, FocusFrame, KeyRing, Ledger, Snapshot } from '@retroboard/domain'
+import type {
+  Command,
+  CursorFrame,
+  ErrorCode,
+  EventBody,
+  FocusFrame,
+  KeyRing,
+  Ledger,
+  Snapshot,
+} from '@retroboard/domain'
 import type { HistoryEntry, RewindPlan } from '../board/history-log'
 import type { RecoveredDraft } from '../board/recovered-drafts'
 
@@ -146,6 +155,10 @@ export interface BoardChannel {
   rewindPlan?(entryId: string): RewindPlan | null
   /** Encrypted boards: my ideas an unpublish took off the board, to give back as drafts (change note-edit-and-unpublish). */
   recovered?(): RecoveredDraft[]
+  /** Encrypted boards: any event body (the estimation phase sends its own), signed and kept like a command. False when it cannot be sent. */
+  sendBody?(body: EventBody): boolean
+  /** Encrypted boards: the key this session signs its content with (a seat of the estimation phase is this key). */
+  readonly actorKey?: string
   /** Live presence, best effort: dropped when offline. */
   sendCursor?(cursor: OwnCursor): void
   sendFocus?(focus: OwnFocus): void

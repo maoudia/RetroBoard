@@ -8,6 +8,7 @@ const board = useBoardStore()
 const ui = useUiStore()
 const live = useLiveStore()
 const flights = useFlights()
+const estimation = useEstimationStore()
 const fromHere = computed(() => board.actionsBySource.get(props.note.id)?.length ?? 0)
 
 const el = ref<HTMLElement | null>(null)
@@ -186,6 +187,11 @@ function onDrop() {
         @click.stop="ui.spotlightNoteId = note.id"
         ><Icon name="lucide:expand"
       /></IconButton>
+      <EstimationEstimateBadge
+        v-if="estimation.estimates[note.id]"
+        :id="note.id"
+        :card="estimation.estimates[note.id]!.card"
+      />
       <LiveMarkers :peers="live.onNote.get(note.id)" :testid="`live-note-${note.id}`" />
       <!-- Notes inside a votable cluster are voted through the cluster. -->
       <VoteControl
