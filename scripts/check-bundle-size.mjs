@@ -117,7 +117,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (poker-deck-studio 5, the in-room deck switch): total raised from 573.6 to 575.5 kB (575.4 measured). To confirm by the owner.
 // 2026-12-18 (poker-in-retroboard 6.2): total raised from 575.5 to 576.2 kB (575.8 measured) for the room's tools on the shared widgets: the room snapshot of the tools, the `useRoomBoard` facade, the
 // "please explain" button and its turn, the timer and the talk banner in the room page. The widgets are reused, the local explain timer is gone; the entry stays inside 347.6 (347.4 measured).
-const BUDGET = { entryKb: 347.6, totalKb: 576.2 }
+// 2026-12-18 (poker-in-retroboard 6.3): total raised from 576.2 to 577.0 kB (576.8 measured) for the room's participants menu, the close dialog and their fr/en strings; the menu is reused, not copied.
+const BUDGET = { entryKb: 347.6, totalKb: 577.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
