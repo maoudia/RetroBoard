@@ -1,4 +1,5 @@
 import { TEMPLATES_EN } from './templates.en'
+import type { PhaseKindName } from '../shared/commands'
 export type Goal = 'celebrate' | 'fix' | 'ideas' | 'learn' | 'conflict' | 'quick'
 
 export interface TemplateColumn {
@@ -22,6 +23,8 @@ export interface RetroTemplate {
   /** Theme this format was designed for (gets a seasonal bonus). */
   themeId?: string
   columns: TemplateColumn[]
+  /** The agenda a board made from this format starts with, when the format has its own (minutes per phase); absent: the preset of the time chosen. */
+  agenda?: readonly { kind: PhaseKindName; minutes: number }[]
 }
 
 export const TEMPLATES: readonly RetroTemplate[] = [
@@ -327,6 +330,20 @@ export const TEMPLATES: readonly RetroTemplate[] = [
       { title: 'Ruelles sombres', subtitle: 'Ce qui nous inquiète', icon: 'cloud-rain' },
       { title: 'Missions', subtitle: 'Les actions à lancer', icon: 'target' },
       { title: 'Alliés', subtitle: 'Remerciements', icon: 'hand-heart', votable: false },
+    ],
+  },
+  {
+    id: 'backlog-refinement',
+    name: 'Affinage du backlog',
+    description: 'Des tickets en notes, une phase pour les estimer à la carte, un export prêt pour Jira.',
+    goals: [],
+    mood: [2, 5],
+    minutes: [30, 60],
+    columns: [{ title: 'Tickets', subtitle: 'Les tickets à estimer', icon: 'target' }],
+    agenda: [
+      { kind: 'write', minutes: 10 },
+      { kind: 'estimate', minutes: 40 },
+      { kind: 'close', minutes: 5 },
     ],
   },
 ]

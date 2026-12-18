@@ -389,6 +389,21 @@ const saveTitle = () => {
           </div>
         </section>
 
+        <section class="grp" data-testid="opt-group-tickets">
+          <h3>{{ t('options.tickets') }}</h3>
+          <div class="line">
+            <span
+              ><strong>{{ t('options.tickets.go') }}</strong
+              ><small class="muted">{{ t('options.tickets.hint') }}</small></span
+            >
+            <span class="btns">
+              <button class="btn btn-sm" type="button" data-testid="opt-tickets" @click="ui.open('tickets')">
+                <Icon name="lucide:ticket" /> {{ t('options.tickets.go') }}
+              </button>
+            </span>
+          </div>
+        </section>
+
         <section v-if="advanced" class="grp" data-advanced>
           <h3>{{ t('actions.title') }}</h3>
           <div class="line">

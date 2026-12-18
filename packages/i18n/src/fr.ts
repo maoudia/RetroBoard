@@ -2,6 +2,7 @@
 import { frBoard } from './fr/board'
 import { frChat } from './fr/chat'
 import { frCommon } from './fr/common'
+import { frEstimation } from './fr/estimation'
 import { frExports } from './fr/exports'
 import { frFacilitation } from './fr/facilitation'
 import { frLanding } from './fr/landing'
@@ -14,6 +15,7 @@ export const fr = {
   ...frBoard,
   ...frChat,
   ...frCommon,
+  ...frEstimation,
   ...frExports,
   ...frFacilitation,
   ...frLanding,

@@ -71,6 +71,7 @@ const emit = defineEmits<{
   'update:themeId': [id: string]
   submit: [result: SetupResult]
   'update:minutes': [minutes: number]
+  'update:format': [id: string]
   meeting: [meeting: MeetingInfo]
   next: []
 }>()
@@ -105,6 +106,8 @@ watch(
   { immediate: true },
 )
 const templateId = ref<string>(DEFAULT_TEMPLATE_ID)
+// The page may hold an agenda of its own for a format (change board-estimation-phase).
+watch(templateId, (id) => emit('update:format', id), { immediate: true })
 /** A format picked by hand is kept when the team changes (change creation-team-first). */
 const picked = ref(false)
 watch(

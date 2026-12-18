@@ -70,7 +70,8 @@ describe('setup agent tools: formats and suggestions', () => {
       expect(f.description).toBeTruthy()
       expect(f.minutes[0]).toBeGreaterThan(0)
       expect(f.minutes[1]).toBeGreaterThanOrEqual(f.minutes[0])
-      expect(f.columns.length).toBeGreaterThan(1)
+      // The backlog refinement format has the one column of its tickets (change board-estimation-phase).
+      expect(f.columns.length).toBeGreaterThanOrEqual(1)
     }
     expect(JSON.stringify(en)).not.toEqual(JSON.stringify(fr))
   })

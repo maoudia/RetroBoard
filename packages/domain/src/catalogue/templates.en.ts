@@ -214,4 +214,9 @@ export const TEMPLATES_EN: Readonly<Record<string, TemplateText>> = {
       { title: 'Allies', subtitle: 'Thanks' },
     ],
   },
+  'backlog-refinement': {
+    name: 'Backlog refinement',
+    description: 'Tickets as notes, a phase to estimate them with cards, an export ready for Jira.',
+    columns: [{ title: 'Tickets', subtitle: 'The tickets to estimate' }],
+  },
 }
