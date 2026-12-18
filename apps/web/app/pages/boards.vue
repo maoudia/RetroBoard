@@ -793,7 +793,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
         class="estimation"
         data-testid="estimation"
       >
-        <EstimationPhase />
+        <LazyEstimationPhase />
       </main>
       <main
         v-else-if="board.ready"

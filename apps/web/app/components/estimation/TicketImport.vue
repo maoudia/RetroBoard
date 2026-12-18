@@ -247,66 +247,67 @@ async function run() {
 </template>
 
 <style scoped>
+/* A list of rows (the preview, the errors) scrolls on its own after 16 rem, so a long import never pushes the buttons away. */
 .import {
   display: grid;
   gap: var(--sp-1);
+  outline-offset: var(--sp-1);
 }
 .import.dragging {
   outline: 2px dashed var(--accent);
-  outline-offset: var(--sp-1);
 }
-.field-group {
+.field-group,
+.error {
   font-size: var(--fs-sm);
   font-weight: 600;
+}
+.field-group {
   margin-block-start: var(--sp-1);
 }
 h3 {
   margin: var(--sp-2) 0 0;
   font-size: var(--fs-md);
 }
-.hint {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-.error {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text);
-  font-weight: 600;
-}
+.hint,
+.tag,
+.error,
 .notice {
   margin: 0;
+  font-size: var(--fs-sm);
+}
+.hint,
+.tag {
+  color: var(--muted);
+}
+.notice {
   padding: var(--sp-1) var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-card);
-  font-size: var(--fs-sm);
+}
+.rows,
+.rows li {
+  display: flex;
+  gap: var(--sp-1);
 }
 .rows {
+  flex-direction: column;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--sp-1);
   max-block-size: 16rem;
   overflow-y: auto;
 }
 .rows li {
-  display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-card);
-  padding: var(--sp-1) var(--sp-2);
 }
 .name {
-  overflow-wrap: anywhere;
   flex: 1 1 8rem;
   min-inline-size: 0;
-}
-.tag {
-  font-size: var(--fs-sm);
-  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 </style>

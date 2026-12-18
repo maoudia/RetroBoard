@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
-import { axe, createBoard, join, overflowing } from './helpers'
+import { readFileSync } from 'node:fs'
+import { axe, createBoard, join, overflowing, saveFile } from './helpers'
 
 /**
  * Start and play one ticket of a board (change board-estimation-phase, task 1.3): three people, five tickets, one voter plays, the facilitator reveals and
@@ -58,6 +59,16 @@ test('five tickets, three people, one ticket estimated: the card shows on the no
       ).toBeVisible()
       await p.getByTestId('estimate-tab-phase').click()
     }
+    // Export: the estimate goes to a CSV for Jira, read back from the saved file; nothing but the estimated ticket is in it.
+    await page.getByTestId('btn-export').click()
+    await page.getByTestId('export-dest-estimates').click()
+    await page.getByTestId('estimates-field').fill('Story Points')
+    expect((await axe(page).withTags(wcag).analyze()).violations).toEqual([])
+    await expect(page.getByTestId('estimates-counts')).toContainText('1')
+    const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'export-estimates-csv')])
+    const csv = readFileSync((await download.path())!, 'utf8')
+    expect(csv.trim().split('\n')).toEqual(['"Issue key","Summary","Story Points"', '"PROJ-1","Ticket 1","5"'])
+    await page.keyboard.press('Escape')
     // The footer of the note wraps at 360 px and the page does not overflow, in the light and in the dark.
     await page.setViewportSize({ width: 360, height: 740 })
     await page.getByTestId('estimate-tab-board').click()
@@ -78,4 +89,25 @@ test('five tickets, three people, one ticket estimated: the card shows on the no
     await bob.ctx.close()
     await carol.ctx.close()
   }
+})
+
+test.describe('the estimation surfaces fit 360 px in the pseudo-locale', () => {
+  test.use({ locale: 'fr-FR' })
+  test('the importer, the starter and the export of the estimates', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await createBoard(page, { template: 'backlog-refinement', autoAgenda: true })
+    await importTickets(page)
+    // The board lives in this browser: reload the same page with the lengthened interface (never stored).
+    const url = new URL(page.url())
+    url.search = '?lang=pseudo'
+    await page.goto(url.href)
+    await expect(page.getByTestId('board')).toBeVisible()
+    await page.getByTestId('btn-options').click()
+    await page.getByTestId('opt-estimate').click()
+    await expect(page.getByTestId('estimate-start')).toBeVisible()
+    expect(await overflowing(page)).toEqual([])
+    await page.getByTestId('estimate-go').click()
+    await expect(page.getByTestId('estimation')).toBeVisible()
+    expect(await overflowing(page)).toEqual([])
+  })
 })
