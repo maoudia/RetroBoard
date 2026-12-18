@@ -6,6 +6,7 @@ import {
   newAgenda,
   normalizePolicy,
   phaseClock,
+  withEstimatePhase,
   withoutOverride,
 } from './agenda'
 import { DEFAULT_COLUMN_ICON } from '../shared/icons'
@@ -306,7 +307,10 @@ export const facilitationHandlers: HandlerMap<FacilitationCommand> = {
 
   // Agenda (time boxes). Phases can be replaced only before the start or after the end.
   'agenda.set': (s, c, _a, ctx) => {
-    if (agendaRunning(s.agenda)) return fail('invalid')
+    if (agendaRunning(s.agenda)) {
+      const agenda = withEstimatePhase(s.agenda, c.phases, ctx.newId)
+      return agenda ? done({ ...s, agenda }, { meta: true }) : fail('invalid')
+    }
     return done(
       { ...s, agenda: newAgenda(c.phases, ctx.newId, { rules: c.rules, autoPublish: c.autoPublish, chain: c.chain }) },
       { meta: true },

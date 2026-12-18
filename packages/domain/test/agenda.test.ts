@@ -162,6 +162,35 @@ describe('agenda commands', () => {
     expect(h.run({ t: 'agenda.pause' })).toEqual({ ok: false, error: 'invalid' })
   })
 
+  it('takes one estimate phase right after the running one, and no other change of a running agenda', () => {
+    const h = harness()
+    const base = [
+      { kind: 'write' as const, minutes: 5 },
+      { kind: 'vote' as const, minutes: 3 },
+    ]
+    h.run({ t: 'agenda.set', phases: base })
+    h.run({ t: 'agenda.start' })
+    const before = h.state.agenda!
+    const est = { kind: 'estimate' as const, minutes: 40 }
+    const set = (phases: { kind: 'write' | 'vote' | 'estimate'; minutes: number }[]) =>
+      h.run({ t: 'agenda.set', phases })
+    // wrong place, a second estimate, another change, a removal: all refused and nothing moves
+    expect(set([est, ...base])).toEqual({ ok: false, error: 'invalid' })
+    expect(set([base[0]!, base[1]!, est])).toEqual({ ok: false, error: 'invalid' })
+    expect(set([base[0]!, est, { kind: 'vote', minutes: 4 }])).toEqual({ ok: false, error: 'invalid' })
+    expect(set([base[0]!, est, base[1]!, est])).toEqual({ ok: false, error: 'invalid' })
+    expect(set([base[0]!, base[1]!])).toEqual({ ok: false, error: 'invalid' })
+    expect(h.state.agenda).toEqual(before)
+    expect(set([base[0]!, est, base[1]!])).toMatchObject({ ok: true })
+    const a = h.state.agenda!
+    expect(a.phases.map((p) => p.kind)).toEqual(['write', 'estimate', 'vote'])
+    expect(a.phases[1]!.plannedMs).toBe(40 * MIN)
+    expect([a.phases[0]!.id, a.phases[2]!.id]).toEqual([before.phases[0]!.id, before.phases[1]!.id])
+    expect([a.current, a.startedAt, a.pausedAt]).toEqual([before.current, before.startedAt, before.pausedAt])
+    // one estimate phase per agenda
+    expect(set([base[0]!, est, { kind: 'estimate', minutes: 5 }, base[1]!])).toEqual({ ok: false, error: 'invalid' })
+  })
+
   it('validates phases, options, extend and clear', () => {
     const h = harness()
     expect(h.run({ t: 'agenda.set', phases: [] })).toEqual({ ok: false, error: 'invalid' })

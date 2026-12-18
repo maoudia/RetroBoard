@@ -55,6 +55,11 @@ export const frEstimation = {
   'estimate.ticket.none': 'Plus rien à estimer : la file est vide.',
   'estimate.ticket.open': 'Ouvrir le vote',
   'estimate.ticket.revote': 'Revoter',
+  'estimate.column': 'Estimer cette colonne',
+  'estimate.leave.title': 'Quitter l’estimation ?',
+  'estimate.leave.message':
+    'Un vote est ouvert et n’a pas été révélé. Continuer l’abandonne ; le ticket reste dans la file et son vote peut être rouvert.',
+  'estimate.leave.confirm': 'Quitter quand même',
   'estimate.queue.title': 'À suivre ({n})',
   'estimate.queue.earlier': 'Plus tôt',
   'estimate.queue.later': 'Plus tard',

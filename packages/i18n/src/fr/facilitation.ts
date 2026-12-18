@@ -69,6 +69,7 @@ export const frFacilitation = {
   'agenda.phase.actions': 'Actions',
   'agenda.phase.close': 'Clôture',
   'agenda.phase.estimate': 'Estimation',
+  'agenda.addEstimate': 'Ajouter une phase d’estimation',
   'agenda.now': 'Maintenant : {phase}',
   'agenda.notStarted': 'Pas commencé',
   'agenda.ended': 'Déroulé terminé',

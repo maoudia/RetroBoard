@@ -9,6 +9,7 @@ const { t } = useT()
  * passes and turns to the danger colour in overtime. Click opens the phase panel.
  */
 const board = useBoardStore()
+const estimation = useEstimationStore()
 const settings = useSettingsStore()
 const ui = useUiStore()
 const now = ref(Date.now())
@@ -238,7 +239,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
             data-testid="agenda-next"
             :disabled="!started"
             :title="t('agenda.next')"
-            @click="board.commands.nextPhase()"
+            @click="estimation.nextPhase()"
           >
             <Icon name="lucide:skip-forward" /><span class="sr-only">{{ t('agenda.next') }}</span>
           </button>

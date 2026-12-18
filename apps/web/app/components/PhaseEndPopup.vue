@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
 })
 
 function next() {
-  board.commands.nextPhase()
+  useEstimationStore().nextPhase()
   emit('close')
 }
 function more() {

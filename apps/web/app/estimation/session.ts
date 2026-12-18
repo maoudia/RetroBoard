@@ -13,7 +13,7 @@ import {
   openRound,
 } from '@retroboard/domain'
 import { signerFor } from '~/adapters/signing'
-import { type EntryPlan, entryPlan } from '~/estimation/entry'
+import { type EntryPlan, entryPlan, withEstimate } from '~/estimation/entry'
 import { openWith, revealKey, roundPub, sealTo } from '~/estimation/keys'
 import { importedEstimates, takeEstimates } from '~/estimation/ticket-estimates'
 import { estimationView } from '~/estimation/view'
@@ -44,6 +44,15 @@ export class EstimationSession {
   readonly state = computed<EstimationState | null>(() => this.board.ledger?.estimation ?? null)
   /** The decided estimates by note id, for the badges of the notes (they stay on the board once the phase is over). */
   readonly estimates = computed(() => this.state.value?.estimates ?? {})
+  /** "Ticket n of total" while tickets are queued: the estimated ones count before it. */
+  readonly progress = computed(() => {
+    const e = this.state.value
+    if (!e?.queue.length) return null
+    const done = Object.keys(e.estimates).length
+    return { n: done + 1, total: done + e.queue.length }
+  })
+  /** A vote is open (cast but not revealed): leaving the phase now would abandon it. */
+  readonly roundOpen = computed(() => this.running.value && !!openRound(this.state.value ?? undefined))
   readonly running = computed(() => estimationRunning(this.board.snapshot?.agenda ?? null))
   private readonly me = computed(() => (this.board.ledger ? this.board.actorKey() : null))
   /** The facilitators write the queue, open rounds, reveal and decide. */
@@ -193,6 +202,7 @@ export class EstimationSession {
   private enter(entry: EntryPlan): void {
     const { commands } = this.board
     if (entry.set) commands.setAgenda([{ kind: 'estimate', minutes: 40 }])
+    if (entry.insert) commands.setAgenda(withEstimate(this.board.snapshot!.agenda!))
     if (entry.start) commands.startAgenda()
     for (let n = 0; n < entry.steps; n++) commands.nextPhase()
   }

@@ -641,6 +641,8 @@ function checkAutoAdvance() {
   const a = board.snapshot?.agenda
   if (!a?.chain || a.pausedAt !== null || a.current < 0 || a.current + 1 >= a.phases.length) return
   if (!board.access.canSteer) return
+  // A chain stops at an open vote: the facilitator ends it (reveal, decide) or leaves on purpose.
+  if (estimation.roundOpen) return
   if (phaseClock(a, Date.now()).remainingMs <= 0) board.commands.advanceAgenda(a.current)
 }
 onMounted(() => {
@@ -872,6 +874,14 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <LazyAgentsDialog v-if="ui.dialog === 'agents'" />
       <LazyEstimationTicketImport v-if="ui.dialog === 'tickets'" />
       <LazyEstimationStarter v-if="ui.dialog === 'estimate'" />
+      <ConfirmDialog
+        v-model:open="estimation.leaving"
+        :title="t('estimate.leave.title')"
+        :message="t('estimate.leave.message')"
+        :confirm-label="t('estimate.leave.confirm')"
+        confirm-icon="lucide:skip-forward"
+        @confirm="board.commands.nextPhase()"
+      />
       <ExportDialog />
       <ActionsReviewDialog />
       <OptionsDialog />

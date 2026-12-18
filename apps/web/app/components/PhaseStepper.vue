@@ -9,6 +9,7 @@ const { t } = useT()
  */
 const board = useBoardStore()
 const settings = useSettingsStore()
+const estimation = useEstimationStore()
 const now = ref(Date.now())
 let tick: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
@@ -32,7 +33,9 @@ const line = computed(() => {
   if (v.ended) return t('agenda.ended')
   if (!v.current || !label.value) return v.next ? t('stepper.notStarted', { phase: name(v.next) }) : ''
   const time = t(settings.s.stepperTime === 'elapsed' ? 'stepper.elapsed' : 'stepper.left', { time: label.value.text })
-  return `${name(v.current.kind)} · ${time}${v.current.paused ? ` · ${t('stepper.paused')}` : ''}`
+  const ticket =
+    v.current.kind === 'estimate' && estimation.progress ? ` · ${t('estimate.ticket.of', estimation.progress)}` : ''
+  return `${name(v.current.kind)}${ticket} · ${time}${v.current.paused ? ` · ${t('stepper.paused')}` : ''}`
 })
 const overText = computed(() => (label.value?.over ? t('stepper.over', { time: label.value.over }) : ''))
 const toggleMode = () => settings.patch({ stepperTime: settings.s.stepperTime === 'elapsed' ? 'remaining' : 'elapsed' })

@@ -30,7 +30,7 @@ const open = computed({
 })
 
 const BUILT = 'built'
-const picked = ref<string[] | null>(null)
+const picked = ref<string[] | null>(ui.estimateColumn ? [ui.estimateColumn] : null)
 const withEstimated = ref(false)
 const cards = ref<readonly string[]>(presetCards(DEFAULT_PRESET))
 const look = ref<DeckLook>(presetOfId(DEFAULT_PRESET).look)

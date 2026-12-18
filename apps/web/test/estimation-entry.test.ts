@@ -1,6 +1,6 @@
 import type { AgendaState } from '@retroboard/domain'
 import { describe, expect, it } from 'vitest'
-import { entryPlan } from '../app/estimation/entry'
+import { entryPlan, withEstimate } from '../app/estimation/entry'
 
 const agenda = (kinds: string[], current: number): AgendaState =>
   ({
@@ -21,8 +21,16 @@ describe('entering the estimation phase', () => {
     expect(entryPlan(agenda(['write', 'estimate', 'close'], 0))).toEqual({ set: false, start: false, steps: 1 })
     expect(entryPlan(agenda(['write', 'estimate', 'close'], -1))).toEqual({ set: false, start: true, steps: 1 })
   })
-  it('cannot go back: an agenda past its estimate phase is left alone', () => {
+  it('puts an estimate phase after the running one when the agenda holds none', () => {
+    expect(entryPlan(agenda(['write', 'close'], 0))).toEqual({ set: false, start: false, steps: 1, insert: true })
+    expect(withEstimate(agenda(['write', 'close'], 0)).map((p) => [p.kind, p.minutes])).toEqual([
+      ['write', 1],
+      ['estimate', 40],
+      ['close', 1],
+    ])
+  })
+  it('cannot go back: an agenda past its estimate phase, or at its end, is left alone', () => {
     expect(entryPlan(agenda(['estimate', 'close'], 1))).toBeNull()
-    expect(entryPlan(agenda(['write', 'close'], 0))).toBeNull()
+    expect(entryPlan(agenda(['write', 'close'], 2))).toBeNull()
   })
 })

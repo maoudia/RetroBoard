@@ -150,7 +150,7 @@ export function useShortcuts() {
       else if (board.timer?.running) board.commands.pauseTimer()
       else board.commands.startTimer()
     },
-    'phase.next': () => board.commands.nextPhase(),
+    'phase.next': () => useEstimationStore().nextPhase(),
     'phase.prev': () => board.commands.previousPhase(),
     'ranking.open': () => ui.open('ranking'),
     'floor.give': () => document.querySelector<HTMLElement>('[data-testid="btn-participants"]')?.click(),
