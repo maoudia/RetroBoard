@@ -5,9 +5,6 @@ export const useEstimationStore = defineStore('estimation', () => {
   const board = useBoardStore()
   const identity = useIdentityStore()
   const s = new EstimationSession(board, () => identity.identity.name || '?')
-  /** The facilitator leaves the phase for the next one: with a vote open, once they have said they mean it. */
-  const leaving = ref(false)
-  const nextPhase = () => (s.roundOpen.value ? (leaving.value = true) : board.commands.nextPhase())
   watch(
     () => [board.ledger, s.running.value] as const,
     () => s.onChange(),
@@ -20,8 +17,9 @@ export const useEstimationStore = defineStore('estimation', () => {
     running: s.running,
     progress: s.progress,
     roundOpen: s.roundOpen,
-    leaving,
-    nextPhase,
+    leaving: s.leaving,
+    column: s.column,
+    nextPhase: () => s.nextPhase(),
     facilitator: s.facilitator,
     keyed: s.keyed,
     enterable: s.enterable,

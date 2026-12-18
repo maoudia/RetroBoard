@@ -8,6 +8,7 @@ const { t } = useT()
 const props = defineProps<{ column: Column; index: number; count: number; noteCount: number }>()
 const board = useBoardStore()
 const ui = useUiStore()
+const estimation = useEstimationStore()
 const confirm = ref(false)
 const resetAsk = ref(false)
 const { push } = useToasts()
@@ -100,7 +101,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
         type="button"
         role="menuitem"
         data-testid="col-estimate"
-        @click="(ui.openEstimate(column.id), close())"
+        @click="((estimation.column = column.id), ui.open('estimate'), close())"
       >
         <Icon name="lucide:ticket" /> {{ t('estimate.column') }}
       </button>
