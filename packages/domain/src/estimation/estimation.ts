@@ -312,7 +312,7 @@ export function pruneEstimation(s: EstimationState, exists: (id: string) => bool
   return {
     ...s,
     queue,
-    current: s.current !== null && queue.includes(s.current) ? s.current : next(queue),
+    current: queue.find((x) => x === s.current) ?? next(queue),
     flags: Object.fromEntries(Object.entries(s.flags).filter(([id]) => exists(id))),
   }
 }

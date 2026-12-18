@@ -78,6 +78,11 @@ describe('the rows, precisely', () => {
     ])
   })
 
+  it('keeps every note of the first column before every note of the second, in a longer list', () => {
+    const notes = [1, 2, 3, 4, 5, 6].map((i) => n(`n${i}`, i % 2 ? 'colB' : 'colA', `PAY-${i} T`, i))
+    expect(rowsOf(notes).map((r) => r.id)).toEqual(['n2', 'n4', 'n6', 'n1', 'n3', 'n5'])
+  })
+
   it('trims the text of a note before reading its key and its title', () => {
     expect(rowsOf([n('a1', 'colA', '  PAY-9   Padded title  ', 1)])[0]).toMatchObject({
       key: 'PAY-9',
