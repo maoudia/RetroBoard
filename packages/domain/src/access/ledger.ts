@@ -301,8 +301,7 @@ export const steers = (ledger: Ledger, key: string): boolean =>
 /** "Everyone moderates" is on and the command is one of those it opens. */
 // Stryker disable next-line ConditionalExpression,OptionalChaining: a board command never gets here with a poker body, so the mutants of the guards change nothing
 const openToAll = (ledger: Ledger, body: EventBody): boolean =>
-  ledger.poker?.everyone === true &&
-  (body.t === 'poker' ? POKER_OPEN_TO_ALL.has(body.cmd.t) : body.t === 'cmd' && body.cmd.t !== 'board.destroy')
+  ledger.poker?.everyone === true && (body.t === 'poker' ? POKER_OPEN_TO_ALL.has(body.cmd.t) : body.t === 'cmd')
 
 export type Role = 'facilitator' | 'co-facilitator' | 'participant'
 
@@ -404,7 +403,7 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
   // The exception is the short list of room tools (ROOM_TOOLS), which both kinds fold.
   if (
     (body.t === 'poker') !== (ledger.kind === 'poker') &&
-    (body.t === 'poker' || (body.t === 'cmd' && !(ledger.kind === 'poker' && ROOM_TOOLS.has(body.cmd.t))))
+    (body.t === 'poker' || (body.t === 'cmd' && !ROOM_TOOLS.has(body.cmd.t)))
   )
     return ignore(ledger, 'forbidden')
   // A destroyed board is closed for good: whatever arrives after it, from anyone, is ignored by every replica.
