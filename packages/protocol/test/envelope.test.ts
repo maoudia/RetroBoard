@@ -685,6 +685,12 @@ describe('poker room events (ADR-0042)', () => {
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'round.reveal' } }))).toBeNull()
   })
 
+  it('parses the deck style of an estimation body and refuses a look that is not a string', () => {
+    const style = (look: unknown) => parseEventOrUnknown(signed({ t: 'estimation', cmd: { t: 'deck.style', look } }))
+    expect(style('tee')).toMatchObject({ kind: 'known' })
+    expect(style(3)).toBeNull()
+  })
+
   it('has no field of the envelope that names the kind', () => {
     expect(parseEnvelope({ ...env, kind: 'poker' })).toBeNull()
   })

@@ -20,6 +20,7 @@ describe('ticket notes', () => {
     expect(ticketText(t('PROJ-1', 'PROJ-1 Already starts with it'), 280)).toBe('PROJ-1 Already starts with it')
     expect(ticketText(t(null, 'No key'), 280)).toBe('No key')
     expect(ticketText(t('PROJ-1', ''), 280)).toBe('PROJ-1')
+    expect(ticketText(t(null, ''), 280)).toBe('')
     const cut = ticketText(t('PROJ-1', 'x'.repeat(400)), 160)
     expect(cut).toHaveLength(160)
     expect(cut.endsWith('…')).toBe(true)
@@ -34,6 +35,10 @@ describe('ticket notes', () => {
 })
 
 describe('the plan of an import', () => {
+  it('skips a ticket with neither key nor title', () => {
+    expect(planTickets([t(null, ''), t('PROJ-1', 'A')], [], 0, 280)).toMatchObject({ add: ['PROJ-1 A'] })
+  })
+
   it('adds new tickets in the order of the list', () => {
     const plan = planTickets([t('PROJ-2', 'B'), t('PROJ-1', 'A')], [], 0, 280)
     expect(plan).toMatchObject({ add: ['PROJ-2 B', 'PROJ-1 A'], edit: [], same: 0, over: 0, cut: 0 })
