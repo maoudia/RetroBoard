@@ -101,7 +101,7 @@ const emit = defineEmits<{
     <button
       v-if="deck"
       type="button"
-      class="icon-btn"
+      class="icon-btn wide-only"
       :aria-label="pt('poker.deck.open')"
       :title="pt('poker.deck.open')"
       data-testid="poker-deck-open"
@@ -124,7 +124,7 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-/* Seven tools do not fit a 360 px phone: there Export and the activity feed are hidden, Export is reached from the summary sheet (and the E key); the overflow menu of task 5.5 replaces this. */
+/* Seven tools do not fit a 360 px phone: there Export, Deck and the activity feed are hidden; Export is reached from the summary sheet (and the E key) and Deck from the roles sheet; the overflow menu of task 5.5 replaces this. */
 @media (max-width: 419px) {
   .wide-only {
     display: none;

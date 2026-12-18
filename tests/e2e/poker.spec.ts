@@ -1040,6 +1040,7 @@ test('the bar of a phone: the mark, the round with one status line, Invite, ligh
     'poker-export-open',
     null, // the activity feed's own wrapper
     'btn-chat',
+    'poker-deck-open',
     'poker-roles',
     'btn-variant',
     'btn-profile',

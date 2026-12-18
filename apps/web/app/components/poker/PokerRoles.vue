@@ -19,6 +19,7 @@ const emit = defineEmits<{
   transfer: [key: string]
   rename: [key: string, name: string]
   everyone: [value: boolean]
+  deck: []
   theme: [id: string]
   rhythm: [value: { autoReveal?: boolean; countdown?: number; quick?: boolean }]
 }>()
@@ -106,6 +107,10 @@ const renaming = ref<Record<string, string>>({})
     </ul>
     <p v-else class="hint">{{ pt('poker.roles.none') }}</p>
     <p class="hint">{{ pt('poker.roles.passHint') }}</p>
+    <!-- The bar has no room for the Deck tool on a 360 px phone: the moderator reaches it here. -->
+    <button type="button" class="btn deck-open" data-testid="poker-roles-deck" @click="emit('deck')">
+      <Icon name="lucide:layers" /> {{ pt('poker.deck.open') }}
+    </button>
   </BaseDialog>
 </template>
 
