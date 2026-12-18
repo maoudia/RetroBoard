@@ -177,17 +177,21 @@ describe('agenda commands', () => {
     // wrong place, a second estimate, another change, a removal: all refused and nothing moves
     expect(set([est, ...base])).toEqual({ ok: false, error: 'invalid' })
     expect(set([base[0]!, base[1]!, est])).toEqual({ ok: false, error: 'invalid' })
+    expect(set([base[0]!, est, { kind: 'write', minutes: 3 }])).toEqual({ ok: false, error: 'invalid' })
+    expect(set([base[0]!, { kind: 'vote', minutes: 40 }, base[1]!])).toEqual({ ok: false, error: 'invalid' })
     expect(set([base[0]!, est, { kind: 'vote', minutes: 4 }])).toEqual({ ok: false, error: 'invalid' })
     expect(set([base[0]!, est, base[1]!, est])).toEqual({ ok: false, error: 'invalid' })
     expect(set([base[0]!, base[1]!])).toEqual({ ok: false, error: 'invalid' })
     expect(h.state.agenda).toEqual(before)
-    expect(set([base[0]!, est, base[1]!])).toMatchObject({ ok: true })
+    // the board's meta data changes (the agenda is part of what a snapshot keeps)
+    expect(set([base[0]!, est, base[1]!])).toMatchObject({ ok: true, dirty: { meta: true } })
     const a = h.state.agenda!
     expect(a.phases.map((p) => p.kind)).toEqual(['write', 'estimate', 'vote'])
     expect(a.phases[1]!.plannedMs).toBe(40 * MIN)
     expect([a.phases[0]!.id, a.phases[2]!.id]).toEqual([before.phases[0]!.id, before.phases[1]!.id])
     expect([a.current, a.startedAt, a.pausedAt]).toEqual([before.current, before.startedAt, before.pausedAt])
-    // one estimate phase per agenda
+    // one estimate phase per agenda, even a copy of the one it has
+    expect(set([base[0]!, est, est, base[1]!])).toEqual({ ok: false, error: 'invalid' })
     expect(set([base[0]!, est, { kind: 'estimate', minutes: 5 }, base[1]!])).toEqual({ ok: false, error: 'invalid' })
   })
 
