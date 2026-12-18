@@ -110,7 +110,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (post-quantum-encryption 2.6): entry raised from 346 to 346.4 kB (346.3 measured) for the signature floor (the `crypto.floor` fold rule, the profile the genesis declares and the shield copy that reads it); the total stays inside 565 kB (564.3 measured).
 // 2026-12-18 (poker-deck-studio 3, the deck builder): the builder joins the lazy creation form (already opt-in) and its fr/en strings the lazy poker strings,
 // +5.9 kB in all (564.8 -> 570.7); the entry grows 0.8 kB (346.4 -> 347.2) only by the preload map of the entry, which names the new lazy chunks. To confirm by the owner.
-const BUDGET = { entryKb: 347.3, totalKb: 571.0 }
+// 2026-12-18 (poker-in-retroboard 6.1, on top of the deck builder): entry raised from 347.3 to 347.6 kB and total from 571 to 572.6 kB (about +0.3 and +1.6 kB measured) for the room tools in the room:
+// the chat source (`useChatSource`, the chat and activity stores reading it), the activity kinds of a room with their fr/en strings. The chat panel is reused, not copied.
+const BUDGET = { entryKb: 347.6, totalKb: 572.6 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the

@@ -388,6 +388,16 @@ describe('two clients through a relay', () => {
     }
     expect(views[0]!.stats?.suggestion).toBe('5')
 
+    // The chat is the board's, over the room's ledger: a line from a voter reaches everybody, marked mine only for its author.
+    bob.sendCommand({ t: 'chat.post', text: 'hello' })
+    await until(() =>
+      expect(views.map((v) => v.chat.map((m) => [m.text, m.mine]))).toEqual([
+        [['hello', false]],
+        [['hello', true]],
+        [['hello', false]],
+      ]),
+    )
+
     // A voter cannot decide, and neither can the moderator keep a card that is not in the deck.
     bob.decide('5')
     ann.decide('XL')
