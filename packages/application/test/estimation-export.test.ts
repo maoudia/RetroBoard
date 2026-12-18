@@ -41,3 +41,22 @@ describe('the tickets of a board as rows', () => {
     })
   })
 })
+
+describe('the order of the rows', () => {
+  it('ranks a note of an unknown column with the first column, then by pin, then by age', () => {
+    const rows = ticketRows({
+      columns: [{ id: 'colA' }],
+      notes: [
+        n('a2', 'colA', 'K-2 B', 2),
+        n('a1', 'colA', 'K-1 A', 1),
+        n('x', 'gone', 'K-3 C', 3),
+        n('y', 'gone', 'K-5 E', 5),
+        n('p', 'colA', 'K-4 D', 4, 9),
+      ],
+      estimates: {},
+      flags: {},
+      queue: ['a1', 'a2', 'x', 'y', 'p'],
+    })
+    expect(rows.map((r) => r.id)).toEqual(['p', 'a1', 'a2', 'x', 'y'])
+  })
+})

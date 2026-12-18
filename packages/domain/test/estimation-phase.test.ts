@@ -7,11 +7,13 @@ import {
   foldAll,
   foldEvent,
   isEstimationPrivileged,
+  itemOf,
   type Ledger,
   LEDGER_VERSION,
   MAX_QUEUE,
   MAX_ROUNDS,
   openRound,
+  reduceEstimation,
   PHASE_KINDS,
   PRESET_KINDS,
   presetPhases,
@@ -284,6 +286,52 @@ describe('the queue', () => {
     expect(foldEvent(l, est(FAC, { t: 'item.flag', item: notes[3]!, flag: null })).ok).toBe(false)
     l = play(l, est(FAC, { t: 'item.flag', item: notes[1]!, flag: 'split' }))
     expect(l.estimation?.flags[notes[1]!]).toBe('split')
+  })
+
+  it('keeps the current ticket on a skip of another, refuses bad flags, picks and adds, and puts back beside a current one', () => {
+    const { ledger, notes } = board(3)
+    let l = play(ledger, queue(notes))
+    l = play(l, est(FAC, { t: 'queue.skip', item: notes[2]! }))
+    expect(l.estimation?.current).toBe(notes[0])
+    expect(accepted(l, est(FAC, { t: 'queue.pick', item: 'nonote99' }))).toBe(false)
+    expect(accepted(l, est(FAC, { t: 'queue.add', items: ['nonote99'] }))).toBe(false)
+    expect(accepted(l, est(FAC, { t: 'item.flag', item: notes[1]!, flag: 'weird' as never }))).toBe(false)
+    expect(accepted(l, est(FAC, { t: 'item.flag', item: 'nonote99', flag: 'parked' }))).toBe(false)
+    l = play(l, est(FAC, { t: 'item.flag', item: notes[1]!, flag: 'parked' }))
+    l = play(l, est(FAC, { t: 'item.flag', item: notes[1]!, flag: null }))
+    expect(l.estimation?.current).toBe(notes[0])
+    expect(l.estimation?.queue.at(-1)).toBe(notes[1])
+  })
+
+  it('refuses a queue command from a participant, and names the ticket of a round', () => {
+    const { ledger, notes } = board(2)
+    let l = play(ledger, queue(notes))
+    expect(accepted(l, est(ALICE, { t: 'queue.skip', item: notes[0]! }))).toBe(false)
+    l = play(l, start('r1', notes[0]!))
+    expect(itemOf(l.estimation!, 'r1')).toBe(notes[0])
+    expect(itemOf(l.estimation!, 'nope')).toBeNull()
+  })
+
+  it('fills an empty queue, puts back the only ticket and drops flags of tickets that return, and checks the actor itself', () => {
+    const { ledger, notes } = board(2)
+    let l = play(ledger, queue([notes[0]!]))
+    l = play(l, est(FAC, { t: 'item.flag', item: notes[0]!, flag: 'parked' }))
+    expect(l.estimation?.current).toBeNull()
+    l = play(l, est(FAC, { t: 'item.flag', item: notes[0]!, flag: null }))
+    expect(l.estimation?.current).toBe(notes[0])
+    l = play(l, est(FAC, { t: 'item.flag', item: notes[0]!, flag: 'split' }))
+    l = play(l, est(FAC, { t: 'queue.add', items: [notes[1]!] }))
+    expect(l.estimation?.current).toBe(notes[1])
+    l = play(l, est(FAC, { t: 'item.flag', item: notes[1]!, flag: 'parked' }))
+    l = play(l, queue([notes[0]!]))
+    expect(l.estimation?.flags).toEqual({ [notes[1]!]: 'parked' })
+    l = play(l, est(FAC, { t: 'queue.add', items: [notes[1]!] }))
+    expect(l.estimation?.flags).toEqual({})
+    const s = l.estimation!
+    const who = (facilitator: boolean) => ({ key: ALICE, facilitator, at: 1 })
+    const skip = { t: 'queue.skip', item: notes[0]! } as const
+    expect(reduceEstimation(s, skip, who(false), () => true).ok).toBe(false)
+    expect(reduceEstimation(s, skip, who(true), () => true).ok).toBe(true)
   })
 
   it('adds tickets to the end, once', () => {
