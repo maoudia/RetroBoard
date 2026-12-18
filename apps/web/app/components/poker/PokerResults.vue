@@ -3,8 +3,7 @@
 // words, the distribution, the outliers as lines with an icon and words, and the suggested card, an action for the moderator ("Use 5").
 // Every figure is a word and a number: nothing is told by colour alone, and no number appears twice.
 import type { ConsensusLevel, Outliers, RoundDigest, SpecialVerdict, Statistics } from '@retroboard/application'
-import CardDistribution from '~/components/poker/CardDistribution.vue'
-import ConsensusMeter from '~/components/poker/ConsensusMeter.vue'
+import type { BarRow } from '~/components/ChartBars.vue'
 import ExplainAsk from '~/components/poker/ExplainAsk.vue'
 import { digestFigures, figure } from '~/poker/room-view'
 import type { SpecialPlay } from '~/poker/client'
@@ -28,6 +27,25 @@ const props = defineProps<{
 const emit = defineEmits<{ use: [card: string]; explain: [kind: 'highest' | 'lowest'] }>()
 
 const share = computed(() => Math.round(props.stats.consensus * 100))
+/** The verdict in words (the special cards' own when they carry the round) is the caption of the gauge and its text alternative. */
+const words = computed(() =>
+  props.special ? pt(`poker.verdict.${props.special}`) : pt(`poker.verdict.${props.verdict ?? 'none'}`),
+)
+const shareText = computed(() => pt('poker.results.share', { share: share.value }))
+/** One bar per card played, in deck order; the card leading the count draws in the second colour. */
+const top = computed(() => Math.max(1, ...props.stats.counts.map((c) => c.votes)))
+const bars = computed<BarRow[]>(() =>
+  props.stats.counts.map((c) => ({
+    id: c.card,
+    label: c.card,
+    value: String(c.votes),
+    ratio: c.votes / top.value,
+    highlight: c.votes === top.value,
+    attrs: { 'data-card': c.card, 'data-votes': c.votes, 'data-testid': 'poker-distribution-item' },
+  })),
+)
+const said = (card: string, votes: number) =>
+  votes === 1 ? pt('poker.results.votes.one', { card }) : pt('poker.results.votes.other', { card, n: votes })
 /** An ordinal deck has no average: its median is a card, the one the room suggests. */
 const median = computed(() =>
   props.stats.median !== null ? figure(props.stats.median) : props.stats.ordinal ? props.stats.suggestion : null,
@@ -73,13 +91,32 @@ const far = computed(
       </div>
     </dl>
     <p v-else class="muted" data-testid="poker-no-numbers">{{ pt('poker.results.noNumbers') }}</p>
-    <ConsensusMeter
+    <div
       v-if="verdict"
-      :level="verdict"
-      :headline="special ? pt(`poker.verdict.${special}`) : null"
-      :share="share"
-    />
-    <CardDistribution class="distribution" :counts="stats.counts" />
+      class="meter"
+      role="meter"
+      :aria-label="pt('poker.results.meter')"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="share"
+      :aria-valuetext="`${words}, ${shareText}`"
+      :data-level="verdict"
+      data-testid="poker-meter"
+    >
+      <ChartGauge :share="share / 100" :centre="shareText" />
+      <p class="caption">{{ words }}</p>
+    </div>
+    <div class="distribution" data-testid="poker-distribution">
+      <ChartBars :rows="bars" :label="pt('poker.results.distribution')">
+        <template #label="{ row }">
+          <PokerCard class="mini" variant="face" :value="row.id" aria-hidden="true" />
+          <span class="sr-only">{{ said(row.id, Number(row.value)) }}</span>
+        </template>
+        <template #value="{ row }"
+          ><span class="n" aria-hidden="true">{{ row.value }}</span></template
+        >
+      </ChartBars>
+    </div>
     <ul v-if="outliers && (outliers.highest || outliers.lowest)" class="far">
       <template v-for="o in far" :key="o.kind">
         <li v-if="o.found">
@@ -213,6 +250,32 @@ dd {
   font-size: calc(var(--fs-sm) * var(--scale));
   color: var(--muted);
   text-align: center;
+}
+/* The room fits one viewport: the gauge sits beside its caption and the bars wrap in a row of columns (the shared parts, sized here). */
+.meter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: calc(var(--fs-sm) * var(--scale));
+}
+.meter :deep(.gauge) {
+  inline-size: calc(80px * var(--scale));
+}
+.n {
+  font-size: calc(var(--fs-sm) * var(--scale));
+}
+.caption {
+  margin: 0;
+  font-weight: 700;
+}
+.distribution :deep(.bars) {
+  grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--scale)), 1fr));
+  gap: var(--sp-1) var(--sp-2);
+}
+.mini {
+  --poker-card-w: calc(24px * var(--scale));
+  --poker-card-k: 0.3;
 }
 /* A tablet in portrait: the results sit under the table in two columns, the numbers, the meter and the outliers at the left, the distribution at the right. */
 @media (min-width: 600px) and (max-width: 1023px) {

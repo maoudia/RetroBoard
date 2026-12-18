@@ -1441,7 +1441,7 @@ for (const [locale, viewport] of [
       ['13', '1'],
       ['?', '1'],
     ])
-    await expect(page.getByTestId('poker-distribution')).toHaveJSProperty('tagName', 'UL')
+    await expect(page.getByTestId('poker-distribution').getByRole('list')).toHaveCount(1)
     await expect(page.getByTestId('poker-distribution-item').first()).toContainText(fr ? '5 : 3 voix' : '5: 3 votes')
     expect(await page.getByTestId('poker-distribution-item').first().locator('.n').textContent()).toBe('3')
     // The highest card is marked on its seat and in the results, with words; the lowest is not, because 5 is the most chosen card.
@@ -1552,13 +1552,13 @@ test('the room announces politely, once each, in order: the voted count, the rev
     close,
   } = await room(browser, ['Ann', 'Bob', 'Cy'])
   const everyone = [ann, bob!, cy!]
-  const live = (p: Page) => p.getByTestId('poker-live')
+  const live = (p: Page) => p.getByTestId('live-polite')
   // Every change of the live region of every tab, in order (no filtering: a sentence set twice would show twice).
   for (const p of everyone) {
     await p.evaluate(() => {
       const w = window as unknown as { __said: string[] }
       w.__said = []
-      const region = document.querySelector('[data-testid="poker-live"]')!
+      const region = document.querySelector('[data-testid="live-polite"]')!
       new MutationObserver(() => {
         const t = region.textContent!.trim()
         if (t) w.__said.push(t)

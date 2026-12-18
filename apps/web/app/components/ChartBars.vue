@@ -11,18 +11,23 @@ export interface BarRow {
   /** 0..1 */ ratio: number
   /** Ties and leaders draw in the second ring colour. */ highlight?: boolean
   hint?: string
+  /** Extra attributes of the row (data-*), for a caller whose tests read them. */
+  attrs?: Record<string, string | number>
 }
 defineProps<{ rows: readonly BarRow[]; label: string }>()
 </script>
 
 <template>
   <ol class="bars" :aria-label="label">
-    <li v-for="r in rows" :key="r.id" :data-testid="`bar-${r.id}`">
+    <li v-for="r in rows" :key="r.id" :data-testid="`bar-${r.id}`" v-bind="r.attrs">
       <span class="top">
         <span class="lbl"
-          >{{ r.label }}<small v-if="r.hint" class="muted"> · {{ r.hint }}</small></span
+          ><slot name="label" :row="r">{{ r.label }}</slot
+          ><small v-if="r.hint" class="muted"> · {{ r.hint }}</small></span
         >
-        <strong class="mono val">{{ r.value }}</strong>
+        <strong class="mono val"
+          ><slot name="value" :row="r">{{ r.value }}</slot></strong
+        >
       </span>
       <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" class="bar">
         <rect class="track" x="0" y="0" width="100" height="6" rx="3" />
