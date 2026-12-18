@@ -251,6 +251,8 @@ export const frSetup = {
   'crypto.pq.passcode': " Il faut aussi le mot de passe pour l'ouvrir.",
   'crypto.pq.hybridSigned':
     " Ce que signe le lien facilitateur est aussi post-quantique ; l'auteur de chaque note reste signé de façon classique.",
+  'crypto.pq.eventsSigned':
+    " Chaque note, vote et commande de ce board est signé d'une signature classique et d'une signature post-quantique, et le board le déclare lui-même.",
   'crypto.pq.classicSigned': ' Les signatures de ce board sont encore classiques.',
   'upgrade.hint': 'Ce board a été créé avant le chiffrement post-quantique.',
   'upgrade.button': 'Passer en post-quantique',

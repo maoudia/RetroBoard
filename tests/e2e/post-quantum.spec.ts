@@ -16,6 +16,10 @@ test('a new board has a post-quantum link and its shield says so; a board of an 
   await expect(page.getByTestId('encryption-explain')).toContainText(
     /Post-quantum encrypted|Chiffrement post-quantique/,
   )
+  // The signatures are claimed from what the board's own genesis declared, not from the link.
+  await expect(page.getByTestId('encryption-explain')).toContainText(
+    /classical and a post-quantum signature|signature classique et d'une signature post-quantique/,
+  )
   await expect(page.getByTestId('encryption-security-link')).toHaveAttribute('href', /\/(en\/)?security$/)
 
   // A link of the compact, 128-bit syntax is still understood (the unit tests cover its shield: never the post-quantum state).
@@ -67,7 +71,11 @@ test('the home page says it, in both languages, and the security page backs it u
   await page.getByTestId('pq-more').click()
   await expect(page).toHaveURL(/\/(en\/)?security$/)
   await expect(page.getByTestId('security-page')).toBeVisible()
-  await expect(page.getByTestId('security-row-sign')).toContainText(/Classical|Classique/)
+  // The signatures are claimed only where the board declares them, and poker rooms are said to stay classical.
+  await expect(page.getByTestId('security-row-sign')).toContainText(/ML-DSA-65/)
+  await expect(page.getByTestId('security-row-sign')).toContainText(
+    /classical on poker rooms|classique sur les salles de poker/,
+  )
 
   for (const [path, lang, word] of [
     ['/security', 'fr', 'post-quantique'],

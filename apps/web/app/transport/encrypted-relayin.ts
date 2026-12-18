@@ -210,6 +210,8 @@ export abstract class TransportRelayin extends TransportRelayout {
         facilitatorKey: this.deps.facilitator!.publicKey,
         ...(this.deps.kind ? { kind: this.deps.kind } : {}),
         ...(this.ring.maxParticipants !== undefined ? { maxParticipants: this.ring.maxParticipants } : {}),
+        // The genesis declares the signature profile the link names, so every replica folds the same floor.
+        ...(this.ring.sig ? { sig: this.ring.sig } : {}),
       })
     await this.announce() // "ready" for the seeder rule
     this.setStatus(this.known ? 'open' : 'waiting')

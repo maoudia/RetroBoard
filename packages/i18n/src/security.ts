@@ -29,9 +29,11 @@ export const securityEn = {
     "The facilitator's authority (board creation, settings, phases, moving the board, snapshots)",
   'security.row.authority.how': 'Hybrid signature: Ed25519 with ML-DSA-87, both required',
   'security.row.authority.status': 'Post-quantum on boards made since this release',
-  'security.row.sign.what': 'Who wrote each note and vote (and poker rooms)',
-  'security.row.sign.how': 'Ed25519',
-  'security.row.sign.status': 'Classical for now: a hybrid signature on every note would make the board slow on phones',
+  'security.row.sign.what': 'Who wrote each note, vote and command',
+  'security.row.sign.how':
+    'Hybrid signature: Ed25519 with ML-DSA-65, both required. Ed25519 alone on boards made before, and on poker rooms',
+  'security.row.sign.status':
+    'Post-quantum on a board whose own start declares it (every board made since this release, never an older one); classical on poker rooms for now',
   'security.row.vault.what': 'Sync vault and vault files',
   'security.row.vault.how': 'AES-256-GCM, password and recovery key (not changed by this release)',
   'security.row.vault.status': 'Not yet covered by this claim',
@@ -80,10 +82,11 @@ export const securityFr = {
     "L'autorité du facilitateur (création du board, réglages, phases, changement de lien, instantanés)",
   'security.row.authority.how': 'Signature hybride : Ed25519 avec ML-DSA-87, les deux sont nécessaires',
   'security.row.authority.status': 'Post-quantique sur les boards créés depuis cette version',
-  'security.row.sign.what': "L'auteur de chaque note et de chaque vote (et les salles de poker)",
-  'security.row.sign.how': 'Ed25519',
+  'security.row.sign.what': "L'auteur de chaque note, de chaque vote et de chaque commande",
+  'security.row.sign.how':
+    'Signature hybride : Ed25519 avec ML-DSA-65, les deux sont nécessaires. Ed25519 seul sur les boards plus anciens et sur les salles de poker',
   'security.row.sign.status':
-    "Classique pour l'instant : une signature hybride sur chaque note rendrait le board lent sur téléphone",
+    "Post-quantique sur un board dont le démarrage le déclare (tous les boards créés depuis cette version, jamais un plus ancien) ; classique sur les salles de poker pour l'instant",
   'security.row.vault.what': 'Le coffre de synchronisation et ses fichiers',
   'security.row.vault.how': 'AES-256-GCM, mot de passe et clé de récupération (non modifiés par cette version)',
   'security.row.vault.status': 'Pas encore couvert par cette affirmation',

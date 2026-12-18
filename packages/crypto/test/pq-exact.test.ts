@@ -45,7 +45,8 @@ describe('the registry', () => {
       kem: 'X25519 + ML-KEM-1024',
       aead: 'AES-256-GCM',
       hash: 'SHA-384',
-      signature: 'Ed25519 + ML-DSA-87 (facilitator authority)',
+      signature:
+        'Ed25519 + ML-DSA-87 (facilitator authority), Ed25519 + ML-DSA-65 (events, when the genesis declares it)',
       sizes: { bundle: 1602, kemCiphertext: 1600, keyId: 32 },
     })
     const error = new UnknownSuiteError(9)

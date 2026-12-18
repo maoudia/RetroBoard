@@ -59,8 +59,10 @@ describe('the post-quantum claims register', () => {
   it('is true: the build ships the suite, and the flag is what the pages render on', () => {
     expect(POST_QUANTUM_SHIPPED).toBe(true)
     expect(SUITES[1].kem).toBe('X25519 + ML-KEM-1024')
-    // Only the facilitator authority is hybrid-signed; the copy says note authorship is still classical (checked below).
-    expect(SUITES[1].signature).toBe('Ed25519 + ML-DSA-87 (facilitator authority)')
+    // The facilitator authority is hybrid-signed (ML-DSA-87), and so are the events of a board whose genesis declares it (ML-DSA-65); the copy says so only there (checked below).
+    expect(SUITES[1].signature).toBe(
+      'Ed25519 + ML-DSA-87 (facilitator authority), Ed25519 + ML-DSA-65 (events, when the genesis declares it)',
+    )
     for (const rel of ['apps/web/app/pages/index.vue', 'apps/web/app/components/EncryptionBadge.vue']) {
       const source = readFileSync(join(root, rel), 'utf8')
       expect(source, rel).toContain('POST_QUANTUM_SHIPPED')
@@ -74,7 +76,11 @@ describe('the post-quantum claims register', () => {
       .join('\n')
     const lines = en.split('\n').filter((l) => /'(landing\.pq|crypto\.pq|security)\./.test(l))
     expect(lines.length).toBeGreaterThan(30)
-    for (const l of lines) expect(l).not.toMatch(/post-quantum (signature|vault|sync)/i)
-    expect(en).toContain("'security.row.sign.status': 'Classical for now")
+    // Signatures are claimed in two places only, and both are gated: the shield reads the floor the genesis declared, the security row says "a board whose own start declares it".
+    const gated = (l: string) => /'crypto\.pq\.eventsSigned'|'security\.row\.sign\./.test(l)
+    for (const l of lines.filter((l) => !gated(l))) expect(l).not.toMatch(/post-quantum (signature|vault|sync)/i)
+    expect(en).toContain("'security.row.sign.status':\n    'Post-quantum on a board whose own start declares it")
+    const badge = readFileSync(join(root, 'apps/web/app/components/EncryptionBadge.vue'), 'utf8')
+    expect(badge).toMatch(/snapshot\?\.floor === 3\s*\?\s*'crypto\.pq\.eventsSigned'/)
   })
 })

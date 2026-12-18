@@ -245,6 +245,8 @@ export const enSetup: Record<keyof typeof frSetup, string> = {
   'crypto.pq.passcode': ' A passcode is also needed to open it.',
   'crypto.pq.hybridSigned':
     ' What the facilitator link signs is post-quantum too; who wrote each note is still signed classically.',
+  'crypto.pq.eventsSigned':
+    ' Every note, vote and command on this board is signed with a classical and a post-quantum signature, and the board says so itself.',
   'crypto.pq.classicSigned': ' Signatures on this board are still classical.',
   'upgrade.hint': 'This board was made before post-quantum encryption.',
   'upgrade.button': 'Upgrade to post-quantum',

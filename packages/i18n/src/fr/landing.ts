@@ -248,7 +248,7 @@ export const frLanding = {
   'landing.pq.relay.p': "Aucun contenu lisible et aucune clé n'atteint jamais le serveur, et rien n'est stocké.",
   'landing.pq.limits.h': 'Honnête sur les limites',
   'landing.pq.limits.p':
-    "Les signatures qui prouvent qui a écrit quoi sont classiques pour l'instant, et les boards créés avant cette version gardent leurs clés d'avant.",
+    "Sur les boards créés depuis cette version, l'auteur de chaque élément est signé avec un algorithme classique et un algorithme post-quantique ensemble. Les salles de poker restent classiques pour l'instant, et les boards créés avant gardent leurs clés d'avant.",
   'landing.pq.more': 'Lire les détails de sécurité',
   'security.nav': 'Sécurité',
 } as const

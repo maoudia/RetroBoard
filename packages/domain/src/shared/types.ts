@@ -369,6 +369,8 @@ export interface Snapshot {
   votesLeft: number
   /** Encrypted boards, facilitators only: the agent invitations. Absent when there is none. */
   agents?: AgentSession[]
+  /** The signature profile the genesis declared, as raised since: 2 hybrid facilitator, 3 hybrid facilitator and participants. Absent: none declared (change post-quantum-encryption). */
+  floor?: 2 | 3
   /** Encrypted boards: my role and whether I may steer. Absent on legacy boards (everyone steers). */
   access?: {
     role: 'facilitator' | 'co-facilitator' | 'participant'

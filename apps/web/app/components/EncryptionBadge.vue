@@ -23,8 +23,15 @@ const icon = computed(
       state.value
     ],
 )
-/** `&s=2`: the facilitator signs with a hybrid identity; the explanation says exactly which signatures are post-quantum. */
-const hybrid = computed(() => invite.value?.kind === 'encrypted' && invite.value.ring.sig === 2)
+/** The profile the genesis of the board declared (task 2.6): the explanation claims post-quantum signatures only as far as the board says so. */
+const board = useBoardStore()
+const signedKey = computed(() =>
+  board.snapshot?.floor === 3
+    ? 'crypto.pq.eventsSigned'
+    : board.snapshot?.floor === 2
+      ? 'crypto.pq.hybridSigned'
+      : 'crypto.pq.classicSigned',
+)
 /** Only a facilitator of a board of an earlier version is offered the upgrade; participants see the state and nothing to press. */
 const upgradable = computed(
   () =>
@@ -37,10 +44,7 @@ const upgrading = ref(false)
 const long = computed(
   () =>
     t(`crypto.${state.value}.long`) +
-    (state.value === 'pq'
-      ? t(hybrid.value ? 'crypto.pq.hybridSigned' : 'crypto.pq.classicSigned') +
-        (passcode.value ? t('crypto.pq.passcode') : '')
-      : ''),
+    (state.value === 'pq' ? t(signedKey.value) + (passcode.value ? t('crypto.pq.passcode') : '') : ''),
 )
 </script>
 
