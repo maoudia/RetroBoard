@@ -1,15 +1,21 @@
 <script setup lang="ts">
 /** Destroying a board is irreversible (no server copy exists): the title must be typed to confirm. */
+import { pt } from '~/poker/strings'
 const { t } = useT()
 const ui = useUiStore()
-const board = useBoardStore()
+const board = useRoomBoard()
+const room = computed(() => roomTools.value !== null)
+/** A poker room asks for its own words and for the name it shows (it has no board title). */
+const props = defineProps<{ phrase?: string }>()
 const open = computed({
   get: () => ui.dialog === 'destroy',
   set: (v) => {
     if (!v && ui.dialog === 'destroy') ui.close()
   },
 })
-const title = computed(() => (board.settings?.title ?? '').trim())
+const title = computed(() => (room.value ? (props.phrase ?? '') : (board.settings?.title ?? '')).trim())
+const words = (k: 'title' | 'msg' | 'type' | 'confirm', p?: Record<string, string>) =>
+  room.value ? pt(`poker.close.${k}`, p) : t(`destroy.${k}` as never, p as never)
 const typed = ref('')
 watch(open, (v) => {
   if (v) typed.value = ''
@@ -24,11 +30,11 @@ function destroy() {
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="t('destroy.title')" width="460px">
+  <BaseDialog v-model:open="open" :title="words('title')" width="460px">
     <form id="destroy-form" class="form" @submit.prevent="destroy">
-      <p class="muted">{{ t('destroy.msg') }}</p>
+      <p class="muted">{{ words('msg') }}</p>
       <label class="lbl"
-        >{{ t('destroy.type', { title }) }}
+        >{{ words('type', { title }) }}
         <input v-model="typed" class="field" autocomplete="off" autofocus data-testid="destroy-title" />
       </label>
     </form>
@@ -43,7 +49,7 @@ function destroy() {
         :disabled="!matches"
         data-testid="destroy-confirm"
       >
-        <Icon name="lucide:trash" /> {{ t('destroy.confirm') }}
+        <Icon name="lucide:trash" /> {{ words('confirm') }}
       </button>
     </template>
   </BaseDialog>

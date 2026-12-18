@@ -16,6 +16,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
+  close: []
   transfer: [key: string]
   rename: [key: string, name: string]
   everyone: [value: boolean]
@@ -110,6 +111,9 @@ const renaming = ref<Record<string, string>>({})
     <!-- The bar has no room for the Deck tool on a 360 px phone: the moderator reaches it here. -->
     <button type="button" class="btn deck-open" data-testid="poker-roles-deck" @click="emit('deck')">
       <Icon name="lucide:layers" /> {{ pt('poker.deck.open') }}
+    </button>
+    <button type="button" class="btn btn-danger" data-testid="poker-close-room" @click="emit('close')">
+      <Icon name="lucide:trash" /> {{ pt('poker.close.open') }}
     </button>
   </BaseDialog>
 </template>

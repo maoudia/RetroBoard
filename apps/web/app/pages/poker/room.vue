@@ -240,6 +240,10 @@ async function startClient() {
         openFacilitation: v.everyone,
         marks: { played: v.played, estimates: v.stories.filter((x) => x.estimate !== null).length },
         send: (cmd) => client?.sendCommand(cmd) ?? false,
+        roomId: ring.value?.roomId ?? '',
+        canManageRoles: v.manageRoles,
+        sendRole: (change, key) => client?.sendRole(change, key) ?? false,
+        sendRename: (key, name) => client?.sendRename(key, name) ?? false,
       }
       if (v.status === 'live') void listRoom(v)
       // A wrong remembered or typed passcode is forgotten, so the prompt is not skipped for ever.
@@ -254,6 +258,15 @@ async function startClient() {
   await client.start()
 }
 
+/** The moderator closed the room: the copy of this device is forgotten (the transport deletes the replica) and the page says so. */
+watch(
+  () => view.value?.closed || view.value?.removed,
+  (closed) => {
+    if (!closed) return
+    client?.close()
+    if (ring.value) void useLibraryStore().forget(ring.value.roomId, { deleteLocalCopy: true })
+  },
+)
 /** The room is listed in the library (a created one on its own), with where it stands; written again when that, or the rounds played, changes. */
 let listed = ''
 async function listRoom(v: PokerView) {
@@ -312,7 +325,14 @@ provide(
   CARD_STYLE,
   computed(() => ({ look: round.value?.look ?? 'plain', deck: round.value?.deck ?? [] })),
 )
-const live = computed(() => !!view.value && view.value.status !== 'board' && view.value.status !== 'locked')
+const live = computed(
+  () =>
+    !!view.value &&
+    view.value.status !== 'board' &&
+    view.value.status !== 'locked' &&
+    !view.value.closed &&
+    !view.value.removed,
+)
 /** The countdown of the open round: the clock ticks here, on this device, from the time the round opened (task 3.3). */
 const now = ref(Date.now())
 let ticker: ReturnType<typeof setInterval> | undefined
@@ -407,6 +427,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         activity
         deck
         timer
+        participants
         @invite="openInvite"
         @export="openExport"
         @roles="rolesOpen = true"
@@ -415,6 +436,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @summary="summaryOpen = true"
       />
       <ChatPanel />
+      <DestroyDialog :phrase="pt('poker.pageTitle')" />
       <TalkBanner />
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">
         {{ announcement }}
@@ -586,6 +608,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @everyone="client?.setEveryone($event)"
         @theme="client?.setTheme($event)"
         @rhythm="client?.setRhythm($event)"
+        @close="((rolesOpen = false), ui.open('destroy'))"
       />
     </template>
 
@@ -593,7 +616,11 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 
     <template v-else>
       <PokerBar :title="pt('poker.pageTitle')" />
-      <p v-if="badLink" class="notice" role="alert" data-testid="poker-bad-link">
+      <p v-if="view?.closed || view?.removed" class="notice" role="alert" data-testid="poker-closed">
+        {{ pt(view.removed ? 'poker.removed' : 'poker.closed') }}
+        <NuxtLink to="/" class="btn btn-sm"><Icon name="lucide:arrow-left" /> {{ pt('poker.back') }}</NuxtLink>
+      </p>
+      <p v-else-if="badLink" class="notice" role="alert" data-testid="poker-bad-link">
         {{ pt('poker.error.link') }}
         <NuxtLink to="/poker" class="btn btn-sm"><Icon name="lucide:arrow-left" /> {{ pt('poker.back') }}</NuxtLink>
       </p>

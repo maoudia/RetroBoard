@@ -5,6 +5,9 @@ const { t } = useT()
 const props = defineProps<{ peer: Peer | null }>()
 const emit = defineEmits<{ close: [] }>()
 const board = useBoardStore()
+const roles = useRoomBoard()
+/** A poker room removes a person without moving the team to a fresh link (the move is the board's). */
+const inRoom = computed(() => roomTools.value !== null)
 const { move } = useFreshLinkMove()
 const { push } = useToasts()
 
@@ -22,7 +25,7 @@ watch(
 )
 
 function removeOnly() {
-  if (!props.peer?.key || !board.sendRole('participant.remove', props.peer.key)) push(t('roles.failed'), 'warn')
+  if (!props.peer?.key || !roles.sendRole('participant.remove', props.peer.key)) push(t('roles.failed'), 'warn')
   emit('close')
 }
 
@@ -55,7 +58,7 @@ async function removeAndMove() {
   >
     <div class="body" data-testid="remove-dialog">
       <p class="muted">{{ t('remove.intro', { name: who }) }}</p>
-      <p class="muted" data-testid="remove-reach">
+      <p v-if="!inRoom" class="muted" data-testid="remove-reach">
         {{ reach > 0 ? t('remove.move.count', { n: reach }) : t('remove.move.none') }}
       </p>
     </div>
@@ -66,7 +69,14 @@ async function removeAndMove() {
       <button class="btn" type="button" :disabled="busy" data-testid="remove-only" @click="removeOnly">
         <Icon name="lucide:user-x" /> {{ t('remove.only') }}
       </button>
-      <button class="btn btn-primary" type="button" :disabled="busy" data-testid="remove-move" @click="removeAndMove">
+      <button
+        v-if="!inRoom"
+        class="btn btn-primary"
+        type="button"
+        :disabled="busy"
+        data-testid="remove-move"
+        @click="removeAndMove"
+      >
         <Icon :name="busy ? 'lucide:loader' : 'lucide:route'" /> {{ busy ? t('remove.moving') : t('remove.move') }}
       </button>
     </template>

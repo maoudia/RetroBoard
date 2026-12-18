@@ -21,6 +21,7 @@ defineProps<{
   activity?: boolean
   deck?: boolean
   timer?: boolean
+  participants?: boolean
 }>()
 const emit = defineEmits<{
   invite: [event: Event]
@@ -85,6 +86,7 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
     </button>
+    <ParticipantsMenu v-if="participants" class="wide-only" />
     <TimerWidget v-if="timer" class="desk-only" />
     <ActivityFeed v-if="activity" class="wide-only" />
     <button

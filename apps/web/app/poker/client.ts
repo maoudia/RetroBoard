@@ -63,6 +63,7 @@ import {
   buildSnapshot,
   type Command,
   type EventBody,
+  type RoleBody,
   type KeyRing,
   type Ledger,
   type Peer,
@@ -187,8 +188,13 @@ export interface PokerView {
   /** Rounds revealed so far: the summary has something to say once there is one. */
   readonly played: number
   /** The links and the connection, for the shared widgets of the room tools (S4). */
-  readonly links: { readonly p2p: boolean; readonly direct: readonly string[] }
+  readonly links: { readonly p2p: boolean; readonly peers: number; readonly direct: readonly string[] }
   readonly net: ConnectionStatus
+  /** I may change roles (the lead), and the room was closed by its moderator. */
+  readonly manageRoles: boolean
+  readonly closed: boolean
+  /** The moderator removed this seat: its events are ignored by every replica. */
+  readonly removed: boolean
   /** The room tools' side of the ledger as a board snapshot (timer, talk turn, chat, presenter, settings), what the shared widgets read (S4). `now` is not part of the comparison. */
   readonly tools: Snapshot
 }
@@ -200,6 +206,8 @@ export interface PokerTransport {
   sendBody(body: EventBody): boolean
   sendRawLive(body: unknown): void
   sendRename(key: string, name: string): boolean
+  /** Role and participant changes signed with the right key (the moderator's, or the facilitator link's for a takeover). */
+  sendRole?(change: RoleBody['t'], key: string): boolean
 }
 
 export interface PokerClientOptions {
@@ -238,7 +246,7 @@ export class PokerClient {
   /** A story was selected: once the room has folded it, a round that does not belong to it is replaced by a new one (once). */
   private reopenFor: string | null = null
   private peers: readonly Peer[] = []
-  private links: { p2p: boolean; direct: readonly string[] } = { p2p: false, direct: [] }
+  private links: { p2p: boolean; peers: number; direct: readonly string[] } = { p2p: false, peers: 0, direct: [] }
   private net: ConnectionStatus = 'connecting'
   private signer: SignerPort | null = null
   private secret: Uint8Array | null = null
@@ -299,7 +307,7 @@ export class PokerClient {
         this.emit()
       },
       onLinks: (l) => {
-        this.links = { p2p: l.p2p, direct: l.direct ?? [] }
+        this.links = { p2p: l.p2p, peers: l.peers, direct: l.direct ?? [] }
         this.emit()
       },
       onError: () => {},
@@ -551,6 +559,16 @@ export class PokerClient {
   transfer(to: string): void {
     if (!this.steerer || to === this.me || !this.seat || !this.ledger.poker?.seats.some((s) => s.key === to)) return
     this.enqueue(() => this.publish({ t: 'role.handover', key: to }))
+  }
+
+  /** A role or participant change (hide, remove, delegate, take over); false when it cannot be sent. */
+  sendRole(change: RoleBody['t'], key: string): boolean {
+    return this.transport?.sendRole?.(change, key) ?? false
+  }
+
+  /** Moderator: another name for a seat as the shared menu asks for it. */
+  sendRename(key: string, name: string): boolean {
+    return this.steerer && !!name.trim() && (this.transport?.sendRename(key, name.trim()) ?? false)
   }
 
   /** Moderator: the room's theme, imposed on every seat. */
@@ -903,6 +921,9 @@ export class PokerClient {
       played: all.filter((r) => r.revealKey !== null).length,
       links: this.links,
       net: this.net,
+      manageRoles: this.me === this.ledger.lead,
+      closed: !!this.ledger.board.settings.destroyed,
+      removed: this.ledger.removed.includes(this.me),
       tools: buildSnapshot(this.ledger.board, { cid: this.me, moderator: this.steerer }, [...this.peers], Date.now(), {
         ...this.ledger.selfNames,
         ...this.ledger.names,

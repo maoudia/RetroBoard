@@ -8,12 +8,16 @@ import type { Command, Snapshot } from '@retroboard/domain'
 export interface RoomTools {
   /** The room tools' side of the ledger as a board snapshot. */
   snapshot: Snapshot
-  links: { readonly p2p: boolean; readonly direct?: readonly string[] } | null
+  links: { readonly p2p: boolean; readonly peers: number; readonly direct?: readonly string[] } | null
   status: ConnectionStatus
   canSteer: boolean
   openFacilitation: boolean
   marks: RoomMarks
   send: (cmd: Command) => boolean
+  roomId: string
+  canManageRoles: boolean
+  sendRole: ReturnType<typeof useBoardStore>['sendRole']
+  sendRename: (key: string, name: string) => boolean
 }
 
 /** The room that is open now, or null: a poker page sets it when its client connects and clears it when it leaves. */
@@ -66,7 +70,22 @@ export function useRoomBoard() {
       return room()?.status ?? board.status
     },
     get access() {
-      return room() ? { canSteer: room()!.canSteer } : board.access
+      return room() ? { canSteer: room()!.canSteer, canManageRoles: room()!.canManageRoles } : board.access
+    },
+    get roomId() {
+      return room()?.roomId ?? board.roomId
+    },
+    get roomCode() {
+      return room() ? null : board.roomCode
+    },
+    get columns() {
+      return room() ? [] : board.columns
+    },
+    get sendRole() {
+      return room() ? room()!.sendRole : board.sendRole
+    },
+    get sendRename() {
+      return room() ? room()!.sendRename : board.sendRename
     },
     get openFacilitation() {
       return room()?.openFacilitation ?? !!board.settings?.openFacilitation

@@ -3,7 +3,7 @@ import { connectionState, nameKey, parseAppearance, seenAs } from '@retroboard/a
 import { talkClock, talkShares, type Peer } from '@retroboard/domain'
 import { isSolo } from '~/utils/solo'
 const { t } = useT()
-const board = useBoardStore()
+const board = useRoomBoard()
 const live = useLiveStore()
 const { push } = useToasts()
 const identity = useIdentityStore()
