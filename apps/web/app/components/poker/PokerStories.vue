@@ -23,6 +23,7 @@ const emit = defineEmits<{
   remove: [id: string]
   move: [id: string, to: number]
   importJira: []
+  fromRetro: []
 }>()
 
 const title = ref('')
@@ -232,6 +233,9 @@ const jiraFile = () => ({
         </form>
         <button type="button" class="btn" data-testid="poker-import-open" @click="emit('importJira')">
           <Icon name="lucide:download" /> {{ pt('poker.stories.import') }}
+        </button>
+        <button type="button" class="btn" data-testid="poker-retro-open" @click="emit('fromRetro')">
+          <Icon name="lucide:history" /> {{ pt('poker.retro.open') }}
         </button>
         <form class="add" @submit.prevent="paste">
           <label for="poker-story-paste">{{ pt('poker.stories.paste.label') }}</label>
