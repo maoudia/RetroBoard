@@ -134,7 +134,8 @@ export function estimationView(i: EstimationInput): EstimationView {
   const played = playedOf(i, cards)
   const res = resultsOf(round, cards, played)
   const seats = seatsOf(i, played, res.far)
-  const onTable = !!round && (round.revealKey === null || round.decided === null)
+  // The round stays on the table until its ticket is decided, taken out of the queue or left for another one (a pick).
+  const onTable = !!round && (round.revealKey === null || round.decided === null) && e.items[round.id] === e.current
   const summary = sessionSummary(
     poker.rounds.map((r) => ({ story: r.story, revote: r.revote, decided: r.decided, consensus: null })),
   )

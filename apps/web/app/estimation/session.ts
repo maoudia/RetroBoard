@@ -161,6 +161,11 @@ export class EstimationSession {
     })
   }
 
+  /** A command of the queue or a flag (move, skip, pick, add, put back, park, split): the facilitator's alone. */
+  command(cmd: EstimationCommand): void {
+    if (this.facilitator.value) this.send(cmd)
+  }
+
   /** Keeps a card of the deck as the ticket's estimate, once. */
   decide(card: string): void {
     const round = this.state.value?.poker.rounds.at(-1)
