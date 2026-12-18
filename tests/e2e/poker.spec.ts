@@ -1044,7 +1044,7 @@ test('the bar of a phone: the mark, the round with one status line, Invite, ligh
   ])
   // The tools behind More keep their names and ids; the menu opens over the room and a row works (Deck opens its sheet).
   await page.getByTestId('poker-more').click()
-  for (const id of ['poker-export-open', 'btn-chat', 'poker-deck-open', 'btn-activity']) {
+  for (const id of ['sync-shield', 'poker-export-open', 'btn-chat', 'poker-deck-open', 'btn-activity']) {
     await expect(page.getByTestId('poker-more-panel').getByTestId(id), id).toBeVisible()
   }
   await noViolation(page, 'room-bar-more')
