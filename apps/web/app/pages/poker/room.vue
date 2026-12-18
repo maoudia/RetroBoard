@@ -343,11 +343,11 @@ watch(inviteOpen, async (open) => {
 })
 
 const say = (line: Say) => pt(line.key, line.params)
-/** What a screen reader hears when the room changes: the voted count, the reveal with its figures, the new round. One region, polite, once each. */
-const announcement = ref('')
+/** What a screen reader hears when the room changes: the voted count, the reveal with its figures, the new round. The shared polite region, once each. */
+const announcer = useLiveAnnouncer()
 watch(view, (now, before) => {
   const line = now ? announceOf(before, now, say) : null
-  if (line) announcement.value = say(line)
+  if (line) announcer.polite(say(line))
 })
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
 const rise = ref(false)
@@ -507,9 +507,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <PresenterJoin v-if="ui.presenter" />
       <DestroyDialog :phrase="pt('poker.pageTitle')" />
       <TalkBanner />
-      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="poker-live">
-        {{ announcement }}
-      </div>
+      <LiveRegions />
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">
         <section class="table" :aria-label="pt('poker.table.title')">
           <p v-if="view.story" class="story" data-testid="poker-story-line">
