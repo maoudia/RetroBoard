@@ -5,7 +5,7 @@ const { t } = useT()
 
 <template>
   <NuxtLink to="/" class="logo" :aria-label="t('toolbar.home')" data-testid="app-home"
-    ><Icon name="lucide:sparkles"
+    ><BrandMark :size="24"
   /></NuxtLink>
 </template>
 

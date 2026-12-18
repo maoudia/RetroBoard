@@ -9,6 +9,10 @@ const { legalText } = useOperator()
  */
 const props = defineProps<{ doc: 'legal' | 'privacy' | 'terms' | 'accessibility'; sections: { bullets?: number }[] }>()
 useHead({ title: computed(() => `${td(`${props.doc}.title`)} - RetroBoard`) })
+useShareText(
+  () => `${td(`${props.doc}.title`)} - RetroBoard`,
+  () => td(`${props.doc}.lead`),
+)
 </script>
 
 <template>

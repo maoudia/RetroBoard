@@ -31,6 +31,7 @@ const PokerStart = defineAsyncComponent(() => import('~/components/poker/PokerSt
 const recents = useRecentsStore()
 const advanced = computed(() => settings.s.uiMode === 'advanced')
 useHead({ title: computed(() => t('new.pageTitle')) })
+useShareText(() => t('new.pageTitle'))
 
 /** A clone started from a board: its structure (or only its open actions) prefills this form (change feedback-wave-7). */
 const route = useRoute()
@@ -233,10 +234,12 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
   <div v-else class="new">
     <AmbientLayer />
     <header class="top">
-      <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> RetroBoard</NuxtLink>
+      <NuxtLink to="/" class="back"
+        ><Icon name="lucide:arrow-left" /><BrandMark :size="20" /> {{ t('brand.name') }}</NuxtLink
+      >
       <ProfileButton />
     </header>
-    <main class="wrap">
+    <main id="main" class="wrap">
       <h1 data-testid="new-title">{{ t('new.title') }}</h1>
       <KindSwitch kind="retro" />
       <p class="lede">{{ themeText(theme.theme).hero }}</p>

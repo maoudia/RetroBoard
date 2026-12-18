@@ -2,6 +2,8 @@
 import type { frCommon } from '../fr/common'
 
 export const enCommon: Record<keyof typeof frCommon, string> = {
+  'brand.name': 'RetroBoard',
+  'share.description': 'Retrospectives in real time, end-to-end encrypted, no account.',
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.confirm': 'Confirm',

@@ -16,6 +16,7 @@ const guideHref = computed(() => `/guide/${locale.value}/`)
 const whatsNewHref = computed(() => (locale.value === 'en' ? '/en/whats-new' : '/whats-new'))
 
 useHead({ title: computed(() => t('landing.title')), meta: [{ name: 'theme-color', content: '#fbfbfd' }] })
+useShareText(() => t('landing.title'))
 const router = useRouter()
 /** A team link (#team=...) opens its join dialog; the component is loaded only then. */
 const joiningTeam = ref(false)
@@ -145,7 +146,7 @@ onMounted(() => {
     <header class="nav" :class="{ scrolled }">
       <div class="nav-in">
         <NuxtLink to="/" class="brand" aria-label="RetroBoard"
-          ><span class="mark"><Icon name="lucide:layers" /></span>RetroBoard</NuxtLink
+          ><span class="mark"><BrandMark :size="20" /></span>{{ t('brand.name') }}</NuxtLink
         >
         <nav class="links" :aria-label="t('landing.nav.label')">
           <a href="#features">{{ t('landing.nav.features') }}</a><a href="#themes">{{ t('landing.nav.themes') }}</a
@@ -656,9 +657,8 @@ body:has(.lp) {
   width: 28px;
   height: 28px;
   border-radius: var(--r-sm);
-  background: linear-gradient(135deg, #0a84ff, #5e5ce6);
+  background: var(--blue);
   color: #fff;
-  font-size: var(--fs-md);
 }
 .links {
   display: flex;

@@ -1,5 +1,7 @@
 /** French dictionary: common. Source language; `en/common.ts` must hold the same keys. */
 export const frCommon = {
+  'brand.name': 'RetroBoard',
+  'share.description': 'Retrospectives en temps réel, chiffrées de bout en bout, sans compte.',
   'common.cancel': 'Annuler',
   'common.close': 'Fermer',
   'common.confirm': 'Confirmer',
