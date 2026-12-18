@@ -108,7 +108,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-18 (post-quantum-encryption 2.5): the verification worker (marker: its own name) is a script fetched when the first event of a board is verified, with its own copy of the signature code, so it is reported and not counted.
 // 2026-12-18 (post-quantum-encryption 2.5): entry raised from 345.6 to 346 kB (345.9 measured) for the install of the verification workers (the pool is a module of its own, loaded with the page; the signature code stays out of the entry); the total stays inside 565 kB (563.9 measured).
 // 2026-12-18 (post-quantum-encryption 2.6): entry raised from 346 to 346.4 kB (346.3 measured) for the signature floor (the `crypto.floor` fold rule, the profile the genesis declares and the shield copy that reads it); the total stays inside 565 kB (564.3 measured).
-const BUDGET = { entryKb: 346.4, totalKb: 565.0 }
+// 2026-12-18 (poker-deck-studio 3, the deck builder): the builder joins the lazy creation form (already opt-in) and its fr/en strings the lazy poker strings,
+// +5.9 kB in all (564.8 -> 570.7); the entry grows 0.8 kB (346.4 -> 347.2) only by the preload map of the entry, which names the new lazy chunks. To confirm by the owner.
+const BUDGET = { entryKb: 347.3, totalKb: 571.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
