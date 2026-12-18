@@ -125,8 +125,8 @@ test('a room follows the active theme: the back of a card is the accent of the t
   const ctx = await english(browser, { width: 390, height: 844 })
   let page = await ctx.newPage()
   await page.goto('/new?kind=poker')
-  // No picker anywhere in poker: no section of colours, no swatch, no hue.
-  await expect(page.locator('[data-testid^="poker-hue"], [data-testid="poker-colours"], details')).toHaveCount(0)
+  // No picker anywhere in poker: no section of colours, no swatch, no hue (the folded Special cards of the deck gallery is a details, not a picker).
+  await expect(page.locator('[data-testid^="poker-hue"], [data-testid="poker-colours"]')).toHaveCount(0)
   await expect(page.getByText(/card colours|couleurs des cartes/i)).toHaveCount(0)
   const accentOf = (p: Page) =>
     p.evaluate(() => {
