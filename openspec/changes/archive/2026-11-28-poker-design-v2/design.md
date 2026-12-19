@@ -151,11 +151,15 @@ Choosing a card: the lift is a 150 ms transition (`--dur-fast`), none under redu
 
 ### K5. Invite in a sheet
 
+> **Amended by `poker-in-retroboard` (task 3.3):** the sheet component `InviteSheet` is deleted; the shared `ShareDialog` carries the same behaviour (nothing printed in the page, copy without showing the address, focus back to the opener).
+
 The room never prints its link. The bar has an Invite button (`lucide:user-plus`, icon only on a phone with the accessible name "Invite", icon and label from the tablet up); the ghost seat and the lobby's filled button open the same sheet.
 
 The sheet is a `BaseDialog` like the board's share dialog: the title "Invite", a QR code of the participant link (200 px, the same `QrCode` component), one filled button "Copy link" (it copies without displaying the address), "Share" when the browser has a native share sheet, and one muted line ("Anyone with this link can join. It never goes to the server."). Closing returns the focus to the button that opened it. The link is the participant link (it never carries the moderator secret), as today. A later group adds the short code (task 2.1 of `scrum-poker`) in the same sheet.
 
 ### K6. Short copy, one status line, the overflow menu
+
+> **Amended by `poker-in-retroboard` (task 5.5, decision D23 included):** the overflow menu with its language and light-or-dark items is replaced by the items of the shared toolbar and the profile dialog.
 
 - The bar: back (`lucide:arrow-left`, 44 px), the round and one status line under it, Invite, and the overflow button.
 - The status line says one thing: "2 of 6 voted" while voting, "Revealed" after, "Watching" for an observer, "Reconnecting..." or "The room is full" when not live. "Connected" is not said.
@@ -176,6 +180,8 @@ The sheet is a `BaseDialog` like the board's share dialog: the title "Invite", a
 - No exclamation marks, no sentence that explains the interface.
 
 ### K7. Results
+
+> **Amended by `poker-in-retroboard` (task 6.5):** the distribution columns and the consensus meter are drawn by the shared `ChartBars` and `ChartGauge`, with the same text alternatives.
 
 After the reveal the results card sits under the seats (phone and tablet portrait) or beside the table (laptop and wide). It has five parts, in this order:
 
@@ -224,6 +230,8 @@ The new domain command `estimate.decide { round, card }` (the moderator only, a 
 
 ### K10. Start page and the name step
 
+> **Amended by `poker-in-retroboard` (tasks 2.2, 2.3, 5.3):** the creation flow is the product's `/new`, and the name is the identity store's, asked by `NameDialog` only when no name is known; the start page and the name step are no longer pages of their own.
+
 The start page keeps what the reference does well (one click to start, preset chips, one big Create button) and what the room already has (the typed list shown as round chips, the collapsed colours section) with the look of RetroBoard.
 
 ```
@@ -271,6 +279,8 @@ Phone, 390 px
 ```
 
 ### K11. Themes, tokens and accessibility
+
+> **Confirmed by `poker-in-retroboard` (task 1.2):** the statement that no theme file changes stays; the room theme is a command, not a theme file.
 
 All of it is component CSS on tokens; no theme file changes and no new theme field (a themed card back would need one; the lattice from `--accent` and `--surface` is enough for nine themes and is revisited only if two themes' backs look alike in review).
 
