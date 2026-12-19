@@ -284,8 +284,9 @@ describe('recovery key', () => {
     expect(parseRecoveryKey(chars.slice(1))).toEqual({ ok: false, reason: 'length' })
     expect(parseRecoveryKey(`1${chars.slice(1)}`)).toEqual({ ok: false, reason: 'characters' })
     expect(parseRecoveryKey(`${chars.slice(0, 32)}11`)).toEqual({ ok: false, reason: 'check' })
-    const wrongCheck = chars.slice(0, 32) + (chars[32] === 'A' ? 'B' : 'A') + chars[33]
-    expect(parseRecoveryKey(wrongCheck)).toEqual({ ok: false, reason: 'check' })
+    // Of two different check pairs at most one is the true check of the 32 characters, so one is always refused.
+    const tails = ['AA', 'BB'].map((t) => parseRecoveryKey(chars.slice(0, 32) + t))
+    expect(tails).toContainEqual({ ok: false, reason: 'check' })
   })
   it('unlocks the vault when the password is lost, and sets a new password', async () => {
     const { info, master } = await createVaultInfo(PASSWORD, 1, FLOOR)
