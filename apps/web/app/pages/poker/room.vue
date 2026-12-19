@@ -428,6 +428,20 @@ watch(
 useAttention()
 // Presenting: the page wears the presenter tokens, the bar slides away when the profile says so, and the room is told (the moderator's or anybody's, as on a board).
 const roomBoard = useRoomBoard()
+// Opening the moderator link while someone else moderates asks, once, before taking the role back (as on a board, task 6.3).
+const { t } = useT()
+const takeoverOpen = ref(false)
+let takeoverAsked = false
+const leadName = computed(() => view.value?.seats.find((x) => x.moderator)?.name || t('common.anonymous'))
+watch(
+  () => [view.value?.status, view.value?.moderator, view.value?.seats.some((x) => x.moderator)] as const,
+  ([status, moderator, led]) => {
+    if (takeoverAsked || status !== 'live' || moderator || !led || !ring.value?.facilitatorSecret) return
+    takeoverAsked = true
+    takeoverOpen.value = true
+  },
+)
+const takeOver = () => roomBoard.myKey && client?.sendRole('role.claim', roomBoard.myKey)
 const hideBar = computed(() => ui.presenter && useSettingsStore().s.presenterHideMenus)
 watch(
   () => ui.presenter,
@@ -513,6 +527,14 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <ShortcutsDialog poker />
       <PresenterJoin v-if="ui.presenter" />
       <DestroyDialog :phrase="pt('poker.pageTitle')" />
+      <ConfirmDialog
+        v-model:open="takeoverOpen"
+        confirm-icon="lucide:key-round"
+        :title="t('roles.takeover.title')"
+        :message="t('roles.takeover.msg', { name: leadName })"
+        :confirm-label="t('roles.takeover.ok')"
+        @confirm="takeOver"
+      />
       <TalkBanner />
       <LiveRegions />
       <div class="region" :class="{ beside }" tabindex="0" data-testid="poker-region">

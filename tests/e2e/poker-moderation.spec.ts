@@ -31,3 +31,34 @@ test('the moderator hands over, removes, and closes the room', async ({ browser 
   expect(errors.filter((e) => !/closed|403|WebSocket/i.test(e))).toEqual([])
   await Promise.all(contexts.map((x) => x.close()))
 })
+
+test('the moderator link takes the role back after a hand-over, and a hidden seat is unhidden', async ({ browser }) => {
+  const { pages, contexts, errors } = await room(browser, ['Ann', 'Bob'])
+  const [a, b] = pages as [(typeof pages)[0], (typeof pages)[0]]
+  const row = (page: typeof a, name: string) => page.getByTestId('peers').locator('li', { hasText: name })
+  // Hide: the moderator hides Bob, then shows him again.
+  await a.getByTestId('btn-participants').click()
+  await row(a, 'Bob').getByTestId('role-hide').click()
+  await expect(row(a, 'Bob').getByTestId('role-unhide')).toBeVisible()
+  await row(a, 'Bob').getByTestId('role-unhide').click()
+  await expect(row(a, 'Bob').getByTestId('role-hide')).toBeVisible()
+  // Hand over: Bob moderates, Ann does not.
+  await row(a, 'Bob').getByTestId('role-handover').click()
+  await a.getByTestId('confirm').click()
+  await expect(b.getByTestId('poker-roles')).toBeVisible()
+  await expect(a.getByTestId('poker-roles')).toHaveCount(0)
+  // Ann opens her moderator link on another device: it asks, and takes the role back.
+  const ctx = await browser.newContext(test.info().project.use)
+  contexts.push(ctx)
+  const d = await ctx.newPage()
+  await d.goto(a.url())
+  await d.getByTestId('name-input').fill('Ann')
+  await d.getByTestId('name-save').click()
+  await expect(d.getByTestId('confirm')).toBeVisible()
+  expect((await axe(d).withTags(wcag).analyze()).violations.map((v) => v.id)).toEqual([])
+  await d.getByTestId('confirm').click()
+  await expect(d.getByTestId('poker-roles')).toBeVisible()
+  await expect(b.getByTestId('poker-roles')).toHaveCount(0)
+  expect(errors).toEqual([])
+  await Promise.all(contexts.map((x) => x.close()))
+})
