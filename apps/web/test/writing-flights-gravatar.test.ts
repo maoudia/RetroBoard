@@ -43,6 +43,13 @@ const dragEvent = (over: Loose = {}) =>
 const note = (over: Loose = {}) => ({ id: 'n1', columnId: 'c1', mine: true, votes: 0, ...over })
 
 describe('useWritingDrop', () => {
+  it('ignores an idea that is no longer there when its edit is asked for', async () => {
+    const { useWritingDrop } = await import('../app/composables/useWritingDrop')
+    board.noteById = () => undefined
+    useWritingDrop(() => 'c1').openEdit('gone')
+    expect(useUiStore().composerEdit).toBeNull()
+  })
+
   it('opens an idea dropped on the zone in the composer, and refuses with the reason', async () => {
     const { useWritingDrop } = await import('../app/composables/useWritingDrop')
     const ui = useUiStore()
