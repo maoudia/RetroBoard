@@ -8,16 +8,9 @@ import PokerMore from './PokerMore.vue'
 const { t } = useT()
 const chatStore = useChatStore()
 const activityStore = useActivityStore()
-// Under 900 px (a phone, a tablet) there is no room for seven tools: the Summary, Export, the people, the activity feed, chat and Deck move behind one More button.
-const phone = ref(false)
-let query: MediaQueryList | undefined
-const sync = () => (phone.value = !!query?.matches)
-onMounted(() => {
-  query = window.matchMedia('(max-width: 899px)')
-  sync()
-  query.addEventListener('change', sync)
-})
-onBeforeUnmount(() => query?.removeEventListener('change', sync))
+// On a phone or a tablet (the layout store's screen class, under 1024 px) there is no room for seven tools: the Summary, Export, the people, the activity feed, chat and Deck move behind one More button.
+const layout = useLayoutStore()
+const phone = computed(() => layout.cls === 'phone' || layout.cls === 'tablet')
 /** Draws its content in place; the same tools sit in the More menu on a phone. */
 const Plain = (_: unknown, { slots }: { slots: { default?: () => unknown } }) => slots.default?.()
 const unread = computed(() => chatStore.unread + activityStore.unread)
@@ -79,7 +72,7 @@ const emit = defineEmits<{
     >
       <Icon name="lucide:list-checks" class="ico" /><span class="label">{{ pt('poker.stories.open') }}</span>
     </button>
-    <TimerWidget v-if="timer && !phone" class="desk-only" />
+    <TimerWidget v-if="timer && !phone" />
     <component :is="phone ? PokerMore : Plain" :unread="unread">
       <SyncShield v-if="status !== undefined" />
       <button
@@ -146,12 +139,6 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-/* The timer is the widest tool: from 900 px (the phone's More menu leaves it out). */
-@media (max-width: 899px) {
-  .desk-only {
-    display: none;
-  }
-}
 .titles {
   display: grid;
   gap: 2px;
