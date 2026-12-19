@@ -209,3 +209,69 @@ test('a file of another vault is refused when a vault is connected, and the shee
   await expect(p.getByTestId('sync-file-form')).toBeVisible()
   await ctxP.close()
 })
+
+test('a poker room rides in the sealed vault file: a device with no vault opens it with the password and finds the room and its story', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
+  test.setTimeout(150_000)
+  const STORY = 'CANARY-story-c3d9'
+  const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await stubPicker(ctxA)
+  await stubShare(ctxA, 'files')
+  const a = await ctxA.newPage()
+  await a.goto('/new?kind=poker')
+  await a.getByTestId('poker-start-action').click()
+  await a.getByTestId('name-input').fill('Ann')
+  await a.getByTestId('name-save').click()
+  await expect(a.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await a.getByTestId('poker-stories-open').click()
+  await a.getByTestId('poker-story-title').fill(STORY)
+  await a.getByTestId('poker-story-add').click()
+  await expect(a.getByTestId('poker-story')).toHaveCount(1)
+  await a.keyboard.press('Escape')
+  await a.goto('/new')
+  await connectVault(a)
+  await a.getByTestId('sync-now').click()
+  await expect(a.getByTestId('sync-status')).toHaveAttribute('data-status', 'synced', { timeout: 20_000 })
+  await a.getByTestId('sync-file-save').click()
+  await expect
+    .poll(() => a.evaluate(() => (window as unknown as { __shared?: unknown }).__shared !== undefined))
+    .toBe(true)
+  const shared = await a.evaluate(() => (window as unknown as { __shared: { name: string; bytes: number[] } }).__shared)
+  const file = Buffer.from(shared.bytes)
+  expect(file.toString('latin1').toLowerCase()).not.toContain(STORY.toLowerCase())
+
+  const ctxB = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const b = await ctxB.newPage()
+  await b.goto('/new')
+  await openSync(b)
+  await b
+    .getByTestId('sync-file-input')
+    .setInputFiles({ name: 'x.rbv', mimeType: 'application/octet-stream', buffer: file })
+  await b.getByTestId('sync-file-secret').fill(PASSWORD)
+  await b.getByTestId('sync-file-open').click()
+  await expect(b.getByTestId('sync-file-form')).toHaveCount(0, { timeout: 30_000 })
+  await b.keyboard.press('Escape')
+  await b.goto('/boards')
+  const row = b.locator('[data-testid^="library-row-"]').first()
+  await expect(row.locator('[data-testid^="library-kind-"]')).toBeVisible({ timeout: 15_000 })
+  await row.getByRole('link').first().click()
+  await expect(b).toHaveURL(/\/poker\/room#/)
+  const name = b.getByTestId('name-input')
+  if (
+    await name.waitFor({ timeout: 4_000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
+    await name.fill('Ann')
+    await b.getByTestId('name-save').click()
+  }
+  await expect(b.getByTestId('poker-status')).toHaveAttribute('data-status', 'live', { timeout: 20_000 })
+  await b.getByTestId('poker-stories-open').click()
+  await expect(b.getByTestId('poker-story')).toContainText(STORY, { timeout: 20_000 })
+  await ctxA.close()
+  await ctxB.close()
+})

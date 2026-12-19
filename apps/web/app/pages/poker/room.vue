@@ -508,28 +508,31 @@ const action = computed<'invite' | 'reveal' | null>(() => {
     <AmbientLayer />
     <NameDialog />
     <template v-if="live && view">
-      <PokerBar
-        v-show="!hideBar"
-        :title="title"
-        :status="status"
-        :state="view.status"
-        invite
-        :roles="view.steerer"
-        stories
-        :summary="view.played > 0"
-        export
-        chat
-        activity
-        deck
-        timer
-        participants
-        @invite="openInvite"
-        @export="openExport"
-        @roles="rolesOpen = true"
-        @deck="deckOpen = true"
-        @stories="storiesOpen = true"
-        @summary="summaryOpen = true"
-      />
+      <div>
+        <PokerBar
+          v-show="!hideBar"
+          :title="title"
+          :status="status"
+          :state="view.status"
+          invite
+          :roles="view.steerer"
+          stories
+          :summary="view.played > 0"
+          export
+          chat
+          activity
+          deck
+          timer
+          participants
+          @invite="openInvite"
+          @export="openExport"
+          @roles="rolesOpen = true"
+          @deck="deckOpen = true"
+          @stories="storiesOpen = true"
+          @summary="summaryOpen = true"
+        />
+        <LazySyncNudge v-if="ring" :room="ring.roomId" />
+      </div>
       <ChatPanel />
       <ShortcutsDialog poker />
       <PresenterJoin v-if="ui.presenter" />
