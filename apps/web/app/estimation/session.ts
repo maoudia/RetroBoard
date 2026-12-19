@@ -191,6 +191,13 @@ export class EstimationSession {
     else this.board.commands.nextPhase()
   }
 
+  /** Writes the estimates a room handed over onto the notes they belong to (task 7.3); false when this device may not write them. */
+  writeEstimates(pairs: readonly { item: string; card: string }[]): boolean {
+    if (!this.facilitator.value) return false
+    for (const e of pairs) this.send({ t: 'estimate.set', ...e, source: 'import' })
+    return true
+  }
+
   /** Keeps a card of the deck as the ticket's estimate, once. */
   decide(card: string): void {
     const round = this.state.value?.poker.rounds.at(-1)

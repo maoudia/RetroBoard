@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionItem, Column, SnapshotNote } from '@retroboard/domain'
-import { storiesFromBoard } from '../src'
+import { matchEstimates, storiesFromBoard } from '../src'
 
 const col = (id: string, title: string) => ({ id, title }) as Column
 const note = (id: string, columnId: string, text: string) => ({ id, columnId, text }) as SnapshotNote
@@ -46,5 +46,33 @@ describe('storiesFromBoard', () => {
 
   it('says nothing for an empty board', () => {
     expect(storiesFromBoard({ columns, notes: [], actions: [] })).toEqual([])
+  })
+})
+
+describe('matchEstimates', () => {
+  const notes = [
+    { id: 'n1', text: 'Pair on reviews\nwith more detail' },
+    { id: 'n2', text: 'Late meetings' },
+    { id: 'n3', text: 'Late meetings' },
+    { id: 'n4', text: '   ' },
+  ]
+  it('finds the note whose first line makes the story title', () => {
+    expect(matchEstimates(notes, [{ title: 'Pair on reviews with more detail', card: '5' }])).toEqual([
+      { item: 'n1', card: '5' },
+    ])
+  })
+  it('gives two stories of one title two notes, and leaves a story with no note out', () => {
+    expect(
+      matchEstimates(notes, [
+        { title: 'Late meetings', card: '3' },
+        { title: 'Late meetings', card: '8' },
+        { title: 'Late meetings', card: '13' },
+        { title: 'Unknown', card: '1' },
+        { title: '', card: '2' },
+      ]),
+    ).toEqual([
+      { item: 'n2', card: '3' },
+      { item: 'n3', card: '8' },
+    ])
   })
 })
