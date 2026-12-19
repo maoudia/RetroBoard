@@ -31,6 +31,8 @@ test('simple options: Retro, Votes, Access and Columns and format, with Reset an
     'Votes',
     'Accès',
     'Colonnes et format',
+    'Estimation',
+    'Tickets',
     'Réinitialiser et supprimer',
   ])
   // Advanced-only groups and rows are not there, and there is no search.
