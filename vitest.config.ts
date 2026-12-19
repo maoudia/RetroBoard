@@ -53,9 +53,9 @@ export default defineConfig({
       thresholds: {
         'packages/*/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         'apps/relay/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
-        // The web stores, composables and utils (change code-health-for-agents): measured on 2026-12-19 (97.1 / 91.8 / 93.9 / 97.6),
+        // The web stores, composables and utils (change code-health-for-agents): measured on 2026-12-19 (97.8 / 93.7 / 94.9 / 98.3),
         // set just under it. A ratchet: raise it with every test added, never lower it.
-        'apps/web/app/**': { statements: 97, branches: 91, functions: 93, lines: 97 },
+        'apps/web/app/**': { statements: 97, branches: 93, functions: 94, lines: 98 },
       },
     },
   },
