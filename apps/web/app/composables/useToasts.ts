@@ -23,8 +23,7 @@ export function useToasts() {
     toasts.value = toasts.value.filter((t) => t.id !== id)
   }
   function arm(id: number) {
-    const tm = timers.get(id)
-    if (!tm) return
+    const tm = timers.get(id)! // only push and resume arm, and both hold the timer
     tm.started = Date.now()
     tm.handle = setTimeout(() => dismiss(id), tm.left)
   }
