@@ -134,17 +134,16 @@ const far = computed(
     </ul>
     <details v-if="history?.length" class="history" data-testid="poker-history">
       <summary>{{ pt('poker.history.title') }} ({{ history.length }})</summary>
-      <ol>
-        <li v-for="d in history" :key="d.n">
-          {{
-            pt('poker.history.line', {
-              n: d.n,
-              figures: digestFigures(d, (l) => pt(l.key, l.params)),
-              verdict: d.verdict ? pt(`poker.verdict.${d.verdict}`) : '',
-            })
-          }}
+      <ul class="panel-list">
+        <li v-for="d in history" :key="d.n" class="panel-row">
+          <span class="meta">{{ pt('poker.history.round', { n: d.n }) }}</span>
+          <span class="body">{{
+            [digestFigures(d, (l) => pt(l.key, l.params)), d.verdict ? pt(`poker.verdict.${d.verdict}`) : '']
+              .filter(Boolean)
+              .join(', ')
+          }}</span>
         </li>
-      </ol>
+      </ul>
     </details>
     <p v-if="decided !== null" class="estimate" data-testid="poker-estimate">
       <Icon name="lucide:check" /> {{ pt('poker.results.estimate', { card: decided }) }}
@@ -238,12 +237,6 @@ dd {
 .history summary {
   cursor: pointer;
   min-block-size: 24px;
-}
-.history ol {
-  margin: 0;
-  padding-inline-start: var(--sp-4);
-  display: grid;
-  gap: 2px;
 }
 .muted {
   margin: 0;

@@ -593,7 +593,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           @use="client?.decide($event)"
           @explain="client?.explain($event)"
         />
-        <aside v-else-if="beside" class="panel" :aria-label="pt('poker.results.title')" data-testid="poker-panel">
+        <aside v-else-if="beside" class="card-panel" :aria-label="pt('poker.results.title')" data-testid="poker-panel">
           <p class="round">{{ title }}</p>
           <p class="muted">{{ status }}</p>
           <p v-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
@@ -717,15 +717,15 @@ const action = computed<'invite' | 'reveal' | null>(() => {
 
     <template v-else>
       <PokerBar :title="pt('poker.pageTitle')" />
-      <p v-if="view?.closed || view?.removed" class="notice" role="alert" data-testid="poker-closed">
+      <p v-if="view?.closed || view?.removed" class="callout" role="alert" data-testid="poker-closed">
         {{ pt(view.removed ? 'poker.removed' : 'poker.closed') }}
         <NuxtLink to="/" class="btn btn-sm"><Icon name="lucide:arrow-left" /> {{ pt('poker.back') }}</NuxtLink>
       </p>
-      <p v-else-if="badLink" class="notice" role="alert" data-testid="poker-bad-link">
+      <p v-else-if="badLink" class="callout" role="alert" data-testid="poker-bad-link">
         {{ pt('poker.error.link') }}
         <NuxtLink to="/poker" class="btn btn-sm"><Icon name="lucide:arrow-left" /> {{ pt('poker.back') }}</NuxtLink>
       </p>
-      <p v-else-if="view" class="notice" role="alert" data-testid="poker-board-hint">
+      <p v-else-if="view" class="callout" role="alert" data-testid="poker-board-hint">
         {{ pt('poker.board.hint') }}
         <a :href="boardHref" class="btn btn-sm"><Icon name="lucide:layout-dashboard" /> {{ pt('poker.board.open') }}</a>
       </p>
@@ -760,15 +760,6 @@ h1 {
   margin: 0;
   font-size: var(--fs-3xl);
   line-height: 1.1;
-}
-.notice {
-  margin: var(--sp-4) auto;
-  max-inline-size: min(44rem, calc(100% - 2 * var(--sp-4)));
-  padding: var(--sp-1) var(--sp-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  font-size: var(--fs-sm);
-  color: var(--muted);
 }
 /* In the room: the bar, the middle region and the dock over the dynamic viewport. The middle region is the only thing that scrolls. */
 .room.live {
@@ -871,14 +862,5 @@ h1 {
     flex: 0 0 calc(340px * var(--type-scale, 1));
     align-self: flex-start;
   }
-}
-.panel {
-  display: grid;
-  gap: var(--sp-2);
-  padding: var(--sp-4) var(--sp-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  text-align: center;
 }
 </style>

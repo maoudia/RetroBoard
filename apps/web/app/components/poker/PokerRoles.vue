@@ -78,7 +78,7 @@ const renaming = ref<Record<string, string>>({})
       <li v-for="seat in seats" :key="seat.key">
         <button
           type="button"
-          class="btn"
+          class="btn btn-block btn-touch"
           data-testid="poker-pass"
           :data-name="seat.name"
           @click="(emit('transfer', seat.key), emit('update:open', false))"
@@ -100,7 +100,7 @@ const renaming = ref<Record<string, string>>({})
             data-testid="poker-rename-input"
             :data-name="seat.name"
           />
-          <button type="submit" class="btn" data-testid="poker-rename" :data-name="seat.name">
+          <button type="submit" class="btn btn-touch" data-testid="poker-rename" :data-name="seat.name">
             <Icon name="lucide:pencil" /> {{ pt('poker.roles.renameSave') }}
           </button>
         </form>
@@ -149,11 +149,6 @@ const renaming = ref<Record<string, string>>({})
   display: grid;
   gap: var(--sp-2);
 }
-.pass .btn {
-  inline-size: 100%;
-  min-block-size: 44px;
-  justify-content: flex-start;
-}
 .lbl {
   display: grid;
   gap: var(--sp-2);
@@ -167,9 +162,6 @@ const renaming = ref<Record<string, string>>({})
 .rename .input {
   flex: 1;
   min-inline-size: 0;
-  min-block-size: 44px;
-}
-.rename .btn {
   min-block-size: 44px;
 }
 .hint {

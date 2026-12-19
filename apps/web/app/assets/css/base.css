@@ -269,6 +269,11 @@ textarea {
     border: 2px solid ButtonText;
   }
 }
+.panel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .panel-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -288,6 +293,57 @@ textarea {
   overflow-wrap: anywhere;
   font-size: var(--fs-sm);
   line-height: 1.5;
+}
+/* A short message in a bordered strip: a closed room, a bad link, a hint (change poker-in-retroboard, D14). */
+.callout {
+  margin: 0 auto;
+  max-inline-size: min(44rem, 100%);
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+/* A bordered card holding a short centred stack. */
+.card-panel {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: center;
+}
+/* A row that is one button without the look of one: the whole row is the target. */
+.row-pick {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 44px;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+button.row-pick {
+  cursor: pointer;
+}
+/* Button sizes the dialogs use: a full-width left-aligned row, a 44 px target, a button that stays at the start of its grid. */
+.btn-block {
+  inline-size: 100%;
+  justify-content: flex-start;
+}
+.btn-touch {
+  min-block-size: 44px;
+}
+.btn-start {
+  justify-self: start;
 }
 .panel-empty {
   margin: 0;

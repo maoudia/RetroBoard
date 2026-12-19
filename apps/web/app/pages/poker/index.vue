@@ -35,7 +35,7 @@ function start() {
       <h1>{{ pt('poker.start.title') }} <BetaTag /></h1>
       <p class="lead">{{ pt('poker.start.lead') }}</p>
       <p class="private">{{ pt('poker.start.private') }}</p>
-      <NuxtLink class="btn" :to="{ path: '/new', query: { kind: 'poker' } }" data-testid="poker-options"
+      <NuxtLink class="btn btn-start" :to="{ path: '/new', query: { kind: 'poker' } }" data-testid="poker-options"
         ><Icon name="lucide:sliders-horizontal" /> {{ pt('poker.start.options') }}</NuxtLink
       >
       <template #foot>
@@ -61,8 +61,5 @@ h1 {
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--muted);
-}
-.btn {
-  justify-self: start;
 }
 </style>
