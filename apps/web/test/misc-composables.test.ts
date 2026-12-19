@@ -111,9 +111,24 @@ describe('useExportAction', () => {
     vi.stubGlobal('useNuxtApp', () => ({ $ports: ports }))
     const actions = useExportAction() as Loose
     expect(Object.keys(actions).length).toBeGreaterThan(0)
+    const file = { name: 'a.txt', mime: 'text/plain', content: 'x' }
+    expect(actions.save(file)).toBe(true)
+    expect(await actions.copy({ text: 't', html: '<b>t</b>' })).toBe(true)
+    expect(ports.clipboard.writeRich).toHaveBeenCalledWith('<b>t</b>', 't')
+    expect(await actions.protect(file, 'short')).toBeNull() // the weak-passphrase words
+    ports.file.save.mockImplementationOnce(() => {
+      throw new Error('x')
+    })
+    expect(actions.save(file)).toBe(false) // the save-failed words
+    ports.clipboard.writeRich.mockRejectedValueOnce(new Error('x'))
+    expect(await actions.copy({ text: 't', html: '<b>t</b>' })).toBe(false) // the copy-failed words
+    expect(await actions.copy({ text: 't' })).toBe(true)
+    expect(useToasts().toasts.value.length).toBeGreaterThan(2)
     const plain = { file: ports.file, clipboard: { writeText: vi.fn(async () => {}) } }
     vi.stubGlobal('useNuxtApp', () => ({ $ports: plain }))
-    expect(Object.keys(useExportAction() as Loose).length).toBeGreaterThan(0)
+    const plainActions = useExportAction() as Loose
+    expect(await plainActions.copy({ text: 't', html: '<b>t</b>' })).toBe(true)
+    expect(plain.clipboard.writeText).toHaveBeenCalledWith('t')
   })
 })
 

@@ -3,13 +3,15 @@ import { defineConfig } from 'vitest/config'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 
-/** Nuxt sets `import.meta.client` at build time. Under vitest it reads a global a test sets (`globalThis.__client = true`), false by default, so a file can run its browser branches. */
+/** Nuxt sets `import.meta.client` and `import.meta.server` at build time. Under vitest they read a global a test sets (`globalThis.__client = true`, `__server`), false by default, so a file can run its browser or prerender branches. */
 const nuxtClientFlag = {
   name: 'nuxt-client-flag',
   enforce: 'pre' as const,
   transform(code: string, id: string) {
-    if (!id.includes('/apps/web/app/') || !code.includes('import.meta.client')) return null
-    return code.replaceAll('import.meta.client', '(globalThis as { __client?: boolean }).__client === true')
+    if (!id.includes('/apps/web/app/') || !/import\.meta\.(client|server)/.test(code)) return null
+    return code
+      .replaceAll('import.meta.client', '(globalThis as { __client?: boolean }).__client === true')
+      .replaceAll('import.meta.server', '(globalThis as { __server?: boolean }).__server === true')
   },
 }
 
