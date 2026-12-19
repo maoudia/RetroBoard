@@ -188,10 +188,12 @@ describe('usePublish', () => {
     const { toasts } = useToasts()
     expect(toasts.value.filter((t) => t.action?.testid === 'undo-publish')).toHaveLength(1)
     board.snapshot = {
-      notes: [{ id: 'x1', columnId: 'c1', text: 'one', color: 1, author: 'me', createdAt: Date.now() + 5 }],
+      notes: [{ id: 'x1', columnId: 'c1', text: 'one', color: 1, author: 'me', mine: true, createdAt: Date.now() + 5 }],
     }
     toasts.value.find((t) => t.action?.testid === 'undo-publish')!.action!.run()
     expect(sent).toHaveLength(2)
+    expect(board.commands.deleteNote).toHaveBeenCalledWith('x1')
+    expect(drafts.drafts.some((d) => d.text === 'one')).toBe(true)
   })
 
   it('refuses outside the write phase and reports an offline or locked board', async () => {

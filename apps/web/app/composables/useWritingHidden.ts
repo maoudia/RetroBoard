@@ -12,7 +12,7 @@ export function useWritingHidden() {
   const board = useBoardStore()
   const phase = computed(() => {
     const a = board.snapshot?.agenda ?? null
-    return agendaRunning(a) ? (a.phases[a.current] ?? null) : null
+    return agendaRunning(a) ? a.phases[a.current]! : null // running: the index is inside the phases
   })
   const rule = computed(() => !!board.snapshot && writingHidden(board.snapshot))
   const hidden = computed(() => rule.value && shownFor.value !== phase.value?.id)
