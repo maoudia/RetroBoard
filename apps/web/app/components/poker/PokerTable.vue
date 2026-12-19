@@ -103,7 +103,8 @@ const size = computed(() => (places.value <= 8 ? 'l' : places.value <= 14 ? 'm' 
 @supports (width: calc(cos(45deg) * 1px)) {
   @media (min-width: 600px) {
     .stage {
-      --scale: var(--type-scale, 1);
+      /* The type scale of a wide screen, then the density and the zoom of the person, as the notes of a board follow them (6.4). */
+      --scale: calc(var(--type-scale, 1) * var(--dens-w, 1) * var(--zoom, 1));
       --seat-w: calc(96px * var(--scale));
       --seat-h: calc(120px * var(--scale));
       --stage-min: calc(480px * var(--scale));

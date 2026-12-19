@@ -200,13 +200,13 @@ onBeforeUnmount(() => {
   }
 }
 [data-screen='tablet'] .hand {
-  --poker-card-w: 60px;
+  --poker-card-w: max(44px, calc(60px * var(--dens-w, 1) * var(--zoom, 1)));
   --poker-card-k: 0.5;
 }
 [data-screen='laptop'] .hand,
 [data-screen='wide'] .hand,
 [data-screen='tv'] .hand {
-  --poker-card-w: calc(72px * var(--type-scale));
+  --poker-card-w: max(44px, calc(72px * var(--type-scale) * var(--dens-w, 1) * var(--zoom, 1)));
   --poker-card-k: 0.6;
 }
 @media (prefers-reduced-motion: reduce) {
