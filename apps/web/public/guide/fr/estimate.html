@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimer les tickets d’un board - RetroBoard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+<a class="brand" href="index.html">RetroBoard <span>Guide d’utilisation</span></a>
+<nav class="tools" aria-label="Guide d’utilisation">
+<a class="btn" href="/new">Ouvrir RetroBoard</a>
+<a class="btn" href="../en/estimate.html" hreflang="en" lang="en">English</a>
+<button class="btn" type="button" id="variant" aria-pressed="false">Thème clair ou sombre</button>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<nav class="toc" aria-label="Chapitres"><ol><li><a href="create.html">Créer un board</a></li><li><a href="formats.html">Les pages des formats</a></li><li><a href="whats-new.html">Les nouveautés</a></li><li><a href="invite.html">Inviter l’équipe</a></li><li><a href="write.html">Écrire et publier des idées</a></li><li><a href="agenda.html">Le déroulé et le minuteur</a></li><li><a href="phases.html">Phases et règles</a></li><li><a href="people.html">Les participants et le chat</a></li><li><a href="actions.html">Le plan d’actions</a></li><li><a href="notifications.html">Être prévenu sans rester sur le board</a></li><li><a href="present.html">Présenter</a></li><li><a href="export.html">Exporter et garder une trace</a></li><li><a href="options.html">Les options du board</a></li><li><a href="modes.html">Simple et avancé</a></li><li><a href="sync.html">Garder ses boards partout</a></li><li><a href="keep.html">Garder ses boards</a></li><li><a href="estimate.html" aria-current="page">Estimer les tickets d’un board</a></li><li><a href="poker.html">Estimer avec le Scrum Poker (bêta)</a></li><li><a href="jira.html">Estimer ses stories Jira</a></li></ol></nav>
+<article>
+<h1>Estimer les tickets d’un board</h1>
+<p class="lead">Une phase d’estimation dans la rétro ou l’affinage: les tickets sont des notes, chacun a son tour de cartes scellées, et l’estimation retenue reste sur la note. Même board, mêmes personnes, rien n’est envoyé à Jira.</p>
+<p>Un board peut estimer ses tickets sans devenir une salle de poker: les tickets sont des notes, chacun a son propre tour de cartes scellées, et l&#39;estimation retenue reste sur la note. C&#39;est le même board, le même lien et les mêmes personnes, chiffrés comme le reste; rien n&#39;est envoyé à Jira.</p>
+<p>Le chemin court: <strong>Options, Importer des tickets</strong>, colle ta liste; <strong>Options, Estimer</strong>, démarre; chacun joue une carte, le facilitateur révèle et en garde une; <strong>Exporter les estimations</strong> à la fin.</p>
+<section id="import" aria-labelledby="import-h"><h2 id="import-h"><span class="n">1</span> Options, Importer des tickets: colle une liste (une par ligne, la clé comme PROJ-123 est reconnue) ou un CSV de Jira; une estimation déjà présente est gardée et s’affiche « était 5 » jusqu’à ce qu’un tour décide.</h2>
+<p>Colle un ticket par ligne, ou un CSV exporté de Jira. Une clé comme <code>PROJ-123</code> en début de ligne est reconnue: coller deux fois la même liste met les notes à jour sans les doubler. Les tickets arrivent dans une colonne « Tickets ». Une estimation fournie par le CSV est gardée et s&#39;affiche sur la note « était 5 » dans une pastille en pointillés, jusqu&#39;à ce qu&#39;un tour décide.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/estimate-import.webp" width="1280" height="800" alt="Options, Importer des tickets: colle une liste (une par ligne, la clé comme PROJ-123 est reconnue) ou un CSV de Jira; une estimation déjà présente est gardée et s’affiche « était 5 » jusqu’à ce qu’un tour décide." loading="lazy"><img class="dark" src="../img/fr/dark/estimate-import.webp" width="1280" height="800" alt="Options, Importer des tickets: colle une liste (une par ligne, la clé comme PROJ-123 est reconnue) ou un CSV de Jira; une estimation déjà présente est gardée et s’affiche « était 5 » jusqu’à ce qu’un tour décide." loading="lazy"><figcaption>Options, Importer des tickets: colle une liste (une par ligne, la clé comme PROJ-123 est reconnue) ou un CSV de Jira; une estimation déjà présente est gardée et s’affiche « était 5 » jusqu’à ce qu’un tour décide.</figcaption></figure>
+</section>
+<section id="start" aria-labelledby="start-h"><h2 id="start-h"><span class="n">2</span> Options, Estimer: choisis les colonnes dont viennent les tickets et le jeu de cartes, puis démarre. Une phase d’estimation est ajoutée à l’agenda, qui n’en avait pas.</h2>
+<p><strong>Options, Estimer</strong> demande de quelles colonnes viennent les tickets (la colonne Tickets est choisie pour toi) et quel jeu de cartes utiliser, puis démarre. Sans agenda, un agenda d&#39;une phase est créé; sinon une phase d&#39;estimation est ajoutée après la phase en cours. Seuls les facilitateurs la démarrent.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/estimate-start.webp" width="1280" height="800" alt="Options, Estimer: choisis les colonnes dont viennent les tickets et le jeu de cartes, puis démarre. Une phase d’estimation est ajoutée à l’agenda, qui n’en avait pas." loading="lazy"><img class="dark" src="../img/fr/dark/estimate-start.webp" width="1280" height="800" alt="Options, Estimer: choisis les colonnes dont viennent les tickets et le jeu de cartes, puis démarre. Une phase d’estimation est ajoutée à l’agenda, qui n’en avait pas." loading="lazy"><figcaption>Options, Estimer: choisis les colonnes dont viennent les tickets et le jeu de cartes, puis démarre. Une phase d’estimation est ajoutée à l’agenda, qui n’en avait pas.</figcaption></figure>
+</section>
+<section id="phase" aria-labelledby="phase-h"><h2 id="phase-h"><span class="n">3</span> Le ticket est sur la table, la file à côté (sur téléphone, derrière « À suivre »), tes cartes en bas. Le facilitateur ouvre le vote, révèle, puis garde une carte, vote encore, met de côté ou découpe.</h2>
+<p>Le ticket est sur la table, la file à côté (sur téléphone, derrière <strong>À suivre</strong>) et tes cartes en bas. Chacun joue une carte, personne ne voit les autres avant la révélation. Le facilitateur garde alors une carte, vote encore, met le ticket de côté ou le marque à découper; une majorité de « découper » ou de « besoin d&#39;information » indique le bouton principal. L&#39;estimation est une pastille sur la note pour tout le monde, et modifier la note la conserve.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/estimate-phase.webp" width="1280" height="800" alt="Le ticket est sur la table, la file à côté (sur téléphone, derrière « À suivre »), tes cartes en bas. Le facilitateur ouvre le vote, révèle, puis garde une carte, vote encore, met de côté ou découpe." loading="lazy"><img class="dark" src="../img/fr/dark/estimate-phase.webp" width="1280" height="800" alt="Le ticket est sur la table, la file à côté (sur téléphone, derrière « À suivre »), tes cartes en bas. Le facilitateur ouvre le vote, révèle, puis garde une carte, vote encore, met de côté ou découpe." loading="lazy"><figcaption>Le ticket est sur la table, la file à côté (sur téléphone, derrière « À suivre »), tes cartes en bas. Le facilitateur ouvre le vote, révèle, puis garde une carte, vote encore, met de côté ou découpe.</figcaption></figure>
+</section>
+<section id="summary" aria-labelledby="summary-h"><h2 id="summary-h"><span class="n">4</span> Le bilan compte les tickets estimés, mis de côté et à découper, le total des chiffres et les tours joués; Exporter les estimations ouvre l’export sur les estimations seules.</h2>
+<p>Le bilan compte les tickets estimés, mis de côté et à découper, additionne les estimations chiffrées et compte les tours. <strong>Exporter les estimations</strong> ouvre l&#39;export sur les estimations seules: un CSV qui retourne dans l&#39;import de Jira (tu nommes le champ), un tableau à coller, un tableau Markdown, et la section Estimation du rapport. Aucune carte n&#39;apparaît à côté d&#39;un nom dans un export.</p>
+<figure class="shot"><img class="light" src="../img/fr/light/estimate-summary.webp" width="320" height="280" alt="Le bilan compte les tickets estimés, mis de côté et à découper, le total des chiffres et les tours joués; Exporter les estimations ouvre l’export sur les estimations seules." loading="lazy"><img class="dark" src="../img/fr/dark/estimate-summary.webp" width="320" height="280" alt="Le bilan compte les tickets estimés, mis de côté et à découper, le total des chiffres et les tours joués; Exporter les estimations ouvre l’export sur les estimations seules." loading="lazy"><figcaption>Le bilan compte les tickets estimés, mis de côté et à découper, le total des chiffres et les tours joués; Exporter les estimations ouvre l’export sur les estimations seules.</figcaption></figure>
+</section>
+<nav class="pager" aria-label="Guide d’utilisation"><a href="keep.html" rel="prev">Précédent: Garder ses boards</a><a href="poker.html" rel="next">Suivant: Estimer avec le Scrum Poker (bêta)</a></nav>
+</article>
+</main>
+</body>
+</html>

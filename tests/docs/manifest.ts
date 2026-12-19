@@ -195,6 +195,17 @@ export const CHAPTERS: readonly Chapter[] = [
     ],
   },
   {
+    id: 'estimate',
+    title: t('Estimer les tickets d’un board', 'Estimate the tickets of a board'),
+    intro: t('Une phase d’estimation dans la rétro ou l’affinage: les tickets sont des notes, chacun a son tour de cartes scellées, et l’estimation retenue reste sur la note. Même board, mêmes personnes, rien n’est envoyé à Jira.', 'An estimation phase inside the board: tickets are notes, each gets its own round of sealed cards, and the estimate that is kept stays on the note. Same board, same people, nothing is sent to Jira.'),
+    steps: [
+      { id: 'import', caption: t('Options, Importer des tickets: colle une liste (une par ligne, la clé comme PROJ-123 est reconnue) ou un CSV de Jira; une estimation déjà présente est gardée et s’affiche « était 5 » jusqu’à ce qu’un tour décide.', 'Options, Import tickets: paste a list (one per line, a key such as PROJ-123 is recognised) or a Jira CSV; an estimate already there is kept and shows as "was 5" until a round decides.'), ops: [{ press: 'Escape' }, { click: 'btn-options' }, { click: 'opt-tickets' }, { fill: ['tickets-paste', 'PROJ-101 Login form\nPROJ-102 Password reset\nPROJ-103 Export to CSV'] }], anchors: ['tickets-paste', 'tickets-go'] },
+      { id: 'start', caption: t('Options, Estimer: choisis les colonnes dont viennent les tickets et le jeu de cartes, puis démarre. Une phase d’estimation est ajoutée à l’agenda, qui n’en avait pas.', 'Options, Estimate: pick the columns the tickets come from and the deck, then start. An estimation phase is added to the agenda, which had none.'), ops: [{ click: 'tickets-go' }, { press: 'Escape' }, { click: 'btn-options' }, { click: 'opt-estimate' }], anchors: ['estimate-start', 'estimate-go'] },
+      { id: 'phase', caption: t('Le ticket est sur la table, la file à côté (sur téléphone, derrière « À suivre »), tes cartes en bas. Le facilitateur ouvre le vote, révèle, puis garde une carte, vote encore, met de côté ou découpe.', 'The ticket is on the table, the queue beside it (on a phone, behind "Up next"), your cards at the foot. The facilitator opens the vote, reveals, then keeps a card, votes again, parks it or splits it.'), ops: [{ click: 'estimate-go' }], anchors: ['estimate-phase', 'estimate-queue', 'estimate-ticket'] },
+      { id: 'summary', caption: t('Le bilan compte les tickets estimés, mis de côté et à découper, le total des chiffres et les tours joués; Exporter les estimations ouvre l’export sur les estimations seules.', 'The summary counts the tickets estimated, parked and to split, the total of the numbers and the rounds taken; Export the estimates opens the export on the estimates only.'), ops: [], anchors: ['estimate-summary'], shoot: 'estimate-summary' },
+    ],
+  },
+  {
     id: 'poker',
     title: t('Estimer avec le Scrum Poker (bêta)', 'Estimate with Scrum Poker (beta)'),
     intro: t('Une salle de poker pour estimer en équipe: chacun choisit une carte, personne ne voit les autres avant la révélation. Sans compte, chiffré comme un board.', 'A poker room to estimate as a team: everyone picks a card and nobody sees the others until the reveal. No account, encrypted like a board.'),

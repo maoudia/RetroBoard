@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estimate the tickets of a board - RetroBoard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="index.html">RetroBoard <span>User guide</span></a>
+<nav class="tools" aria-label="User guide">
+<a class="btn" href="/new">Open RetroBoard</a>
+<a class="btn" href="../fr/estimate.html" hreflang="fr" lang="fr">Français</a>
+<button class="btn" type="button" id="variant" aria-pressed="false">Light or dark theme</button>
+</nav>
+</header>
+<main id="main" tabindex="-1">
+<nav class="toc" aria-label="Chapters"><ol><li><a href="create.html">Create a board</a></li><li><a href="formats.html">The format pages</a></li><li><a href="whats-new.html">What’s new</a></li><li><a href="invite.html">Invite the team</a></li><li><a href="write.html">Write and publish ideas</a></li><li><a href="agenda.html">The agenda and the timer</a></li><li><a href="phases.html">Phases and rules</a></li><li><a href="people.html">Participants and chat</a></li><li><a href="actions.html">The action plan</a></li><li><a href="notifications.html">Be told without staying on the board</a></li><li><a href="present.html">Present</a></li><li><a href="export.html">Export and keep a record</a></li><li><a href="options.html">Board options</a></li><li><a href="modes.html">Simple and advanced</a></li><li><a href="sync.html">Keep your boards everywhere</a></li><li><a href="keep.html">Keep your boards</a></li><li><a href="estimate.html" aria-current="page">Estimate the tickets of a board</a></li><li><a href="poker.html">Estimate with Scrum Poker (beta)</a></li><li><a href="jira.html">Estimate your Jira stories</a></li></ol></nav>
+<article>
+<h1>Estimate the tickets of a board</h1>
+<p class="lead">An estimation phase inside the board: tickets are notes, each gets its own round of sealed cards, and the estimate that is kept stays on the note. Same board, same people, nothing is sent to Jira.</p>
+<p>A board can estimate its tickets without becoming a poker room: the tickets are notes, each gets its own round of sealed cards, and the estimate that is kept stays on the note. It is the same board, the same link and the same people, encrypted like the rest; nothing is sent to Jira.</p>
+<p>The short path: <strong>Options, Import tickets</strong>, paste your list; <strong>Options, Estimate</strong>, start; everyone plays a card, the facilitator reveals and keeps one; <strong>Export the estimates</strong> at the end.</p>
+<section id="import" aria-labelledby="import-h"><h2 id="import-h"><span class="n">1</span> Options, Import tickets: paste a list (one per line, a key such as PROJ-123 is recognised) or a Jira CSV; an estimate already there is kept and shows as &quot;was 5&quot; until a round decides.</h2>
+<p>Paste one ticket per line, or a CSV exported from Jira. A key such as <code>PROJ-123</code> at the start of a line is recognised, so pasting the same list twice updates the notes and never doubles them. The tickets land in a &quot;Tickets&quot; column. An estimate that came with the CSV is kept and shows on the note as &quot;was 5&quot; in a dashed badge, until a round decides.</p>
+<figure class="shot"><img class="light" src="../img/en/light/estimate-import.webp" width="1280" height="800" alt="Options, Import tickets: paste a list (one per line, a key such as PROJ-123 is recognised) or a Jira CSV; an estimate already there is kept and shows as &quot;was 5&quot; until a round decides." loading="lazy"><img class="dark" src="../img/en/dark/estimate-import.webp" width="1280" height="800" alt="Options, Import tickets: paste a list (one per line, a key such as PROJ-123 is recognised) or a Jira CSV; an estimate already there is kept and shows as &quot;was 5&quot; until a round decides." loading="lazy"><figcaption>Options, Import tickets: paste a list (one per line, a key such as PROJ-123 is recognised) or a Jira CSV; an estimate already there is kept and shows as &quot;was 5&quot; until a round decides.</figcaption></figure>
+</section>
+<section id="start" aria-labelledby="start-h"><h2 id="start-h"><span class="n">2</span> Options, Estimate: pick the columns the tickets come from and the deck, then start. An estimation phase is added to the agenda, which had none.</h2>
+<p><strong>Options, Estimate</strong> asks which columns the tickets come from (the Tickets column is chosen for you) and which deck to use, then starts. If the board has no agenda, a one-phase agenda is made; otherwise an estimation phase is added after the current one. Only the facilitators start it.</p>
+<figure class="shot"><img class="light" src="../img/en/light/estimate-start.webp" width="1280" height="800" alt="Options, Estimate: pick the columns the tickets come from and the deck, then start. An estimation phase is added to the agenda, which had none." loading="lazy"><img class="dark" src="../img/en/dark/estimate-start.webp" width="1280" height="800" alt="Options, Estimate: pick the columns the tickets come from and the deck, then start. An estimation phase is added to the agenda, which had none." loading="lazy"><figcaption>Options, Estimate: pick the columns the tickets come from and the deck, then start. An estimation phase is added to the agenda, which had none.</figcaption></figure>
+</section>
+<section id="phase" aria-labelledby="phase-h"><h2 id="phase-h"><span class="n">3</span> The ticket is on the table, the queue beside it (on a phone, behind &quot;Up next&quot;), your cards at the foot. The facilitator opens the vote, reveals, then keeps a card, votes again, parks it or splits it.</h2>
+<p>The ticket is on the table, the queue beside it (on a phone, behind <strong>Up next</strong>) and your cards at the foot. Everyone plays a card, nobody sees the others until the facilitator reveals. Then the facilitator keeps a card, votes again, parks the ticket or marks it to split; a majority of &quot;split it&quot; or &quot;need more information&quot; says which one to press. The estimate is a badge on the note for everyone, and editing the note keeps it.</p>
+<figure class="shot"><img class="light" src="../img/en/light/estimate-phase.webp" width="1280" height="800" alt="The ticket is on the table, the queue beside it (on a phone, behind &quot;Up next&quot;), your cards at the foot. The facilitator opens the vote, reveals, then keeps a card, votes again, parks it or splits it." loading="lazy"><img class="dark" src="../img/en/dark/estimate-phase.webp" width="1280" height="800" alt="The ticket is on the table, the queue beside it (on a phone, behind &quot;Up next&quot;), your cards at the foot. The facilitator opens the vote, reveals, then keeps a card, votes again, parks it or splits it." loading="lazy"><figcaption>The ticket is on the table, the queue beside it (on a phone, behind &quot;Up next&quot;), your cards at the foot. The facilitator opens the vote, reveals, then keeps a card, votes again, parks it or splits it.</figcaption></figure>
+</section>
+<section id="summary" aria-labelledby="summary-h"><h2 id="summary-h"><span class="n">4</span> The summary counts the tickets estimated, parked and to split, the total of the numbers and the rounds taken; Export the estimates opens the export on the estimates only.</h2>
+<p>The summary counts the tickets estimated, parked and to split, adds up the numeric estimates and counts the rounds. <strong>Export the estimates</strong> opens the export on the estimates only: a CSV that goes back into Jira&#39;s import (you name the field), a table to paste, a Markdown table, and the Estimation section of the report. Nobody&#39;s card appears next to a name in any export.</p>
+<figure class="shot"><img class="light" src="../img/en/light/estimate-summary.webp" width="320" height="280" alt="The summary counts the tickets estimated, parked and to split, the total of the numbers and the rounds taken; Export the estimates opens the export on the estimates only." loading="lazy"><img class="dark" src="../img/en/dark/estimate-summary.webp" width="320" height="280" alt="The summary counts the tickets estimated, parked and to split, the total of the numbers and the rounds taken; Export the estimates opens the export on the estimates only." loading="lazy"><figcaption>The summary counts the tickets estimated, parked and to split, the total of the numbers and the rounds taken; Export the estimates opens the export on the estimates only.</figcaption></figure>
+</section>
+<nav class="pager" aria-label="User guide"><a href="keep.html" rel="prev">Previous: Keep your boards</a><a href="poker.html" rel="next">Next: Estimate with Scrum Poker (beta)</a></nav>
+</article>
+</main>
+</body>
+</html>

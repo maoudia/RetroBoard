@@ -374,6 +374,30 @@ describe('the queue', () => {
     expect(foldEvent(l, start('last', notes[0]!)).ok).toBe(false)
   })
 
+  it('takes 20 tickets by 20 voters with no event refused (task 6.1: the events of the scripted estimation are counted)', () => {
+    const { ledger, notes } = board(20)
+    const voters = Array.from({ length: 20 }, (_, i) => key(String.fromCharCode(100 + i)))
+    const events = [
+      queue(notes),
+      ...voters.map((v, i) => join(v, `v${i}`)),
+      ...notes.flatMap((n, i) => [
+        start(`t${i}`, n),
+        ...voters.map((v) => vote(v, `t${i}`)),
+        reveal(`t${i}`),
+        decide(`t${i}`, '5'),
+      ]),
+    ]
+    let l = ledger
+    for (const e of events) {
+      const out = foldEvent(l, e)
+      expect(out.ok).toBe(true)
+      if (out.ok) l = out.ledger
+    }
+    expect(events).toHaveLength(1 + 20 + 20 * 23)
+    expect(Object.keys(l.estimation!.estimates)).toHaveLength(20)
+    expect(l.estimation!.poker.rounds).toHaveLength(20)
+  })
+
   it('takes the deck of the starter with the queue, or refuses the whole command', () => {
     const { ledger, notes } = board(2)
     const l = play(ledger, est(FAC, { t: 'queue.set', items: notes, sources: ['colA0000'], deck: ['S', 'M', 'L'] }))
