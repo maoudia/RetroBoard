@@ -49,9 +49,9 @@ export const enCommon: Record<keyof typeof frCommon, string> = {
   'privacy.lead': 'What RetroBoard sees, what it does not, and what stays with you.',
   'privacy.1.h': 'Board content is end-to-end encrypted',
   'privacy.1.p':
-    'Ideas, votes, actions, display names and pointers are encrypted in your browser before they leave it. The key is in the link, after the #, and is never sent to the server: neither the relay nor Cloudflare can read a board.',
+    'Ideas, votes, actions, the stories and cards of an estimation room, display names and pointers are encrypted in your browser before they leave it. The key is in the link, after the #, and is never sent to the server: neither the relay nor Cloudflare can read a board or a room.',
   'privacy.1.p.op':
-    'Ideas, votes, actions, display names and pointers are encrypted in your browser before they leave it. The key is in the link, after the #, and is never sent to the server: neither the relay nor the host of this instance can read a board.',
+    'Ideas, votes, actions, the stories and cards of an estimation room, display names and pointers are encrypted in your browser before they leave it. The key is in the link, after the #, and is never sent to the server: neither the relay nor the host of this instance can read a board or a room.',
   'privacy.2.h': 'What the service can observe',
   'privacy.2.p': 'To pass encrypted messages around, the relay and Cloudflare only see:',
   'privacy.2.p.op': 'To pass encrypted messages around, the relay and the host of this instance only see:',
@@ -75,7 +75,8 @@ export const enCommon: Record<keyof typeof frCommon, string> = {
   'privacy.4.li.3': 'your recent boards and estimation rooms, encrypted with a key that belongs to this device;',
   'privacy.4.li.4':
     'an encrypted copy of each board or room, kept per your retention setting (up to 30 days, or deleted when you leave it);',
-  'privacy.4.li.5': 'your private drafts and typed text until you publish them, sealed with a key of this device.',
+  'privacy.4.li.5':
+    'your private drafts and typed text until you publish them, and your own card in a room until it is revealed, sealed with a key of this device.',
   'privacy.4.li.6':
     'if you choose to sync with a folder: encrypted files that only your password can open, written to that folder. Whatever service syncs the folder sees only those files, with random names, their sizes and times, never a title, a note or a name. Nothing is sent to us.',
   'privacy.4.li.7':

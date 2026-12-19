@@ -123,3 +123,34 @@ test('the join field of the landing page takes a poker link to the room, a board
   await guest.getByTestId('join-go').click()
   await expect(guest.getByTestId('join-error')).toBeVisible()
 })
+
+test('plain cards is a local setting: the old key is carried over once, and the choice survives a reload', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1')
+      localStorage.setItem('retroboard:poker:plain', '1')
+    }
+  })
+  await page.goto('/new?kind=poker')
+  const toggle = page.getByTestId('poker-plain')
+  await expect(toggle).toBeChecked()
+  expect(await page.evaluate(() => localStorage.getItem('retroboard:poker:plain'))).toBeNull()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('retroboard:settings') ?? '{}').plainCards)).toBe(
+    true,
+  )
+  await toggle.click()
+  await page.reload()
+  await expect(page.getByTestId('poker-plain')).not.toBeChecked()
+})
+
+test('the profile opened in a room links to the poker chapter of the guide', async ({ page }) => {
+  await page.goto('/poker')
+  await page.getByTestId('poker-start-action').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
+  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await page.getByTestId('btn-profile').click()
+  await expect(page.getByTestId('guide-link-poker')).toHaveAttribute('href', /\/guide\/(en|fr)\/poker\.html$/)
+})

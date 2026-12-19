@@ -47,9 +47,9 @@ export const frCommon = {
   'privacy.lead': "Ce que RetroBoard voit, ce qu'il ne voit pas, et ce qui reste chez toi.",
   'privacy.1.h': 'Le contenu des boards est chiffré de bout en bout',
   'privacy.1.p':
-    "Idées, votes, actions, noms affichés et pointeurs sont chiffrés dans ton navigateur avant de partir. La clé est dans le lien, après le #, et n'est jamais envoyée au serveur : ni le relais ni Cloudflare ne peuvent lire un board.",
+    "Idées, votes, actions, stories et cartes d'une salle d'estimation, noms affichés et pointeurs sont chiffrés dans ton navigateur avant de partir. La clé est dans le lien, après le #, et n'est jamais envoyée au serveur : ni le relais ni Cloudflare ne peuvent lire un board ou une salle.",
   'privacy.1.p.op':
-    "Idées, votes, actions, noms affichés et pointeurs sont chiffrés dans ton navigateur avant de partir. La clé est dans le lien, après le #, et n'est jamais envoyée au serveur : ni le relais ni l'hébergeur de cette instance ne peuvent lire un board.",
+    "Idées, votes, actions, stories et cartes d'une salle d'estimation, noms affichés et pointeurs sont chiffrés dans ton navigateur avant de partir. La clé est dans le lien, après le #, et n'est jamais envoyée au serveur : ni le relais ni l'hébergeur de cette instance ne peuvent lire un board ou une salle.",
   'privacy.2.h': 'Ce que le service peut observer',
   'privacy.2.p': 'Pour faire circuler les messages chiffrés, le relais et Cloudflare voient uniquement :',
   'privacy.2.p.op':
@@ -76,7 +76,7 @@ export const frCommon = {
   'privacy.4.li.4':
     "une copie chiffrée de chaque board ou salle, gardée selon ta durée de conservation (jusqu'à 30 jours, ou effacée en quittant) ;",
   'privacy.4.li.5':
-    'tes brouillons privés et le texte saisi tant que tu ne les publies pas, chiffrés avec une clé de cet appareil.',
+    "tes brouillons privés, le texte saisi tant que tu ne les publies pas et, dans une salle, ta propre carte tant qu'elle n'est pas révélée, chiffrés avec une clé de cet appareil.",
   'privacy.4.li.6':
     'si tu choisis de synchroniser avec un dossier : des fichiers chiffrés que seul ton mot de passe ouvre, écrits dans ce dossier. Le service qui synchronise le dossier ne voit que ces fichiers, aux noms aléatoires, leur taille et leurs dates, jamais un titre, une note ou un nom. Rien ne nous est envoyé.',
   'privacy.4.li.7':

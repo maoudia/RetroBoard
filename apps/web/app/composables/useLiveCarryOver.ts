@@ -72,10 +72,7 @@ export function useLiveCarryOver() {
     const invite = inviteFromHash(parsed.hash)
     if (!invite || invite.kind !== 'encrypted') return null
     try {
-      // A passcode-protected board opens with the passcode this device remembers for it; without one it cannot be read.
-      const passcode = invite.ring.passcode ? ((await $ports.vault.get(invite.ring.roomId)) ?? undefined) : undefined
-      if (invite.ring.passcode && passcode === undefined) return null
-      const channelFactory = $ports.encryptedChannelFactory(invite.ring, passcode, {
+      const channelFactory = $ports.encryptedChannelFactory(invite.ring, undefined, {
         solo: isSolo(invite.ring.roomId),
       })
       const { randomId } = await import('~/utils/storage')
