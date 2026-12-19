@@ -16,6 +16,7 @@
       "ignoreDependencies": [
         "allure-playwright",
         "allure-vitest",
+        "fake-indexeddb",
         "@noble/hashes"
       ],
       "ignoreBinaries": [
