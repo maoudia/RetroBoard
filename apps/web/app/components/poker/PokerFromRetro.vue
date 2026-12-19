@@ -12,8 +12,6 @@ const { loadBoardSnapshot } = useLiveCarryOver()
 const boards = computed(() => library.entries.filter((e) => !e.kind && !e.archived))
 const boardId = ref('')
 const loading = ref(false)
-const locked = ref(false)
-const { $ports } = useNuxtApp()
 const groups = ref<BoardStoryGroup[]>([])
 const picked = ref<Set<string>>(new Set())
 /** A newer pick supersedes a read that is still waiting. */
@@ -26,9 +24,6 @@ async function read(id: string) {
   const entry = boards.value.find((e) => e.boardId === id)
   if (!entry) return
   const mine = ++reading
-  // A board with a passcode this device does not remember cannot be read from here: say so, instead of an empty list.
-  locked.value = entry.hasPasscode && (await $ports.vault.get(entry.boardId)) === null
-  if (locked.value) return
   loading.value = true
   const snap = await loadBoardSnapshot(entry.fragment, (s) => s.notes.length + s.actions.length > 0)
   if (mine !== reading) return
@@ -76,7 +71,6 @@ function add() {
       <p v-if="loading" class="muted" role="status" data-testid="poker-retro-loading">
         {{ pt('poker.retro.loading') }}
       </p>
-      <p v-else-if="locked" class="muted" data-testid="poker-retro-locked">{{ pt('poker.retro.locked') }}</p>
       <p v-else-if="boardId && !groups.length" class="muted" data-testid="poker-retro-empty">
         {{ pt('poker.retro.empty') }}
       </p>

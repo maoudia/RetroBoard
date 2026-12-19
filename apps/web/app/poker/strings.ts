@@ -5,7 +5,7 @@
  * French is the source language; `apps/web/test/poker-client.test.ts` keeps the two in step.
  */
 import { CUP_CARD, SPECIAL_CARDS } from '@retroboard/application'
-import { currentLocale, pseudolocalize, pseudoLocale } from '~/i18n'
+import { registerMessages, td } from '~/i18n'
 
 export const pokerFr = {
   'poker.pageTitle': 'Scrum Poker',
@@ -324,8 +324,6 @@ export const pokerFr = {
   'poker.retro.empty': 'Ce tableau n’a rien à estimer, ou il n’a pas pu être lu ici.',
   'poker.retro.actions': 'Actions ouvertes',
   'poker.retro.add': 'Ajouter {n} à la liste',
-  'poker.retro.locked':
-    "Ce board a un code d'accès que cet appareil ne retient pas : ouvre-le une fois ici, puis reviens.",
   'poker.durability.propose':
     'Seul ce navigateur garde cette salle, et il peut la vider. Enregistre un fichier pour en garder une copie.',
   'poker.durability.save': 'Enregistrer',
@@ -691,7 +689,6 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.retro.empty': 'This board has nothing to estimate, or it could not be read here.',
   'poker.retro.actions': 'Open actions',
   'poker.retro.add': 'Add {n} to the list',
-  'poker.retro.locked': 'This board has a passcode this device does not remember: open it here once, then come back.',
   'poker.durability.propose': 'Only this browser holds this room, and it may clear it. Save a file to keep a copy.',
   'poker.durability.save': 'Save file',
   'poker.jira.title': 'Back to Jira',
@@ -739,12 +736,13 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.seat.none': 'no card',
 }
 
-/** Text of a key in the current language, with `{name}` placeholders filled. Under `?lang=pseudo` it is the French text made about 40% longer, as everywhere else (K12). */
+// The poker pages load these once with their chunk; `td` then reads them like any other key, under `?lang=pseudo` too (K12, D2).
+registerMessages('fr', pokerFr)
+registerMessages('en', pokerEn)
+
+/** Text of a key in the current language, with `{name}` placeholders filled: the shared `td`, so the pseudo-locale makes it about 40% longer as everywhere else. */
 export function pt(key: PokerKey, params?: Record<string, string | number>): string {
-  const raw = pseudoLocale.value
-    ? pseudolocalize(pokerFr[key])
-    : (currentLocale.value === 'en' ? pokerEn : pokerFr)[key]
-  return params ? raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`)) : raw
+  return td(key, params)
 }
 
 /** What a card says to a screen reader: a special card has its name, any other card is its own label. */

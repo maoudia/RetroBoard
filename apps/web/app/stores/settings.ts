@@ -96,6 +96,8 @@ export interface LocalSettings {
   aiUrl: string
   /** The playful companion: '' = off (default), 'auto' = persona of the board theme, or a persona (changes local-ai-companion, funny-local-companion). */
   companion: '' | 'auto' | 'coach' | 'pirate' | 'zen'
+  /** Estimation cards as labels without pictures, on this screen only (changes poker-deck-studio 1.4, poker-in-retroboard D15). */
+  plainCards: boolean
 }
 
 export type { ThemeVariantPref } from '~/utils/settings-migration'
@@ -147,6 +149,7 @@ export const DEFAULTS: LocalSettings = {
   aiProvider: '',
   aiUrl: '',
   companion: '',
+  plainCards: false,
 }
 
 /** Personal, local-only preferences. Nothing here is sent to the server. */

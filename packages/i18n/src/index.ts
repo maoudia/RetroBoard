@@ -21,6 +21,13 @@ export type MessageKey = keyof typeof fr
 export type MessageBase = MessageKey extends infer K ? (K extends `${infer B}.${'one' | 'other'}` ? B : K) : never
 
 const DICTS: Record<Locale, Record<MessageKey, string>> = { fr, en }
+/** Messages of a lazy page, added when its chunk loads (the poker pages): the shared dictionaries stay inside every page's entry budget. */
+const EXTRA: Record<Locale, Record<string, string>> = { fr: {}, en: {} }
+
+/** Adds the messages of a lazy page to a language; `translate` and `translatePseudo` then find them as any other key. */
+export function registerMessages(locale: Locale, messages: Readonly<Record<string, string>>): void {
+  Object.assign(EXTRA[locale], messages)
+}
 
 export function detectLocale(pref: LocalePref, langs: readonly string[] = []): Locale {
   if (pref !== 'auto') return pref
@@ -35,13 +42,15 @@ export type Params = Record<string, string | number>
 
 /** The raw template of a key in a language (French when the language lacks it), or undefined when no dictionary has it. */
 function lookup(locale: Locale, key: string, params?: Params): string | undefined {
-  const dict = DICTS[locale] as Record<string, string>
+  const base = DICTS[locale] as Record<string, string>
+  const extra = EXTRA[locale]
+  const find = (k: string) => extra[k] ?? base[k]
   let k = key
   if (params && typeof params.n === 'number') {
     const cat = new Intl.PluralRules(locale).select(params.n) === 'one' ? 'one' : 'other'
-    if (`${key}.${cat}` in dict) k = `${key}.${cat}`
+    if (find(`${key}.${cat}`) !== undefined) k = `${key}.${cat}`
   }
-  return dict[k] ?? (fr as Record<string, string>)[k]
+  return find(k) ?? EXTRA.fr[k] ?? (fr as Record<string, string>)[k]
 }
 
 const fill = (raw: string, params?: Params) =>

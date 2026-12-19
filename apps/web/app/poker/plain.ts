@@ -1,10 +1,10 @@
 /**
- * "Plain cards" (change poker-deck-studio, task 1.4): a person's own choice to see labels without pictures. It is kept by the poker pages in their
- * own key, not in the shared settings, which every page loads. It changes this screen only: nothing is written into a room.
+ * "Plain cards" (change poker-deck-studio, task 1.4): a person's own choice to see labels without pictures. It is a local setting
+ * (`plainCards`, change poker-in-retroboard D15) and changes this screen only: nothing is written into a room.
  */
 export const PLAIN_KEY = 'retroboard:poker:plain'
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>
+type Store = Pick<Storage, 'getItem' | 'removeItem'>
 
 const storage = (): Store | null => {
   try {
@@ -14,37 +14,27 @@ const storage = (): Store | null => {
   }
 }
 
-/** Off unless this browser says on; a browser that keeps nothing (a private window) says off. */
-export function readPlain(store: Store | null = storage()): boolean {
+/** Whether the key of the first version says on; the key is dropped once read, so the setting is the only place. A browser that keeps nothing says off. */
+export function takeLegacyPlain(store: Store | null = storage()): boolean {
   try {
-    return store?.getItem(PLAIN_KEY) === '1'
+    const on = store?.getItem(PLAIN_KEY) === '1'
+    if (store?.getItem(PLAIN_KEY) != null) store.removeItem(PLAIN_KEY)
+    return on
   } catch {
     return false
   }
 }
 
-export function writePlain(on: boolean, store: Store | null = storage()): void {
-  try {
-    store?.setItem(PLAIN_KEY, on ? '1' : '0')
-  } catch {
-    /* kept for this page only */
-  }
-}
-
-const plain = ref(false)
-let loaded = false
-
-/** The one value every card of the page reads; read from the browser at the first use on the client. */
+/** The one value every card of the page reads: the shared setting, with the answer of the first version carried over once. */
+let migrated = false
 export function usePlainCards() {
-  if (!loaded && import.meta.client) {
-    loaded = true
-    plain.value = readPlain()
+  const settings = useSettingsStore()
+  if (import.meta.client && !migrated) {
+    migrated = true
+    if (takeLegacyPlain() && !settings.s.plainCards) settings.patch({ plainCards: true })
   }
   return {
-    plain,
-    set: (on: boolean) => {
-      plain.value = on
-      writePlain(on)
-    },
+    plain: computed(() => settings.s.plainCards),
+    set: (on: boolean) => settings.patch({ plainCards: on }),
   }
 }
