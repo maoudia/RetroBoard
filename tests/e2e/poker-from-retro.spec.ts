@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { createBoard, publishNote } from './helpers'
+import { createBoard, publishNote, settle } from './helpers'
 import { wcag } from './poker-room'
 
 /** Stories from a board of the library (change poker-in-retroboard, task 7.1): read once, picked, and nothing is written to the board. */
@@ -123,6 +123,7 @@ async function keepAndSend(room: import('@playwright/test').Page) {
   await room.getByTestId('poker-use').click()
   await room.getByTestId('poker-stories-open').click()
   await room.getByTestId('poker-back-menu').click()
+  await settle(room) // contrast on settled frames: the dialog fades in
   expect((await new AxeBuilder({ page: room }).withTags(wcag).analyze()).violations).toEqual([])
   await room.getByTestId('poker-back-board').selectOption({ index: 1 })
   await room.getByTestId('poker-back-send').click()
