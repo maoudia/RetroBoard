@@ -140,6 +140,34 @@ describe('useComposerEdit', () => {
     await nextTick()
     expect(useUiStore().composerEdit).toBeNull()
   })
+
+  it('leaves an edit of another column alone, and handles a short idea on an open, wide, unsheeted field', async () => {
+    const n = note({ text: 'short' })
+    board.noteById = () => n
+    board.commands = { editNote: vi.fn(() => ({ ok: true })), recolorNote: vi.fn() }
+    useUiStore().editInComposer('n1', 'c2')
+    const other = await make()
+    expect(other.e.editing.value).toBeNull()
+    useUiStore().stopComposerEdit()
+    useUiStore().editInComposer('n1', 'c1')
+    const sheeted = ref(false)
+    const { e, opts } = await make({ sheeted, phone: ref(false), folded: ref(false), fieldEl: ref(null) })
+    await vi.waitFor(() => expect(announced.at(-1)).toBeDefined())
+    expect(opts.unfold).not.toHaveBeenCalled()
+    expect(announced.at(-1)).not.toContain('...')
+    // Closing a sheet that is not the phone's does not give the edit up, and an idea that vanishes unsheeted just warns.
+    sheeted.value = true
+    await nextTick()
+    sheeted.value = false
+    await nextTick()
+    expect(useUiStore().composerEdit).not.toBeNull()
+    e.cancelEdit()
+    expect(useUiStore().composerEdit).toBeNull()
+    useUiStore().editInComposer('n1', 'c1')
+    board.noteById = () => (board.snapshot, undefined)
+    board.snapshot = { tick: 2 }
+    await vi.waitFor(() => expect(useUiStore().composerEdit).toBeNull())
+  })
 })
 
 describe('usePublish', () => {
