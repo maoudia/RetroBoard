@@ -181,7 +181,11 @@ describe('useOperator', () => {
 })
 
 describe('system notifications', () => {
-  const stubNotification = (permission: string, request: () => Promise<string> = async () => permission) => {
+  const stubNotification = (
+    permission: string,
+    request: () => Promise<string> = async () => permission,
+    refuses = false,
+  ) => {
     const made: Loose[] = []
     class N {
       static permission = permission
@@ -192,6 +196,7 @@ describe('system notifications', () => {
         public title: string,
         public opts: Loose,
       ) {
+        if (refuses) throw new Error('no')
         made.push(this)
       }
     }
@@ -231,15 +236,7 @@ describe('system notifications', () => {
     expect([focus.mock.calls.length, made[0]!.close.mock.calls.length]).toEqual([1, 1])
     stubNotification('denied')
     expect(systemNotify('t', 'b')).toBe(false)
-    vi.stubGlobal(
-      'Notification',
-      class {
-        static permission = 'granted'
-        constructor() {
-          throw new Error('no')
-        }
-      },
-    )
+    stubNotification('granted', undefined, true)
     expect(systemNotify('t', 'b')).toBe(false)
   })
 
@@ -255,15 +252,7 @@ describe('system notifications', () => {
     expect(made[0]!.close).toHaveBeenCalledOnce()
     stubNotification('default')
     expect(showAttentionNotice({ tag: 'x', title: '', body: '', sound: false, onClick })).toBe(false)
-    vi.stubGlobal(
-      'Notification',
-      class {
-        static permission = 'granted'
-        constructor() {
-          throw new Error('no')
-        }
-      },
-    )
+    stubNotification('granted', undefined, true)
     expect(showAttentionNotice({ tag: 'x', title: '', body: '', sound: false, onClick })).toBe(false)
     Reflect.deleteProperty(globalThis, 'Notification')
     expect(showAttentionNotice({ tag: 'x', title: '', body: '', sound: false, onClick })).toBe(false)
