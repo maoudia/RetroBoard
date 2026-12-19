@@ -19,3 +19,17 @@ describe('the hand-off of a poker room', () => {
     expect(readPokerInit(undefined, 'r')).toBeNull()
   })
 })
+
+describe('stories carried from a board (task 7.2)', () => {
+  it('keeps the strings only, at most twenty', () => {
+    const raw = {
+      kind: 'poker',
+      deck: ['1'],
+      themeId: 't',
+      stories: ['a', 3, ...Array.from({ length: 30 }, () => 'b')],
+    }
+    const got = readPokerInit({ getItem: () => JSON.stringify(raw) }, 'r')
+    expect(got?.stories).toHaveLength(20)
+    expect(got?.stories?.[0]).toBe('a')
+  })
+})

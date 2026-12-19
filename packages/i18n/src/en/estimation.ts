@@ -34,6 +34,8 @@ export const enEstimation: Record<keyof typeof frEstimation, string> = {
   'tickets.done': '{added} tickets added, {updated} updated.',
   'tickets.column.full': 'The board already has {max} columns: delete one to create the Tickets column.',
   'tickets.failed': 'The tickets could not be imported: the board is locked or the phase does not allow it.',
+  'estimate.entry.phase': 'Estimate',
+  'estimate.entry.room': 'Estimate in a room instead',
   'estimate.badge': 'Estimate: {card}',
   'estimate.badge.was': 'Imported estimate, not decided yet: {card}',
   'estimate.badge.wasWord': 'was',

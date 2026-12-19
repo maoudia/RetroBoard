@@ -9,6 +9,8 @@ export interface PokerInit {
   /** The look and the name of a deck made in the builder (a family brings its own look). */
   readonly look?: DeckLook
   readonly deckName?: string
+  /** Stories the moderator adds once the room is live: what "Estimate in a room instead" carries from a board (change poker-in-retroboard, task 7.2). */
+  readonly stories?: readonly string[]
 }
 
 /** The hand-off of a room, or null when there is none or it is not a poker one. */
@@ -22,6 +24,9 @@ export function readPokerInit(store: Pick<Storage, 'getItem'> | undefined, roomI
       themeId: raw.themeId,
       ...(raw.everyone === true ? { everyone: true } : {}),
       ...(DECK_LOOKS.includes(raw.look as DeckLook) ? { look: raw.look as DeckLook } : {}),
+      ...(Array.isArray(raw.stories)
+        ? { stories: raw.stories.filter((x): x is string => typeof x === 'string').slice(0, 20) }
+        : {}),
       ...(typeof raw.deckName === 'string' && raw.deckName ? { deckName: raw.deckName.slice(0, 24) } : {}),
     }
   } catch {
