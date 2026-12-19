@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addDraft, axe, createBoard, publishNote, settle } from './helpers'
+import { addDraft, axe, createBoard, publishNote, setMode, settle } from './helpers'
 
 /** The browser answers `persist()` the way the test says. */
 const stubPersistence = (page: Page, granted: boolean) =>
@@ -85,5 +85,21 @@ test('a room the browser may clear proposes a file once, when the cards turn ove
   const propose = page.getByTestId('durability-propose-save')
   await expect(propose).toBeVisible()
   await propose.click()
+  await expect(page.getByTestId('export-dest-files')).toBeVisible()
+})
+
+test('the profile of a room says that the browser may clear it, and its save-a-file opens the room export', async ({
+  page,
+}) => {
+  await stubPersistence(page, false)
+  await page.goto('/new?kind=poker')
+  await page.getByTestId('poker-start-action').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
+  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await page.getByTestId('btn-profile').click()
+  await setMode(page, 'advanced')
+  await expect(page.getByTestId('durability-volatile')).toBeVisible()
+  await page.getByTestId('durability-save').click()
   await expect(page.getByTestId('export-dest-files')).toBeVisible()
 })
