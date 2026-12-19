@@ -324,6 +324,8 @@ export const pokerFr = {
   'poker.retro.empty': 'Ce tableau n’a rien à estimer, ou il n’a pas pu être lu ici.',
   'poker.retro.actions': 'Actions ouvertes',
   'poker.retro.add': 'Ajouter {n} à la liste',
+  'poker.retro.locked':
+    "Ce board a un code d'accès que cet appareil ne retient pas : ouvre-le une fois ici, puis reviens.",
   'poker.durability.propose':
     'Seul ce navigateur garde cette salle, et il peut la vider. Enregistre un fichier pour en garder une copie.',
   'poker.durability.save': 'Enregistrer',
@@ -689,6 +691,7 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.retro.empty': 'This board has nothing to estimate, or it could not be read here.',
   'poker.retro.actions': 'Open actions',
   'poker.retro.add': 'Add {n} to the list',
+  'poker.retro.locked': 'This board has a passcode this device does not remember: open it here once, then come back.',
   'poker.durability.propose': 'Only this browser holds this room, and it may clear it. Save a file to keep a copy.',
   'poker.durability.save': 'Save file',
   'poker.jira.title': 'Back to Jira',
