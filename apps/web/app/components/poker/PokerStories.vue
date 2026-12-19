@@ -136,7 +136,7 @@ const jiraFile = () => ({
           >
           <component
             :is="moderator ? 'button' : 'div'"
-            class="what"
+            class="row-pick"
             :type="moderator ? 'button' : undefined"
             :aria-label="moderator ? pt('poker.stories.select', { title: label(story) }) : undefined"
             :aria-current="story.current ? 'true' : undefined"
@@ -269,25 +269,6 @@ const jiraFile = () => ({
 }
 .list li.now {
   border-color: var(--accent);
-}
-.what {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1);
-  min-block-size: 44px;
-  text-align: start;
-  background: none;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  cursor: default;
-}
-button.what {
-  cursor: pointer;
 }
 .key {
   font-weight: 700;

@@ -194,7 +194,7 @@ const label = (s: ImportedStory) => s.title || s.key || ''
         <p
           v-for="notice in result.notices"
           :key="notice"
-          class="notice"
+          class="callout"
           role="status"
           data-testid="poker-import-notice"
         >
@@ -225,7 +225,7 @@ const label = (s: ImportedStory) => s.title || s.key || ''
           <p class="counts" data-testid="poker-import-counts">
             {{ pt('poker.import.counts', { added: plan.added, updated: plan.updated }) }}
           </p>
-          <p v-if="plan.over" class="notice" role="status" data-testid="poker-import-over">
+          <p v-if="plan.over" class="callout" role="status" data-testid="poker-import-over">
             {{ pt('poker.import.over', { over: plan.over, max: MAX_STORIES }) }}
           </p>
           <ol class="rows">
@@ -316,13 +316,6 @@ h3 {
   font-size: var(--fs-sm);
   color: var(--text);
   font-weight: 600;
-}
-.notice {
-  margin: 0;
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  font-size: var(--fs-sm);
 }
 .rows {
   list-style: none;
