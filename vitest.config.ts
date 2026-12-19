@@ -3,7 +3,18 @@ import { defineConfig } from 'vitest/config'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 
+/** Nuxt sets `import.meta.client` at build time. Under vitest it reads a global a test sets (`globalThis.__client = true`), false by default, so a file can run its browser branches. */
+const nuxtClientFlag = {
+  name: 'nuxt-client-flag',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.includes('/apps/web/app/') || !code.includes('import.meta.client')) return null
+    return code.replaceAll('import.meta.client', '(globalThis as { __client?: boolean }).__client === true')
+  },
+}
+
 export default defineConfig({
+  plugins: [nuxtClientFlag],
   resolve: {
     alias: {
       '~~': `${root}apps/web`,
