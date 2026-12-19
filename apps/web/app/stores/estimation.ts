@@ -34,6 +34,7 @@ export const useEstimationStore = defineStore('estimation', () => {
     reveal: () => s.reveal(),
     startRound: (item: string, revote = false) => s.startRound(item, revote),
     decide: (card: string) => s.decide(card),
+    writeEstimates: (pairs: Parameters<EstimationSession['writeEstimates']>[0]) => s.writeEstimates(pairs),
     command: (cmd: Parameters<EstimationSession['command']>[0]) => s.command(cmd),
   }
 })

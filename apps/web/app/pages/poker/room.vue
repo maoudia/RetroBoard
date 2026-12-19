@@ -18,6 +18,7 @@ import PokerDeckSwitch from '~/components/poker/PokerDeckSwitch.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
 import PokerHand from '~/components/poker/PokerHand.vue'
 import PokerFromRetro from '~/components/poker/PokerFromRetro.vue'
+import PokerToRetro from '~/components/poker/PokerToRetro.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
 import { createLocalSealer } from '~/adapters/device-key'
@@ -71,6 +72,7 @@ const storiesOpen = ref(false)
 const summaryOpen = ref(false)
 const importOpen = ref(false)
 const retroOpen = ref(false)
+const backOpen = ref(false)
 /** The emoji in the air: each stays a couple of seconds (task 5.2), at most a handful at once. */
 const flying = ref<{ id: number; name: string; emoji: string }[]>([])
 let flown = 0
@@ -361,6 +363,12 @@ watch(view, (now, before) => {
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
 const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
+/** The estimates the moderator kept, as the board will read them (task 7.3). */
+const estimatesBack = computed(() =>
+  (view.value?.stories ?? []).flatMap((x) =>
+    x.estimate === null ? [] : [{ title: x.key ? `${x.key} ${x.title}` : x.title, card: x.estimate }],
+  ),
+)
 usePokerDurability(
   computed(() => ring.value?.roomId ?? ''),
   computed(() => round.value?.revealed),
@@ -678,6 +686,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :field="view.estimateField"
         @import-jira="((storiesOpen = false), (importOpen = true))"
         @from-retro="((storiesOpen = false), (retroOpen = true))"
+        @to-retro="((storiesOpen = false), (backOpen = true))"
         @add="client?.addStory($event)"
         @paste="client?.importStories($event)"
         @select="(client?.selectStory($event), (storiesOpen = false))"
@@ -685,6 +694,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         @remove="client?.removeStory($event)"
         @move="(id, to) => client?.moveStory(id, to)"
       />
+      <PokerToRetro v-model:open="backOpen" :estimates="estimatesBack" />
       <PokerFromRetro
         v-model:open="retroOpen"
         @add="(titles) => (client?.importStories(titles.join('\n')), (storiesOpen = true))"

@@ -324,6 +324,21 @@ export const pokerFr = {
   'poker.retro.empty': 'Ce tableau n’a rien à estimer, ou il n’a pas pu être lu ici.',
   'poker.retro.actions': 'Actions ouvertes',
   'poker.retro.add': 'Ajouter {n} à la liste',
+  'poker.back.title': 'Envoyer les estimations à la rétro',
+  'poker.back.lead':
+    '{n} estimation(s) gardée(s) dans cette salle iront sur les notes du board qui portent le même texte.',
+  'poker.back.none': "Aucun board sur cet appareil : ouvre d'abord la rétro ici.",
+  'poker.back.send': 'Envoyer',
+  'poker.back.sent': "C'est prêt : le board les écrit dès qu'il est ouvert.",
+  'poker.back.open': 'Retour à la rétro',
+  'poker.back.done': '{n} estimation(s) sur {total} écrites dans le board.',
+  'poker.back.refused':
+    'Tu ne peux pas écrire dans ce board : les estimations ne sont pas écrites. Exporte-les pour les garder.',
+  'poker.back.export': 'Exporter',
+  'poker.back.wait':
+    "Des estimations d'une salle attendent : elles s'écrivent quand la phase d'estimation de ce board démarre.",
+  'poker.retro.locked':
+    "Ce board a un code d'accès que cet appareil ne retient pas : ouvre-le une fois ici, puis reviens.",
   'poker.durability.propose':
     'Seul ce navigateur garde cette salle, et il peut la vider. Enregistre un fichier pour en garder une copie.',
   'poker.durability.save': 'Enregistrer',
@@ -689,6 +704,19 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.retro.empty': 'This board has nothing to estimate, or it could not be read here.',
   'poker.retro.actions': 'Open actions',
   'poker.retro.add': 'Add {n} to the list',
+  'poker.back.title': 'Send estimates to the retro',
+  'poker.back.lead': '{n} estimate(s) kept in this room go to the notes of the board that have the same text.',
+  'poker.back.none': 'No board on this device: open the retro here first.',
+  'poker.back.send': 'Send',
+  'poker.back.sent': 'Ready: the board writes them as soon as it is open.',
+  'poker.back.open': 'Back to the retro',
+  'poker.back.done': '{n} of {total} estimate(s) written into the board.',
+  'poker.back.refused':
+    'You cannot write into this board, so the estimates were not written. Export them to keep them.',
+  'poker.back.export': 'Export',
+  'poker.back.wait':
+    'Estimates from a room are waiting: they are written when the estimation phase of this board starts.',
+  'poker.retro.locked': 'This board has a passcode this device does not remember: open it here once, then come back.',
   'poker.durability.propose': 'Only this browser holds this room, and it may clear it. Save a file to keep a copy.',
   'poker.durability.save': 'Save file',
   'poker.jira.title': 'Back to Jira',

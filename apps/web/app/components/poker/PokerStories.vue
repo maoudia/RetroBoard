@@ -24,6 +24,7 @@ const emit = defineEmits<{
   move: [id: string, to: number]
   importJira: []
   fromRetro: []
+  toRetro: []
 }>()
 
 const title = ref('')
@@ -236,6 +237,15 @@ const jiraFile = () => ({
         </button>
         <button type="button" class="btn" data-testid="poker-retro-open" @click="emit('fromRetro')">
           <Icon name="lucide:history" /> {{ pt('poker.retro.open') }}
+        </button>
+        <button
+          v-if="stories.some((x) => x.estimate !== null)"
+          type="button"
+          class="btn"
+          data-testid="poker-back-menu"
+          @click="emit('toRetro')"
+        >
+          <Icon name="lucide:send" /> {{ pt('poker.back.title') }}
         </button>
         <form class="add" @submit.prevent="paste">
           <label for="poker-story-paste">{{ pt('poker.stories.paste.label') }}</label>
