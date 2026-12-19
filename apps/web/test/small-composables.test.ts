@@ -1,11 +1,11 @@
 import { nextTick, reactive, ref } from 'vue'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nuxtEnv } from './nuxt-env'
+import { type Loose, nuxtEnv } from './nuxt-env'
 
 let fresh: () => void
-const board = reactive<Record<string, any>>({})
+const board = reactive({}) as Record<string, Loose>
 const resetBoard = () => {
-  for (const k of Object.keys(board)) delete board[k]
+  for (const k of Object.keys(board)) Reflect.deleteProperty(board, k)
   Object.assign(board, {
     snapshot: null,
     columns: [],

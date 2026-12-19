@@ -20,3 +20,6 @@ export async function nuxtEnv(): Promise<{ fresh: () => void }> {
   fresh()
   return { fresh }
 }
+
+/** An untyped stand-in for a store or a snapshot the module under test only reads. */
+export type Loose = ReturnType<typeof JSON.parse>
