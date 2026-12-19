@@ -69,6 +69,8 @@ The relay sees ciphertext, sizes and timing, as for boards: in a poker room, mea
 
 ## Creative extras, and what is not promised
 
+> **Unchanged by `poker-in-retroboard` (task 6.4):** the sound uses the shared setting.
+
 Themed card backs and flip motion, emoji throws, digit keys, auto-reveal, quick-estimate mode, a result card to copy. Sound stays off by default and uses the existing setting. Any extra that costs relay traffic beyond a small fixed event is cut first.
 
 ## Risks
