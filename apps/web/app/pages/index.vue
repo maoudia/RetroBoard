@@ -1481,6 +1481,7 @@ body:has(.lp) {
   }
   .brand {
     gap: 0.4rem;
+    font-size: var(--fs-sm);
   }
 }
 @media (max-width: 600px) {

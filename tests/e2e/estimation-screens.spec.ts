@@ -1,5 +1,4 @@
 import { expect, type Page, test } from '@playwright/test'
-import { writeFileSync } from 'node:fs'
 import { axe, createBoard, join } from './helpers'
 
 /**
@@ -7,7 +6,6 @@ import { axe, createBoard, join } from './helpers'
  * viewport and every target is 44 px, in each state of a ticket, on a phone, a tablet, a laptop and a TV.
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const SHOTS = '/Users/aoudiamoncef/Workspace/firstmate/data/drain-board-estimation/shots'
 const SIZES = [
   { name: 'phone-390', width: 390, height: 664 },
   { name: 'phone-360', width: 360, height: 640 },
@@ -65,8 +63,6 @@ for (const size of SIZES) {
       await page.getByTestId('opt-estimate').click()
       await page.getByTestId('estimate-go').click()
       await expect(page.getByTestId('estimate-phase')).toBeVisible()
-      const shot = (state: string) =>
-        page.screenshot().then((b) => writeFileSync(`${SHOTS}/${size.name}-${state}.png`, b))
 
       // Round open: the facilitator watches, Bob has the hand.
       await bob.page.setViewportSize({ width: size.width, height: size.height })
@@ -76,7 +72,6 @@ for (const size of SIZES) {
       await noPageScroll(bob.page, 'round open, voter')
       await inside(bob.page, 'poker-hand', 'hand')
       expect(await smallTargets(page)).toEqual([])
-      await shot('open')
       expect((await axe(page).withTags(wcag).analyze()).violations).toEqual([])
 
       // Revealed.
@@ -84,9 +79,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('poker-results')).toBeVisible()
       await noPageScroll(page, 'revealed')
       expect(await smallTargets(page)).toEqual([])
-      await shot('revealed')
       await page.getByTestId('estimate-exit-menu').click()
-      await shot('menu')
       await page.keyboard.press('Escape')
       expect((await axe(page).withTags(wcag).analyze()).violations).toEqual([])
 
@@ -94,13 +87,11 @@ for (const size of SIZES) {
       await page.getByTestId('poker-use').click()
       await expect(page.getByTestId('estimate-open')).toBeVisible()
       await noPageScroll(page, 'between tickets')
-      await shot('between')
 
       // The queue: beside the ticket on a laptop and a TV, in a sheet on a phone and a tablet.
       const sheet = page.getByTestId('estimate-queue-open')
       if (await sheet.isVisible()) {
         await sheet.click()
-        await shot('queue-sheet')
         await expect(page.getByTestId('estimate-queue')).toBeVisible()
         await noPageScroll(page, 'queue sheet')
         await page.keyboard.press('Escape')
