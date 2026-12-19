@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.103.0](https://github.com/maoudia/RetroBoard/compare/v1.102.0...v1.103.0) (2026-12-19)
+
+
+### Features
+
+* **web:** the table and the hand of a room follow the density and the zoom ([93e431d](https://github.com/maoudia/RetroBoard/commit/93e431dc2a6610ce0eaf54b5d5a8e1301d1f3f7c))
+
+
+### Refactoring
+
+* **web:** the room's notices, panels, buttons and round history use the shared classes, with a guard test ([f62192d](https://github.com/maoudia/RetroBoard/commit/f62192dae00cba67defcaa4d69f9f52f376bceec))
+
 ## [1.102.0](https://github.com/maoudia/RetroBoard/compare/v1.101.0...v1.102.0) (2026-12-19)
 
 
