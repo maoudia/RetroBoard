@@ -63,6 +63,20 @@ describe('useWriteGrow', () => {
     expect(w.fieldH.value).toBe(140)
   })
 
+  it('sizes from the default height when the field is not on the page', async () => {
+    const { useWriteGrow } = await import('../app/composables/useWriteGrow')
+    useUiStore().loadColumnSizes('r1')
+    const w = useWriteGrow(() => 'c1', ref(null))
+    useWriteGrow(() => 'c2', ref(null)).growKey({ key: 'ArrowDown', preventDefault: vi.fn() } as never)
+    const g = grip()
+    w.startGrow({ currentTarget: g, clientY: 100, pointerId: 1 } as never)
+    g.dispatchEvent(ptr('pointermove', 130))
+    expect(w.fieldH.value).toBe(82)
+    g.dispatchEvent(ptr('pointerup', 130))
+    w.growKey({ key: 'ArrowUp', preventDefault: vi.fn() } as never)
+    expect(w.fieldH.value).toBeDefined()
+  })
+
   it('resizes with the arrow keys, resets and sets a size for one column or all', async () => {
     const w = await make()
     const settings = useSettingsStore()
@@ -232,6 +246,13 @@ describe('useFreshLinkMove', () => {
     expect(library.forget).toHaveBeenCalledWith(ring.roomId)
     expect(navigateTo).toHaveBeenCalledWith('/boards#new-hash')
     expect(ui.moving).toBe(false)
+  })
+
+  it('moves a board the library does not list', async () => {
+    const { hash, ring } = await hashOf()
+    const m = await setup(hash, { vault: { get: async () => null, set: vi.fn() } })
+    board.moveToFreshLink = async () => ({ hash: 'h' })
+    expect(await m.move(() => ring, null)).toBe(true)
   })
 
   it('stops when it is not an encrypted board, when the removal fails or the relay refuses, and survives errors', async () => {
