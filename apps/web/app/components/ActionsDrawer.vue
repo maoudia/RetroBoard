@@ -17,6 +17,9 @@ const identity = useIdentityStore()
 const team = useTeamStore()
 const { push } = useToasts()
 const jumper = useJumpToSource()
+const entry = useEstimateEntry()
+/** The idea an action came from, when it is still on the board: estimates sit on ideas. */
+const sourceIdea = (a: { sourceNote?: string | null }) => (a.sourceNote ? board.noteById(a.sourceNote) : undefined)
 const settings = useSettingsStore()
 const ideas = computed(() =>
   board.snapshot
@@ -332,6 +335,27 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
               <span v-if="a.owner" class="pill">{{ a.owner }}</span>
               <span v-if="a.due" class="pill due-pill"><Icon name="lucide:calendar" /> {{ a.due }}</span>
             </span>
+            <button
+              v-if="entry.canStart.value && sourceIdea(a)"
+              class="mini-btn"
+              type="button"
+              :aria-label="t('estimate.entry.phase')"
+              :title="t('estimate.entry.phase')"
+              :data-testid="`action-estimate-${a.id}`"
+              @click="entry.estimate(sourceIdea(a)!.id, sourceIdea(a)!.columnId)"
+            >
+              <Icon name="lucide:spade" />
+            </button>
+            <button
+              class="mini-btn"
+              type="button"
+              :aria-label="t('estimate.entry.room')"
+              :title="t('estimate.entry.room')"
+              :data-testid="`action-estimate-room-${a.id}`"
+              @click="entry.inRoom(a.text)"
+            >
+              <Icon name="lucide:door-open" />
+            </button>
             <button
               class="mini-btn"
               type="button"

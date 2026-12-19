@@ -58,6 +58,7 @@ function toAction() {
   ui.openActionFrom({ sourceId: props.note.id, text: props.note.text, owner: props.note.author ?? '' })
 }
 const { zoomable, openZoom } = useNoteZoom()
+const entry = useEstimateEntry()
 const others = computed(() => board.columns.filter((c) => c.id !== props.note.columnId))
 </script>
 
@@ -130,6 +131,25 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
         @click="(openZoom(note.id, note.groupId ?? null), close())"
       >
         <Icon name="lucide:zoom-in" /> {{ t('note.zoom') }}
+      </button>
+      <button
+        v-if="entry.canStart.value"
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :data-testid="`estimate-${note.id}`"
+        @click="(entry.estimate(note.id, note.columnId), close())"
+      >
+        <Icon name="lucide:spade" /> {{ t('estimate.entry.phase') }}
+      </button>
+      <button
+        class="dd-item"
+        type="button"
+        role="menuitem"
+        :data-testid="`estimate-room-${note.id}`"
+        @click="(entry.inRoom(note.text), close())"
+      >
+        <Icon name="lucide:door-open" /> {{ t('estimate.entry.room') }}
       </button>
       <div class="dd-sep" />
       <button

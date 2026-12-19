@@ -242,6 +242,7 @@ async function join() {
   await startClient()
 }
 
+let seeded = false
 async function startClient() {
   const who = name.value.trim()
   if (!ring.value) return
@@ -289,6 +290,10 @@ async function startClient() {
         sendRename: (key, name) => client?.sendRename(key, name) ?? false,
       }
       if (v.status === 'live') void listRoom(v)
+      if (v.status === 'live' && v.moderator && init?.stories?.length && !seeded) {
+        seeded = true
+        client?.importStories(init.stories.join('\n'))
+      }
       // A wrong remembered or typed passcode is forgotten, so the prompt is not skipped for ever.
       if (v.status === 'locked' && ring.value) {
         wrongCode.value = true

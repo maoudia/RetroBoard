@@ -32,6 +32,8 @@ export const frEstimation = {
   'tickets.done': '{added} tickets ajoutés, {updated} mis à jour.',
   'tickets.column.full': 'Le board a déjà {max} colonnes : supprimez-en une pour créer la colonne Tickets.',
   'tickets.failed': 'Les tickets n’ont pas pu être importés : le board est verrouillé ou la phase ne le permet pas.',
+  'estimate.entry.phase': 'Estimer',
+  'estimate.entry.room': 'Estimer plutôt dans une salle',
   'estimate.badge': 'Estimation : {card}',
   'estimate.badge.was': 'Estimation importée, pas encore décidée : {card}',
   'estimate.badge.wasWord': 'était',

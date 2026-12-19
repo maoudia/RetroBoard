@@ -133,7 +133,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-19 (poker-in-retroboard 8.3): entry raised from 355.9 to 356.1 kB (355.9 locally, 356.0 on CI) for the plainCards setting and the privacy strings of the room; the total does not grow.
 // 2026-12-19 (poker-in-retroboard 7.3): total raised from 614.4 to 615.1 kB (615.0 measured locally, CI reads 0.1 kB higher) for "Send estimates to the retro": the dialog, the board's lazy receiver, the hand-off and their fr/en strings; the entry does not grow.
 // 2026-12-19 (poker-in-retroboard 7.3, after the rebase on 8.3): total raised from 615.1 to 615.3 kB (615.1 measured locally, CI reads up to 0.1 kB higher); the entry stays at 356.1 kB.
-const BUDGET = { entryKb: 356.1, totalKb: 615.3 }
+// 2026-12-19 (poker-in-retroboard 7.2): entry raised from 356.1 to 356.4 kB and total from 615.3 to 616.0 kB (356.2 and 615.8 locally, CI reads up to 0.1 kB higher) for the two entry points of estimation in the menus of an idea and of an action.
+const BUDGET = { entryKb: 356.4, totalKb: 616.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
