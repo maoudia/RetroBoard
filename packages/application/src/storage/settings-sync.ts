@@ -54,6 +54,8 @@ export const LOCAL_ONLY_SETTINGS = [
   'slackWebhook',
   'aiProvider',
   'aiUrl',
+  /** Plain cards of a room: how this screen draws a card (poker-in-retroboard D15). */
+  'plainCards',
 ] as const
 
 /** The person's display choices. */
