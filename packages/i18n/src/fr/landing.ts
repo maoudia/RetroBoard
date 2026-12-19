@@ -9,7 +9,7 @@ export const frLanding = {
   'landing.nav.privacy': 'Confidentialité',
   'landing.nav.create': 'Créer',
   'landing.nav.createLabel': 'Créer une rétro',
-  'landing.eyebrow': 'Nouveau: thèmes pro et saisonniers',
+  'landing.eyebrow': 'Nouveau: Scrum Poker et chiffrement post-quantique',
   'landing.hero.a': 'Des rétros qui',
   'landing.hero.b': 'donnent envie.',
   'landing.sub':
@@ -95,8 +95,9 @@ export const frLanding = {
   'landing.agents.h': 'Pensé pour les agents.',
   'landing.agents.webmcp.h': "WebMCP, dès aujourd'hui",
   'landing.agents.webmcp.p': 'Ton assistant lit le board et prépare des brouillons. Tu valides tout.',
-  'landing.agents.mcp.h': 'Serveur MCP, bientôt',
-  'landing.agents.mcp.p': 'Un agent invité par lien, avec droits et quota. Pas encore disponible.',
+  'landing.agents.mcp.h': "Serveur MCP, dans l'app",
+  'landing.agents.mcp.p':
+    'Un agent invité par lien, avec droits, quota et durée limitée; ses idées attendent ta validation. Le paquet npm arrive.',
   'landing.agents.export.h': 'Export pour agents',
   'landing.agents.export.p': 'JSON et Markdown avec consignes, sans compte ni API.',
   'landing.nav.open': 'Construit en public',

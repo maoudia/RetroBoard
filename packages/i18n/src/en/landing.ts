@@ -11,7 +11,7 @@ export const enLanding: Record<keyof typeof frLanding, string> = {
   'landing.nav.privacy': 'Privacy',
   'landing.nav.create': 'Start',
   'landing.nav.createLabel': 'Start a retro',
-  'landing.eyebrow': 'New: professional and seasonal themes',
+  'landing.eyebrow': 'New: Scrum Poker and post-quantum encryption',
   'landing.hero.a': 'Retros people',
   'landing.hero.b': 'look forward to.',
   'landing.sub':
@@ -94,8 +94,9 @@ export const enLanding: Record<keyof typeof frLanding, string> = {
   'landing.agents.h': 'Agent friendly.',
   'landing.agents.webmcp.h': 'WebMCP, today',
   'landing.agents.webmcp.p': 'Your assistant reads the board and drafts. You approve everything.',
-  'landing.agents.mcp.h': 'MCP server, coming',
-  'landing.agents.mcp.p': 'An agent invited by link, with scopes and a quota. Not available yet.',
+  'landing.agents.mcp.h': 'MCP server, in the app',
+  'landing.agents.mcp.p':
+    'An agent invited by link, with scopes, a quota and a time limit; its ideas wait for your approval. The npm package is coming.',
   'landing.agents.export.h': 'Export for agents',
   'landing.agents.export.p': 'JSON and Markdown with instructions, no account, no API.',
   'landing.nav.open': 'Built in public',
