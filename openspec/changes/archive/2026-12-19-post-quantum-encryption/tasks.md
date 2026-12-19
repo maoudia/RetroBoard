@@ -29,7 +29,7 @@ Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hy
 
 - [x] 3.1 Vault object and `info.json` version 2: suite byte, SHA-384 header hash, `minReader` 2, readers for both versions, lazy re-sealing of new writes only; verify the existing `vault-file`, `local-vault` and contract tests on both versions, an old `.rbv` fixture opens, a version 2 file refused by a fixture of the old reader
 - [x] 3.2 256-bit recovery key for new vaults (52 base32 characters with the existing check characters, QR first), 160-bit keys still accepted; verify unit tests, guide text, usability note in the guide
-- [ ] 3.3 Constraint for device pairing (sync-ux group 5, still open): the vault key travels only under a hybrid key agreement authenticated by the pairing secret; write the requirement into the pairing ADR and tests when that group is built; verify a recording-relay test that a PAKE transcript alone does not give the vault key to a classical-only attacker; blocked on the independent review of section 11 of the design
+- [ ] 3.3 DEFERRED (owner: needs the independent review of design section 11; belongs to sync-ux group 5) - Constraint for device pairing (sync-ux group 5, still open): the vault key travels only under a hybrid key agreement authenticated by the pairing secret; write the requirement into the pairing ADR and tests when that group is built; verify a recording-relay test that a PAKE transcript alone does not give the vault key to a classical-only attacker; blocked on the independent review of section 11 of the design
 - [x] 3.4 Documentation: sync chapter, privacy page sentence on what a stored `.rbv` reveals, ADR-0039 and ADR-0041 "post-quantum" notes (appended, never rewritten); verify `pnpm docs:check`
 
 ## 4. Export and local data
@@ -47,6 +47,6 @@ Status (2026-12-11): the hybrid signature (2.2), the facilitator authority on hy
 ## 6. Assurance
 
 - [x] 6.1 TLS key-exchange proof: `scripts/smoke.mjs` records `securityDetails.keyExchangeGroup` through CDP against production, a local hybrid-TLS e2e check, `docs/self-hosting.md` section naming stacks and versions, `docs/runbooks` entry, `docs/owner-checks.md` live check; verify the smoke run output and the docs check
-- [ ] 6.2 Supply-chain gate for the library: tarball against repository tag at upgrade, version-bump checklist, advisories; verify the CI job on a dummy bump
+- [ ] 6.2 DEFERRED (needs a .github/workflows edit, out of scope for agents) - Supply-chain gate for the library: tarball against repository tag at upgrade, version-bump checklist, advisories; verify the CI job on a dummy bump
 - [x] 6.3 Crypto-agility drill and a static check that no module outside the registry names an algorithm; verify the tests fail on a planted violation
-- [ ] 6.4 Independent review tracked in `docs/owner-checks.md` (library audit status, combiner, signature composition); security page updated with the outcome; verify the page text matches the register
+- [ ] 6.4 DEFERRED (owner: independent external review, tracked in docs/owner-checks.md) - Independent review tracked in `docs/owner-checks.md` (library audit status, combiner, signature composition); security page updated with the outcome; verify the page text matches the register
