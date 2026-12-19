@@ -1,4 +1,4 @@
-import { nextTick, reactive } from 'vue'
+import { reactive } from 'vue'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Loose, nuxtEnv } from './nuxt-env'
 import { setAttentionSink } from '../app/utils/attention-bus'
