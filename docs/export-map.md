@@ -40,7 +40,7 @@ Anyone with the board. "Actions only" filters every destination but Jira (action
 | Git repository | Markdown or JSON file and the commands that commit it; no push, no token | `export-repo`, `repo-snippet-copy` |
 | Backup | encrypted board file and its restore (when `canUseBoardFile()`), JSON copy | `export-retro`, `import-retro`, `export-backup-json` |
 
-"Save a board file" (`durability-save` in the profile, the proposal on the boards page) opens Export on Backup.
+"Save a board file" (the proposal on the boards page) and "Save a file" (`durability-save` in the profile) open Export on Backup; in a poker room the profile row covers the room and opens the room's export, and the room proposes a file once, when its cards turn over (`durability-propose-save`).
 
 ## My data (Profile, advanced mode, `MyData.vue`)
 

@@ -17,6 +17,12 @@ const recents = useRecentsStore()
 const advanced = computed(() => settings.s.uiMode === 'advanced')
 const board = useBoardStore()
 const persistence = usePersistenceStore()
+/** A room holds its own copy of the session, so the file door is the room's export (change poker-in-retroboard, 8.1). */
+const inRoom = computed(() => useRoute().path.startsWith('/poker/room'))
+function saveFile() {
+  if (inRoom.value) ui.open('export')
+  else ui.openExport('backup')
+}
 const { push } = useToasts()
 
 const open = computed({
@@ -689,11 +695,11 @@ async function wipe() {
           }}</small>
         </span>
         <button
-          v-if="!persistence.persisted && board.canUseBoardFile()"
+          v-if="!persistence.persisted && (inRoom || board.canUseBoardFile())"
           type="button"
           class="btn btn-sm"
           data-testid="durability-save"
-          @click="ui.openExport('backup')"
+          @click="saveFile"
         >
           <Icon name="lucide:file-lock" /> {{ t('profile.durability.save') }}
         </button>

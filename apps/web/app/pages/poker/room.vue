@@ -84,6 +84,13 @@ function fly(t: { name: string; emoji: string }) {
 /** The Export dialog (task 4.2) loads the first time it is asked for: the exporters stay out of the room's first load. */
 const ui = useUiStore()
 const exportMounted = ref(false)
+// The profile's "save a file" opens the same dialog from outside the page (task 8.1).
+watch(
+  () => ui.dialog,
+  (d) => {
+    if (d === 'export') exportMounted.value = true
+  },
+)
 function openExport() {
   exportMounted.value = true
   ui.open('export')
