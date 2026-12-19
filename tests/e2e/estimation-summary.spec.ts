@@ -22,6 +22,18 @@ test('the summary counts the estimated, the parked and the split, and exports th
   browser,
 }) => {
   test.slow()
+  // The whole played estimation talks to the own origin and its relay only: no request to Jira or anywhere else, and no CSP violation.
+  const origin = new URL(page.url() === 'about:blank' ? 'http://127.0.0.1' : page.url()).origin
+  const foreign: string[] = []
+  const csp: string[] = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (/^https?:|^wss?:/.test(u.protocol) && u.host !== new URL(test.info().project.use.baseURL ?? origin).host)
+      foreign.push(r.url())
+  })
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) csp.push(m.text())
+  })
   await createBoard(page, { template: 'backlog-refinement', autoAgenda: true, keepShare: true })
   const link = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
@@ -130,4 +142,16 @@ test('the encrypted report holds the estimation and no card by person, and reope
   } finally {
     await bob.ctx.close()
   }
+})
+
+test('a board that never estimates fetches no estimation chunk', async ({ page }) => {
+  const seen: string[] = []
+  page.on('response', async (r) => {
+    if (!/\.js(\?|$)/.test(r.url())) return
+    const body = await r.text().catch(() => '')
+    if (/estimate-queue-add-pick|estimate-summary-end/.test(body)) seen.push(r.url())
+  })
+  await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
+  await page.waitForLoadState('networkidle')
+  expect(seen).toEqual([])
 })

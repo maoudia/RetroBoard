@@ -47,6 +47,10 @@ mise is optional. Without it, install the two tools directly:
 2. Install pnpm via Corepack (bundled with Node): `corepack enable`. Corepack reads `package.json#packageManager` (`pnpm@10.28.0`) and activates that exact version the first time you run `pnpm`, so it stays in sync with option A without needing mise.
 3. `pnpm install`
 
+## Estimation phase of a board
+
+The phase of the change `board-estimation-phase` (ADR-0046) needs no flag. Try it: create a board with the "Backlog refinement" format, Options, Import tickets (paste `PROJ-1 One` lines), Options, Estimate, and join from a second tab. The specs are `tests/e2e/estimation-*.spec.ts` (tickets, phase, queue, agenda, people, screens, contrast, summary); the unit tests are `packages/domain/test/estimation-phase.test.ts` and `apps/web/test/estimation-*.test.ts`. Rounds use the poker reducer, so a change to it needs both suites.
+
 ## Scrum Poker (beta, in every build)
 
 The `/poker` pages of the change `scrum-poker` (ADR-0042) are in every build and need no flag: `/poker` starts a room and `/poker/room#...` is the room. The landing page offers them as its Estimation choice (marked "Beta"), and the one "New" of the library page and the boards menu follows that choice (`utils/new-target.ts`): there is no separate Scrum Poker entry, and a room is listed in the library with the boards (`LibraryEntry.kind`, a filter All, Retros, Estimations). The pages are lazy routes with their own strings (`apps/web/app/poker/strings.ts`), so the landing page and the boards pay nothing for them; the shared bundle holds only the Beta tag label (`poker.entry.beta`). `/poker/room` is a private prefix (never indexed, never in the sitemap); `/poker` is kept out of the index and the sitemap until its public page (task 7.1).
