@@ -1,4 +1,6 @@
 import { type BrowserContext, type Page, expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { participantLink, wcag } from './poker-room'
 
 /**
  * A poker room in the vault (change scrum-poker, task 6.2): the room is a library entry of the person who made it and its sealed events are a board
@@ -159,4 +161,36 @@ test('the room has the sync shield of the product in its bar', async ({ page }) 
   const shield = page.getByTestId('sync-shield')
   await expect(shield).toBeVisible()
   await expect(shield).toHaveAccessibleName(/./)
+})
+
+test('the sync nudge follows the first room, once: "Not now" stays dismissed, and a joiner is never nudged', async ({
+  browser,
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => localStorage.setItem('retroboard:sync-nudge-delay', '0'))
+  await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
+  await page.goto('/new?kind=poker')
+  await page.getByTestId('poker-start-action').click()
+  await page.getByTestId('name-input').fill('Ann')
+  await page.getByTestId('name-save').click()
+  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await expect(page.getByTestId('sync-nudge')).toBeVisible()
+  expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations).toEqual([])
+  const joiner = await browser.newContext({ ...test.info().project.use })
+  await joiner.addInitScript(() => localStorage.setItem('retroboard:sync-nudge-delay', '0'))
+  const bob = await joiner.newPage()
+  await bob.goto(participantLink(page))
+  await bob.getByTestId('name-input').fill('Bob')
+  await bob.getByTestId('name-save').click()
+  await expect(bob.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await bob.waitForTimeout(500)
+  await expect(bob.getByTestId('sync-nudge')).toHaveCount(0)
+  await joiner.close()
+  await page.getByTestId('sync-nudge-later').click()
+  await expect(page.getByTestId('sync-nudge')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await page.waitForTimeout(500)
+  await expect(page.getByTestId('sync-nudge')).toHaveCount(0)
 })

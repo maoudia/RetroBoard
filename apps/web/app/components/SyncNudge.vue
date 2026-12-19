@@ -13,8 +13,11 @@ import {
  * Once, after the first board is created (change sync-ux, group 3): a dismissible line under the toolbar that offers to keep boards on
  * other devices. Never a dialog, never during a running phase, and "Not now" is remembered on this device.
  */
+/** A poker room names itself: its page has no board in the store (change poker-in-retroboard, 8.2). */
+const props = defineProps<{ room?: string }>()
 const { t } = useT()
 const board = useBoardStore()
+const roomId = computed(() => props.room ?? board.roomId)
 const vault = useVaultStore()
 const ui = useUiStore()
 const library = useLibraryStore()
@@ -29,14 +32,14 @@ onMounted(() => {
 
 /** Only the tab that created this board holds the mark `new.vue` leaves: a visit, a link or a reload of an old board never nudges. */
 const creator = computed(() => {
-  if (!board.roomId || !import.meta.client) return false
+  if (!roomId.value || !import.meta.client) return false
   try {
-    return sessionStorage.getItem(`${NUDGE_KEY}:${board.roomId}`) !== null
+    return sessionStorage.getItem(`${NUDGE_KEY}:${roomId.value}`) !== null
   } catch {
     return false
   }
 })
-const others = computed(() => library.entries.filter((e) => e.boardId !== board.roomId).length)
+const others = computed(() => library.entries.filter((e) => e.boardId !== roomId.value).length)
 /** A quiet moment first, so the line never lands on the first notes (lowered by the e2e suite, like the board file proposal). */
 const quiet = ref(false)
 let quietTimer: ReturnType<typeof setTimeout> | undefined

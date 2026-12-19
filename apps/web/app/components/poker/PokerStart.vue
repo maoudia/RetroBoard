@@ -21,6 +21,7 @@ import { type DeckChoice, presetChoices } from '~/poker/gallery'
 import { usePlainCards } from '~/poker/plain'
 import { pt } from '~/poker/strings'
 import type { PokerInit } from '~/poker/init'
+import { NUDGE_KEY } from '~/utils/sync-nudge'
 
 /** The deck of the room: a family, a deck of the team, or the one made in the builder (its cards, look and name). */
 const BUILT = 'built'
@@ -165,6 +166,12 @@ async function start() {
     sessionStorage.setItem(`retroboard:init:${ring.roomId}`, JSON.stringify(init))
   } catch {
     /* the room starts with the default deck */
+  }
+  // This tab made the room: the sync nudge may follow it, as it follows a board (task 8.2).
+  try {
+    sessionStorage.setItem(`${NUDGE_KEY}:${ring.roomId}`, '1')
+  } catch {
+    /* no nudge */
   }
   void navigateTo({ path: '/poker/room', hash: `#${formatInvite(ring, 'facilitator')}` })
 }
