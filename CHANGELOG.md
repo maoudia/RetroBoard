@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.102.0](https://github.com/maoudia/RetroBoard/compare/v1.101.0...v1.102.0) (2026-12-19)
+
+
+### Features
+
+* **domain:** the estimation phase of a board, its wire and its snapshot rule ([f57be81](https://github.com/maoudia/RetroBoard/commit/f57be815a7e7154bce005c5152b617a0f1be0a44))
+* **web:** a room the browser may clear proposes a file once, when the cards turn over ([c180f8a](https://github.com/maoudia/RetroBoard/commit/c180f8aed25e3dc0dbd92f199d38d243659fe1e0))
+* **web:** export the estimates of a board as a CSV for Jira and a Markdown table ([a02014a](https://github.com/maoudia/RetroBoard/commit/a02014a508f8feda1e06db8ed5f179bb71f82679))
+* **web:** import tickets onto a board as notes, and the Backlog refinement format ([771e871](https://github.com/maoudia/RetroBoard/commit/771e871901968ad1f49dc27d6a2a1a0f4e7d9f87))
+* **web:** keep a voter's own card sealed on the device through a reload of the estimation phase ([48216dd](https://github.com/maoudia/RetroBoard/commit/48216dda7a6a602fe57bf5a2b75a8f6c9cd17fcc))
+* **web:** reorder, skip, pick and add tickets of the queue, and the exits of a revealed round ([5e8d1d1](https://github.com/maoudia/RetroBoard/commit/5e8d1d130583d45e8cf6111d3f1eb439f1ddbfa5))
+* **web:** start and play one ticket of a board, with the estimate on its note ([4223923](https://github.com/maoudia/RetroBoard/commit/4223923815edbc0b9f927a8147d6682ab1b240ec))
+* **web:** the estimate phase in the agenda, entered from a column, left with a vote open and read-only for participants ([b5e1b8a](https://github.com/maoudia/RetroBoard/commit/b5e1b8a936fb910a5879aa5cf2c0fd847087960b))
+* **web:** the estimation phase view on phone, tablet, laptop and TV, in every theme ([4ede8d5](https://github.com/maoudia/RetroBoard/commit/4ede8d582f3131d19b62dbf694a74c8934d97888))
+* **web:** the estimation summary, the imported estimate badge, the feed and the exports ([d5241f7](https://github.com/maoudia/RetroBoard/commit/d5241f7f3d360f2249705780a22b9a0619f6cd79))
+* **web:** the moderator link takes the role back in a room, with its e2e of hide and take over ([c07a703](https://github.com/maoudia/RetroBoard/commit/c07a7032d6ce532c339a72b849d511eb7eff109a))
+* **web:** the room's bar carries the sync shield of the product ([1ca94b2](https://github.com/maoudia/RetroBoard/commit/1ca94b20bd46451b8675650051c1cb1ad5376a06))
+* **web:** the room's bar keeps its tools behind a More menu under 900 px ([d6bd8c8](https://github.com/maoudia/RetroBoard/commit/d6bd8c8c5a62bad20380b67a8737aa54f68ee5ae))
+
+
+### Bug Fixes
+
+* **exporters:** escape every backslash in a cell of the estimates table ([2b1417d](https://github.com/maoudia/RetroBoard/commit/2b1417d2918baf0ef300ec50a0de1cc3bfe11ef9))
+
+
+### Refactoring
+
+* **web:** keep the estimation starter column and the leave confirmation in the session ([40e4881](https://github.com/maoudia/RetroBoard/commit/40e4881d5128b5e931159bfc7fd782433a49bc10))
+
 ## [1.101.0](https://github.com/maoudia/RetroBoard/compare/v1.100.0...v1.101.0) (2026-12-18)
 
 
