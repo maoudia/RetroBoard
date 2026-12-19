@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /** The reuse matrix of `poker-in-retroboard` cannot change without its counts (task 8.4): numbering, verdicts and the tasks the rows name. */
-const dir = join(__dirname, '..', '..', '..', 'openspec', 'changes', 'poker-in-retroboard')
+const dir = join(__dirname, '..', '..', '..', 'openspec', 'changes', 'archive', '2026-12-19-poker-in-retroboard')
 const design = readFileSync(join(dir, 'design.md'), 'utf8')
 const tasks = readFileSync(join(dir, 'tasks.md'), 'utf8')
 
@@ -45,7 +45,7 @@ describe('the reuse matrix', () => {
 
 describe('"What this replaces"', () => {
   it('is amended in the older changes: each replaced text names this change', () => {
-    const archive = join(dir, '..', 'archive')
+    const archive = join(dir, '..')
     const read = (c: string, f: string) => readFileSync(join(archive, c, f), 'utf8')
     const v2 = read('2026-11-28-poker-design-v2', 'design.md')
     for (const h of ['K5. Invite in a sheet', 'K6. Short copy', 'K7. Results', 'K10. Start page', 'K11. Themes'])
