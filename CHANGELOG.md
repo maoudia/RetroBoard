@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.104.0](https://github.com/maoudia/RetroBoard/compare/v1.103.0...v1.104.0) (2026-12-19)
+
+
+### Features
+
+* **web:** a room sends its estimates back to a board of the library ([156c04b](https://github.com/maoudia/RetroBoard/commit/156c04b0aa2c84a4ee8b642a5ceda720441d4454))
+* **web:** estimate an idea or an action from its menu, in the phase or in a seeded room ([7b23de3](https://github.com/maoudia/RetroBoard/commit/7b23de3ab133ada2941ba4c6d30e74aca742fcd9))
+* **web:** from a retro reads boards with a passcode, with the e2e of actions, passcode and no local copy ([db31098](https://github.com/maoudia/RetroBoard/commit/db31098b536b0c37cc49c541f15ead62c5727c37))
+* **web:** poker words on the shared lazy dictionary, plain cards as a setting, guide of the new flow ([5c0cefb](https://github.com/maoudia/RetroBoard/commit/5c0cefb9df9fde592b69bfffab23c72f6134f66d))
+* **web:** the profile's durability row covers rooms and saves a file from a room ([06f9e8e](https://github.com/maoudia/RetroBoard/commit/06f9e8e9237374dda06dd02334e8bfbb7e239d44))
+* **web:** the sync nudge follows a new room, and a room rides in the sealed vault file ([c233b16](https://github.com/maoudia/RetroBoard/commit/c233b16a0f1eefbb0a7b9249b1785bf618ab8a4e))
+
+
+### Bug Fixes
+
+* **web:** plainCards is a local-only setting, never synced ([fda66c6](https://github.com/maoudia/RetroBoard/commit/fda66c6889c9575981b58de242090cf217d6407b))
+* **web:** restore the passcode reading and e2e of from a retro that the 8.3 commit dropped ([c24cf07](https://github.com/maoudia/RetroBoard/commit/c24cf0778ea030b2385fb0588cf32974bae1a3cf))
+
+
+### Refactoring
+
+* **web:** the room's bar takes its overflow from the layout store's screen class ([895ac32](https://github.com/maoudia/RetroBoard/commit/895ac3208037258abb6c96ace7a540f5ee00943d))
+
 ## [1.103.0](https://github.com/maoudia/RetroBoard/compare/v1.102.0...v1.103.0) (2026-12-19)
 
 
