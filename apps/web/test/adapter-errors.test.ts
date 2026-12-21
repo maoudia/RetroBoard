@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- hand-made IndexedDB and Nuxt doubles */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSyncStateStore } from '../app/adapters/sync/sync-state'
 
@@ -84,7 +85,11 @@ describe('robots plugin', () => {
     const route = { path: '/room/abc' }
     vi.stubGlobal('defineNuxtPlugin', (fn: () => void) => fn)
     vi.stubGlobal('useRoute', () => route)
-    vi.stubGlobal('computed', (fn: () => string) => ({ get value() { return fn() } }))
+    vi.stubGlobal('computed', (fn: () => string) => ({
+      get value() {
+        return fn()
+      },
+    }))
     vi.stubGlobal('useHead', (h: any) => (meta = h.meta[0]))
     const plugin = (await import('../app/plugins/robots')).default as () => void
     plugin()
