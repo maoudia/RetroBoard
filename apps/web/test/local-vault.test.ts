@@ -306,3 +306,45 @@ describe('migration of recents and solo marks', () => {
     expect(await readLegacyRecents(async () => null)).toEqual([])
   })
 })
+
+describe('local vault edges', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    resetDeviceKeyCache()
+  })
+
+  const vaultOver = (wrap: (t: ReturnType<typeof createIdbTarget>) => unknown = (t) => t) => {
+    const db = openReplicaDb(new IDBFactory())
+    const sealer = createLocalSealer(db)
+    const target = createIdbTarget(db)
+    return createLocalVault(wrap(target) as typeof target, () => sealer.derive('local-vault/v1'))
+  }
+
+  it('reads a null value for an object that cannot be opened, and for one that is not JSON', async () => {
+    const garbled = vaultOver((t) => ({ ...t, get: async () => ({ bytes: new Uint8Array(64), etag: 'e1' }) }))
+    expect(await garbled.read('library')).toEqual({ value: null, etag: 'e1' })
+
+    const vault = vaultOver()
+    await vault.update('note', () => undefined) // an empty body: sealed fine, not JSON
+    expect(await vault.read('note')).toEqual({ value: null, etag: expect.any(String) })
+  })
+
+  it('reads the legacy list: unreadable seals, clear entries without a hash, and entries without a title are skipped', async () => {
+    backing.set(
+      LEGACY_RECENTS_KEY,
+      JSON.stringify([
+        { id: 'a', themeId: 't', at: 1, sealed: 's-null' },
+        { id: 'b', themeId: 't', at: 2, sealed: 's-json' },
+        { id: 'c', themeId: 't', at: 3, title: 'Clear' },
+        { id: 'd', themeId: 't', at: 4 },
+        { id: 'e', themeId: 't', at: 5, sealed: 's-ok' },
+      ]),
+    )
+    const open = async (s: string) =>
+      ({ 's-null': null, 's-json': '{nope', 's-ok': JSON.stringify({ title: 'T', hash: '#h' }) })[s] ?? null
+    expect(await readLegacyRecents(open)).toEqual([
+      { id: 'c', title: 'Clear', hash: '#c', themeId: 't', at: 3 },
+      { id: 'e', title: 'T', hash: '#h', themeId: 't', at: 5 },
+    ])
+  })
+})
