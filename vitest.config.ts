@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -16,7 +17,7 @@ const nuxtClientFlag = {
 }
 
 export default defineConfig({
-  plugins: [nuxtClientFlag],
+  plugins: [vue(), nuxtClientFlag],
   resolve: {
     alias: {
       '~~': `${root}apps/web`,
@@ -48,7 +49,12 @@ export default defineConfig({
     environmentMatchGlobs: undefined,
     coverage: {
       provider: 'v8',
-      include: ['apps/relay/src/**', 'packages/*/src/**', 'apps/web/app/{stores,composables,utils}/**'],
+      include: [
+        'apps/relay/src/**',
+        'packages/*/src/**/*.ts',
+        'apps/web/app/{stores,composables,utils}/**',
+        'apps/web/app/components/**/*.vue',
+      ],
       reporter: ['text-summary', 'json-summary', 'html'],
       // Ratchet: every statement, branch, function and line of the sources is covered. Never lower it. A line that cannot be
       // reached is dead code and is removed; nothing is excluded to hide a gap.
@@ -57,7 +63,9 @@ export default defineConfig({
         'apps/relay/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // The web stores, composables and utils (change code-health-for-agents): measured on 2026-12-19 (97.8 / 93.7 / 94.9 / 98.3),
         // set just under it. A ratchet: raise it with every test added, never lower it.
-        'apps/web/app/**': { statements: 97, branches: 93, functions: 94, lines: 98 },
+        'apps/web/app/{stores,composables,utils}/**': { statements: 97, branches: 93, functions: 94, lines: 98 },
+        // The components (one slice per pull request): measured on 2026-12-21 under happy-dom with @vue/test-utils. Raise it with every slice.
+        'apps/web/app/components/**': { statements: 0, branches: 0, functions: 0, lines: 0 },
       },
     },
   },
