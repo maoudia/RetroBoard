@@ -157,6 +157,19 @@ describe('useNoteZoomGesture', () => {
     target.dispatchEvent(ptr('pointerup', x, 10, t + 50, kind))
   }
 
+  it('attaches and detaches nothing while there is no element to listen on', async () => {
+    const { useNoteZoomGesture } = await import('../app/composables/useNoteZoomGesture')
+    const unmounts: Array<() => void> = []
+    vi.stubGlobal('onBeforeUnmount', (fn: () => void) => unmounts.push(fn))
+    const zoom = vi.fn()
+    useNoteZoomGesture(ref<HTMLElement | null>(null) as never, { enabled: () => true, zoom })
+    expect(() => {
+      mounted.forEach((f) => f())
+      unmounts.forEach((f) => f())
+    }).not.toThrow()
+    expect(zoom).not.toHaveBeenCalled()
+  })
+
   it('zooms on a double tap, not on a slow, far, long or control tap', async () => {
     const { zoom } = await setup()
     const text = document.getElementById('text')!
