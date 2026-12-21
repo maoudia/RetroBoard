@@ -1,0 +1,8 @@
+title: The queue, the exits and the estimate phase in the agenda
+prompt: >-
+  Implement group 2 (tasks 2.1 to 2.4) of the OpenSpec change board-estimation-phase following AGENTS.md, in one pull request.
+successCriteria: >-
+  The tasks of the group are done and ticked, pnpm verify passes, and the behaviour matches the spec delta. Reference
+  implementation: https://github.com/maoudia/RetroBoard/pull/988.
+startingRepoRefs:
+  - github.com:maoudia/RetroBoard@bc6f61e2d37c2e57c820a3a5b8789ab21e4e752c

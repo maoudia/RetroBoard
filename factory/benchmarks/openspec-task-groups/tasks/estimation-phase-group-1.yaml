@@ -1,0 +1,8 @@
+title: The estimation phase of a board
+prompt: >-
+  Implement group 1 (tasks 1.1 to 1.4) of the OpenSpec change board-estimation-phase following AGENTS.md, in one pull request.
+successCriteria: >-
+  The tasks of the group are done and ticked, pnpm verify passes, and the behaviour matches the spec delta. Reference
+  implementation: https://github.com/maoudia/RetroBoard/pull/983.
+startingRepoRefs:
+  - github.com:maoudia/RetroBoard@78a1cd343a928468190c083932371a5d81e30b54

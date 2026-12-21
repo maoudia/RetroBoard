@@ -26,7 +26,7 @@
     "e2e:rest": "node scripts/e2e-rest.mjs",
     "e2e:cursors": "node scripts/e2e-cursors.mjs",
     "e2e:catalogue": "node scripts/e2e-catalogue.mjs",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm arch && pnpm dup && pnpm knip && pnpm adr:check && pnpm wip && pnpm quarantine && pnpm docs:check && pnpm launch:media:check && pnpm test && openspec validate --all --strict",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm arch && pnpm dup && pnpm knip && pnpm adr:check && pnpm wip && pnpm factory:check && pnpm quarantine && pnpm docs:check && pnpm launch:media:check && pnpm test && openspec validate --all --strict",
     "spec": "openspec",
     "postinstall": "pnpm --filter @retroboard/web prepare && node scripts/commits/install-hooks.mjs",
     "dup": "jscpd",
@@ -42,6 +42,8 @@
     "adr:new": "node scripts/adr/new.mjs",
     "adr:index": "node scripts/adr/index.mjs",
     "wip": "node scripts/quality/wip-check.mjs",
+    "factory:sync": "node scripts/factory/sync.mjs",
+    "factory:check": "node scripts/factory/sync.mjs --check",
     "quarantine": "node scripts/quality/quarantine.mjs",
     "nightly:streak": "node scripts/quality/nightly-streak.mjs",
     "lighthouse": "node scripts/quality/lighthouse.mjs",
@@ -71,6 +73,7 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
+    "ajv": "8.20.0",
     "allure": "3.34.1",
     "allure-playwright": "3.16.0",
     "allure-vitest": "3.16.0",
@@ -92,7 +95,8 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "wrangler": "^4.173.1",
-    "ws": "8.23.2"
+    "ws": "8.23.2",
+    "yaml": "2.9.1"
   },
   "license": "PolyForm-Noncommercial-1.0.0",
   "packageManager": "pnpm@10.28.0"

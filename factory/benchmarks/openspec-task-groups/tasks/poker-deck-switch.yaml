@@ -1,0 +1,8 @@
+title: Switch the deck from the room
+prompt: >-
+  Implement groups 5 and 6 (tasks 5.2, 5.3, 6.1 to 6.3) of the OpenSpec change poker-deck-studio following AGENTS.md, in one pull request.
+successCriteria: >-
+  The tasks of the group are done and ticked, pnpm verify passes, and the behaviour matches the spec delta. Reference
+  implementation: https://github.com/maoudia/RetroBoard/pull/966.
+startingRepoRefs:
+  - github.com:maoudia/RetroBoard@6c1f1204316a5ac351559c46bdaa0ba43925af72
