@@ -1,17 +1,14 @@
-import { IDBFactory } from 'fake-indexeddb'
 import { collect } from '@retroboard/application'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chromePromptApi } from '../app/adapters/ai/chrome-prompt'
 import { openAiCompatibleLocal } from '../app/adapters/ai/openai-local'
 import { webLlm } from '../app/adapters/ai/webllm'
 import { createLocalSealer, resetDeviceKeyCache } from '../app/adapters/device-key'
-import { openReplicaDb } from '../app/adapters/replica-idb'
 import { createVerifyWorker, installVerifyWorkers, type WorkerLike } from '../app/adapters/verify-client'
 import { classifyFolder, copyVault, inspectFolder } from '../app/adapters/sync/folder-choice'
 import { createKdfWorker, installKdfWorker, type WorkerLike as KdfWorker } from '../app/adapters/sync/kdf-client'
 import { createFakeDirectory } from '@retroboard/testkit'
 import { openVaultFolder } from '../app/adapters/sync/folder-handle'
-import { createFolderTarget } from '../app/adapters/sync/folder-target'
 import { createOnedriveAuth } from '../app/adapters/sync/onedrive-auth'
 import { createPendingStore, startSignIn, takePending } from '../app/adapters/sync/oauth-pkce'
 import { REMOTE_KINDS, REMOTE_WORKER_URL, isRemoteKind } from '../app/adapters/sync/remote/protocol'
@@ -81,6 +78,7 @@ describe('verification pool edges', () => {
     const made: unknown[][] = []
     vi.stubGlobal(
       'Worker',
+      // eslint-disable-next-line @typescript-eslint/no-extraneous-class
       class {
         constructor(...a: unknown[]) {
           made.push(a)
