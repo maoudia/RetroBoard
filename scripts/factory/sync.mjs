@@ -3,15 +3,18 @@
 // .claude/agents, .opencode/agents, the factory skills of both runtimes and the marked block of AGENTS.md.
 // `--check` changes nothing and fails when a generated file differs from factory/ or factory/ is invalid.
 import {
+  closeSync,
   existsSync,
+  ftruncateSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   readdirSync,
   readlinkSync,
   rmSync,
   symlinkSync,
-  writeFileSync,
+  writeSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -184,14 +187,33 @@ function stale(root, out) {
   return found.filter((p) => !out.has(p) && readFileSync(join(root, p), 'utf8').includes(HEADER))
 }
 
+const readOrNull = (abs) => {
+  try {
+    return readFileSync(abs, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+/** Compares and rewrites through one file descriptor, so nothing can swap the file between the read and the write. */
+function rewrite(abs, text) {
+  mkdirSync(dirname(abs), { recursive: true })
+  const fd = openSync(abs, 'a+')
+  try {
+    if (readFileSync(fd, 'utf8') === text) return false
+    ftruncateSync(fd, 0)
+    writeSync(fd, text)
+    return true
+  } finally {
+    closeSync(fd)
+  }
+}
+
 function syncFiles(root, out, write, drift) {
   for (const [p, text] of out) {
     const abs = join(root, p)
-    if (existsSync(abs) && readFileSync(abs, 'utf8') === text) continue
-    drift.push(`${p} is out of date`)
-    if (!write) continue
-    mkdirSync(dirname(abs), { recursive: true })
-    writeFileSync(abs, text)
+    const changed = write ? rewrite(abs, text) : readOrNull(abs) !== text
+    if (changed) drift.push(`${p} is out of date`)
   }
 }
 
