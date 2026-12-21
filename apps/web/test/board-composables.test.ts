@@ -205,7 +205,10 @@ describe('usePublish', () => {
     usePublish().publish([a.id])
     board.snapshot = null
     const { toasts } = useToasts()
-    toasts.value.filter((t) => t.action?.testid === 'undo-publish').at(-1)!.action!.run()
+    toasts.value
+      .filter((t) => t.action?.testid === 'undo-publish')
+      .at(-1)!
+      .action!.run()
     expect(board.commands.deleteNote).not.toHaveBeenCalled()
   })
 
