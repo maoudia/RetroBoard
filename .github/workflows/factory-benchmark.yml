@@ -1,0 +1,135 @@
+name: Factory benchmark
+
+# Manual only. Replays the tasks of factory/benchmarks/openspec-task-groups on a scratch repository or fork (never
+# this repository): each task starts from its pinned SHA, each configuration (claude, opencode) implements it on a
+# branch of the target and opens a draft pull request there, and the summary lists them for scoring with the scorers.
+# Needs a FACTORY_BENCHMARK_TOKEN secret (fine-grained token with contents and pull-requests write on the target),
+# CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Scratch repository or fork (owner/name) that contains the pinned commits; never maoudia/RetroBoard
+        required: true
+        type: string
+      configuration:
+        description: Configuration to run
+        required: true
+        default: both
+        type: choice
+        options: [both, claude, opencode]
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Refuse the real repository
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          case "${TARGET,,}" in
+            maoudia/retroboard|"${GITHUB_REPOSITORY,,}") echo "::error::the benchmark never targets $TARGET"; exit 1 ;;
+            */*) ;;
+            *) echo "::error::target must be owner/name"; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: factory
+      - id: plan
+        env:
+          CONFIGURATION: ${{ inputs.configuration }}
+        run: |
+          set -euo pipefail
+          suite=factory/benchmarks/openspec-task-groups
+          configs=$(if [ "$CONFIGURATION" = both ]; then echo '["claude","opencode"]'; else jq -cn --arg c "$CONFIGURATION" '[$c]'; fi)
+          include=$(for t in $(yq '.tasks[]' "$suite/suite.yaml"); do
+            ref=$(yq '.startingRepoRefs[0]' "$suite/tasks/$t.yaml")
+            jq -cn --arg t "$t" --arg s "${ref##*@}" --argjson c "$configs" '$c[] | {task: $t, sha: $s, configuration: .}'
+          done | jq -cs .)
+          echo "matrix=$(jq -cn --argjson i "$include" '{include: $i}')" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked] the run pushes its branch to the target; no artifact is uploaded
+        with:
+          repository: ${{ inputs.target }}
+          ref: ${{ matrix.sha }}
+          token: ${{ secrets.FACTORY_BENCHMARK_TOKEN }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: factory
+          path: .factory-source
+      - id: task
+        env:
+          TASK: ${{ matrix.task }}
+        run: |
+          set -euo pipefail
+          file=".factory-source/factory/benchmarks/openspec-task-groups/tasks/$TASK.yaml"
+          {
+            echo 'prompt<<PROMPT_END'; yq '.prompt' "$file"; echo 'PROMPT_END'
+            echo 'title<<TITLE_END'; yq '.title' "$file"; echo 'TITLE_END'
+          } >> "$GITHUB_OUTPUT"
+          rm -rf .factory-source
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install the project and the runtime
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: | # zizmor: ignore[adhoc-packages]
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          if [ "$CONFIGURATION" = claude ]; then npm install -g @anthropic-ai/claude-code@2.1.354; else npm install -g opencode-ai@1.19.6; fi
+      - name: Implement the task
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+          PROMPT: ${{ steps.task.outputs.prompt }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          git config user.name "factory-benchmark-$CONFIGURATION"
+          git config user.email factory-benchmark@users.noreply.github.com
+          full="$PROMPT Commit your work on the current branch with Conventional Commits; do not push and do not open a pull request."
+          if [ "$CONFIGURATION" = claude ]; then
+            claude -p "$full" --max-turns 80 --allowedTools "Bash(pnpm:*),Bash(npx openspec:*),Bash(git:*),Read,Edit,Write,Glob,Grep"
+          else
+            opencode run --model anthropic/claude-sonnet-4-6 "$full"
+          fi
+      - name: Open a draft pull request on the target
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BENCHMARK_TOKEN }}
+          TARGET: ${{ inputs.target }}
+          TASK: ${{ matrix.task }}
+          CONFIGURATION: ${{ matrix.configuration }}
+          SHA: ${{ matrix.sha }}
+          TITLE: ${{ steps.task.outputs.title }}
+        run: |
+          set -euo pipefail
+          base="bench/base-$SHA"
+          head="bench/$TASK-$CONFIGURATION-$GITHUB_RUN_ID"
+          git push origin "$SHA:refs/heads/$base" 2>/dev/null || true
+          git push origin "HEAD:refs/heads/$head"
+          url=$(gh pr create --repo "$TARGET" --draft --base "$base" --head "$head" \
+            --title "bench($CONFIGURATION): $TITLE" --body "Factory benchmark run $GITHUB_RUN_ID, task $TASK.")
+          echo "| $TASK | $CONFIGURATION | $url |" >> "$GITHUB_STEP_SUMMARY"

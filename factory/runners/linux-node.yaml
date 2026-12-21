@@ -1,0 +1,10 @@
+description: Linux sandbox with the Node version of .node-version, pnpm through corepack and Chromium for Playwright.
+platform:
+  os: linux
+  arch: x86_64
+  linux:
+    dockerImage: node:26-bookworm
+setupCommands:
+  - corepack enable
+  - pnpm install --frozen-lockfile
+  - pnpm exec playwright install --with-deps chromium

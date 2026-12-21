@@ -1,0 +1,8 @@
+title: The estimation phase keeps a voter's card through a reload
+prompt: >-
+  Implement group 3 (tasks 3.1 to 3.3) of the OpenSpec change board-estimation-phase following AGENTS.md, in one pull request.
+successCriteria: >-
+  The tasks of the group are done and ticked, pnpm verify passes, and the behaviour matches the spec delta. Reference
+  implementation: https://github.com/maoudia/RetroBoard/pull/990.
+startingRepoRefs:
+  - github.com:maoudia/RetroBoard@bfabb10e71d7f383397df0d1a5e0153d605a2b84

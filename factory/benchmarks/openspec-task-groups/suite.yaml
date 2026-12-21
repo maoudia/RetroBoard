@@ -1,0 +1,30 @@
+name: OpenSpec task groups
+description: >-
+  Replays merged RetroBoard feat task-group pull requests from the parent of their first commit and compares Claude
+  Code with OpenCode on the whole task. Run by the factory-benchmark workflow against a scratch repository, never
+  maoudia/RetroBoard.
+scopeMode: task
+configurations:
+  - name: claude
+    workers:
+      - worker: implementer
+        harness:
+          type: claude-code
+          model: claude-sonnet-4-6
+          auth:
+            source: secret
+            secretName: CLAUDE_CODE_OAUTH_TOKEN
+  - name: opencode
+    workers:
+      - worker: implementer
+        harness:
+          type: opencode
+          model: anthropic/claude-sonnet-4-6
+          auth:
+            source: secret
+            secretName: ANTHROPIC_API_KEY
+tasks:
+  - estimation-phase-group-1
+  - estimation-phase-group-2
+  - estimation-phase-group-3
+  - poker-deck-switch

@@ -3,6 +3,8 @@ name: retroboard-stack
 description: Add or change a feature in RetroBoard (Nuxt 4 static site with a prerendered landing, Cloudflare Worker + memory-only Durable Object relay, DDD/clean architecture, OpenSpec, E2E encryption, i18n fr/en, themes). Use for any feature, fix or refactor in this repository.
 ---
 
+<!-- generated from factory/ by scripts/factory/sync.mjs, do not edit -->
+
 # RetroBoard stack skill
 
 Use this to put code in the right place, respect the hard constraints and prove the work. Read `AGENTS.md` and `docs/PLAN.md` once per session.
