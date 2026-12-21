@@ -107,3 +107,15 @@ describe('IndexedDB target', () => {
     expect(row).toEqual({ room: 'r1', usedAt: 5 })
   })
 })
+
+describe('idb target edges', () => {
+  it('lists in path order and refuses an object over the size cap', async () => {
+    const target = createIdbTarget(openReplicaDb(new IDBFactory()))
+    for (const p of ['c', 'a', 'b']) await target.put(p, new Uint8Array(1))
+    const seen: string[] = []
+    for await (const o of target.list('')) seen.push(o.path)
+    expect(seen).toEqual(['a', 'b', 'c'])
+    const big = { length: 32 * 1024 * 1024 + 1 } as Uint8Array
+    await expect(target.put('big', big)).rejects.toMatchObject({ code: 'too-large' })
+  })
+})
