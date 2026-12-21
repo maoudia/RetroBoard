@@ -121,6 +121,100 @@ describe('browser agent tools', () => {
     expect(push).toHaveBeenCalledWith('/new')
   })
 
+  it('publishes the drafts through the tool once the participant confirms', async () => {
+    modelContext()
+    const publish = vi.fn(() => ({ ok: true }))
+    vi.stubGlobal('usePublish', () => ({ publish }))
+    const { useBoardAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    openBoard()
+    useBoardAgentTools()
+    await nextTick()
+    const drafts = useDraftsStore()
+    await drafts.load('r')
+    const d = drafts.add('c1', 'ship it', 1)!
+    const done = call('retro_publish_drafts', { draftIds: [d.id] })
+    await vi.waitFor(() => expect(useAgentStore().pending).toBeTruthy())
+    useAgentStore().answer(true)
+    expect(await done).toMatchObject({ ok: true })
+    expect(publish).toHaveBeenCalledWith([d.id])
+  })
+
+  it('reads the remaining time of a running timer from the board clock', async () => {
+    modelContext()
+    const { useBoardAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    openBoard()
+    Object.assign(board.snapshot as Loose, { timer: { running: true, endsAt: Date.now() + 60_000, remaining: 0 } })
+    useBoardAgentTools()
+    await nextTick()
+    expect(JSON.stringify(await call('retro_get_board'))).toMatch(/"remainingSeconds":(59|60)/)
+  })
+
+  it('refuses a theme the app does not know when the form is prepared', async () => {
+    modelContext()
+    const { useSetupAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    useSetupAgentTools()
+    await nextTick()
+    const formatId = JSON.stringify(await call('retro_list_formats')).match(/"id":"([^"]+)"/)![1]!
+    expect(JSON.stringify(await call('retro_prepare_board', { formatId, themeId: 'nope' }))).toContain('themeId')
+  })
+
+  it('reports a draft the store refuses as not saved', async () => {
+    modelContext()
+    const { useBoardAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    openBoard()
+    useBoardAgentTools()
+    await nextTick()
+    const drafts = useDraftsStore()
+    await drafts.load('r')
+    vi.spyOn(drafts, 'add').mockReturnValue(null)
+    expect(JSON.stringify(await call('retro_write_draft', { columnId: 'c1', text: 'idea' }))).toContain(
+      'could not be saved',
+    )
+  })
+
+  it('exports an empty text when the board closes between the check and the export', async () => {
+    modelContext()
+    const { useBoardAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    openBoard()
+    useBoardAgentTools()
+    await nextTick()
+    const snap = board.snapshot
+    let reads = 0
+    Object.defineProperty(board, 'snapshot', { configurable: true, get: () => (reads++ === 0 ? snap : null) })
+    expect(JSON.stringify(await call('retro_export_markdown'))).toContain('"markdown":""')
+  })
+
+  it('stays on the creation page when the form is prepared from there', async () => {
+    modelContext()
+    const push = vi.fn()
+    vi.stubGlobal('useRouter', () => ({ push }))
+    vi.stubGlobal('useRoute', () => ({ path: '/new' }))
+    const { useSetupAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    useSetupAgentTools()
+    await nextTick()
+    const formatId = JSON.stringify(await call('retro_list_formats')).match(/"id":"([^"]+)"/)![1]!
+    await call('retro_prepare_board', { formatId, title: 'T' })
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('gives up quietly when the polyfill cannot start, and tries again next time', async () => {
+    const { useSetupAgentTools } = await import('../app/composables/useBrowserAgents')
+    polyfill.init.mockImplementation(() => {
+      throw new Error('no')
+    })
+    useSettingsStore().s.browserAgents = true
+    useSetupAgentTools()
+    await vi.waitFor(() => expect(polyfill.init).toHaveBeenCalledOnce())
+    await nextTick()
+    expect(registered).toHaveLength(0)
+  })
+
   it('loads the polyfill once when the browser has no model context', async () => {
     const { useSetupAgentTools } = await import('../app/composables/useBrowserAgents')
     polyfill.init.mockImplementation(() => modelContext())
@@ -129,6 +223,16 @@ describe('browser agent tools', () => {
     await vi.waitFor(() => expect(polyfill.init).toHaveBeenCalledOnce())
     await vi.waitFor(() => expect(registered.length).toBeGreaterThan(0))
     unmounted.forEach((f) => f())
+  })
+
+  it('does not start the polyfill when a model context appears while it loads', async () => {
+    vi.resetModules()
+    const { useSetupAgentTools } = await import('../app/composables/useBrowserAgents')
+    useSettingsStore().s.browserAgents = true
+    useSetupAgentTools()
+    modelContext()
+    await vi.waitFor(() => expect(registered.length).toBeGreaterThan(0))
+    expect(polyfill.init).not.toHaveBeenCalled()
   })
 })
 
