@@ -196,6 +196,19 @@ describe('usePublish', () => {
     expect(drafts.drafts.some((d) => d.text === 'one')).toBe(true)
   })
 
+  it('undoes a publication without a board snapshot: nothing to delete, nothing to restore', async () => {
+    const { usePublish } = await import('../app/composables/usePublish')
+    const drafts = useDraftsStore()
+    await drafts.load('r')
+    board.commands = { publish: () => ({ ok: true }), deleteNote: vi.fn() }
+    const a = drafts.add('c1', 'solo', 1)!
+    usePublish().publish([a.id])
+    board.snapshot = null
+    const { toasts } = useToasts()
+    toasts.value.filter((t) => t.action?.testid === 'undo-publish').at(-1)!.action!.run()
+    expect(board.commands.deleteNote).not.toHaveBeenCalled()
+  })
+
   it('refuses outside the write phase and reports an offline or locked board', async () => {
     const { usePublish } = await import('../app/composables/usePublish')
     const drafts = useDraftsStore()
