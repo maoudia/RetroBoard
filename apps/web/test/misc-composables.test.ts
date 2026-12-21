@@ -73,6 +73,18 @@ describe('useLiveAnnouncer', () => {
     expect(a.politeText.value.length).toBeGreaterThan(0)
     expect(a.politeText.value).not.toBe('hello')
   })
+
+  it('says nothing when a window held no event it can word', async () => {
+    vi.useFakeTimers()
+    const { useLiveAnnouncer } = await import('../app/composables/useLiveAnnouncer')
+    const a = useLiveAnnouncer()
+    a.polite('before')
+    await nextTick()
+    a.collect({ kind: 'unknown' } as never)
+    vi.advanceTimersByTime(5000)
+    await nextTick()
+    expect(a.politeText.value).toBe('before')
+  })
 })
 
 describe('useEstimateEntry', () => {
