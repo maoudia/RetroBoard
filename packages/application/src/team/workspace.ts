@@ -3,7 +3,14 @@
  * Pure functions over a plain value; the web adapter persists it on the device. No server, no board content
  * beyond the action texts the person chose to save.
  */
-import { DECK_LOOKS, DECK_NAME_MAX, type DeckLook, isValidDeck, type PhaseInput } from '@retroboard/domain'
+import {
+  DECK_LOOKS,
+  DECK_NAME_MAX,
+  type DeckLook,
+  isValidDeck,
+  type PhaseInput,
+  type Velocity,
+} from '@retroboard/domain'
 
 /** What a team's next board starts with: the last format, theme, agenda and title it was created with. */
 export interface TeamDefaults {
@@ -30,6 +37,8 @@ export interface Team {
   color: string
   defaults?: TeamDefaults
   decks?: SavedDeck[]
+  /** Points per workday and its switch (change poker-team-velocity); absent means the default, on at 1. */
+  velocity?: Velocity
 }
 export interface SavedAction {
   text: string

@@ -46,6 +46,8 @@ export const PokerCommandSchema = v.variant('t', [
   }),
   // The room's theme: an older client keeps and forwards the tag and shows its device theme.
   v.strictObject({ t: v.literal('room.theme'), themeId: Text }),
+  // The fold judges the number; an older client keeps and forwards the tag and shows no workdays.
+  v.strictObject({ t: v.literal('room.velocity.set'), pointsPerDay: v.number(), enabled: v.boolean() }),
   v.strictObject({ t: v.literal('round.start'), round: Text, pub: Text, revote: v.optional(v.boolean()) }),
   v.strictObject({ t: v.literal('vote.seal'), round: Text, sealed: Text }),
   v.strictObject({ t: v.literal('round.reveal'), round: Text, key: Text }),

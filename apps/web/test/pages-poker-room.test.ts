@@ -84,6 +84,7 @@ vi.mock('../app/poker/client', () => {
     'rename',
     'setEveryone',
     'setTheme',
+    'setVelocity',
     'setRhythm',
     'sendCommand',
     'sendRole',
@@ -182,6 +183,7 @@ const view = (o: Partial<PokerView> = {}): PokerView => ({
   jiraSite: null,
   estimateField: null,
   themeId: null,
+  velocity: { pointsPerDay: 1, enabled: true },
   deck: ['1', '2'],
   look: 'plain' as never,
   deckName: null,
@@ -221,6 +223,7 @@ let settings: Loose
 let identity: Loose
 let host: Loose
 let theme: Loose
+let team: Loose
 let chat: Loose
 let library: Loose
 let roomBoard: Loose
@@ -255,6 +258,7 @@ beforeEach(() => {
   identity = reactive({ name: 'Ann', identity: { hue: 3 }, load: vi.fn() })
   host = reactive({ knocks: [] as unknown[], stop: vi.fn() })
   theme = { themeId: 'classic', use: vi.fn(async () => {}) }
+  team = { ws: { boards: { room1: { teamId: 't1' } } }, update: vi.fn() }
   chat = { close: vi.fn() }
   library = { forget: vi.fn(async () => {}), get: vi.fn(() => 'known'), save: vi.fn(async () => {}) }
   roomBoard = reactive({ myKey: null, ready: false, commands: { setPresenting: vi.fn() } })
@@ -278,6 +282,7 @@ beforeEach(() => {
     useIdentityStore: () => identity,
     useJoinHostStore: () => host,
     useThemeStore: () => theme,
+    useTeamStore: () => team,
     useChatStore: () => chat,
     useLibraryStore: () => library,
     useRoomBoard: () => roomBoard,
@@ -702,8 +707,14 @@ describe('after the reveal', () => {
     expect(lastClient().nextRound).toHaveBeenCalledWith(true)
     emit(w, PokerResults, 'use', '3')
     emit(w, PokerResults, 'explain', 'x')
+    expect(attrs(w, PokerResults).velocity).toEqual({ pointsPerDay: 1, enabled: true })
     expect(lastClient().decide).toHaveBeenCalledWith('3')
     expect(lastClient().explain).toHaveBeenCalledWith('x')
+  })
+
+  it('hands the results no velocity when the deck is not numeric', async () => {
+    const w = await live(revealed({ moderator: true, deck: ['S', 'M'] }))
+    expect(attrs(w, PokerResults).velocity).toBeUndefined()
   })
 
   it('goes to the next round without a next story; a split room votes again first', async () => {
@@ -951,6 +962,22 @@ describe('the bar and its sheets', () => {
     expect(lastClient().setDeck).toHaveBeenLastCalledWith(['1'], { look: 'neon', name: 'Team' }, true)
     emit(w, PokerDeckSwitch, 'use', { cards: ['2'], look: 'plain', team: false, name: 'x' }, false)
     expect(lastClient().setDeck).toHaveBeenLastCalledWith(['2'], { look: 'plain' }, false)
+  })
+
+  it('gives the velocity to the room and to the team of the room, and hands the results a velocity of a numeric deck only', async () => {
+    const w = await live(view({ steerer: true }))
+    expect(attrs(w, PokerRoles).numeric).toBe(true)
+    const v = { pointsPerDay: 1.7, enabled: true }
+    emit(w, PokerRoles, 'velocity', v)
+    expect(lastClient().setVelocity).toHaveBeenCalledWith(v)
+    expect(team.update).toHaveBeenCalledTimes(1)
+    const saved = (team.update.mock.calls[0]![0] as (w: Loose) => Loose)({ teams: [{ id: 't1' }] })
+    expect(saved.teams[0].velocity).toEqual(v)
+    team.ws = { boards: {} }
+    emit(w, PokerRoles, 'velocity', v)
+    expect(team.update).toHaveBeenCalledTimes(1)
+    await push(view({ steerer: true, deck: ['S', 'M'] }))
+    expect(attrs(w, PokerRoles).numeric).toBe(false)
   })
 
   it('drives the roles sheet', async () => {

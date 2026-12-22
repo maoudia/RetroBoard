@@ -12,6 +12,13 @@ describe('the hand-off of a poker room', () => {
       readPokerInit(store(JSON.stringify({ kind: 'poker', deck: ['1', '2'], themeId: 'noel', everyone: false })), 'r'),
     ).toEqual({ kind: 'poker', deck: ['1', '2'], themeId: 'noel' })
   })
+  it('reads the velocity of the team, and falls back to the default for one that is no velocity', () => {
+    const base = { kind: 'poker', deck: ['1', '2'], themeId: 'noel' }
+    const read = (velocity: unknown) => readPokerInit(store(JSON.stringify({ ...base, velocity })), 'r')?.velocity
+    expect(read({ pointsPerDay: 1.7, enabled: false })).toEqual({ pointsPerDay: 1.7, enabled: false })
+    expect(read({ pointsPerDay: 99, enabled: true })).toEqual({ pointsPerDay: 1, enabled: true })
+    expect(readPokerInit(store(JSON.stringify(base)), 'r')?.velocity).toBeUndefined()
+  })
   it('ignores a board hand-off, a missing one and garbage', () => {
     expect(readPokerInit(store(JSON.stringify({ templateId: 'x', themeId: 'noel' })), 'r')).toBeNull()
     expect(readPokerInit(store(null), 'r')).toBeNull()

@@ -194,6 +194,20 @@ describe('what a room writes by itself', () => {
     expect(plain.sent.map((b) => b.cmd?.t)).toContain('settings.update')
   })
 
+  it('writes the velocity of the team once, and only when it is not the default', async () => {
+    const run = async (velocity: { pointsPerDay: number; enabled: boolean }) => {
+      const t = await make({ extra: { deck: ['1', '2'], velocity } })
+      t.ledger({}, { seats: [] })
+      t.h.onStatus('open')
+      t.ledger({}, { seats: [] })
+      await t.flush()
+      return t.sent.filter((b) => b.cmd?.t === 'room.velocity.set')
+    }
+    expect(await run({ pointsPerDay: 1.7, enabled: true })).toHaveLength(1)
+    expect(await run({ pointsPerDay: 1, enabled: false })).toHaveLength(1)
+    expect(await run({ pointsPerDay: 1, enabled: true })).toHaveLength(0)
+  })
+
   it('does nothing for a board, a voter that is not the lead, or a room with rounds', async () => {
     const t = await make()
     t.ledger({ kind: undefined })
@@ -289,6 +303,7 @@ describe('the commands of the moderator', () => {
     t.c.removeStory('s1')
     t.c.moveStory('s1', 1)
     t.c.setTheme('th')
+    t.c.setVelocity({ pointsPerDay: 1.7, enabled: true })
     t.c.setEveryone(true)
     t.c.setRhythm({ autoReveal: true })
     t.c.setJira({ jiraSite: 'https://x.test', estimateField: null, deck: ['1'] })
@@ -296,6 +311,7 @@ describe('the commands of the moderator', () => {
     await t.flush()
     expect(cmds(t)).toEqual(
       expect.arrayContaining([
+        'room.velocity.set',
         'story.add',
         'story.import',
         'story.select',
@@ -336,6 +352,7 @@ describe('the commands of the moderator', () => {
     t.c.removeStory('s1')
     t.c.moveStory('s1', 0)
     t.c.setTheme('t')
+    t.c.setVelocity({ pointsPerDay: 2, enabled: true })
     t.c.rename('k', 'n')
     t.c.setEveryone(true)
     t.c.setRhythm({})

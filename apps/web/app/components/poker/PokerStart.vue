@@ -11,11 +11,13 @@ import {
   specialsOf,
 } from '@retroboard/application'
 import { randomBytes, toBase64Url } from '@retroboard/crypto'
-import { formatInvite } from '@retroboard/domain'
+import { DEFAULT_VELOCITY, formatInvite, type Velocity } from '@retroboard/domain'
+import { isNumericDeck, setVelocity, velocityOf } from '~/poker/velocity'
 import DeckBuilder from '~/components/poker/DeckBuilder.vue'
 import DeckGallery from '~/components/poker/DeckGallery.vue'
 import DeckSheet from '~/components/poker/DeckSheet.vue'
 import PokerStep from '~/components/poker/PokerStep.vue'
+import VelocityField from '~/components/poker/VelocityField.vue'
 import { toggleSpecial } from '~/poker/deck-draft'
 import { type DeckChoice, presetChoices } from '~/poker/gallery'
 import { usePlainCards } from '~/poker/plain'
@@ -112,6 +114,8 @@ const settings = useSettingsStore()
 const { t } = useT()
 /** "Everyone moderates" (advanced): off by default for a room. */
 const everyone = ref(false)
+/** The team's velocity, the room's starting value; changed here it is remembered by the team (change poker-team-velocity). */
+const velocity = ref<Velocity>(teams.current ? velocityOf(teams.ws, teams.current.id) : DEFAULT_VELOCITY)
 
 /** A room is made here, in the browser: its id, its key and the moderator secret never leave this tab except in the link. */
 const confirmOpen = ref(false)
@@ -150,6 +154,7 @@ async function start() {
     const teamId = team.ensureTeam().id
     team.assign(ring.roomId, teamId, null)
     if (chosenId.value !== BUILT) team.remember(teamId, { pokerDeck: chosenId.value })
+    team.update((w) => setVelocity(w, teamId, velocity.value))
   } catch {
     /* a browser without a workspace lists it unassigned */
   }
@@ -160,6 +165,7 @@ async function start() {
     look: look.value,
     ...(deckName.value ? { deckName: deckName.value } : {}),
     ...(everyone.value ? { everyone: true } : {}),
+    velocity: velocity.value,
   }
   try {
     sessionStorage.setItem(`retroboard:init:${ring.roomId}`, JSON.stringify(init))
@@ -224,6 +230,8 @@ async function start() {
         data-testid="poker-start-everyone"
         :label="pt('poker.roles.everyone')"
       />
+
+      <VelocityField v-model="velocity" :numeric="isNumericDeck(cards)" />
 
       <ToggleSwitch v-model="protect" plain data-testid="poker-protect" :label="pt('poker.passcode.toggle')" />
       <PasscodeField v-if="protect" v-model="passcode" :advanced="settings.s.uiMode === 'advanced'" />

@@ -10,9 +10,16 @@ import {
   presetOfId,
   secondsLeft,
 } from '@retroboard/application'
-import { formatInvite, type KeyRing, parseInvite, participantRing, suggestThemeForDate } from '@retroboard/domain'
+import {
+  formatInvite,
+  isValidDeck,
+  type KeyRing,
+  parseInvite,
+  participantRing,
+  suggestThemeForDate,
+  type Velocity,
+} from '@retroboard/domain'
 import { issueLink } from '@retroboard/exporters'
-import { isValidDeck } from '@retroboard/domain'
 import PokerBar from '~/components/poker/PokerBar.vue'
 import PokerDeckSwitch from '~/components/poker/PokerDeckSwitch.vue'
 import PokerDock from '~/components/poker/PokerDock.vue'
@@ -39,6 +46,7 @@ import { PokerClient, type PokerView } from '~/poker/client'
 import { announceOf, clockOf, dockOf, hintOf, primaryOf, type Say, statusOf } from '~/poker/room-view'
 import { planStories } from '~/poker/import'
 import { pt } from '~/poker/strings'
+import { isNumericDeck, setVelocity as rememberVelocity } from '~/poker/velocity'
 import { readPokerInit } from '~/poker/init'
 
 // A room is never indexed, whatever the indexing switch says (and `/poker/room` is a private prefix of the shell and of the Worker).
@@ -68,6 +76,13 @@ const wrongCode = ref(false)
 const needsCode = computed(() => !!ring.value?.passcode && joined.value && passcode.value === null)
 const rolesOpen = ref(false)
 const deckOpen = ref(false)
+/** The moderator's velocity goes to the room, and to the room's team so the next room starts from it (change poker-team-velocity). */
+function setVelocity(v: Velocity) {
+  client?.setVelocity(v)
+  const team = useTeamStore()
+  const id = team.ws.boards[ring.value!.roomId]?.teamId
+  if (id) team.update((w) => rememberVelocity(w, id, v))
+}
 const storiesOpen = ref(false)
 const summaryOpen = ref(false)
 const importOpen = ref(false)
@@ -262,6 +277,7 @@ async function startClient() {
     profile: identity.identity,
     deck,
     themeId,
+    velocity: init?.velocity,
     everyone: init?.everyone,
     style: init?.look
       ? { look: init.look, ...(init.deckName ? { name: init.deckName } : {}) }
@@ -608,6 +624,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
           :decided="round?.decided ?? null"
           :moderator="view.moderator"
           :history="view.history"
+          :velocity="isNumericDeck(view.deck) ? view.velocity : undefined"
           @use="client?.decide($event)"
           @explain="client?.explain($event)"
         />
@@ -723,6 +740,9 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :auto-reveal="view.autoReveal"
         :countdown="view.countdown"
         :quick="view.quick"
+        :velocity="view.velocity"
+        :numeric="isNumericDeck(view.deck)"
+        @velocity="setVelocity"
         @deck="((rolesOpen = false), (deckOpen = true))"
         @transfer="client?.transfer($event)"
         @rename="(k, n) => client?.rename(k, n)"

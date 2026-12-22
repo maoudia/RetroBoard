@@ -1,4 +1,6 @@
 import { DECK_LOOKS, type DeckLook } from '@retroboard/application'
+import type { Velocity } from '@retroboard/domain'
+import { readVelocity } from '~/poker/velocity'
 
 /** What the creation page hands to the room page in `retroboard:init:<roomId>` (sessionStorage, change poker-in-retroboard, S3): never the passcode, which goes in the device vault. */
 export interface PokerInit {
@@ -6,6 +8,8 @@ export interface PokerInit {
   readonly deck: readonly string[]
   readonly themeId: string
   readonly everyone?: boolean
+  /** The velocity of the room's team, written into the room when it is not the default (change poker-team-velocity). */
+  readonly velocity?: Velocity
   /** The look and the name of a deck made in the builder (a family brings its own look). */
   readonly look?: DeckLook
   readonly deckName?: string
@@ -23,6 +27,7 @@ export function readPokerInit(store: Pick<Storage, 'getItem'> | undefined, roomI
       deck: raw.deck as string[],
       themeId: raw.themeId,
       ...(raw.everyone === true ? { everyone: true } : {}),
+      ...(raw.velocity ? { velocity: readVelocity(raw.velocity) } : {}),
       ...(DECK_LOOKS.includes(raw.look as DeckLook) ? { look: raw.look as DeckLook } : {}),
       ...(Array.isArray(raw.stories)
         ? { stories: raw.stories.filter((x): x is string => typeof x === 'string').slice(0, 20) }

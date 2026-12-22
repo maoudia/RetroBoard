@@ -76,6 +76,8 @@ import {
   steers,
   type StoryInput,
   type DeckLook,
+  DEFAULT_VELOCITY,
+  type Velocity,
 } from '@retroboard/domain'
 
 export type PokerStatus = 'connecting' | 'live' | 'offline' | 'full' | 'board' | 'locked'
@@ -159,6 +161,8 @@ export interface PokerView {
   readonly estimateField: string | null
   /** The room's theme id, or null for the default theme (change poker-in-retroboard, S2). */
   readonly themeId: string | null
+  /** Points per workday and its switch, one conversion for the whole room (change poker-team-velocity). */
+  readonly velocity: Velocity
   /** The room's deck now, for the import to say whether the estimates it reads fit it. */
   readonly deck: readonly string[]
   /** How the next round's cards are drawn, and the name the moderator gave the deck (null for none). */
@@ -221,6 +225,8 @@ export interface PokerClientOptions {
   readonly style?: DeckStyle
   /** The theme of the room, written by the moderator after the genesis and the deck (change poker-in-retroboard, S2). */
   readonly themeId?: string
+  /** The team's velocity, written by the moderator when it is not the default (change poker-team-velocity). */
+  readonly velocity?: Velocity
   /** "Everyone moderates" from the creation page, written with the deck. */
   readonly everyone?: boolean
   /** The shared transport of the room (the content key, the socket and the replica are its business), given this device's signer. A wrong passcode shows as the `locked` status. */
@@ -577,6 +583,12 @@ export class PokerClient {
     this.enqueue(async () => this.send_({ t: 'room.theme', themeId }))
   }
 
+  /** Moderator: the velocity of the room, in points per workday, and its switch. */
+  setVelocity(velocity: Velocity): void {
+    if (!this.steerer) return
+    this.enqueue(async () => this.send_({ t: 'room.velocity.set', ...velocity }))
+  }
+
   /** Moderator: another name for a seat (the room shows it in place of the one the person gave). */
   rename(key: string, name: string): void {
     if (!this.steerer || !name.trim()) return
@@ -679,6 +691,11 @@ export class PokerClient {
     if (this.o.themeId && !this.sent.has('theme')) {
       this.sent.add('theme')
       await this.send_({ t: 'room.theme', themeId: this.o.themeId })
+    }
+    const v = this.o.velocity
+    if (v && (v.pointsPerDay !== DEFAULT_VELOCITY.pointsPerDay || !v.enabled) && !this.sent.has('velocity')) {
+      this.sent.add('velocity')
+      await this.send_({ t: 'room.velocity.set', pointsPerDay: v.pointsPerDay, enabled: v.enabled })
     }
     if (!this.sent.has('round')) {
       this.sent.add('round')
@@ -906,6 +923,7 @@ export class PokerClient {
       jiraSite: poker?.jiraSite ?? null,
       estimateField: poker?.estimateField ?? null,
       themeId: poker?.themeId ?? null,
+      velocity: poker?.velocity ?? DEFAULT_VELOCITY,
       deck: poker?.deck ?? [],
       look: poker?.look ?? 'plain',
       deckName: poker?.deckName ?? null,

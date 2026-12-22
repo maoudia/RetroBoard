@@ -10,6 +10,7 @@
 import { isSealKey, KEY_RE } from '../access/keyring'
 import { LIMITS } from '../shared/limits'
 import { isSealed } from '../voting/sealed'
+import { DEFAULT_VELOCITY, isPointsPerDay, type Velocity } from './velocity'
 
 /** Voters per room (ADR-0042, finding 3): the 21st seat is an observer. The relay allows 30 connections, observers share the other 10. */
 export const VOTER_CAP = 20
@@ -78,6 +79,8 @@ export type PokerCommand =
   | { readonly t: 'deck.style'; readonly look: DeckLook; readonly name?: string }
   /** The room's theme, imposed on every seat like a board's (change poker-in-retroboard, S2). */
   | { readonly t: 'room.theme'; readonly themeId: string }
+  /** The team's velocity in points per workday and its switch, one conversion for the whole room (change poker-team-velocity). */
+  | { readonly t: 'room.velocity.set'; readonly pointsPerDay: number; readonly enabled: boolean }
   | { readonly t: 'story.select'; readonly id: string }
   | { readonly t: 'story.edit'; readonly id: string; readonly title: string; readonly key?: string }
   | { readonly t: 'story.remove'; readonly id: string }
@@ -112,6 +115,7 @@ export const POKER_PRIVILEGED: ReadonlySet<PokerCommandType> = new Set<PokerComm
   'settings.update',
   'deck.style',
   'room.theme',
+  'room.velocity.set',
   'round.start',
   'round.reveal',
   'estimate.decide',
@@ -182,6 +186,8 @@ export interface PokerState {
   readonly deckName: string | null
   /** The room's theme id, or null for the default theme. */
   readonly themeId: string | null
+  /** Points per workday and its switch: on at 1 by default. */
+  readonly velocity: Velocity
   readonly autoReveal: boolean
   /** Seconds a new round lasts before the reveal, or 0 (task 3.3). */
   readonly countdown: number
@@ -206,6 +212,7 @@ export const emptyPoker = (): PokerState => ({
   look: 'plain',
   deckName: null,
   themeId: null,
+  velocity: DEFAULT_VELOCITY,
   autoReveal: false,
   countdown: 0,
   quick: false,
@@ -397,6 +404,10 @@ export function reducePoker(s: PokerState, cmd: PokerCommand, actor: PokerActor)
     }
     case 'room.theme':
       return typeof cmd.themeId === 'string' && THEME_ID_RE.test(cmd.themeId) ? yes({ ...s, themeId: cmd.themeId }) : no
+    case 'room.velocity.set':
+      return isPointsPerDay(cmd.pointsPerDay) && typeof cmd.enabled === 'boolean'
+        ? yes({ ...s, velocity: { pointsPerDay: cmd.pointsPerDay, enabled: cmd.enabled } })
+        : no
     case 'settings.update': {
       if (cmd.deck !== undefined && !isValidDeck(cmd.deck)) return no
       if (cmd.autoReveal !== undefined && typeof cmd.autoReveal !== 'boolean') return no

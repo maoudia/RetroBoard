@@ -23,8 +23,9 @@ describe('guide pictures', () => {
   // 2026-12-18: 3.8 -> 3.9 MB (3.85 measured): the pictures were retaken with the new brand mark in the bar, and the poker room step shows today's room.
   // 2026-12-19: 3.9 -> 4.2 MB (4.19 measured) for the four steps of the estimation chapter, in both languages and both variants (sixteen pictures).
   // 2026-12-19: 4.2 -> 4.4 MB (4.38 measured) for the invite and library steps of the poker chapter (eight pictures).
-  it('weigh 4.4 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
-    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(4.4 * 1024 * 1024)
+  // 2026-12-22: 4.4 -> 4.5 MB (4.46 measured) for the velocity step of the poker chapter (four pictures).
+  it('weigh 4.5 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
+    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(4.5 * 1024 * 1024)
   })
 })
 

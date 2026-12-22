@@ -672,7 +672,7 @@ describe('poker room events (ADR-0042)', () => {
       'room.theme',
     ])
       expect(POKER_COMMAND_TAGS.has(t), t).toBe(true)
-    expect(POKER_COMMAND_TAGS.size).toBe(14)
+    expect(POKER_COMMAND_TAGS.size).toBe(15)
     expect(
       parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 'tee', name: 'Shirts' } })),
     ).toMatchObject({ kind: 'known' })
@@ -681,6 +681,10 @@ describe('poker room events (ADR-0042)', () => {
       kind: 'known',
     })
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'room.theme' } }))).toBeNull()
+    expect(
+      parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'room.velocity.set', pointsPerDay: 1.7, enabled: true } })),
+    ).toMatchObject({ kind: 'known' })
+    expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'room.velocity.set', enabled: true } }))).toBeNull()
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'deck.style', look: 5 } }))).toBeNull()
     expect(parseEventOrUnknown(signed({ t: 'poker', cmd: { t: 'round.reveal' } }))).toBeNull()
   })

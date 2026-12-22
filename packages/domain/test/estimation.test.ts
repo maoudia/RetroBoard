@@ -3,6 +3,7 @@ import {
   type Command,
   COUNTDOWN_MAX,
   DEFAULT_DECK,
+  DEFAULT_VELOCITY,
   emptyLedger,
   ESTIMATE_FIELD_MAX,
   isJiraSite,
@@ -1037,6 +1038,31 @@ describe('the look of a deck (change poker-deck-studio, S10)', () => {
     ])
       expect(foldEvent(room(), style(FAC, cmd)).ok, JSON.stringify(cmd)).toBe(false)
     expect(state(play([style(FAC, { look: 'tee', name: 'x'.repeat(24) })])).deckName).toHaveLength(24)
+  })
+})
+
+describe('the velocity of a room (change poker-team-velocity)', () => {
+  const velocity = (author: string, pointsPerDay: unknown, enabled: unknown = true) =>
+    poker(author, { t: 'room.velocity.set', pointsPerDay, enabled } as PokerCommand)
+
+  it('is on at 1 point per workday until the moderator sets it; the last write wins', () => {
+    expect(emptyPoker().velocity).toEqual(DEFAULT_VELOCITY)
+    expect(state(play([velocity(FAC, 1.7), velocity(FAC, 2, false)])).velocity).toEqual({
+      pointsPerDay: 2,
+      enabled: false,
+    })
+  })
+
+  it('is the moderator alone, even when everyone moderates', () => {
+    const l = play([join(ALICE), poker(FAC, { t: 'settings.update', everyone: true })])
+    expect(foldEvent(l, velocity(ALICE, 2))).toMatchObject({ ok: false, reason: 'not-facilitator' })
+  })
+
+  it('refuses a number out of 0.1 to 50 or with more than one decimal, and a switch that is no boolean', () => {
+    for (const n of [0, 0.05, 50.1, 1.25, -1, NaN, Infinity, '2', null])
+      expect(foldEvent(room(), velocity(FAC, n)).ok, String(n)).toBe(false)
+    expect(foldEvent(room(), velocity(FAC, 2, 'yes')).ok).toBe(false)
+    for (const n of [0.1, 50, 1.7]) expect(foldEvent(room(), velocity(FAC, n)).ok, String(n)).toBe(true)
   })
 })
 
