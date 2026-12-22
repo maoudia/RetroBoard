@@ -24,7 +24,7 @@ export const SPECIAL_CARDS: readonly { readonly token: string; readonly id: Spec
 export const isSpecialCard = (card: string): boolean =>
   card === CUP_CARD || card === '\u221e' || SPECIAL_CARDS.some((s) => s.token === card)
 
-export type PresetId = 'fibonacci' | 'modified' | 'tshirt' | 'powers' | 'complexity' | 'time' | 'confidence'
+export type PresetId = 'fibonacci' | 'modified' | 'tshirt' | 'powers' | 'linear' | 'complexity' | 'time' | 'confidence'
 
 export interface DeckDef {
   readonly id: PresetId
@@ -55,8 +55,9 @@ export const PRESETS: readonly DeckDef[] = [
   ),
   family('tshirt', 'tee', ['XS', 'S', 'M', 'L', 'XL', 'XXL'], [INFO_CARD, SPLIT_CARD]),
   family('powers', 'doubles', ['1', '2', '4', '8', '16', '32', '64'], [INFO_CARD, SPLIT_CARD]),
+  family('linear', 'peaks', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], [INFO_CARD, SPLIT_CARD]),
   family('complexity', 'peaks', ['1', '2', '3', '4', '5'], [INFO_CARD, PASS_CARD]),
-  family('time', 'hourglass', ['1h', '2h', '4h', '1d', '2d', '3d', '1w', '2w'], [INFO_CARD, SPLIT_CARD]),
+  family('time', 'hourglass', ['1h', '2h', '4h', '1d', '2d', '3d', '4d', '5d', '1w', '2w'], [INFO_CARD, SPLIT_CARD]),
   family('confidence', 'focus', ['1', '2', '3', '4', '5'], [PASS_CARD]),
 ]
 
@@ -179,9 +180,10 @@ const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL']
 export function proposeDeck(estimates: readonly (string | null)[]): DeckProposal | null {
   const values = [...new Set(estimates.filter((e): e is string => e !== null && e !== ''))]
   if (!values.length) return null
-  // Complexity and confidence are scales of one to five, not estimates a tracker holds: an import never proposes them.
+  // Complexity and confidence are scales of one to five, not estimates a tracker holds, and linear is a superset of the small Fibonacci
+  // values: an import never proposes them.
   const fit = PRESETS.filter(
-    (p) => p.id !== 'complexity' && p.id !== 'confidence' && values.every((v) => p.cards.includes(v)),
+    (p) => !['complexity', 'confidence', 'linear'].includes(p.id) && values.every((v) => p.cards.includes(v)),
   ).sort((a, b) => a.cards.length - b.cards.length)[0]
   if (fit) return { kind: fit.id, cards: fit.cards }
   const sizes = values.every((v) => SIZE_ORDER.includes(v))

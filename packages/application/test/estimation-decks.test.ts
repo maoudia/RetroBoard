@@ -19,12 +19,13 @@ import {
 } from '../src'
 
 describe('preset decks', () => {
-  it('are the seven families of the gallery, in order, each a valid deck with its look', () => {
+  it('are the eight families of the gallery, in order, each a valid deck with its look', () => {
     expect(PRESETS.map((p) => [p.id, p.look])).toEqual([
       ['fibonacci', 'spiral'],
       ['modified', 'cairn'],
       ['tshirt', 'tee'],
       ['powers', 'doubles'],
+      ['linear', 'peaks'],
       ['complexity', 'peaks'],
       ['time', 'hourglass'],
       ['confidence', 'focus'],
@@ -37,7 +38,7 @@ describe('preset decks', () => {
       expect(specialsOf(p.cards)).toEqual(p.specials)
     }
     expect(DEFAULT_PRESET).toBe('fibonacci')
-    expect(presetOfId('time').scale).toEqual(['1h', '2h', '4h', '1d', '2d', '3d', '1w', '2w'])
+    expect(presetOfId('time').scale).toEqual(['1h', '2h', '4h', '1d', '2d', '3d', '4d', '5d', '1w', '2w'])
   })
 
   it('hold the expected cards, and no coffee card', () => {
@@ -59,6 +60,7 @@ describe('preset decks', () => {
     expect(presetCards('modified')).toEqual(['0', '½', '1', '2', '3', '5', '8', '13', '20', '40', '100', '?', '~split'])
     expect(presetCards('tshirt')).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL', '?', '~split'])
     expect(presetCards('powers')).toEqual(['1', '2', '4', '8', '16', '32', '64', '?', '~split'])
+    expect(presetCards('linear')).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '?', '~split'])
     expect(presetCards('complexity')).toEqual(['1', '2', '3', '4', '5', '?', '~pass'])
     expect(presetCards('confidence')).toEqual(['1', '2', '3', '4', '5', '~pass'])
     for (const p of PRESETS) expect(p.cards).not.toContain(CUP_CARD)
@@ -124,6 +126,7 @@ describe('the card the plus tile proposes', () => {
       ['modified', ['?', '~split']],
       ['tshirt', ['?', '~split']],
       ['powers', ['?', '~split']],
+      ['linear', ['?', '~split']],
       ['complexity', ['?', '~pass']],
       ['time', ['?', '~split']],
       ['confidence', ['~pass']],

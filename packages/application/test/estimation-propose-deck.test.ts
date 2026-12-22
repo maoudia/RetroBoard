@@ -16,6 +16,11 @@ describe('proposeDeck', () => {
     expect(proposeDeck(['13', '13', null, '5'])).toEqual({ kind: 'fibonacci', cards: presetCards('fibonacci') })
   })
 
+  it('never proposes the linear deck, small values stay Fibonacci', () => {
+    expect(proposeDeck(['1', '2', '3'])?.kind).toBe('fibonacci')
+    expect(proposeDeck(['6', '7'])?.kind).toBe('custom')
+  })
+
   it('ignores empty values and prefers the smallest of several presets', () => {
     expect(proposeDeck(['', '3'])).toEqual({ kind: 'fibonacci', cards: presetCards('fibonacci') })
     expect(proposeDeck(['1', '2'])).toEqual({ kind: 'powers', cards: presetCards('powers') })
