@@ -38,6 +38,13 @@ defineProps<{ toolsLabel: string }>()
   display: flex;
   align-items: center;
   gap: 0.1rem;
+  /* Longer labels (a language, the pseudo-locale) slide sideways inside the bar instead of widening the page. */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tools::-webkit-scrollbar {
+  display: none;
 }
 .tools > *,
 .tools :deep(.icon-btn) {
