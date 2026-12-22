@@ -464,13 +464,26 @@ watch(
   },
   { immediate: true },
 )
+// Scroll timers die with the page: one that fires after unmount reads `document` of a torn-down environment.
+const scrollTimers = new Set<ReturnType<typeof setTimeout>>()
+function later(fn: () => void, ms: number) {
+  const id = setTimeout(() => {
+    scrollTimers.delete(id)
+    fn()
+  }, ms)
+  scrollTimers.add(id)
+}
+onBeforeUnmount(() => {
+  scrollTimers.forEach(clearTimeout)
+  scrollTimers.clear()
+})
 // A new column turn brings the open column into view (change ux-irritants-wave-3).
 watch(
   () => board.snapshot?.turn,
   async (turn) => {
     if (!turn) return
     await nextTick()
-    setTimeout(
+    later(
       () =>
         document
           .querySelector(`[data-testid="column-${turn}"]`)
@@ -490,7 +503,7 @@ watch(
         ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
     // The accordion animates widths: the column moves while it grows, so aiming now sweeps past the next column and comes back.
     // Aim once, when the widths have settled (changes ux-irritants-wave-3 and toast-notifications-v2).
-    if (ui.focusStyle === 'accordion') setTimeout(go, 450)
+    if (ui.focusStyle === 'accordion') later(go, 450)
     else go()
   },
 )
