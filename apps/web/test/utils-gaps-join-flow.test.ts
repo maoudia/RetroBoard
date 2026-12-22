@@ -105,6 +105,8 @@ describe('joiner, without a hybrid key', () => {
   it('sends no knock when the join was cancelled before the commitment was ready', async () => {
     let release: () => void = () => {}
     gate.commit = new Promise<void>((resolve) => (release = resolve))
+    // No hybrid key: the commitment is then only the gated one, not a real async digest that could outlast the test.
+    gate.noHybrid = true
     const { r, joiner } = setup()
     const result = joiner.join('RB-7KQ2M9', 'Bob')
     await vi.waitFor(() => expect(r.handlers()).toBeDefined())
@@ -112,7 +114,7 @@ describe('joiner, without a hybrid key', () => {
     joiner.cancel()
     release()
     expect(await result).toBeNull()
-    for (let i = 0; i < 10; i++) await Promise.resolve()
+    for (let i = 0; i < 50; i++) await Promise.resolve()
     expect(r.sent.some((m) => m.t === 'knock2')).toBe(false)
   })
 })
