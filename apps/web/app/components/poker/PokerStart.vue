@@ -108,7 +108,6 @@ watch(protect, (on) => {
 const { $ports } = useNuxtApp()
 /** The room's theme: the picker previews it here, it is written into the room by the moderator (task 1.3). It starts from the theme this device shows (its default or the season's). */
 const theme = useThemeStore()
-const themeOpen = ref(false)
 const settings = useSettingsStore()
 const { t } = useT()
 /** "Everyone moderates" (advanced): off by default for a room. */
@@ -196,18 +195,19 @@ async function start() {
         />
       </section>
 
-      <div class="theme" data-testid="poker-theme">
-        <button
-          type="button"
-          class="btn"
-          :aria-expanded="themeOpen"
-          data-testid="poker-theme-toggle"
-          @click="themeOpen = !themeOpen"
-        >
-          <Icon name="lucide:palette" /> {{ pt('poker.theme.title') }}
-        </button>
-        <ThemePicker v-if="themeOpen" :model-value="theme.themeId" @update:model-value="theme.use($event, false)" />
-      </div>
+      <section class="theme" data-testid="poker-theme">
+        <h3>{{ pt('poker.theme.title') }}</h3>
+        <ThemePicker :model-value="theme.themeId" @update:model-value="theme.use($event, false)" />
+        <ToggleSwitch
+          v-if="settings.s.uiMode === 'advanced'"
+          plain
+          :label="t('setup.ambient')"
+          :hint="t('setup.ambient.hint')"
+          :model-value="settings.s.ambient"
+          data-testid="setup-ambient"
+          @update:model-value="(on: boolean) => settings.patch({ ambient: on })"
+        />
+      </section>
 
       <ToggleSwitch
         :model-value="plain"
@@ -257,7 +257,10 @@ async function start() {
 .theme {
   display: grid;
   gap: var(--sp-3);
-  justify-items: start;
+}
+.theme h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
 }
 h1 {
   margin: 0;

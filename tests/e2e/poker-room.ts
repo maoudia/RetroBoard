@@ -7,8 +7,16 @@ export const participantLink = (page: Page) =>
   page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
 
 /** The first person creates the room (the Fibonacci deck, or `start` to prepare the start page first); the others join by the link. */
-export async function room(browser: Browser, names: readonly string[], start?: (page: Page) => Promise<void>) {
+export async function room(
+  browser: Browser,
+  names: readonly string[],
+  start?: (page: Page) => Promise<void>,
+  /** Device settings every seat starts with (the UI mode, the variant). */ settings?: Record<string, unknown>,
+) {
   const contexts: BrowserContext[] = await Promise.all(names.map(() => browser.newContext(test.info().project.use)))
+  if (settings)
+    for (const c of contexts)
+      await c.addInitScript((s) => localStorage.setItem('retroboard:settings', JSON.stringify(s)), settings)
   const pages = await Promise.all(contexts.map((c) => c.newPage()))
   const errors: string[] = []
   for (const p of pages) {

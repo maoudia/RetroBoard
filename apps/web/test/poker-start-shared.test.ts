@@ -22,6 +22,12 @@ describe('the start page and the gallery use the shared parts (change poker-deck
     expect(start).toMatch(/class="card deck-panel"/)
     expect(start).toMatch(/<ToggleSwitch[^>]*poker-plain/)
   })
+  it("the theme section is the board's: the shared picker shown inline, with the ambient choice in advanced mode (change poker-theme-live-apply)", () => {
+    const start = source('PokerStart.vue')
+    expect(start).toMatch(/<ThemePicker :model-value="theme.themeId"/)
+    expect(start).not.toMatch(/poker-theme-toggle|themeOpen/)
+    expect(start).toMatch(/uiMode === 'advanced'"\s+plain\s+:label="t\('setup.ambient'\)/)
+  })
 })
 
 describe('no field is typed with commas (change poker-deck-studio, 3.5)', () => {
