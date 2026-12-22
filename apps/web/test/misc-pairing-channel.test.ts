@@ -233,7 +233,8 @@ describe('pairing channel over the relay', () => {
     ch.send({ t: 'fail' })
     ch.close()
     await vi.advanceTimersByTimeAsync(600)
-    await settle()
+    // The goodbye is sealed asynchronously: wait for it to reach the socket (bounded by the test timeout), whatever the load.
+    while (FakeWS.all[0]!.sent.length < 2) await new Promise((r) => setImmediate(r))
     expect(FakeWS.all[0]!.sent.length).toBe(2)
     ch.send(hello)
     await vi.advanceTimersByTimeAsync(20_000)
