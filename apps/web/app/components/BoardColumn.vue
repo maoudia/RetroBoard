@@ -42,7 +42,7 @@ const display = computed(() => {
 })
 function startResize(e: PointerEvent) {
   const grip = e.currentTarget as HTMLElement
-  const start = colEl.value?.getBoundingClientRect().width ?? 340
+  const start = colEl.value!.getBoundingClientRect().width
   const x0 = e.clientX
   grip.setPointerCapture(e.pointerId)
   const move = (ev: PointerEvent) => {
@@ -60,7 +60,7 @@ function startResize(e: PointerEvent) {
 function resizeKey(e: KeyboardEvent) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
   e.preventDefault()
-  const now = customW.value ?? colEl.value?.getBoundingClientRect().width ?? 340
+  const now = customW.value ?? colEl.value!.getBoundingClientRect().width
   ui.setColumnWidth(board.roomId, props.column.id, now + (e.key === 'ArrowRight' ? 32 : -32))
 }
 onMounted(() => {
