@@ -27,6 +27,10 @@ class FakeWS {
 const code = 'RB-ABCDEF'
 const knock: JoinMsg = { t: 'knock2', n: 'nonce', c: 'commit', name: 'Ada' }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const waitFor = async (fn: () => boolean) => {
+  // Bounded by the test timeout, not by a count of polls: a slow runner must not fail it.
+  for (let i = 0; i < 20_000 && !fn(); i++) await sleep(2)
+}
 
 afterEach(() => {
   vi.useRealTimers()
@@ -68,6 +72,7 @@ describe('join channel', () => {
     ws.onmessage!({ data: JSON.stringify({ t: 'peers', peers: [] }) })
     ws.onmessage!({ data: JSON.stringify({ t: 'eph', env: { ...env, ct: 'AAAAAAAAAAAAAAAAAAAAAAAA' } }) })
     ws.onmessage!({ data: JSON.stringify({ t: 'eph', env }) })
+    await waitFor(() => onMessage.mock.calls.length > 0)
     await sleep(30)
     expect(onOpen).toHaveBeenCalledTimes(1)
     expect(onMessage.mock.calls).toEqual([[knock]])
@@ -98,7 +103,7 @@ describe('join channel', () => {
   it('sends sealed messages on an open socket only', async () => {
     const { channel, ws } = await open()
     channel.send(knock)
-    await sleep(30)
+    await waitFor(() => ws.sent.length > 0)
     expect(JSON.parse(ws.sent[0]!).t).toBe('eph')
     ws.readyState = 0
     channel.send(knock)

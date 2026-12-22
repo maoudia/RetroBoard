@@ -27,7 +27,8 @@ const grant: PairingGrant = { vaultId: 'v'.repeat(20), key: 'k'.repeat(20), kind
 type Handlers = Parameters<OpenPairingChannel>[1]
 
 const until = async (fn: () => boolean) => {
-  for (let i = 0; i < 1_000; i++) {
+  // Bounded by the 30 s test timeout, not by a count of polls: a slow runner must not fail it.
+  for (let i = 0; i < 20_000; i++) {
     if (fn()) return
     await new Promise((r) => setTimeout(r, 2))
   }
@@ -273,7 +274,7 @@ describe('the joiner', () => {
   it('works without an onGrant callback', async () => {
     const { peer } = await paired({ onGrant: undefined })
     await peer.session.send({ k: 'grant', vaultId: 'v', key: 'k', kind: 'onedrive', name: 'n' })
-    await new Promise((r) => setTimeout(r, 30))
+    await until(() => (peer.channel.send as ReturnType<typeof vi.fn>).mock.calls.length > 0)
     expect(peer.channel.send).toHaveBeenCalled()
   })
 

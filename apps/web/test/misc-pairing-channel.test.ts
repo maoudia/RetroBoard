@@ -92,6 +92,11 @@ class FakeRTC {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const waitFor = async (fn: () => boolean) => {
+  // Bounded by the test timeout, not by a count of polls: a slow runner must not fail it.
+  for (let i = 0; i < 20_000 && !fn(); i++) await sleep(2)
+}
+
 const hello: PairingMessage = { t: 'hello', sid: 'sid', share: 'share' }
 const sealed: PairingMessage = { t: 'sealed', seq: 1, box: 'box' }
 
@@ -134,12 +139,12 @@ describe('pairing channel over the relay', () => {
     const b = setup()
     const chA = await a.open()
     const chB = await b.open()
-    await sleep(20)
+    await waitFor(() => a.onOpen.mock.calls.length > 0 && b.onOpen.mock.calls.length > 0)
     expect(a.onOpen).toHaveBeenCalled()
     expect(b.onOpen).toHaveBeenCalled()
     chA.send(hello)
     chA.send({ t: 'confirm', tag: 't' })
-    await sleep(60)
+    await waitFor(() => b.onMessage.mock.calls.length >= 2)
     expect(b.onMessage.mock.calls.map((c) => c[0])).toEqual([hello, { t: 'confirm', tag: 't' }])
     expect(FakeWS.all[0]!.url).toBe(`wss://relay.test/ws2?room=${encodeURIComponent(await pairingRoomId('4821'))}`)
     chA.close()
@@ -164,7 +169,7 @@ describe('pairing channel over the relay', () => {
     const frame = (env: unknown) => JSON.stringify({ t: 'eph', env })
     const other = await setup().open()
     other.send(hello)
-    await sleep(20)
+    await waitFor(() => FakeWS.all[1]!.sent.length > 0)
     const real = JSON.parse(FakeWS.all[1]!.sent[0]!).env
     ws.onmessage!({ data: 'not json' })
     ws.onmessage!({ data: JSON.stringify({ t: 'nope' }) })
@@ -172,6 +177,7 @@ describe('pairing channel over the relay', () => {
     ws.onmessage!({ data: frame({ ...real, ct: 'AAAAA' }) })
     ws.onmessage!({ data: frame({ ...real, ct: `${real.ct.slice(0, -4)}AAAA` }) })
     ws.onerror!()
+    await waitFor(() => a.onMessage.mock.calls.length > 0)
     await sleep(20)
     // only the genuine hello of the other device got through
     expect(a.onMessage.mock.calls).toEqual([[hello]])
@@ -271,7 +277,7 @@ describe('pairing channel direct path', () => {
 
     // before the channel opens, sealed goes through the relay
     ch.send(sealed)
-    await sleep(20)
+    await waitFor(() => FakeWS.all[0]!.sent.length > 0)
     expect(FakeWS.all[0]!.sent).toHaveLength(1)
 
     pc.dc.onopen!()
@@ -280,7 +286,7 @@ describe('pairing channel direct path', () => {
     expect(pc.dc.sent).toEqual([JSON.stringify(sealed)])
     // the handshake stays on the relay
     ch.send(hello)
-    await sleep(20)
+    await waitFor(() => FakeWS.all[0]!.sent.length > 1)
     expect(FakeWS.all[0]!.sent).toHaveLength(2)
 
     // incoming on the data channel
@@ -299,7 +305,7 @@ describe('pairing channel direct path', () => {
     pc.dc.onclose = null
     other.onclose = null
     ch.close()
-    await sleep(600)
+    await waitFor(() => pc.closed)
     expect(pc.closed).toBe(true)
   })
 
@@ -326,7 +332,7 @@ describe('pairing channel direct path', () => {
     const ch = await a.open()
     const send = vi.fn()
     const done = ch.direct!({ type: 'offer', sdp: 'remote' }, send)
-    await sleep(5)
+    await waitFor(() => FakeRTC.instances[0]?.listeners.icegatheringstatechange !== undefined)
     const pc = FakeRTC.instances[0]!
     expect(pc.remote).toEqual({ type: 'offer', sdp: 'remote' })
     // an event that is not the end of gathering changes nothing, the end releases the wait
