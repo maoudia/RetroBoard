@@ -1,10 +1,7 @@
 /** The rectangular table of a poker room (change poker-rectangle-table): which grid cell each seat takes, as a pure function of the count. */
 
 /** The `grid-column` and `grid-row` of a cell of the stage grid (1-based; `span` is the number of columns it takes). */
-export interface Cell {
-  gridColumn: string
-  gridRow: number | string
-}
+export type Cell = { gridColumn: string; gridRow: number | string }
 
 export interface TableLayout {
   /** Seats by place counted from the person's own (0, at the bottom centre), clockwise in join order. */
@@ -43,7 +40,7 @@ export function seatLayout(count: number, phone: boolean): TableLayout {
     const row = (j / cols) | 0
     cells.push(at(spread(j % cols, Math.min(cols, top - row * cols), cols), row + 1))
   }
-  for (let k = 0; k < right; k++) cells.push(at(cols, first + spread(k, right, mid) - 1))
+  for (let k = 0; k < right; k++) cells.push(at(cols, first + k))
   if (beside > 1) cells.push(at(cols, bottom))
   return { cells, cols, felt: { gridRow: `${first} / ${bottom}` } }
 }
