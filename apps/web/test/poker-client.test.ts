@@ -186,7 +186,8 @@ describe('two clients in a post-quantum room (change post-quantum-encryption)', 
     bob.close()
     for (const f of pubFrames(frames))
       for (const e of f.envs as { ct: string }[]) expect(e.ct.length).toBeLessThan(21_846)
-    expect(frames.join('')).not.toMatch(/poker|round|vote|reveal|genesis/)
+    // Ciphertext, ids and keys are long base64url runs that may contain any word by chance: only the plain text of the frames counts.
+    expect(frames.join('').replace(/[A-Za-z0-9_-]{16,}/g, '')).not.toMatch(/poker|round|vote|reveal|genesis/)
   })
 })
 
