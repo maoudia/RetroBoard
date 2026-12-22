@@ -66,8 +66,8 @@ export default defineConfig({
         'apps/web/app/{stores,composables,utils}/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // The estimation, poker and pages folders are fully covered: nothing below 100 is accepted.
         'apps/web/app/{estimation,poker,pages}/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
-        // The components (one slice per pull request): measured on 2026-12-21 under happy-dom with @vue/test-utils. Raise it with every slice.
-        'apps/web/app/components/**': { statements: 0, branches: 0, functions: 0, lines: 0 },
+        // The components are fully covered under happy-dom with @vue/test-utils: a line that cannot be reached is dead code and is removed.
+        'apps/web/app/components/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
       },
     },
   },
