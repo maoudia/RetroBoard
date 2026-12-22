@@ -53,7 +53,7 @@ export default defineConfig({
       include: [
         'apps/relay/src/**',
         'packages/*/src/**/*.ts',
-        'apps/web/app/{stores,composables,utils}/**',
+        'apps/web/app/{stores,composables,utils,estimation,poker,pages}/**',
         'apps/web/app/components/**/*.vue',
       ],
       reporter: ['text-summary', 'json-summary', 'html'],
@@ -65,6 +65,8 @@ export default defineConfig({
         // The web stores, composables and utils (change code-health-for-agents): measured on 2026-12-19 (97.8 / 93.7 / 94.9 / 98.3),
         // set just under it. A ratchet: raise it with every test added, never lower it.
         'apps/web/app/{stores,composables,utils}/**': { statements: 97, branches: 93, functions: 94, lines: 98 },
+        // The estimation, poker and pages folders are fully covered: nothing below 100 is accepted.
+        'apps/web/app/{estimation,poker,pages}/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // The components (one slice per pull request): measured on 2026-12-21 under happy-dom with @vue/test-utils. Raise it with every slice.
         'apps/web/app/components/**': { statements: 0, branches: 0, functions: 0, lines: 0 },
       },

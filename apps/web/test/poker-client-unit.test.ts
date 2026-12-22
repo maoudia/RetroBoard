@@ -114,6 +114,8 @@ describe('the transport callbacks', () => {
     t.h.onStatus('connecting')
     expect(t.views.at(-1)!.status).toBe('connecting')
     t.h.onStatus('waiting')
+    t.h.onStatus('something-else' as never)
+    expect(t.views.at(-1)!.status).toBe('connecting')
     t.h.onLinks({ p2p: true, peers: 2, direct: ['a'] } as never)
     expect(t.views.at(-1)!.links).toEqual({ p2p: true, peers: 2, direct: ['a'] })
     t.h.onLinks({ p2p: false, peers: 1 } as never)
@@ -713,5 +715,32 @@ describe('selecting a story', () => {
     )
     await noSecret.flush()
     expect(noSecret.sent.filter((b) => b.cmd?.t === 'round.start')).toEqual([])
+  })
+})
+
+describe('explaining with the talk mode already on', () => {
+  it('gives the floor without changing the mode again', async () => {
+    const t = await make()
+    const kp = await roundKeyPair(new Uint8Array(32), 'room-u', 'r1')
+    const { sealCard } = await import('@retroboard/crypto')
+    const pub = toBase64Url(kp.publicKey)
+    const ballots = {
+      a: await sealCard(pub, 'room-u', 'a', 0),
+      b: await sealCard(pub, 'room-u', 'b', 2),
+      c: await sealCard(pub, 'room-u', 'c', 2),
+    }
+    const base = (t as unknown as { c: unknown }).c as { ledger: { board: { settings: Record<string, unknown> } } }
+    const ledgerBoard = { ...base.ledger.board, settings: { ...base.ledger.board.settings, talkMode: 'ring' } }
+    t.ledger(
+      { board: ledgerBoard },
+      {
+        seats: [seatOf('a'), seatOf('b'), seatOf('c'), seatOf(t.me(), false)],
+        rounds: [round({ deck: ['1', '2', '3', '5', '8'], pub, ballots, revealKey: toBase64Url(kp.privateKey) })],
+      },
+    )
+    await t.flush()
+    t.sent.length = 0
+    t.c.explain('lowest')
+    expect(t.sent.map((b) => b.cmd?.t)).toEqual(['talk.assign'])
   })
 })
