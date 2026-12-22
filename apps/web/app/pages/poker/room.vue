@@ -149,7 +149,7 @@ function onKey(e: KeyboardEvent) {
   }
   // The board's `n` and `v` (a note, a vote) mean the table's next round and vote again here.
   const act = match ? run[match.id] : undefined
-  if (!act) return pokerStep(resolvePokerShortcut(input, ctx, view.value?.deck ?? []), e)
+  if (!act) return pokerStep(resolvePokerShortcut(input, ctx, view.value!.deck), e)
   e.preventDefault()
   act()
 }
@@ -228,12 +228,10 @@ watch(
 )
 
 async function join() {
-  const who = name.value.trim()
-  if (!who || !ring.value || joined.value) return
   joined.value = true
-  if (ring.value.passcode) {
+  if (ring.value!.passcode) {
     try {
-      passcode.value = await $ports.vault.get(ring.value.roomId)
+      passcode.value = await $ports.vault.get(ring.value!.roomId)
     } catch {
       passcode.value = null
     }
@@ -245,7 +243,6 @@ async function join() {
 let seeded = false
 async function startClient() {
   const who = name.value.trim()
-  if (!ring.value) return
   client?.close()
   const store = (() => {
     try {
@@ -254,13 +251,13 @@ async function startClient() {
       return undefined
     }
   })()
-  const init = readPokerInit(store, ring.value.roomId)
+  const init = readPokerInit(store, ring.value!.roomId)
   const deck = init && isValidDeck(init.deck) ? init.deck : undefined
   const themeId = init?.themeId
   // A family of the gallery brings its look with it.
   const preset = deck ? presetOf(deck) : null
   client = new PokerClient({
-    ring: ring.value,
+    ring: ring.value!,
     name: who,
     profile: identity.identity,
     deck,
@@ -283,11 +280,11 @@ async function startClient() {
         canSteer: v.moderator,
         openFacilitation: v.everyone,
         marks: { played: v.played, estimates: v.stories.filter((x) => x.estimate !== null).length },
-        send: (cmd) => client?.sendCommand(cmd) ?? false,
-        roomId: ring.value?.roomId ?? '',
+        send: (cmd) => client!.sendCommand(cmd),
+        roomId: ring.value!.roomId,
         canManageRoles: v.manageRoles,
-        sendRole: (change, key) => client?.sendRole(change, key) ?? false,
-        sendRename: (key, name) => client?.sendRename(key, name) ?? false,
+        sendRole: (change, key) => client!.sendRole(change, key),
+        sendRename: (key, name) => client!.sendRename(key, name),
       }
       if (v.status === 'live') void listRoom(v)
       if (v.status === 'live' && v.moderator && init?.stories?.length && !seeded) {
@@ -312,7 +309,7 @@ watch(
   (closed) => {
     if (!closed) return
     client?.close()
-    if (ring.value) void useLibraryStore().forget(ring.value.roomId, { deleteLocalCopy: true })
+    void useLibraryStore().forget(ring.value!.roomId, { deleteLocalCopy: true })
   },
 )
 /** The room is listed in the library (a created one on its own), with where it stands; written again when that, or the rounds played, changes. */
@@ -330,7 +327,7 @@ async function listRoom(v: PokerView) {
       }),
       phase: v.phase,
       now: Date.now(),
-      known: ring.value ? library.get(ring.value.roomId) : undefined,
+      known: library.get(ring.value!.roomId),
       saveJoined: useSettingsStore().s.saveJoinedBoards,
     })
     if (entry) await library.save(entry)
@@ -342,7 +339,7 @@ async function listRoom(v: PokerView) {
 async function unlock(code: string) {
   passcode.value = code
   wrongCode.value = false
-  if (ring.value) void $ports.vault.set(ring.value.roomId, code)
+  void $ports.vault.set(ring.value!.roomId, code)
   await startClient()
 }
 
@@ -362,7 +359,7 @@ const say = (line: Say) => pt(line.key, line.params)
 /** What a screen reader hears when the room changes: the voted count, the reveal with its figures, the new round. The shared polite region, once each. */
 const announcer = useLiveAnnouncer()
 watch(view, (now, before) => {
-  const line = now ? announceOf(before, now, say) : null
+  const line = announceOf(before, now!, say)
   if (line) announcer.polite(say(line))
 })
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
@@ -370,7 +367,7 @@ const rise = ref(false)
 const round = computed(() => view.value?.round ?? null)
 /** The estimates the moderator kept, as the board will read them (task 7.3). */
 const estimatesBack = computed(() =>
-  (view.value?.stories ?? []).flatMap((x) =>
+  view.value!.stories.flatMap((x) =>
     x.estimate === null ? [] : [{ title: x.key ? `${x.key} ${x.title}` : x.title, card: x.estimate }],
   ),
 )
@@ -414,14 +411,13 @@ watch(
 )
 onBeforeUnmount(() => clearInterval(ticker))
 const status = computed(() => {
-  const line = view.value ? statusOf(view.value) : null
-  const base = line ? say(line) : ''
+  const base = say(statusOf(view.value!)!)
   return left.value === null
     ? base
     : [base, pt('poker.countdown.left', { clock: clockOf(left.value) })].filter(Boolean).join(' · ')
 })
 const hint = computed(() => {
-  const line = view.value ? hintOf(view.value, say) : null
+  const line = hintOf(view.value!, say)
   return line ? say(line) : ''
 })
 const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
@@ -431,8 +427,8 @@ watch(dock, (d) => {
 // The reveal chime is the shared setting, off by default; the favicon dot says it too while the tab is hidden (6.4).
 watch(
   () => round.value?.revealed,
-  (now, was) => {
-    if (!now || was) return
+  (now) => {
+    if (!now) return
     if (useSettingsStore().s.sound) chime()
     raiseAttention([{ category: 'callback', at: Date.now() }])
   },
@@ -440,8 +436,8 @@ watch(
 // A round opened and I have not voted: only a voter, the first time the round is seen.
 watch(
   () => round.value?.n,
-  (n, was) => {
-    if (n === undefined || n === was || round.value?.revealed || !view.value?.voter || view.value.mine !== null) return
+  (n) => {
+    if (n === undefined || round.value?.revealed || !view.value?.voter || view.value.mine !== null) return
     raiseAttention([{ category: 'voting', at: Date.now() }])
   },
 )
@@ -477,10 +473,10 @@ onBeforeUnmount(() => {
   delete document.documentElement.dataset.presenter
 })
 /** After the reveal the filled button is the likely next step: Next round when the room agrees, Vote again when it does not (K9). */
-const primary = computed(() => primaryOf(view.value?.verdict ?? null, view.value?.special ?? null))
+const primary = computed(() => primaryOf(view.value!.verdict, view.value!.special))
 /** The list has a story after the selected one: the moderator's next step is that story. */
 const hasNextStory = computed(() => {
-  const list = view.value?.stories ?? []
+  const list = view.value!.stories
   const at = list.findIndex((x) => x.current)
   return at !== -1 && at < list.length - 1
 })
@@ -492,15 +488,14 @@ const storyLink = computed(() => {
 /** Nobody has played a card yet: the deck an import proposes is switched on by default. */
 const fresh = computed(() => (view.value?.round?.voted ?? 0) === 0 && (view.value?.round?.n ?? 1) <= 1)
 function importJira(request: ImportRequest) {
-  if (!client) return
   const { site, field, deck } = request
   if (site !== undefined || field !== undefined || deck)
-    client.setJira({
+    client!.setJira({
       ...(site !== undefined ? { jiraSite: site } : {}),
       ...(field !== undefined ? { estimateField: field } : {}),
       ...(deck ? { deck } : {}),
     })
-  client.importIssues(planStories(request.plan, () => client!.newStoryId()))
+  client!.importIssues(planStories(request.plan, () => client!.newStoryId()))
   importOpen.value = false
   storiesOpen.value = true
 }
