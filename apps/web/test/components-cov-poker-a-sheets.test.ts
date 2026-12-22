@@ -8,6 +8,11 @@ await nuxtEnv()
 const PokerRoles = (await import('../app/components/poker/PokerRoles.vue')).default
 const PokerSummary = (await import('../app/components/poker/PokerSummary.vue')).default
 
+const VelocityField = {
+  props: ['modelValue', 'numeric'],
+  emits: ['update:modelValue'],
+  template: '<button class="velocity" @click="$emit(\'update:modelValue\', { pointsPerDay: 2, enabled: true })" />',
+}
 const Icon = { props: ['name'], template: '<i :data-icon="name" />' }
 const BaseDialog = {
   props: ['open', 'title'],
@@ -46,12 +51,20 @@ describe('PokerRoles', () => {
     autoReveal: false,
     countdown: 0,
     quick: false,
+    velocity: { pointsPerDay: 1, enabled: true },
+    numeric: true,
   }
   const mountRoles = (props: Record<string, unknown> = {}) =>
     mount(PokerRoles, {
       props: { ...base, ...props },
-      global: { stubs: { BaseDialog, Icon, ToggleSwitch, ThemePicker } },
+      global: { stubs: { BaseDialog, Icon, ToggleSwitch, ThemePicker, VelocityField } },
     })
+
+  it('forwards the velocity of the team field', async () => {
+    const w = mountRoles()
+    await w.get('.velocity').trigger('click')
+    expect(w.emitted('velocity')![0]).toEqual([{ pointsPerDay: 2, enabled: true }])
+  })
 
   it('emits the theme, the everyone switch and the rhythm settings', async () => {
     const w = mountRoles()

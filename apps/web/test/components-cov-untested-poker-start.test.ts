@@ -16,6 +16,7 @@ const team = reactive({
   ensureTeam: vi.fn(() => ({ id: 't1' })),
   assign: vi.fn(),
   remember: vi.fn(),
+  update: vi.fn((f: (w: { teams: unknown[] }) => unknown) => f({ teams: [] })),
 })
 const settings = reactive({ s: { uiMode: 'advanced', ambient: false } as Record<string, unknown>, patch: vi.fn() })
 const theme = reactive({ themeId: 'paper', use: vi.fn() })
@@ -126,7 +127,19 @@ const Picker = defineComponent({
     () =>
       h('button', { class: 'theme-pick', onClick: () => emit('update:modelValue', 'ocean') }),
 })
+const Velocity = defineComponent({
+  name: 'VelocityField',
+  emits: ['update:modelValue'],
+  setup:
+    (_p, { emit }) =>
+    () =>
+      h('button', {
+        class: 'velocity',
+        onClick: () => emit('update:modelValue', { pointsPerDay: 1.7, enabled: true }),
+      }),
+})
 const stubs = {
+  VelocityField: Velocity,
   DeckGallery: Gallery,
   DeckBuilder: Builder,
   DeckSheet: Sheet,
@@ -267,4 +280,13 @@ it('offers the advanced switches only in advanced mode and writes the choices in
   const s = mnt()
   expect(s.find('[data-testid="poker-start-everyone"]').exists()).toBe(false)
   expect(s.find('[data-testid="setup-ambient"]').exists()).toBe(false)
+})
+
+it('hands the velocity of the field to the room and remembers it for the team', async () => {
+  const w = mnt()
+  await w.get('.velocity').trigger('click')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(init(roomOf().id).velocity).toEqual({ pointsPerDay: 1.7, enabled: true })
+  expect(team.update).toHaveBeenCalled()
 })

@@ -189,3 +189,19 @@ describe('PokerResults estimate', () => {
     expect(show({ unreadable: 2 }).find('[data-testid="poker-unreadable"]').exists()).toBe(true)
   })
 })
+
+describe('PokerResults workdays (change poker-team-velocity)', () => {
+  const v = { pointsPerDay: 2, enabled: true }
+  const days = (w: ReturnType<typeof show>) => w.find('[data-testid="poker-days"]')
+
+  it('shows the suggestion in workdays, and the kept card once decided', () => {
+    expect(days(show({ velocity: v })).text()).toBe('~2.5 j à 2 pts/j')
+    expect(days(show({ velocity: v, decided: '3' })).exists()).toBe(true)
+  })
+
+  it('shows nothing without a velocity, for a special round, or for a card with no number', () => {
+    expect(days(show()).exists()).toBe(false)
+    expect(days(show({ velocity: v, special: 'split' })).exists()).toBe(false)
+    expect(days(show({ velocity: v, decided: 'M' })).exists()).toBe(false)
+  })
+})

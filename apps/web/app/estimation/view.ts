@@ -13,7 +13,7 @@ import {
   specialVerdict,
   SPECIAL_CARDS,
 } from '@retroboard/application'
-import type { Ledger, Round, Snapshot } from '@retroboard/domain'
+import { DEFAULT_VELOCITY, type Ledger, type Round, type Snapshot } from '@retroboard/domain'
 import { seatNames } from '~/poker/people'
 import type { PokerView, RoundView, SeatView, SpecialPlay } from '~/poker/client'
 import { peerHue } from '~/utils/avatar'
@@ -155,6 +155,7 @@ export function estimationView(i: EstimationInput): EstimationView {
     jiraSite: null,
     estimateField: null,
     themeId: null,
+    velocity: DEFAULT_VELOCITY,
     deck: poker.deck,
     look: poker.look,
     deckName: poker.deckName,

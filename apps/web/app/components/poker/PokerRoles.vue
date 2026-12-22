@@ -2,6 +2,8 @@
 // The roles sheet of a poker room (change scrum-poker, task 2.2): the moderator passes the role on, or lets everyone moderate. Only the moderator sees its button.
 import type { SeatView } from '~/poker/client'
 import { COUNTDOWN_CHOICES } from '@retroboard/application'
+import type { Velocity } from '@retroboard/domain'
+import VelocityField from '~/components/poker/VelocityField.vue'
 import { pt } from '~/poker/strings'
 
 import { ref } from 'vue'
@@ -13,6 +15,9 @@ defineProps<{
   autoReveal: boolean
   countdown: number
   quick: boolean
+  velocity: Velocity
+  /** The deck is numeric: the velocity has something to convert. */
+  numeric: boolean
 }>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
@@ -22,6 +27,7 @@ const emit = defineEmits<{
   everyone: [value: boolean]
   deck: []
   theme: [id: string]
+  velocity: [value: Velocity]
   rhythm: [value: { autoReveal?: boolean; countdown?: number; quick?: boolean }]
 }>()
 const renaming = ref<Record<string, string>>({})
@@ -74,6 +80,7 @@ const renaming = ref<Record<string, string>>({})
       />
       <p class="hint">{{ pt('poker.rhythm.quickHint') }}</p>
     </fieldset>
+    <VelocityField :model-value="velocity" :numeric="numeric" @update:model-value="emit('velocity', $event)" />
     <ul v-if="seats.length" class="pass" data-testid="poker-pass-list">
       <li v-for="seat in seats" :key="seat.key">
         <button

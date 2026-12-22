@@ -300,7 +300,10 @@ describe('the catalogue of the design system', () => {
     w.findComponent({ name: 'Segmented' }).vm.$emit('update:modelValue', 'b')
     w.findComponent({ name: 'Select' }).vm.$emit('update:modelValue', 'en')
     w.findComponent({ name: 'Menu' }).vm.$emit('select', 'edit')
-    await w.findAll('button').find((b) => b.text() === 'About')!.trigger('click')
+    await w
+      .findAll('button')
+      .find((b) => b.text() === 'About')!
+      .trigger('click')
     await flushPromises()
     expect(w.text()).toContain('edit')
     expect(document.body.textContent).toContain('A short explanation')

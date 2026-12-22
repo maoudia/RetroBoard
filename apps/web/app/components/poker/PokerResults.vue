@@ -2,6 +2,7 @@
 // The results of a revealed round (change poker-design-v2, K7): the average and the median as two large numbers, the consensus meter with its
 // words, the distribution, the outliers as lines with an icon and words, and the suggested card, an action for the moderator ("Use 5").
 // Every figure is a word and a number: nothing is told by colour alone, and no number appears twice.
+import { pointsToDays } from '~/poker/velocity'
 import type { ConsensusLevel, Outliers, RoundDigest, SpecialVerdict, Statistics } from '@retroboard/application'
 import type { BarRow } from '~/components/ChartBars.vue'
 import ExplainAsk from '~/components/poker/ExplainAsk.vue'
@@ -23,6 +24,8 @@ const props = defineProps<{
   moderator: boolean
   /** The revealed rounds before this one on the same item, oldest first. */
   history?: readonly RoundDigest[]
+  /** The room's velocity while the deck is numeric; absent when there is nothing to convert (change poker-team-velocity). */
+  velocity?: Parameters<typeof pointsToDays>[1]
 }>()
 const emit = defineEmits<{ use: [card: string]; explain: [kind: 'highest' | 'lowest'] }>()
 
@@ -50,6 +53,12 @@ const said = (card: string, votes: number) =>
 const median = computed(() =>
   props.stats.median !== null ? figure(props.stats.median) : props.stats.ordinal ? props.stats.suggestion : null,
 )
+/** The estimate in workdays (the kept card, else the suggestion), or nothing: velocity off, a deck of words, a special card. */
+const days = computed(() => {
+  const [card, v] = [props.decided ?? suggested.value, props.velocity]
+  const n = card !== null && v ? pointsToDays(card, v) : undefined
+  return n === undefined || !v ? null : pt('poker.velocity.days', { days: n, rate: v.pointsPerDay })
+})
 /** A story to split or already known has no estimate to keep. */
 const suggested = computed(() =>
   props.special === 'split' || props.special === 'known' ? null : props.stats.suggestion,
@@ -145,17 +154,20 @@ const far = computed(
         </li>
       </ul>
     </details>
-    <p v-if="decided !== null" class="estimate" data-testid="poker-estimate">
-      <Icon name="lucide:check" /> {{ pt('poker.results.estimate', { card: decided }) }}
-    </p>
-    <template v-else-if="suggested">
-      <button v-if="moderator" type="button" class="btn use" data-testid="poker-use" @click="emit('use', suggested)">
-        <Icon name="lucide:check" /> {{ pt('poker.results.use', { card: suggested }) }}
-      </button>
-      <p v-else class="muted" data-testid="poker-suggestion">
-        {{ pt('poker.results.suggested', { card: suggested }) }}
+    <div class="verdict">
+      <p v-if="decided !== null" class="estimate" data-testid="poker-estimate">
+        <Icon name="lucide:check" /> {{ pt('poker.results.estimate', { card: decided }) }}
       </p>
-    </template>
+      <template v-else-if="suggested">
+        <button v-if="moderator" type="button" class="btn use" data-testid="poker-use" @click="emit('use', suggested)">
+          <Icon name="lucide:check" /> {{ pt('poker.results.use', { card: suggested }) }}
+        </button>
+        <p v-else class="muted" data-testid="poker-suggestion">
+          {{ pt('poker.results.suggested', { card: suggested }) }}
+        </p>
+      </template>
+      <p v-if="days" class="muted" data-testid="poker-days">{{ days }}</p>
+    </div>
     <p v-if="unreadable > 0" class="muted" role="status" data-testid="poker-unreadable">
       {{ pt('poker.results.unreadable') }}
     </p>
@@ -217,12 +229,16 @@ dd {
 .quiet {
   color: var(--muted);
 }
+.verdict,
 .estimate {
-  margin: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--sp-1);
+}
+.estimate {
+  margin: 0;
   min-block-size: 44px;
   font-size: calc(var(--fs-md) * var(--scale));
   font-weight: 700;
