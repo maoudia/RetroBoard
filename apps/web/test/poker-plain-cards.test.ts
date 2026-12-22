@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nuxtEnv } from './nuxt-env'
 
 const { fresh } = await nuxtEnv()
@@ -37,6 +37,17 @@ describe('the plain-cards setting', () => {
     cards.set(false)
     expect(cards.plain.value).toBe(false)
     expect(usePlainCards().plain.value).toBe(false)
+    ;(globalThis as { __client?: boolean }).__client = false
+  })
+
+  it('leaves the setting alone when it is already on', async () => {
+    vi.resetModules()
+    const again = await import('../app/poker/plain')
+    fresh()
+    ;(globalThis as { __client?: boolean }).__client = true
+    again.usePlainCards().set(true)
+    localStorage.setItem(again.PLAIN_KEY, '1')
+    expect(again.usePlainCards().plain.value).toBe(true)
     ;(globalThis as { __client?: boolean }).__client = false
   })
 })
