@@ -177,9 +177,8 @@ const file =
 
 const markdown = computed(() => {
   if (session.value) return kit.value!.toPokerMarkdown(session.value, pokerLabels)
-  const r = report.value
-  const s = board.snapshot
-  if (!r || !s) return ''
+  const r = report.value! // Read only while the preview is shown, which needs the board.
+  const s = board.snapshot!
   return actionsOnly.value
     ? toPlainText(r, td, o.value)
     : toMarkdown(s, { date: new Date(), labels: exportLabels, estimation: estimated.value })
@@ -210,9 +209,8 @@ const preview = computed(() => {
         return markdown.value
     }
   }
-  const r = report.value
-  const s = board.snapshot
-  if (!r || !s) return ''
+  const r = report.value!
+  const s = board.snapshot!
   switch (dest.value) {
     case 'jira':
       return toActionsCsv(s)
