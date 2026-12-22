@@ -110,6 +110,29 @@ describe('useShortcuts', () => {
     expect(focusId()).toBe('n1')
   })
 
+  it('starts from the first note, rests on an empty column, and scrolls without animation when motion is reduced', async () => {
+    await mount()
+    useSettingsStore().s.motion = 'reduced'
+    press('ArrowDown') // nothing focused: the first note of the first column
+    expect(focusId()).toBe('n1')
+    expect(Element.prototype.scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'auto' })
+    press('3')
+    press('ArrowDown') // an empty column keeps the focus on itself
+    expect(focusId()).toBe('c3')
+  })
+
+  it('does nothing without columns, and zooms a note that is not in a cluster', async () => {
+    await mount()
+    document.querySelector<HTMLElement>('[data-anchor="n2"]')!.focus()
+    board.snapshot = { notes: [{ id: 'n2', columnId: 'c1' }], agenda: null, turn: null }
+    board.columns = [{ id: 'c1', hidden: false }]
+    press('z')
+    expect(useUiStore().zoomNoteId).toBe('n2')
+    document.body.innerHTML = ''
+    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'n', '1']) press(key)
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('writes, publishes, filters and opens the dialogs', async () => {
     await mount()
     const ui = useUiStore()
