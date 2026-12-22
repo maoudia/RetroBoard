@@ -19,12 +19,12 @@ const layout = useLayoutStore()
 const wide = computed(() => layout.cls === 'desktop' || layout.cls === 'wall')
 const sheet = ref(false)
 const say = (line: Say) => pt(line.key, line.params)
-const status = computed(() => (view.value ? (statusOf(view.value) ? say(statusOf(view.value)!) : '') : ''))
+const status = computed(() => (statusOf(view.value!) ? say(statusOf(view.value!)!) : ''))
 const hint = computed(() => {
-  const line = view.value ? hintOf(view.value, say) : null
+  const line = hintOf(view.value!, say)
   return line ? say(line) : ''
 })
-const dock = computed(() => (view.value ? dockOf(view.value) : 'none'))
+const dock = computed(() => dockOf(view.value!))
 /** The facilitator may open the vote when no round is open on the ticket on the table. */
 const canOpen = computed(() => !!view.value?.moderator && !!view.value.item && !view.value.onTable)
 const canReveal = computed(

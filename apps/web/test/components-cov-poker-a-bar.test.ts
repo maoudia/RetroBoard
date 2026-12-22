@@ -105,3 +105,15 @@ describe('PokerBar', () => {
     expect(w.find('.badge').exists()).toBe(false)
   })
 })
+
+it('PokerBar turns presenter mode on and off from its tool', async () => {
+  const ui = useUiStore()
+  ui.presenter = false
+  const w = mount(PokerBar, { props: { title: 'Round 1', status: 'Voting', state: 'voting' }, global: { stubs } })
+  const btn = w.get('[data-testid="btn-presenter"]')
+  await btn.trigger('click')
+  expect(ui.presenter).toBe(true)
+  expect(btn.attributes('aria-pressed')).toBe('true')
+  await btn.trigger('click')
+  expect(ui.presenter).toBe(false)
+})

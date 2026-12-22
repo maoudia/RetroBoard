@@ -9,7 +9,8 @@ const estimation = useEstimationStore()
 const notes = computed(() => board.snapshot?.notes ?? [])
 const rows = computed(() => (estimation.state ? queueRows(estimation.state, notes.value) : []))
 const queued = computed(() => rows.value.filter((r) => r.state === 'queued'))
-const options = computed(() => (estimation.state ? addable(estimation.state, notes.value).slice(0, 50) : []))
+/** Read only inside the section, which needs a state. */
+const options = computed(() => addable(estimation.state!, notes.value).slice(0, 50))
 const facilitator = computed(() => estimation.facilitator)
 const said = ref('')
 const dragged = ref<string | null>(null)
@@ -29,7 +30,7 @@ function move(id: string, to: number) {
   estimation.command({ t: 'queue.move', item: id, to })
   const row = rows.value.find((r) => r.id === id)
   refocus = id
-  said.value = t('estimate.queue.moved', { title: row?.key ?? row?.title ?? '', n: to + 1, total: queued.value.length })
+  said.value = t('estimate.queue.moved', { title: row!.key ?? row!.title, n: to + 1, total: queued.value.length })
 }
 function drop(to: number) {
   if (dragged.value) move(dragged.value, to)

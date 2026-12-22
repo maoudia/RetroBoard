@@ -46,13 +46,11 @@ const plan = computed(() => (result.value ? planImport(result.value.stories, pro
 const proposal = computed(() => (result.value ? deckToPropose(result.value, props.deck) : null))
 const siteOk = computed(() => site.value.trim() === '' || isJiraSite(parseJiraSite(site.value.trim())))
 const canImport = computed(() => !!plan.value && plan.value.added + plan.value.updated > 0 && siteOk.value)
-const shown = computed(() => (plan.value?.rows ?? []).slice(0, PREVIEW_ROWS))
+/** Read only under the preview, so with a plan. */
+const shown = computed(() => plan.value!.rows.slice(0, PREVIEW_ROWS))
 const deckName = computed(() =>
-  proposal.value
-    ? proposal.value.kind === 'custom'
-      ? pt('poker.deck.custom')
-      : pt(`poker.deck.${proposal.value.kind}`)
-    : '',
+  // Read only under the deck toggle, so with a proposal.
+  proposal.value!.kind === 'custom' ? pt('poker.deck.custom') : pt(`poker.deck.${proposal.value!.kind}`),
 )
 
 // The site the room holds, or the one the pasted links name, is offered once; a person's own edit is never overwritten.
@@ -126,7 +124,8 @@ function submit() {
     ...(proposal.value && useDeck.value ? { deck: proposal.value.cards } : {}),
   })
 }
-const label = (s: ImportedStory) => s.title || s.key || ''
+/** A row without a title or a key is not planned (see `titleOf`), so one of the two is there. */
+const label = (s: ImportedStory) => s.title || s.key!
 </script>
 
 <template>

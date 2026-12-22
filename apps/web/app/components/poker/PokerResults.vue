@@ -29,7 +29,7 @@ const emit = defineEmits<{ use: [card: string]; explain: [kind: 'highest' | 'low
 const share = computed(() => Math.round(props.stats.consensus * 100))
 /** The verdict in words (the special cards' own when they carry the round) is the caption of the gauge and its text alternative. */
 const words = computed(() =>
-  props.special ? pt(`poker.verdict.${props.special}`) : pt(`poker.verdict.${props.verdict ?? 'none'}`),
+  props.special ? pt(`poker.verdict.${props.special}`) : pt(`poker.verdict.${props.verdict!}`),
 )
 const shareText = computed(() => pt('poker.results.share', { share: share.value }))
 /** One bar per card played, in deck order; the card leading the count draws in the second colour. */

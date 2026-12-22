@@ -75,8 +75,7 @@ const place = computed(() => live.value ?? settings.s.chatPlace)
 
 let applied = ''
 function put(x: number, y: number) {
-  const el = dockEl.value
-  if (!el) return
+  const el = dockEl.value! // a drag or a settle only runs on a mounted bubble
   const v = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`
   if (v !== applied) {
     applied = v
@@ -142,7 +141,7 @@ function onMove(e: PointerEvent) {
     dragging = true
     clearTimeout(press.timer)
     closeMenu(false)
-    if (dockEl.value) dockEl.value.style.transition = 'none'
+    dockEl.value!.style.transition = 'none'
   }
   const { w, h } = windowSize()
   put(Math.min(Math.max(press.ox + dx, 0), w - 48), Math.min(Math.max(press.oy + dy, 0), h - 48))
@@ -187,7 +186,7 @@ function onContext(e: Event) {
   if (!moving.value) openMenu()
 }
 function onMenuKey(e: KeyboardEvent) {
-  const items = [...(menuEl.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+  const items = [...menuEl.value!.querySelectorAll<HTMLElement>('[role="menuitem"]')]
   const i = items.indexOf(document.activeElement as HTMLElement)
   if (e.key === 'Escape') {
     e.preventDefault()
@@ -226,8 +225,8 @@ function startMove() {
   announcement.value = t('chat.move.help')
   void nextTick(() => buttonEl.value?.focus())
 }
+/** Only called while a move is running. */
 function endMove(commit: boolean) {
-  if (!moving.value) return
   const chosen = live.value
   moving.value = false
   live.value = null
@@ -250,7 +249,7 @@ function onKey(e: KeyboardEvent) {
   if (dir) {
     e.preventDefault()
     e.stopPropagation()
-    const cur = live.value ?? settings.s.chatPlace
+    const cur = live.value! // set when the move started
     const next = cur.mode === 'free' ? stepFree(cur, dir, windowSize(), insets(), keyboard()) : nextPlace(cur, dir)
     live.value = next
     announcement.value = t('chat.move.at', { place: placeName(next) })

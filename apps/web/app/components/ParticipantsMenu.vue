@@ -133,7 +133,7 @@ function role(
             :name="faceName(p)"
             :hue="peerHue(p)"
             :neutral="seen(p).neutral"
-            :persona="p.look === 'name' ? undefined : p.persona"
+            :persona="p.persona"
             :src="p.me && seen(p).icon ? picture : undefined"
             :ring="ringOf(p) && ringOf(p)!.remainingMs / turn!.budgetMs"
             :over="ringOf(p)?.overtime"

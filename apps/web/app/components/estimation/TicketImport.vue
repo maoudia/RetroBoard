@@ -59,10 +59,10 @@ const plan = computed(() =>
     : null,
 )
 const rows = computed(() => {
-  if (!plan.value) return []
+  // Read only with a plan (see the template).
   return [
-    ...plan.value.add.map((text) => ({ text, state: 'new' as const })),
-    ...plan.value.edit.map((e) => ({ text: e.text, state: 'update' as const })),
+    ...plan.value!.add.map((text) => ({ text, state: 'new' as const })),
+    ...plan.value!.edit.map((e) => ({ text: e.text, state: 'update' as const })),
   ].slice(0, PREVIEW_ROWS)
 })
 const total = computed(() => (plan.value ? plan.value.add.length + plan.value.edit.length : 0))

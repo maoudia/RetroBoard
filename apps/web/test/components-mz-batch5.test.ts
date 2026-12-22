@@ -363,6 +363,16 @@ it('ReviewNudge: waiting text, Escape and states that hide it', async () => {
   expect(mount(ReviewNudge, { global: { stubs } }).find('[data-testid=review-nudge]').exists()).toBe(false)
 })
 
+it('ReviewNudge: Escape pressed on the document itself dismisses the card', async () => {
+  ui.dialog = null
+  board.snapshot = { actions: [], agenda: reviewAgenda() }
+  const w = mount(ReviewNudge, { attachTo: document.body, global: { stubs } })
+  expect(w.find('[data-testid=review-nudge]').exists()).toBe(true)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await nextTick()
+  expect(w.find('[data-testid=review-nudge]').exists()).toBe(false)
+})
+
 it('SyncShield runs the one useful action per state and opens the menu on long press', async () => {
   const w = mount(SyncShield, { global: { stubs } })
   await w.get('[data-testid=sync-shield]').trigger('click')

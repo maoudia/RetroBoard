@@ -40,7 +40,7 @@ const choices = computed<DeckChoice[]>(() => {
         },
       ]
 })
-const chosenId = computed(() => (choices.value.find((c) => same(c.cards, props.view.deck)) ?? choices.value[0]!).id)
+const chosenId = computed(() => choices.value.find((c) => same(c.cards, props.view.deck))!.id)
 const round = computed(() => props.view.round)
 /** Cards in: the new deck waits for the next round. Nobody has voted in the open round: it can start again at once. */
 const applies = computed(() =>

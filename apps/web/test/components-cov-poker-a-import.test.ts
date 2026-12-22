@@ -211,6 +211,21 @@ describe('PokerImport column, site and deck', () => {
     expect(used.get('[data-testid="poker-import-deck-use"]').attributes('aria-pressed')).toBe('false')
   })
 
+  it('lets the moderator turn the proposed deck off and on again before importing, and drops it when the text goes', async () => {
+    const w = show({ fresh: true })
+    await typeIn(w, csv('One,DEMO-1,Story,3', 'Two,DEMO-2,Story,5'))
+    const toggle = w.get('[data-testid="poker-import-deck-use"]')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    await go(w).trigger('click')
+    expect(w.emitted('import')?.[0]?.[0]).not.toHaveProperty('deck')
+    await toggle.trigger('click')
+    await go(w).trigger('click')
+    expect(w.emitted('import')?.[1]?.[0]).toHaveProperty('deck')
+    await typeIn(w, '')
+    expect(w.find('[data-testid="poker-import-deck-use"]').exists()).toBe(false)
+  })
+
   it('proposes no deck when the estimates match the deck of the room or there are none', async () => {
     const w = show({ deck: ['1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '?', '☕'] })
     await typeIn(w, csv('One,DEMO-1,Story,'))

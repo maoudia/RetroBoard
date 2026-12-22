@@ -17,8 +17,8 @@ const column = computed(() => board.columns.find((c) => c.id === at.value?.colum
 
 function step(d: 1 | -1) {
   if (!voted.value.length) return
-  const i = ui.walkIndex ?? (d > 0 ? -1 : voted.value.length)
-  ui.walkIndex = Math.min(voted.value.length - 1, Math.max(0, i + d))
+  // Only the start button steps without an index, and always forward.
+  ui.walkIndex = Math.min(voted.value.length - 1, Math.max(0, (ui.walkIndex ?? -1) + d))
 }
 function stop() {
   ui.walkIndex = null
@@ -116,12 +116,12 @@ onBeforeUnmount(() => {
           <Icon name="lucide:chevron-left" />
         </button>
         <span class="muted" role="status">{{
-          t('presenter.walk.pos', { i: (ui.walkIndex ?? 0) + 1, n: voted.length })
+          t('presenter.walk.pos', { i: ui.walkIndex! + 1, n: voted.length })
         }}</span>
         <button
           class="btn"
           type="button"
-          :disabled="(ui.walkIndex ?? 0) >= voted.length - 1"
+          :disabled="ui.walkIndex! >= voted.length - 1"
           :aria-label="t('presenter.walk.next')"
           data-testid="walk-next"
           @click="step(1)"

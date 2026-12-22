@@ -14,8 +14,9 @@ const { push, dismiss: dismissToast } = useToasts()
 
 const TOAST_AFTER_MS = 6000
 const agenda = computed(() => board.snapshot?.agenda ?? null)
-const phase = computed(() => (agendaRunning(agenda.value) ? (agenda.value.phases[agenda.value.current] ?? null) : null))
-const state = computed(() => (board.snapshot ? reviewState(board.snapshot) : 'open'))
+const phase = computed(() => (agendaRunning(agenda.value) ? agenda.value.phases[agenda.value.current]! : null))
+/** Read only with a running phase, so with a snapshot. */
+const state = computed(() => reviewState(board.snapshot!))
 const dismissedKey = computed(() => (phase.value ? `retroboard:review-nudge:${board.roomId}:${phase.value.id}` : ''))
 const dismissed = ref(false)
 watch(
@@ -40,11 +41,8 @@ const canSteer = computed(() => board.access.canSteer)
 /** Whole minutes kept by moving on (only when more than one is left). */
 const keptMin = ref(0)
 function refreshKept() {
-  if (!agendaRunning(agenda.value)) {
-    keptMin.value = 0
-    return
-  }
-  const left = phaseClock(agenda.value, Date.now() + board.skew).remainingMs
+  // Called only while the card is shown, so the agenda is running.
+  const left = phaseClock(agenda.value!, Date.now() + board.skew).remainingMs
   keptMin.value = left > 60_000 ? Math.floor(left / 60_000) : 0
 }
 
@@ -56,7 +54,7 @@ function dismiss() {
   dismissed.value = true
   closeToast()
   try {
-    if (dismissedKey.value) sessionStorage.setItem(dismissedKey.value, '1')
+    sessionStorage.setItem(dismissedKey.value, '1')
   } catch {
     /* memory only */
   }
