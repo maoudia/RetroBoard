@@ -97,3 +97,28 @@ test('the gallery and the deck sheet pass axe in light and dark', async ({ page 
   await page.getByTestId('poker-deck-all').click()
   await noViolation(page, 'sheet')
 })
+
+for (const [deck, cards] of [
+  ['linear', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '?', '~split']],
+  ['time', ['1h', '2h', '4h', '1d', '2d', '3d', '4d', '5d', '1w', '2w', '?', '~split']],
+] as const) {
+  test(`the ${deck} deck chosen from the gallery deals its cards on a phone: every card 44x44 or more, no page scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await page.goto('/new?kind=poker')
+    await page.getByTestId(`poker-deck-${deck}`).check({ force: true })
+    await expect(deckCards(page)).toHaveText(cards)
+    await page.getByTestId('poker-start-action').click()
+    await page.getByTestId('name-input').fill('Ann')
+    await page.getByTestId('name-save').click()
+    await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+    const picks = page.getByTestId('poker-hand').locator('.pick')
+    await expect(picks).toHaveCount(cards.length)
+    for (const box of await Promise.all((await picks.all()).map((p) => p.boundingBox()))) {
+      expect(box!.width).toBeGreaterThanOrEqual(44)
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true)
+  })
+}
