@@ -32,7 +32,7 @@ export function usePhaseEnd() {
   const announcer = useLiveAnnouncer()
   const ended = ref<PhaseEnded | null>(null)
   const wrapUp = ref(false)
-  const phaseName = (kind: PhaseKind | null) => (kind ? t(`agenda.phase.${kind}` as never) : '')
+  const phaseName = (kind: PhaseKind | null) => t(`agenda.phase.${kind!}` as never)
 
   function warn(kind: PhaseKind | null) {
     raiseAttention(attentionFromTimer(['warning'], Date.now()))

@@ -34,3 +34,11 @@ describe('entering the estimation phase', () => {
     expect(entryPlan(agenda(['write', 'close'], 2))).toBeNull()
   })
 })
+
+describe('the phases of a running agenda with an estimate phase', () => {
+  it('carries the policy of a phase that has one', () => {
+    const a = agenda(['write', 'close'], 0)
+    ;(a.phases[0] as { policy?: unknown }).policy = { chat: 'off' }
+    expect(withEstimate(a)[0]).toMatchObject({ kind: 'write', policy: { chat: 'off' } })
+  })
+})
