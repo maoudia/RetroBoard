@@ -32,8 +32,9 @@ const layers = computed<Layer[]>(() => [
 ])
 /** Inner ring as steps (change toast-notifications-v2): one segment per phase, finished ones lit, the running one softer. */
 const segs = computed(() => {
-  const n = props.steps?.count ?? 0
-  if (!n) return []
+  const steps = props.steps
+  if (!steps?.count) return []
+  const n = steps.count
   const r = radii[2]!,
     c = circ(r),
     gap = n > 1 ? 1.6 : 0,
@@ -42,8 +43,8 @@ const segs = computed(() => {
     i,
     dash: `${Math.max(0.5, len)} ${c}`,
     offset: -((i * c) / n),
-    lit: i < (props.steps?.done ?? 0),
-    now: i === props.steps?.current,
+    lit: i < steps.done,
+    now: i === steps.current,
     r,
   }))
 })

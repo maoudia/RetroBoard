@@ -5,18 +5,19 @@ const { t } = useT()
 /** Who else is here (a note being edited or dragged, a column in view). Up to 3 dots, then +n. */
 const props = defineProps<{ peers?: LiveFocus[]; testid: string }>()
 const { isLeadConn } = useLead()
-const shown = computed(() => (props.peers ?? []).slice(0, 3))
-const more = computed(() => Math.max(0, (props.peers?.length ?? 0) - 3))
+const list = computed(() => props.peers ?? [])
+const shown = computed(() => list.value.slice(0, 3))
+const more = computed(() => Math.max(0, list.value.length - 3))
 const label = (p: LiveFocus) => p.name || t('common.anonymous')
 const title = computed(() =>
   t('live.here', {
-    names: (props.peers ?? []).map((p) => label(p) + (p.typing ? ` (${t('live.typing')})` : '')).join(', '),
+    names: list.value.map((p) => label(p) + (p.typing ? ` (${t('live.typing')})` : '')).join(', '),
   }),
 )
 </script>
 
 <template>
-  <span v-if="peers?.length" class="markers" role="img" :aria-label="title" :title="title" :data-testid="testid">
+  <span v-if="list.length" class="markers" role="img" :aria-label="title" :title="title" :data-testid="testid">
     <span
       v-for="p in shown"
       :key="p.conn"

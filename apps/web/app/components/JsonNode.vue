@@ -8,7 +8,7 @@ const entries = computed<[string, unknown][] | null>(() => {
   return v && typeof v === 'object' ? Object.entries(v) : null
 })
 const summary = computed(() =>
-  Array.isArray(props.value) ? `[${entries.value?.length ?? 0}]` : `{${entries.value?.length ?? 0}}`,
+  Array.isArray(props.value) ? `[${props.value.length}]` : `{${Object.keys(props.value as object).length}}`,
 )
 const scalar = computed(() => JSON.stringify(props.value))
 </script>
