@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.105.0](https://github.com/maoudia/RetroBoard/compare/v1.104.0...v1.105.0) (2026-12-22)
+
+
+### Features
+
+* **estimation:** linear 1-10 deck and 4d/5d in the time deck ([d17892b](https://github.com/maoudia/RetroBoard/commit/d17892b5c2b07d0056ad506e4375efb9c8afee96))
+* **web:** share the board's tool icons and words with the poker bar and add Present to the room ([018c820](https://github.com/maoudia/RetroBoard/commit/018c820e22de927a55cef95889aa0b49540ebc75))
+* **web:** show the board's theme picker inline on the poker start page and test live apply in both modes ([3e1b504](https://github.com/maoudia/RetroBoard/commit/3e1b50419e91c85352c08c866f00b571e6db90a7))
+
+
+### Bug Fixes
+
+* **web:** add a mobile visual guard and compact the theme picker on phones ([5f5ff2e](https://github.com/maoudia/RetroBoard/commit/5f5ff2ee4b4cb20f4c805f913df26512d53152f3))
+* **web:** import the shared menu items explicitly so component tests resolve them ([4c7711c](https://github.com/maoudia/RetroBoard/commit/4c7711c2635fc0829153d1e1424059943a6ada1a))
+
+
+### Refactoring
+
+* **web:** drop adapter and mesh branches that no caller can reach, and cover the last ones ([49f22be](https://github.com/maoudia/RetroBoard/commit/49f22be8ec716b0704b8d226521c04470aca47e8))
+* **web:** remove the unreachable fallbacks of four composables ([867917c](https://github.com/maoudia/RetroBoard/commit/867917c91917e4f5e48c82bc9cb318f361ed2986))
+
 ## [1.104.0](https://github.com/maoudia/RetroBoard/compare/v1.103.0...v1.104.0) (2026-12-19)
 
 
