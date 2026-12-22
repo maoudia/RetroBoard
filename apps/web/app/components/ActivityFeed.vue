@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { menuItem } from '~/utils/menu-items'
 import type { ActivityEntry } from '@retroboard/application'
 const { t, locale } = useT()
 const activity = useActivityStore()

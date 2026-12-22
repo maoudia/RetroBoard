@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { menuItem } from '~/utils/menu-items'
 // The bar of every Scrum Poker page (change poker-design-v2): the application's own bar (`AppBar`, the one of a board) with the poker tools in the place
 // the board puts its equivalent: Invite is the first tool, as Share is on a board. A room shows the round with one status line; the start page and the
 // name step show the name of the page. Language, theme, settings, help and guide links are in the profile dialog of the avatar, as everywhere.

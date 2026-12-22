@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { menuItem } from '~/utils/menu-items'
 const { t } = useT()
 const runUndo = useUndo()
 const board = useBoardStore()
