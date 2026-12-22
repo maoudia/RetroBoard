@@ -191,7 +191,7 @@ export class EncryptedRelayTransport extends TransportCommands implements BoardT
       keys
         .filter((k): k is string => !!k)
         .map((k) => roleOf(ledger, k))
-        .sort((a, b) => rank[b] - rank[a])[0] ?? 'participant'
+        .sort((a, b) => rank[b] - rank[a])[0]!
     const describe = (key: string | undefined, fkey?: string) =>
       key ? { key, role: best([key, fkey]), hidden: ledger.hidden.includes(key) } : {}
     // A facilitator-set name wins over the participant's own (and shows even for an anonymous one in the list).

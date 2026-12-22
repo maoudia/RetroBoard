@@ -110,7 +110,6 @@ export class PeerMesh {
     const link = this.links.get(conn)
     if (this.closed || !link?.open || link.held) return false
     link.held = setTimeout(() => {
-      if (this.links.get(link.conn) !== link) return
       this.drop(link.conn)
       this.o.onHoldEnd?.(link.conn)
     }, HOLD_MS)
@@ -228,9 +227,8 @@ export class PeerMesh {
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed' && this.links.get(link.conn) === link) this.fail(link.conn)
     }
-    link.timer = setTimeout(() => {
-      if (!link.open && this.links.get(link.conn) === link) this.fail(link.conn)
-    }, LINK_TIMEOUT_MS)
+    // maybeOpen clears this timer, so it only fires for a link that never opened.
+    link.timer = setTimeout(() => this.fail(link.conn), LINK_TIMEOUT_MS)
     return link
   }
 

@@ -30,7 +30,8 @@ export function openReplicaDb(factory: IDBFactory = indexedDB): Promise<IDBDatab
       db.createObjectStore('rooms', { keyPath: 'room' })
       db.createObjectStore('keys')
     }
-    if (e.oldVersion < 2) db.createObjectStore('vault', { keyPath: 'path' })
+    // The upgrade only runs below VERSION (2), so this store is always the one still missing.
+    db.createObjectStore('vault', { keyPath: 'path' })
   }
   return req(open)
 }

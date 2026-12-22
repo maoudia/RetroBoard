@@ -168,7 +168,7 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
       case 501:
         return new TargetError('unsupported')
       default:
-        return THROTTLED.has(res.status) ? new TargetError('throttled') : new TargetError('unreachable')
+        return new TargetError('unreachable')
     }
   }
 
@@ -246,7 +246,7 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
 
   async function download(path: string): Promise<{ bytes: Uint8Array; etag: string } | null> {
     // The download URL is short-lived: one fresh metadata read when it has expired by the time we use it.
-    for (let round = 1; round <= 2; round++) {
+    for (let round = 1; ; round++) {
       const item = await metadata(path, 'id,size,eTag,@microsoft.graph.downloadUrl')
       if (!item?.eTag) return null
       if ((item.size ?? 0) === 0) return { bytes: new Uint8Array(0), etag: item.eTag }
@@ -260,7 +260,6 @@ export function createGraphTarget(deps: GraphClientDeps): SyncTargetPort {
       if (bytes.length !== item.size) throw new TargetError('unreachable')
       return { bytes, etag: item.eTag }
     }
-    throw new TargetError('unreachable')
   }
 
   // ---- put ----
