@@ -233,7 +233,7 @@ function syncActive() {
   const starts = [...el.querySelectorAll<HTMLElement>('.col')].map((c) => c.offsetLeft - el.offsetLeft)
   let best = 0
   starts.forEach((x, i) => {
-    if (Math.abs(x - el.scrollLeft) < Math.abs((starts[best] ?? 0) - el.scrollLeft)) best = i
+    if (Math.abs(x - el.scrollLeft) < Math.abs(starts[best]! - el.scrollLeft)) best = i
   })
   activeCol.value = Math.max(0, Math.min(visibleCols.value.length - 1, best))
 }
@@ -636,7 +636,7 @@ watch(
 
 // Automatic hand-over: one facilitator tab sends `agenda.advance` when the planned time is over. The command is
 // idempotent (the domain checks phase and clock), so several facilitators sending it converge on the same state.
-const autoTick = ref<ReturnType<typeof setInterval> | null>(null)
+let autoTick: ReturnType<typeof setInterval> | undefined
 function checkAutoAdvance() {
   const a = board.snapshot?.agenda
   if (!a?.chain || a.pausedAt !== null || a.current < 0 || a.current + 1 >= a.phases.length) return
@@ -646,10 +646,10 @@ function checkAutoAdvance() {
   if (phaseClock(a, Date.now()).remainingMs <= 0) board.commands.advanceAgenda(a.current)
 }
 onMounted(() => {
-  autoTick.value = setInterval(checkAutoAdvance, 1000)
+  autoTick = setInterval(checkAutoAdvance, 1000)
 })
 onBeforeUnmount(() => {
-  if (autoTick.value) clearInterval(autoTick.value)
+  clearInterval(autoTick)
 })
 
 // Auto-publish: when the Write phase ends, everyone's drafts are published (if the agenda says so).
@@ -757,7 +757,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
         }}
       </div>
       <div v-else-if="offline && board.ready" class="offline pill" role="status" data-testid="offline">
-        <Icon name="lucide:wifi-off" /> {{ board.ready ? t('board.reconnecting') : t('board.connecting') }}
+        <Icon name="lucide:wifi-off" /> {{ t('board.reconnecting') }}
       </div>
       <div v-if="board.replicaFailing" class="offline pill warn" role="alert" data-testid="replica-failing">
         <Icon name="lucide:hard-drive" /> {{ t('board.replicaFailing') }}
