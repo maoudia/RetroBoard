@@ -52,6 +52,16 @@ interface Inner {
   sendHave(c: string): void
   exportBoardFile(): Promise<string | null>
 }
+/** Moves the clock until the promise settles: a wait on a fake timer must not depend on how fast the real work ran. */
+async function settled<T>(p: Promise<T>): Promise<T> {
+  let done = false
+  void p.then(
+    () => (done = true),
+    () => (done = true),
+  )
+  await world.until(() => done, 60_000)
+  return p
+}
 const inner = (p: Peer) => p.transport as unknown as Inner
 
 /** A facilitator whose device holds a board of EVENTS chat lines, an hour old: it folds them and signs a snapshot. */
@@ -87,7 +97,7 @@ describe('snapshot layer', { timeout: 300_000 }, () => {
     const bob = await joinFromSnapshot('bob')
     const exporting = inner(bob).exportBoardFile()
     await world.run(6_000)
-    const file = await exporting
+    const file = await settled(exporting)
     expect(file).toEqual(expect.any(String))
     await world.run(2_000)
     expect(inner(bob).log.base).toBeNull()
@@ -100,7 +110,7 @@ describe('snapshot layer', { timeout: 300_000 }, () => {
     for (const p of world.peers) if (p !== bob) p.close()
     const exporting = inner(bob).exportBoardFile()
     await world.run(21_000, 200)
-    expect(await exporting).toBeNull()
+    expect(await settled(exporting)).toBeNull()
   })
 
   it('moves a facilitator that holds only the tail once the full log is back, and not without peers', async () => {
@@ -113,7 +123,7 @@ describe('snapshot layer', { timeout: 300_000 }, () => {
     for (const p of world.peers) if (p !== carol) p.close()
     const moving = t.moveToFreshLink(null, ring)
     await world.run(21_000, 200)
-    expect(await moving).toBeNull()
+    expect(await settled(moving)).toBeNull()
   })
 
   it('refuses garbage and resumes from the first snapshot that verifies', async () => {
@@ -335,7 +345,7 @@ describe('snapshot layer', { timeout: 300_000 }, () => {
     const b = inner(bob)
     const filling = b.fillLog()
     await world.run(6_000)
-    expect(await filling).toBe(true)
+    expect(await settled(filling)).toBe(true)
     b.startFull()
     expect(b.rebuilt).toBeNull()
   })
