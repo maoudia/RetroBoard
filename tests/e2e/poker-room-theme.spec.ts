@@ -11,7 +11,6 @@ const bg = (page: import('@playwright/test').Page) =>
 
 test('the moderator chooses the theme, every seat sees it, a participant cannot', async ({ browser }) => {
   const { pages, contexts, errors } = await room(browser, ['Ann', 'Bob'], async (p) => {
-    await p.getByTestId('poker-theme-toggle').click()
     await p.getByTestId('theme-noel').click()
   })
   const [a, b] = pages as [(typeof pages)[0], (typeof pages)[0]]
@@ -28,3 +27,24 @@ test('the moderator chooses the theme, every seat sees it, a participant cannot'
   expect(errors).toEqual([])
   await Promise.all(contexts.map((c) => c.close()))
 })
+
+/** Live apply (change poker-theme-live-apply): the moderator's pick and a seat's own variant reach the page at once, in both modes. */
+for (const uiMode of ['simple', 'advanced']) {
+  test(`a theme change applies without reload, ${uiMode} mode (change poker-theme-live-apply)`, async ({ browser }) => {
+    const { pages, contexts, errors } = await room(browser, ['Ann', 'Bob'], undefined, { uiMode })
+    const [a, b] = pages as [(typeof pages)[0], (typeof pages)[0]]
+    const html = (p: typeof a) => p.locator('html')
+    await a.getByTestId('poker-roles').click()
+    await a.getByTestId('theme-noel').click()
+    for (const p of [a, b]) await expect(html(p)).toHaveAttribute('data-theme', 'noel')
+    await a.getByTestId('theme-sakura').click()
+    for (const p of [a, b]) await expect(html(p)).toHaveAttribute('data-theme', 'sakura')
+    // A seat's variant is its own: the other seat does not move.
+    const before = await html(a).getAttribute('data-variant')
+    await b.getByTestId('btn-variant').click()
+    await expect(html(b)).not.toHaveAttribute('data-variant', before ?? '')
+    await expect(html(a)).toHaveAttribute('data-variant', before ?? '')
+    expect(errors).toEqual([])
+    await Promise.all(contexts.map((c) => c.close()))
+  })
+}

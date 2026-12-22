@@ -14,7 +14,6 @@ for (const variant of ['light', 'dark'] as const) {
     }) => {
       const { pages, contexts, errors } = await room(browser, ['Ann', 'Bob'], async (p) => {
         await p.emulateMedia({ reducedMotion: 'reduce', colorScheme: variant })
-        await p.getByTestId('poker-theme-toggle').click()
         await p.getByTestId(`theme-${theme}`).click()
       })
       const [a, b] = pages as [Page, Page]
