@@ -280,7 +280,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
         <button type="button" class="btn" data-testid="quick-start" @click="setupForm?.quick()">
           <Icon name="lucide:zap" /> {{ t('new.quick') }}
         </button>
-        <span class="muted small">{{ t('new.quick.hint', { team: quickTeam?.name ?? '' }) }}</span>
+        <span class="muted small">{{ t('new.quick.hint', { team: quickTeam!.name }) }}</span>
       </div>
       <section v-if="advanced" v-show="show('team')" class="card panel team" data-testid="team-card">
         <h2 class="h2"><Icon name="lucide:users-round" /> {{ t('team.title') }}</h2>
