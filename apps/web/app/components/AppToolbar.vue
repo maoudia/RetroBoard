@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
     <nav ref="toolsEl" class="tools" :aria-label="t('toolbar.tools')">
       <!-- Order by importance (docs/design-system.md, menus): invite, people, actions, find, present, export, activity, settings. -->
       <button class="icon-btn" type="button" data-testid="btn-share" @click="ui.open('share')">
-        <Icon name="lucide:share-2" class="ico" /><span>{{ t('toolbar.share') }}</span
+        <Icon :name="menuItem('share').icon" class="ico" /><span>{{ t(menuItem('share').labelKey) }}</span
         ><KeyCap k="S" />
       </button>
       <ParticipantsMenu />
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
         data-testid="btn-chat"
         @click="chat.toggle()"
       >
-        <Icon name="lucide:message-circle" class="ico" /><span>{{ t('chat.title') }}</span>
+        <Icon :name="menuItem('chat').icon" class="ico" /><span>{{ t(menuItem('chat').labelKey) }}</span>
         <span v-if="chat.unread" class="badge" data-testid="chat-unread">{{ chat.unread }}</span>
       </button>
       <button
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
         :aria-pressed="ui.presenter"
         @click="ui.presenter = !ui.presenter"
       >
-        <Icon name="lucide:presentation" class="ico" /><span>{{ t('toolbar.presenter') }}</span
+        <Icon :name="menuItem('presenter').icon" class="ico" /><span>{{ t(menuItem('presenter').labelKey) }}</span
         ><KeyCap k="P" />
       </button>
       <!-- Write only shows or hides the writing areas; their size is set on the area itself (change feedback-wave-4). -->
