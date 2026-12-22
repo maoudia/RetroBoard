@@ -474,7 +474,8 @@ describe('the host', () => {
     await until(() => grants() >= 2)
     const heard = peer.got.length
     await peer.session.send({ k: 'want', last: true, paths: [] })
-    await until(() => peer.got.length > heard)
+    // The host answers the want with `sent` after it noted the grant was taken: any other message (a resend) proves nothing.
+    await until(() => peer.got.slice(heard).some((d) => (d as { k?: string }).k === 'sent'))
     const before = grants()
     vi.advanceTimersByTime(RESEND_MS)
     vi.advanceTimersByTime(RESEND_MS)
