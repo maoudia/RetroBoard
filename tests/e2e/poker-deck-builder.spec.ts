@@ -76,7 +76,7 @@ test('a card moves by the Earlier and Later buttons and by Alt+arrows, and the m
 test('a mouse drag moves a card', async ({ page }) => {
   await open(page)
   await strip(page).nth(0).dragTo(strip(page).nth(3))
-  expect((await labels(page)).slice(0, 4)).toEqual(['1', '2', '3', '0'])
+  await expect.poll(async () => (await labels(page)).slice(0, 4)).toEqual(['1', '2', '3', '0'])
 })
 
 test('problems are said in words and drawn on the cards; "Use this deck" goes to the first problem, and the strip stays drawn', async ({

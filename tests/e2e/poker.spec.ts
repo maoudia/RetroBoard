@@ -516,8 +516,9 @@ for (const viewport of PHONES) {
     watch(page, errors)
     await soloRoom(page)
 
+    // The hand renders after the status goes live: wait for it, then measure.
+    await expect(page.locator(cardArt)).toHaveCount(13)
     const cards = await boxes(page, cardArt)
-    expect(cards).toHaveLength(13)
     // Every card is visible at once, at least 44x44, and the 5:7 ratio holds.
     for (const c of cards) {
       expect(c.width).toBeGreaterThanOrEqual(44 - 0.5)
