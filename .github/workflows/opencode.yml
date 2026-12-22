@@ -52,4 +52,4 @@ jobs:
         with:
           model: ${{ vars.OPENCODE_MODEL }}
           prompt: |
-            ${{ github.event_name == 'issues' && format('Implement issue #{0} following AGENTS.md. Run /opsx-apply for the change named in the issue, only for its task group, run pnpm verify, then open a pull request whose body contains Change: <change> and Closes #{0}.', github.event.issue.number) || '' }}
+            ${{ github.event_name == 'issues' && format('Implement issue #{0} following AGENTS.md. Use the openspec-apply-change skill for the change named in the issue, only for its task group, run pnpm verify, then open a pull request whose body contains Change: <change> and Closes #{0}.', github.event.issue.number) || '' }}
