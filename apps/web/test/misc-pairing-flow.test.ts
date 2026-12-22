@@ -450,8 +450,9 @@ describe('the host', () => {
     vi.advanceTimersByTime(RESEND_MS)
     await new Promise((r) => setTimeout(r, 50))
     await until(() => grants() >= 2)
+    const heard = peer.got.length
     await peer.session.send({ k: 'want', last: true, paths: [] })
-    await new Promise((r) => setTimeout(r, 100))
+    await until(() => peer.got.length > heard)
     const before = grants()
     vi.advanceTimersByTime(RESEND_MS)
     vi.advanceTimersByTime(RESEND_MS)
