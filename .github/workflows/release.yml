@@ -33,7 +33,7 @@ jobs:
   release:
     name: Version, changelog and GitHub Release
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     permissions:
       contents: write
@@ -133,8 +133,9 @@ jobs:
         run: |
           # Auto-merge cannot be enabled on a pull request that is already mergeable (a re-run after its checks were
           # reported): merge it then.
-          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --auto \
-            || gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
+          # An explicit empty body keeps GitHub from appending Co-authored-by trailers (scripts/commits/check.mjs refuses them on main).
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --auto --body "" \
+            || gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --body ""
 
       # main needs one approval from an account other than the author (openspec scorecard-hardening). The release PR is
       # opened by the Actions bot, so the review gate (which acts as the same bot) cannot approve it: the maintainer does,
@@ -170,9 +171,9 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)
           read -ra workflows <<< "$DISPATCHED"
           paths=$(printf '.github/workflows/%s\n' "${workflows[@]}" | jq -R . | jq -sc .)
-          # The newest dispatched run of each workflow from this attempt, once all of them have finished (30 min at most).
+          # The newest dispatched run of each workflow from this attempt, once all of them have finished (45 min at most).
           runs='[]'
-          for _ in $(seq 1 60); do
+          for _ in $(seq 1 90); do
             runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=workflow_dispatch&per_page=100" \
               | jq -c --arg since "$SINCE" --argjson paths "$paths" \
                 '[.workflow_runs[] | select(.created_at >= $since and (.path | IN($paths[])))] | group_by(.path) | map(max_by(.created_at))') || runs='[]'
@@ -180,7 +181,7 @@ jobs:
             sleep 30
           done
           jq -e --argjson n "${#workflows[@]}" 'length == $n and all(.[]; .status == "completed")' <<< "$runs" > /dev/null \
-            || { echo "::error::The dispatched checks did not all finish within 30 minutes"; exit 1; }
+            || { echo "::error::The dispatched checks did not all finish within 45 minutes"; exit 1; }
           suites=$(jq -c '[.[].check_suite_id]' <<< "$runs")
           checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" --paginate --jq '.check_runs[]' \
             | jq -sc --argjson suites "$suites" '[.[] | select(.check_suite.id | IN($suites[]))]')
