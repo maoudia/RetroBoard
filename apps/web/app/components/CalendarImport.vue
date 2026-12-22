@@ -56,7 +56,7 @@ async function readFile(file: File | undefined) {
 }
 const onPick = (e: Event) => {
   const input = e.target as HTMLInputElement
-  void readFile(input.files?.[0])
+  void readFile(input.files![0])
   input.value = ''
 }
 const onDrop = (e: DragEvent) => {
@@ -65,23 +65,22 @@ const onDrop = (e: DragEvent) => {
 }
 
 const unsure = (field: PastedField) =>
-  found.value?.confidence[field] === 'medium' || found.value?.confidence[field] === 'low'
+  found.value!.confidence[field] === 'medium' || found.value!.confidence[field] === 'low'
 const startText = computed(() => {
-  const at = found.value?.meeting.start
+  const at = found.value!.meeting.start
   return at == null
     ? t('calendar.f.unknown')
     : new Intl.DateTimeFormat(locale.value, { dateStyle: 'full', timeStyle: 'short' }).format(at)
 })
 const repeatText = computed(() => {
-  const r = found.value?.meeting.recurrence
+  const r = found.value!.meeting.recurrence
   if (!r) return null
   return r.freq === 'WEEKLY' ? t('calendar.every', { n: r.interval }) : t('calendar.repeats')
 })
-const people = computed(() => found.value?.meeting.attendees ?? 0)
+const people = computed(() => found.value!.meeting.attendees)
 
 function apply() {
-  const f = found.value
-  if (!f) return
+  const f = found.value!
   const m = Number(minutes.value)
   emit('apply', {
     ...f.meeting,
