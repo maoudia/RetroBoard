@@ -27,37 +27,26 @@ const size = computed(() => (places.value <= 8 ? 'l' : places.value <= 14 ? 'm' 
 const layoutStore = useLayoutStore()
 const phone = computed(() => layoutStore.cls === 'phone')
 const layout = computed(() => seatLayout(places.value, phone.value))
-const cell = (i: number) => {
-  const c = layout.value.cells[i]!
-  return { gridColumn: c.span > 1 ? `${c.col} / span ${c.span}` : `${c.col}`, gridRow: `${c.row}` }
-}
-const span = (i: number) => layout.value.cells[i]!.span
 </script>
 
 <template>
   <div class="stage" :data-size="size" :data-phone="phone" data-testid="poker-stage">
-    <ul
-      class="seats"
-      :class="{ many: seats.length >= 9 }"
-      :style="{ '--cols': layout.cols, '--rows': layout.rows }"
-      data-testid="poker-seats"
-    >
+    <ul class="seats" :style="{ '--cols': layout.cols }" data-testid="poker-seats">
       <PokerSeat
         v-for="(seat, i) in seats"
         :key="seat.key"
         :seat="seat"
         :revealed="revealed"
         :index="i"
-        :style="cell(offset(i))"
-        :data-span="span(offset(i))"
+        :style="layout.cells[offset(i)]"
       />
-      <li v-if="alone" class="ghost-item" :style="cell(1)" :data-span="span(1)">
+      <li v-if="alone" class="ghost-item" :style="layout.cells[1]">
         <button type="button" class="ghost" data-testid="poker-ghost" @click="emit('invite', $event)">
           <Icon name="lucide:plus" class="plus" />
           <span>{{ pt('poker.invite') }}</span>
         </button>
       </li>
-      <li class="felt" :style="{ gridColumn: layout.felt.col, gridRow: layout.felt.row }" data-testid="poker-felt">
+      <li class="felt" :style="layout.felt" data-testid="poker-felt">
         <slot name="center" />
       </li>
     </ul>
@@ -108,7 +97,7 @@ const span = (i: number) => layout.value.cells[i]!.span
 .stage[data-phone='true'] .seats > :deep(li) {
   inline-size: 100%;
 }
-.stage[data-phone='true'] .seats > :deep(li[data-span='2']) {
+.stage[data-phone='true'] .seats > :deep(li[style*='span 2']) {
   inline-size: calc(50% - var(--sp-1) / 2);
 }
 .seats > :deep(li.seat),
@@ -117,14 +106,13 @@ const span = (i: number) => layout.value.cells[i]!.span
 }
 .stage[data-phone='false'] .seats {
   grid-template-columns: repeat(var(--cols), minmax(var(--seat-w), 1fr));
-  min-block-size: calc(var(--rows) * var(--seat-w) * 1.3);
 }
-.stage[data-phone='true'] .seats.many :deep(.name),
 .stage[data-size='s'] :deep(.name) {
   font-size: var(--fs-xs);
 }
 /* The table itself: a rounded rectangle of the surface, holding the round and the primary action. */
 .felt {
+  grid-column: 2 / -2;
   justify-self: stretch;
   align-self: stretch;
   min-block-size: 64px;
