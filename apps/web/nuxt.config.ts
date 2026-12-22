@@ -207,5 +207,11 @@ export default defineNuxtConfig({
     defaults: { nuxtLink: { prefetch: true, prefetchOn: { visibility: false, interaction: true } } },
   },
   typescript: { strict: true },
-  vite: { build: { sourcemap: false }, define: { __RELEASE_NOTES__: JSON.stringify(releaseNotes) } },
+  // No component uses the Options API (no data, methods or mixins; the icon component of @iconify/vue is a setup function), so Vue drops that
+  // code from the runtime: -1.7 kB gzip in the entry and in the total (2026-12-22).
+  vite: {
+    vue: { features: { optionsAPI: false } },
+    build: { sourcemap: false },
+    define: { __RELEASE_NOTES__: JSON.stringify(releaseNotes) },
+  },
 })
