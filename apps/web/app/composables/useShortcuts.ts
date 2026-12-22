@@ -40,8 +40,7 @@ export function useShortcuts() {
     const own = el?.closest<HTMLElement>('section[data-anchor-kind="column"]')
     return own ? cols.indexOf(own) : cols.findIndex((c) => c.contains(document.activeElement))
   }
-  function focusEl(el: HTMLElement | null | undefined) {
-    if (!el) return
+  function focusEl(el: HTMLElement) {
     el.focus({ preventScroll: true })
     el.scrollIntoView({ block: 'nearest', behavior: settings.s.motion === 'reduced' ? 'auto' : 'smooth' })
   }

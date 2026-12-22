@@ -50,8 +50,8 @@ export function useTouchDrag(
     if (target) fire(target, 'dragover')
   }
   function track() {
-    if (!active) return
-    if (ghost) ghost.style.transform = `translate(${x - grabX}px, ${y - grabY}px) rotate(2deg)`
+    if (!active || !ghost) return
+    ghost.style.transform = `translate(${x - grabX}px, ${y - grabY}px) rotate(2deg)`
     const column = document.elementFromPoint(x, y)?.closest<HTMLElement>('.notes')
     const board = el.value?.closest<HTMLElement>('.board')
     if (board) board.scrollLeft += x < EDGE_PX ? -SCROLL_PX : x > window.innerWidth - EDGE_PX ? SCROLL_PX : 0

@@ -3,6 +3,15 @@ import { reactive } from 'vue'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Loose, nuxtEnv } from './nuxt-env'
 
+const resolver = vi.hoisted(() => ({ override: null as unknown }))
+vi.mock('@retroboard/application', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@retroboard/application')>()
+  return {
+    ...real,
+    resolveShortcut: (...a: Parameters<typeof real.resolveShortcut>) => resolver.override ?? real.resolveShortcut(...a),
+  }
+})
+
 let fresh: () => void
 const board = reactive({}) as Record<string, Loose>
 const estimation = { nextPhase: vi.fn() }
@@ -57,6 +66,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
 })
 afterEach(() => {
+  resolver.override = null
   off?.()
   document.body.innerHTML = ''
 })
@@ -131,6 +141,13 @@ describe('useShortcuts', () => {
     document.body.innerHTML = ''
     for (const key of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'n', '1']) press(key)
     expect(document.activeElement).toBe(document.body)
+  })
+
+  it('focuses the first column when the column shortcut carries no digit', async () => {
+    await mount()
+    resolver.override = { id: 'column.focus' }
+    press('x')
+    expect(focusId()).toBe('n1')
   })
 
   it('writes, publishes, filters and opens the dialogs', async () => {
