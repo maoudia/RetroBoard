@@ -166,6 +166,8 @@ describe('primaryOf: the filled button after the reveal (K9)', () => {
     expect(primaryOf('some')).toBe('revote')
     expect(primaryOf('none')).toBe('revote')
     expect(primaryOf(null)).toBe('revote')
+    expect(primaryOf('some', 'known')).toBe('next')
+    expect(primaryOf('all', 'split')).toBe('revote')
   })
 })
 
@@ -231,6 +233,18 @@ describe('announceOf: one polite line per change, once', () => {
         view({ round: round({ revealed: true, voted: 2, voters: 2 }), stats: roundStatistics(FIB, [1]) }),
       ),
     ).toBe('poker.announce.revealedBare')
+  })
+  it('says an empty median when the statistics carry no suggestion', () => {
+    const v = done(TSHIRT, ['S', 'M'], 'some')
+    const bare = { ...v, stats: { ...v.stats!, average: null, median: null, suggestion: null, counted: 2 } }
+    expect(said(open({ voted: 2 }), bare)).toBe(
+      'poker.announce.revealedMedian{"median":"","verdict":"poker.verdict.some"}',
+    )
+  })
+  it('names the special verdict instead of the consensus when a special card decides', () => {
+    expect(said(open({ voted: 2 }), { ...done(FIB, ['8', '5'], 'some'), special: 'split' })).toContain(
+      'poker.verdict.split',
+    )
   })
   it('says the new round, as a re-vote when it is one, and only the round to a person who watches', () => {
     const before = done(FIB, ['8', '8'], 'all')
