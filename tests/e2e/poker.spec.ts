@@ -1798,7 +1798,7 @@ const clockwise = (g: Geometry, a: Rect) => {
   return (deg + 360) % 360
 }
 
-test('on a tablet and a laptop the seats sit on an oval: the person at the bottom centre, the others clockwise in join order, no overlap, nothing leaves the stage', async ({
+test('on a tablet and a laptop the seats sit on a rectangle: the person at the bottom centre, the others clockwise in join order, no overlap, nothing leaves the stage', async ({
   browser,
   browserName,
 }) => {
@@ -1846,8 +1846,54 @@ test('on a tablet and a laptop the seats sit on an oval: the person at the botto
       if (count <= 8) expect(g.regionOverflow, `${where}: the middle region fits`).toBeLessThanOrEqual(1)
     }
   }
-  await noViolation(page, 'oval')
+  await noViolation(page, 'rectangle')
   void others
+  await close()
+})
+
+test('on a phone the seats sit on the sides of a portrait table: the person at the bottom centre, no overlap, no page scroll, the hand in view', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'fourteen tabs: Chromium')
+  test.setTimeout(240_000)
+  const names = ['Moderator', 'Ann', 'Bob']
+  const { page, join, close } = await room(browser, names)
+  for (const count of [3, 8, 14]) {
+    while (names.length < count) {
+      const name = `Voter ${String(names.length).padStart(2, '0')}`
+      names.push(name)
+      await join(name)
+    }
+    await expect(page.getByTestId('poker-seat')).toHaveCount(count)
+    for (const screen of PHONES) {
+      await resize(page, screen)
+      const where = `${count} voters at ${screen.width}x${screen.height}`
+      const g = await geometry(page)
+      expect(overlapping(g), `${where}: no two seats overlap`).toEqual([])
+      expect(outsideStage(g), `${where}: no seat leaves the stage`).toEqual([])
+      expect(g.seats.map((s) => s.name)).toEqual(names)
+      const me = g.seats[0]!
+      expect(Math.abs((me.l + me.r) / 2 - (g.stage.l + g.stage.r) / 2), `${where}: centred`).toBeLessThan(2)
+      expect(
+        g.seats.every((s) => s.t <= me.t + 0.5),
+        `${where}: the person is the lowest`,
+      ).toBe(true)
+      // The table is a rectangle between seats on its left and right sides.
+      expect(g.felt!.b, `${where}: the table is above the person`).toBeLessThanOrEqual(me.t + 1)
+      expect(
+        g.seats.some((s) => s.r <= g.felt!.l + 1),
+        `${where}: seats on the left`,
+      ).toBe(true)
+      expect(
+        g.seats.some((s) => s.l >= g.felt!.r - 1),
+        `${where}: seats on the right`,
+      ).toBe(true)
+      expect(g.pageScrolls, `${where}: the page does not scroll`).toBe(false)
+      expect(g.hand!.b, `${where}: the hand`).toBeLessThanOrEqual(g.height + 0.5)
+      expect(g.hand!.r).toBeLessThanOrEqual(g.width)
+    }
+  }
   await close()
 })
 

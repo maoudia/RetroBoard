@@ -44,7 +44,7 @@ const word = computed(() => (kind.value === 'card' ? cardLabel(props.seat.card!)
     <span v-if="seat.me" class="sr-only">, {{ pt('poker.seat.you') }}</span>
     <span class="top">
       <span class="av" aria-hidden="true" :style="hueBg(seat.hue)">{{ initial }}</span>
-      <span v-if="!seat.me" aria-hidden="true"><ConnDot class="presence" :state="seat.presence" /></span>
+      <span v-if="!seat.me" class="pres" aria-hidden="true"><ConnDot class="presence" :state="seat.presence" /></span>
       <span v-if="seat.moderator" class="crown"
         ><Icon name="lucide:crown" /><span class="sr-only">, {{ pt('poker.seat.moderator') }}</span></span
       >
@@ -96,9 +96,13 @@ const word = computed(() => (kind.value === 'card' ? cardLabel(props.seat.card!)
 }
 .top {
   grid-area: top;
+  min-block-size: var(--av);
   display: flex;
   align-items: center;
   gap: var(--sp-1);
+}
+.pres {
+  display: flex;
 }
 .av {
   display: grid;
@@ -175,7 +179,7 @@ const word = computed(() => (kind.value === 'card' ? cardLabel(props.seat.card!)
   color: var(--accent-ink);
   border: 2px solid var(--surface);
 }
-/* From the tablet the table is an oval and a seat has the size its table gives it (--seat-card is half its width); the content scales on a wide screen and a TV. */
+/* From the tablet a seat has the size its table gives it (--seat-card is half its width); the content scales on a wide screen and a TV. */
 [data-screen='tablet'] .seat,
 [data-screen='laptop'] .seat,
 [data-screen='wide'] .seat,

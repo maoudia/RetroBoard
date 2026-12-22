@@ -1,18 +1,19 @@
 <script setup lang="ts">
-// The table of a poker room (changes scrum-poker and poker-design-v2, K3): one seat per person. A phone shows a compact grid of seats; from 600 px the
-// seats sit on an ellipse around the table, the person at the bottom centre and the others clockwise in join order, by CSS alone (cos() and sin());
-// the DOM stays a list in join order, so the reading order and the tab order do not depend on the picture. Where the browser cannot place by
-// trigonometric functions the grid is kept. Alone, a ghost seat opposite invites the team: it opens the same sheet as the Invite button of the bar.
-// The middle of the table (a slot) holds the round and its primary action on the oval.
+// The table of a poker room (changes scrum-poker, poker-design-v2 K3 and poker-rectangle-table): one seat per person around a rounded rectangle, on
+// every screen. The stage is a CSS grid; `seatLayout` gives each seat its cell (the person at the bottom centre, the others clockwise in join order),
+// and the DOM stays a list in join order, so the reading order and the tab order do not depend on the picture. A phone has a portrait table with the
+// seats on its long sides. Alone, a ghost seat invites the team: it opens the same sheet as the Invite button of the bar. The middle of the table
+// (a slot) holds the round and its primary action.
 import type { SeatView } from '~/poker/client'
 import { pt } from '~/poker/strings'
+import { seatLayout } from '~/poker/table'
 
 const props = defineProps<{ seats: readonly SeatView[]; revealed: boolean }>()
 const emit = defineEmits<{ invite: [event: Event] }>()
 
 const alone = computed(() => props.seats.length <= 1)
 /** Places around the table, the ghost seat included. */
-const places = computed(() => props.seats.length + (alone.value ? 1 : 0))
+const places = computed(() => (alone.value ? 2 : props.seats.length))
 /** The place of a seat counted from the person's own, clockwise: the person is at the bottom (0), the next to join follows. A person with no seat watches from outside the count. */
 const mine = computed(() =>
   Math.max(
@@ -23,47 +24,120 @@ const mine = computed(() =>
 const offset = (i: number) => (i - mine.value + places.value) % places.value
 /** The seat size by count (K3): 96 px up to 8 places, 80 up to 14, 64 beyond. */
 const size = computed(() => (places.value <= 8 ? 'l' : places.value <= 14 ? 'm' : 's'))
+const layoutStore = useLayoutStore()
+const phone = computed(() => layoutStore.cls === 'phone')
+const layout = computed(() => seatLayout(places.value, phone.value))
+const cell = (i: number) => {
+  const c = layout.value.cells[i]!
+  return { gridColumn: c.span > 1 ? `${c.col} / span ${c.span}` : `${c.col}`, gridRow: `${c.row}` }
+}
+const span = (i: number) => layout.value.cells[i]!.span
 </script>
 
 <template>
-  <div class="stage" :data-size="size" :style="{ '--n': places }" data-testid="poker-stage">
-    <ul class="seats" :class="{ many: seats.length >= 9 }" data-testid="poker-seats">
+  <div class="stage" :data-size="size" :data-phone="phone" data-testid="poker-stage">
+    <ul
+      class="seats"
+      :class="{ many: seats.length >= 9 }"
+      :style="{ '--cols': layout.cols, '--rows': layout.rows }"
+      data-testid="poker-seats"
+    >
       <PokerSeat
         v-for="(seat, i) in seats"
         :key="seat.key"
         :seat="seat"
         :revealed="revealed"
         :index="i"
-        :style="{ '--k': offset(i) }"
+        :style="cell(offset(i))"
+        :data-span="span(offset(i))"
       />
-      <li v-if="alone" class="ghost-item" :style="{ '--k': 1 }">
+      <li v-if="alone" class="ghost-item" :style="cell(1)" :data-span="span(1)">
         <button type="button" class="ghost" data-testid="poker-ghost" @click="emit('invite', $event)">
           <Icon name="lucide:plus" class="plus" />
           <span>{{ pt('poker.invite') }}</span>
         </button>
       </li>
+      <li class="felt" :style="{ gridColumn: layout.felt.col, gridRow: layout.felt.row }" data-testid="poker-felt">
+        <slot name="center" />
+      </li>
     </ul>
-    <div class="felt" data-testid="poker-felt"><slot name="center" /></div>
   </div>
 </template>
 
 <style scoped>
-/* Phone: a seat is about 83x97 px on a 390 px phone, four to a row; nine voters or more use the smaller name size. */
+/* The stage is a grid of seat cells around the table (see seatLayout); a seat is as wide as its size says, the table takes the middle cells.
+   Phone: four columns, a seat is about 80 px wide; from 600 px the seats and the type scale grow with the density and the zoom of the person (6.4). */
+.stage {
+  --scale: calc(var(--type-scale, 1) * var(--dens-w, 1) * var(--zoom, 1));
+  --seat-w: calc(80px * var(--scale));
+  --seat-card: calc(var(--seat-w) / 2);
+  inline-size: 100%;
+}
+.stage[data-size='s'] {
+  --seat-w: calc(64px * var(--scale));
+}
+.stage[data-phone='false'] {
+  --seat-w: calc(96px * var(--scale));
+}
+.stage[data-phone='false'][data-size='m'] {
+  --seat-w: calc(80px * var(--scale));
+}
+.stage[data-phone='false'][data-size='s'] {
+  --seat-w: calc(64px * var(--scale));
+}
 .seats {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-  gap: var(--sp-2);
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, auto);
+  gap: var(--sp-1);
+  justify-items: center;
+  align-items: start;
 }
+.stage[data-phone='true'] {
+  --seat-card: calc(var(--seat-w) * 0.34);
+}
+.stage[data-phone='true'] :deep(.seat) {
+  --av: 16px;
+  gap: 0;
+  padding-block: 1px;
+}
+/* On a phone every seat is as wide as a column, a seat on two columns included. */
+.stage[data-phone='true'] .seats > :deep(li) {
+  inline-size: 100%;
+}
+.stage[data-phone='true'] .seats > :deep(li[data-span='2']) {
+  inline-size: calc(50% - var(--sp-1) / 2);
+}
+.seats > :deep(li.seat),
+.ghost-item {
+  inline-size: min(100%, var(--seat-w));
+}
+.stage[data-phone='false'] .seats {
+  grid-template-columns: repeat(var(--cols), minmax(var(--seat-w), 1fr));
+  min-block-size: calc(var(--rows) * var(--seat-w) * 1.3);
+}
+.stage[data-phone='true'] .seats.many :deep(.name),
+.stage[data-size='s'] :deep(.name) {
+  font-size: var(--fs-xs);
+}
+/* The table itself: a rounded rectangle of the surface, holding the round and the primary action. */
 .felt {
-  display: none;
-}
-@media (max-width: 599px) {
-  .seats.many :deep(.name) {
-    font-size: var(--fs-xs);
-  }
+  justify-self: stretch;
+  align-self: stretch;
+  min-block-size: 64px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface2);
+  box-shadow: inset 0 0 0 4px var(--surface);
 }
 .ghost-item {
   display: grid;
@@ -95,72 +169,8 @@ const size = computed(() => (places.value <= 8 ? 'l' : places.value <= 14 ? 'm' 
     border-color: CanvasText;
     color: CanvasText;
   }
-}
-
-/* The oval, from the tablet, where cos() and sin() exist. The stage fills the room of the table: the ellipse is the stage less
-   half a seat on each side (percentages of the stage: container units would read a height of 0 on a stage held at its minimum), and a stage never gets smaller than the count needs, so no two seats overlap (the middle region scrolls instead). The
-   sizes are those of K3 and grow with the type scale of a wide screen and a TV. */
-@supports (width: calc(cos(45deg) * 1px)) {
-  @media (min-width: 600px) {
-    .stage {
-      /* The type scale of a wide screen, then the density and the zoom of the person, as the notes of a board follow them (6.4). */
-      --scale: calc(var(--type-scale, 1) * var(--dens-w, 1) * var(--zoom, 1));
-      --seat-w: calc(96px * var(--scale));
-      --seat-h: calc(120px * var(--scale));
-      --stage-min: calc(480px * var(--scale));
-      position: relative;
-      inline-size: 100%;
-      min-block-size: var(--stage-min);
-    }
-    .stage[data-size='m'] {
-      --seat-w: calc(80px * var(--scale));
-      --seat-h: calc(104px * var(--scale));
-      --stage-min: calc(660px * var(--scale));
-    }
-    .stage[data-size='s'] {
-      --seat-w: calc(64px * var(--scale));
-      --seat-h: calc(92px * var(--scale));
-      --stage-min: calc(800px * var(--scale));
-    }
-    .seats {
-      display: block;
-      position: absolute;
-      inset: 0;
-      --seat-card: calc(var(--seat-w) / 2);
-    }
-    .seats > :deep(li) {
-      --a: calc(90deg + 360deg * var(--k) / var(--n));
-      position: absolute;
-      inline-size: var(--seat-w);
-      translate: -50% -50%;
-      inset-inline-start: calc(50% + cos(var(--a)) * (50% - var(--seat-w) / 2 - 4px));
-      inset-block-start: calc(50% + sin(var(--a)) * (50% - var(--seat-h) / 2 - 4px));
-    }
-    .seats > .ghost-item {
-      block-size: calc(var(--seat-h) * 0.8);
-    }
-    .stage[data-size='s'] :deep(.name) {
-      font-size: calc(var(--fs-xs) * var(--scale));
-    }
-    /* The table itself: an oval of the surface in the middle of the stage, holding the round and the primary action. */
-    .felt {
-      position: absolute;
-      inset: calc(var(--seat-h) + 8px) calc(var(--seat-w) + 8px);
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface2);
-      display: grid;
-      place-content: center;
-      justify-items: center;
-      gap: var(--sp-2);
-      padding: var(--sp-3);
-      text-align: center;
-    }
-    @media (forced-colors: active) {
-      .felt {
-        border-color: CanvasText;
-      }
-    }
+  .felt {
+    border-color: CanvasText;
   }
 }
 </style>
