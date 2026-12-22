@@ -27,7 +27,8 @@ async function crowded(page: Page): Promise<string[]> {
       // Chips and buttons are 44 px or more high; two lines of text would add a line height to it.
       if (
         r.height > 44 + line * 0.9 &&
-        !el.closest('[data-testid="poker-hand"], [data-testid="poker-ghost"]') &&
+        // A theme tile is a card (preview, name, tagline), 136 to 151 px high on a wide screen by design.
+        !el.closest('[data-testid="poker-hand"], [data-testid="poker-ghost"], .themes') &&
         r.width > 60
       )
         out.push(`${el.getAttribute('data-testid') ?? el.className} wraps its label: ${Math.round(r.height)} px high`)
