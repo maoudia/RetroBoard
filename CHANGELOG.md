@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.106.0](https://github.com/maoudia/RetroBoard/compare/v1.105.0...v1.106.0) (2026-12-22)
+
+
+### Features
+
+* **web:** seat the poker table around a rectangle on every screen ([b31465c](https://github.com/maoudia/RetroBoard/commit/b31465cd186d3a5320504f241179ed16302edfd0))
+
+
+### Bug Fixes
+
+* **web:** type the poker table cells as CSS style values ([d3da22a](https://github.com/maoudia/RetroBoard/commit/d3da22a862577b184471332d90a8494a9c3aa648))
+
+
+### Performance
+
+* **web:** shrink the poker table layout under the bundle budget ([bfa8fd7](https://github.com/maoudia/RetroBoard/commit/bfa8fd7c965ac87b27f9f0a8191ea023ab140e63))
+
 ## [1.105.0](https://github.com/maoudia/RetroBoard/compare/v1.104.0...v1.105.0) (2026-12-22)
 
 
