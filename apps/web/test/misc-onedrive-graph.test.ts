@@ -126,7 +126,7 @@ describe('graph target: get', () => {
     const link = { '@microsoft.graph.downloadUrl': 'https://dl.test/x' }
     const { target, calls } = scripted([item(link), empty(404), item(link), new Response(bytes(1, 2, 3))])
     expect(await target.get(PATH)).toEqual({ bytes: bytes(1, 2, 3), etag: 'e1' })
-    expect(calls.map((c) => c.url).filter((u) => u.startsWith('https://dl.test'))).toHaveLength(2)
+    expect(calls.map((c) => new URL(c.url).host).filter((h) => h === 'dl.test')).toHaveLength(2)
   })
 
   it('refuses a link that is still bad on the second look, and a body of the wrong length', async () => {

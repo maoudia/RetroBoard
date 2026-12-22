@@ -361,7 +361,11 @@ describe('remote-b builders', () => {
     const out = await dropbox({ clientId: 'c', refreshToken: 'r' }, { fetch: f as never, ...fast }, () => {}).check()
     expect(out).toEqual({ clientId: 'c', refreshToken: 'r' })
     expect(calls[0]).toBe('https://api.dropboxapi.com/oauth2/token')
-    expect(calls.some((c) => c.includes('content.dropboxapi.com') || c.includes('api.dropboxapi.com/2/'))).toBe(true)
+    expect(
+      calls.some(
+        (c) => ['content.dropboxapi.com', 'api.dropboxapi.com'].includes(new URL(c).hostname) && c !== calls[0],
+      ),
+    ).toBe(true)
   })
 
   it('dropbox without any refresh token answers none', async () => {
