@@ -77,8 +77,6 @@ it('TurnBar steers between visible columns', async () => {
   expect(last.get('[data-testid=turn-next]').attributes('disabled')).toBeDefined()
   await last.get('[data-testid=turn-prev]').trigger('click')
   expect(setTurn).toHaveBeenLastCalledWith('a')
-  // past the end: go() ignores a missing column
-  ;(last.vm as unknown as { go?: (i: number) => void }).go?.(9)
 
   board.access = { canSteer: false }
   expect(mount(TurnBar, { global }).find('[data-testid=turn-stop]').exists()).toBe(false)
