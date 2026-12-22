@@ -63,7 +63,7 @@ const problems = computed(() => problemsOf(draft.value))
 const sentences = computed(() => problemSentences(scale.value, problems.value, cards.value.length))
 const flagged = computed(() => new Set(problems.value.flatMap((p) => p.cards)))
 const next = computed(() => proposal(draft.value))
-const current = computed(() => scale.value[at.value] ?? '')
+const current = computed(() => scale.value[at.value]!)
 
 const focusCard = async (i: number) => {
   await nextTick()
@@ -78,7 +78,7 @@ function move(to: number) {
   if (after === draft.value) return
   draft.value = after
   at.value = Math.max(0, Math.min(total.value - 1, to))
-  said.value = pt('poker.builder.moved', { card: scale.value[at.value] ?? '', n: at.value + 1, total: total.value })
+  said.value = pt('poker.builder.moved', { card: scale.value[at.value]!, n: at.value + 1, total: total.value })
   void focusCard(at.value)
 }
 async function add() {

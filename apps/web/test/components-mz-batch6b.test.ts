@@ -512,6 +512,15 @@ it('presenter walk: keyboard', async () => {
   expect(ui.walkIndex).toBeNull()
   await flushPromises()
 })
+it('presenter walk: the arrow keys do nothing when no idea has a vote', () => {
+  board.snapshot = { ...rankSnapshot(), notes: [] }
+  ui.dialog = null
+  ui.walkIndex = 0
+  const w = m(PresenterWalk)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true, bubbles: true }))
+  expect(ui.walkIndex).toBe(0)
+  w.unmount()
+})
 it('presenter walk: missing element and null column', async () => {
   const s = rankSnapshot()
   s.columns = []

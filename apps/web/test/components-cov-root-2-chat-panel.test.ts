@@ -199,10 +199,24 @@ it('ChatPanel sends with Enter, keeps the text when refused and ignores blank or
 it('ChatPanel survives a send after it was unmounted (no field to resize)', async () => {
   const w = mnt()
   await w.get('[data-testid="chat-input"]').setValue('bye')
-  await w.get('form').trigger('submit')
+  // No await: the resize is queued by the submit and must run after the panel is gone.
+  void w.get('form').trigger('submit')
   w.unmount()
   await flushPromises()
   expect(board.commands.postChat).toHaveBeenCalledWith('bye')
+})
+
+it('ChatPanel closes the clear confirmation when the dialog asks to', async () => {
+  const Dialog = {
+    props: ['open'],
+    emits: ['update:open'],
+    template: '<i class="clear-stub" @click="$emit(\'update:open\', !open)" />',
+  }
+  const w = mount(ChatPanel, { global: { stubs: { ...stubs, ConfirmDialog: Dialog } }, attachTo: document.body })
+  await w.get('.clear-stub').trigger('click')
+  expect(w.getComponent(Dialog).props('open')).toBe(true)
+  await w.get('.clear-stub').trigger('click')
+  expect(w.getComponent(Dialog).props('open')).toBe(false)
 })
 
 it('ChatPanel scrolls down on new messages and focuses the field when it opens', async () => {

@@ -79,10 +79,9 @@ const someoneTyping = computed(() => people.value.filter(typing).map((p) => p.na
 const peerByName = (name: string | null) => (name ? people.value.find((p) => !p.me && p.name === name) : undefined)
 /** Each author keeps the colour chosen in her profile: mine from settings, others from the presence broadcast. */
 const avatar = (p: Peer) => hueBg(peerHue(p))
-const avatarOf = (g: { name: string | null; mine: boolean }) =>
-  hueBg(g.mine ? settings.s.avatarHue : peerByName(g.name) ? peerHue(peerByName(g.name)!) : nameHue(g.name))
 const hueOfGroup = (g: { name: string | null; mine: boolean }) =>
   g.mine ? settings.s.avatarHue : peerByName(g.name) ? peerHue(peerByName(g.name)!) : nameHue(g.name)
+const avatarOf = (g: { name: string | null; mine: boolean }) => hueBg(hueOfGroup(g))
 
 /** Consecutive lines of one author within four minutes read as one block. */
 interface Item {

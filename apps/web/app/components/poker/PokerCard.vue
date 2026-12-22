@@ -27,8 +27,8 @@ const themes = useThemeStore()
 
 const tier = computed<ValueTier>(() => valueTier(props.value ?? ''))
 /** A special card is its picture alone, in any look. */
-const special = computed(() =>
-  props.variant === 'face' && props.value !== undefined ? specialGlyph(props.value) : null,
+const special = computed(
+  () => specialGlyph(props.value!), // read only under the face-with-a-value branch of the template
 )
 const picture = computed(() => {
   const value = props.value

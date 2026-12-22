@@ -10,8 +10,7 @@ const estimation = useEstimationStore()
 const ui = useUiStore()
 const summary = computed(() => boardEstimation(estimation.state, board.snapshot)?.summary ?? null)
 const lines = computed(() => {
-  const s = summary.value
-  if (!s) return []
+  const s = summary.value! // the section renders only with a summary
   return [
     { id: 'estimated', label: t('estimate.summary.estimated'), value: String(s.estimated) },
     { id: 'parked', label: t('estimate.summary.parked'), value: String(s.parked) },
