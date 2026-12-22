@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   type PairingCode,
   type PairingFailure,
@@ -28,15 +28,25 @@ type Handlers = Parameters<OpenPairingChannel>[1]
 
 const until = async (fn: () => boolean) => {
   // Bounded by the 30 s test timeout, not by a count of polls: a slow runner must not fail it.
-  for (let i = 0; i < 20_000; i++) {
+  for (let i = 1; i <= 20_000; i++) {
     if (fn()) return
     await new Promise((r) => setTimeout(r, 2))
+    // The flows resend on an interval that is fake here: a message the session took out of order is sent again by a tick, as in life.
+    if (i % 100 === 0 && vi.isFakeTimers()) vi.advanceTimersByTime(RESEND_MS)
   }
   throw new Error('timeout')
+}
+/** Lets the messages in flight land: turns of the macrotask queue, in order, whatever the speed of the machine. */
+const settle = async () => {
+  for (let i = 0; i < 25; i++) await new Promise((r) => setTimeout(r, 0))
 }
 const later = (fn: () => void) => void setTimeout(fn, 0)
 const bytes = (n: number) => new Uint8Array([n])
 
+// The resend tick of a flow is a real interval otherwise: a stalled runner would fire it between two steps of a test.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+})
 afterEach(() => {
   vi.useRealTimers()
 })
@@ -91,17 +101,28 @@ function linked(
   joinExtra: { direct?: PairingChannel['direct'] } = {},
 ) {
   const h: { host?: Handlers; join?: Handlers } = {}
+  // A message sent before the other end has opened its side waits for it (the real channel buffers it); dropping it left the test to the resend tick.
+  const waiting: Record<'host' | 'join', PairingMessage[]> = { host: [], join: [] }
   const make =
     (me: 'host' | 'join', other: 'host' | 'join', extra: { direct?: PairingChannel['direct'] }): OpenPairingChannel =>
     async (_c, handlers) => {
       h[me] = handlers
+      for (const m of waiting[me].splice(0)) later(() => handlers.onMessage(m))
       if (h.host && h.join) {
         later(() => {
           h.host!.onOpen()
           h.join!.onOpen()
         })
       }
-      return { send: (m) => later(() => h[other]?.onMessage(m)), close: vi.fn(), ...extra }
+      return {
+        send: (m) => {
+          const to = h[other]
+          if (to) later(() => to.onMessage(m))
+          else waiting[other].push(m)
+        },
+        close: vi.fn(),
+        ...extra,
+      }
     }
   return { host: make('host', 'join', hostExtra), join: make('join', 'host', joinExtra) }
 }
@@ -267,7 +288,7 @@ describe('the joiner', () => {
     await send({ k: 'grant', vaultId: 'v', key: 'k', kind: 'github', name: 'n' })
     await send({ k: 'grant', vaultId: 'w', key: 'k', kind: 'onedrive', name: 'n' })
     await until(() => onGrant.mock.calls.length > 0)
-    await new Promise((r) => setTimeout(r, 30))
+    await settle()
     expect(onGrant.mock.calls).toEqual([[{ vaultId: 'v', key: 'k', kind: 'github', name: 'n' }]])
   })
 
@@ -285,7 +306,7 @@ describe('the joiner', () => {
     await peer.session.send(null)
     await peer.session.send({ k: 'have', last: true, objects: [['s/x/a.rbs', 1]] })
     await peer.session.send({ k: 'unknown' })
-    await new Promise((r) => setTimeout(r, 40))
+    await settle()
     expect(last(flow.progress)?.stage).toBe('transfer')
     // no 'want' went back: nothing is taken before the grant
     expect(parseTransferMessage(peer.got.find((d) => (d as { k?: string }).k === 'want') ?? null)).toBeNull()
@@ -315,7 +336,7 @@ describe('the joiner', () => {
   it('works over a channel with no direct path', async () => {
     const { peer } = await paired()
     await peer.session.send({ k: 'rtc', type: 'offer', sdp: 's' })
-    await new Promise((r) => setTimeout(r, 30))
+    await settle()
     expect(peer.fails).toEqual([])
   })
 
@@ -335,7 +356,7 @@ describe('the joiner', () => {
     vi.advanceTimersByTime(RESEND_MS)
     const before = (peer.channel.send as ReturnType<typeof vi.fn>).mock.calls.length
     vi.advanceTimersByTime(RESEND_MS)
-    await new Promise((r) => setTimeout(r, 20))
+    await settle()
     expect((peer.channel.send as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThanOrEqual(before)
     vi.advanceTimersByTime(RESEND_MS * 25)
     expect(last(flow.progress)).toEqual({ stage: 'failed', problem: 'lost' })
@@ -359,7 +380,7 @@ describe('the joiner', () => {
     })
     await until(() => h !== null)
     h!.onOpen()
-    await new Promise((r) => setTimeout(r, 20))
+    await settle()
     vi.advanceTimersByTime(RESEND_MS * 4)
     expect(last(flow.progress)?.stage).toBe('connecting')
     vi.advanceTimersByTime(RESEND_MS)
@@ -429,7 +450,7 @@ describe('the host', () => {
     await peer.session.send('text')
     await peer.session.send({ k: 'nope' })
     await peer.session.send({ k: 'rtc', type: 'offer', sdp: 's' })
-    await new Promise((r) => setTimeout(r, 40))
+    await settle()
     expect(peer.fails).toEqual([])
   })
 
@@ -449,7 +470,7 @@ describe('the host', () => {
     // the first tick only notes that the joiner spoke
     vi.advanceTimersByTime(RESEND_MS)
     vi.advanceTimersByTime(RESEND_MS)
-    await new Promise((r) => setTimeout(r, 50))
+    await settle()
     await until(() => grants() >= 2)
     const heard = peer.got.length
     await peer.session.send({ k: 'want', last: true, paths: [] })
@@ -457,7 +478,7 @@ describe('the host', () => {
     const before = grants()
     vi.advanceTimersByTime(RESEND_MS)
     vi.advanceTimersByTime(RESEND_MS)
-    await new Promise((r) => setTimeout(r, 30))
+    await settle()
     expect(grants()).toBe(before)
   })
 
@@ -495,11 +516,11 @@ describe('the host', () => {
     await peer.session.send({ k: 'sent' })
     await until(() => byes() === before + 1)
     await peer.session.send({ k: 'ack', path: 's/x/host.rbs', i: 0 })
-    await new Promise((r) => setTimeout(r, 30))
+    await settle()
     expect(byes()).toBe(before + 1)
     // a late failure does not undo a finished pairing
     peer.box.h!.onMessage({ t: 'fail' })
-    await new Promise((r) => setTimeout(r, 30))
+    await settle()
     expect(last(flow.progress)?.stage).toBe('done')
   })
 
@@ -546,7 +567,7 @@ describe('the host', () => {
     await until(() => peer.box.h !== null)
     peer.channel.send = vi.fn()
     await peer.session.start()
-    await new Promise((r) => setTimeout(r, 20))
+    await settle()
     // the host answered the hello and waits for the confirmation, which never comes
     vi.advanceTimersByTime(RESEND_MS * 3)
     expect(last(flow.progress)?.stage).toBe('waiting')
