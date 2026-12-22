@@ -5,6 +5,6 @@ const ui = useUiStore()
 
 <template>
   <button class="icon-btn" type="button" data-testid="btn-export" @click="ui.open('export')">
-    <Icon name="lucide:download" class="ico" /><span>{{ t('toolbar.export') }}</span>
+    <Icon :name="menuItem('export').icon" class="ico" /><span>{{ t(menuItem('export').labelKey) }}</span>
   </button>
 </template>

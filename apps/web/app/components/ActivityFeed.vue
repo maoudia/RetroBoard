@@ -29,8 +29,8 @@ const label = (e: ActivityEntry) =>
         :aria-label="activity.unread ? t('activity.unread', { n: activity.unread }) : t('activity.title')"
         @click="toggle"
       >
-        <Icon name="lucide:bell" class="ico" /><span>{{ t('activity.title') }}</span> {{ ' '
-        }}<span v-if="activity.unread" class="badge" data-testid="activity-unread">{{ activity.unread }}</span>
+        <Icon :name="menuItem('activity').icon" class="ico" /><span>{{ t(menuItem('activity').labelKey) }}</span>
+        {{ ' ' }}<span v-if="activity.unread" class="badge" data-testid="activity-unread">{{ activity.unread }}</span>
       </button>
     </template>
     <template #default>

@@ -7,6 +7,7 @@ import PokerMore from './PokerMore.vue'
 
 const { t } = useT()
 const chatStore = useChatStore()
+const ui = useUiStore()
 const activityStore = useActivityStore()
 // On a phone or a tablet (the layout store's screen class, under 1024 px) there is no room for seven tools: the Summary, Export, the people, the activity feed, chat and Deck move behind one More button.
 const layout = useLayoutStore()
@@ -59,7 +60,7 @@ const emit = defineEmits<{
       data-testid="poker-invite"
       @click="emit('invite', $event)"
     >
-      <Icon name="lucide:user-plus" class="ico" /><span class="label">{{ pt('poker.invite') }}</span>
+      <Icon :name="menuItem('share').icon" class="ico" /><span class="label">{{ pt('poker.invite') }}</span>
     </button>
     <button
       v-if="stories"
@@ -95,10 +96,22 @@ const emit = defineEmits<{
         data-testid="poker-export-open"
         @click="emit('export', $event)"
       >
-        <Icon name="lucide:download" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
+        <Icon :name="menuItem('export').icon" class="ico" /><span class="label">{{ pt('poker.export.open') }}</span>
       </button>
       <span v-if="participants" class="people"><ParticipantsMenu /></span>
       <ActivityFeed v-if="activity" />
+      <button
+        v-if="status !== undefined"
+        type="button"
+        class="icon-btn"
+        :aria-pressed="ui.presenter"
+        data-testid="btn-presenter"
+        @click="ui.presenter = !ui.presenter"
+      >
+        <Icon :name="menuItem('presenter').icon" class="ico" /><span class="label">{{
+          t(menuItem('presenter').labelKey)
+        }}</span>
+      </button>
       <button
         v-if="$props.chat"
         type="button"
@@ -109,8 +122,8 @@ const emit = defineEmits<{
         data-testid="btn-chat"
         @click="chatStore.toggle()"
       >
-        <Icon name="lucide:message-circle" class="ico" /><span class="label">{{ t('chat.title') }}</span> {{ ' '
-        }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
+        <Icon :name="menuItem('chat').icon" class="ico" /><span class="label">{{ t(menuItem('chat').labelKey) }}</span>
+        {{ ' ' }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
       </button>
       <button
         v-if="deck"
