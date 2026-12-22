@@ -82,7 +82,7 @@ export function createIdbTarget(
         const { rows } = await store('readonly')
         return (await req(rows.getAll(IDBKeyRange.bound(prefix, `${prefix}￿`)))) as Row[]
       })
-      for (const row of found.sort((a, b) => (a.path < b.path ? -1 : 1))) yield info(row)
+      for (const row of found) yield info(row)
     },
     get: (path) =>
       guard(async () => {
