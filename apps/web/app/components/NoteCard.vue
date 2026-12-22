@@ -243,10 +243,13 @@ function onDrop() {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-.note:hover {
-  transform: rotate(0) translateY(-3px) scale(1.015);
-  box-shadow: var(--shadow-2);
-  z-index: 2;
+/* Only where there is a real hover: on a touch screen the last tapped note would keep the lifted look and its wide shadow, cut by the column. */
+@media (hover: hover) {
+  .note:hover {
+    transform: rotate(0) translateY(-3px) scale(1.015);
+    box-shadow: var(--shadow-2);
+    z-index: 2;
+  }
 }
 .note:active {
   cursor: grabbing;

@@ -28,7 +28,11 @@ const suggestion = suggestThemeForDate(new Date())
           :class="{ on: modelValue === th.id }"
           @click="emit('update:modelValue', th.id)"
         >
-          <span class="preview" :style="{ background: `linear-gradient(135deg, ${th.tokens.bg}, ${th.tokens.bg2})` }">
+          <span
+            class="preview"
+            data-shadow-clipped
+            :style="{ background: `linear-gradient(135deg, ${th.tokens.bg}, ${th.tokens.bg2})` }"
+          >
             <span
               v-for="(c, i) in th.noteColors.slice(0, 4)"
               :key="i"
@@ -134,6 +138,32 @@ h4 small {
   color: var(--muted);
   font-size: var(--fs-xs);
   line-height: 1.25;
+}
+/* A phone or a tablet: one theme per row, the preview beside the name, so a theme is about 64 px high instead of 136 to 151. */
+@media (max-width: 1099px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: var(--sp-2);
+  }
+  .theme {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-1);
+  }
+  .preview {
+    height: 48px;
+    padding: 0 var(--sp-2);
+  }
+  .chip {
+    width: 16px;
+    height: 20px;
+  }
+  .meta small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .tip {
   position: absolute;
