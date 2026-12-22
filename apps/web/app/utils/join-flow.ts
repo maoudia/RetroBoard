@@ -100,7 +100,7 @@ export function createJoinHost(deps: HostDeps, state: HostState) {
     state.knocks = [...state.knocks, k]
   }
   // The link is read when somebody is let in, so it is always the current one.
-  let linkOf: () => string = () => ''
+  let linkOf: () => string
 
   function stop() {
     clearTimeout(timer)
@@ -262,7 +262,7 @@ export function createJoiner(deps: JoinerDeps, ui: JoinerState) {
       const name = displayName.slice(0, 40)
       /** An older holder ignores the committed knock: say so, and keep listening in case the answer is only slow. */
       const noAnswer = () => {
-        if (!done && !ui.number) ui.state = 'outdated'
+        ui.state = 'outdated'
       }
       const timer = setTimeout(() => finish(null, 'timeout'), waitMs)
       cancel = () => finish(null, 'idle')

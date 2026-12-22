@@ -107,7 +107,7 @@ export const useLiveStore = defineStore('live', () => {
     const at = active.get(conn)
     void cursors.value
     return {
-      status: at === undefined && !f?.typing ? 'online' : presenceStatus(f, at ?? now.value, now.value),
+      status: at === undefined ? 'online' : presenceStatus(f, at, now.value),
       column: f?.typing ? f.column : null,
     }
   }

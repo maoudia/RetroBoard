@@ -102,7 +102,6 @@ export function createVaultScheduler(deps: SchedulerDeps): VaultScheduler {
   }
 
   function go(reason: SyncReason): Promise<void> {
-    if (!started) return Promise.resolve()
     if (reason === 'manual') {
       paused = false
       notBefore = 0

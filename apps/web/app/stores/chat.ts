@@ -14,10 +14,10 @@ export const useChatStore = defineStore('chat', () => {
   watch(
     () => source.ready,
     (ready) => {
-      if (ready && !baselined.value) {
+      if (ready) {
         seenUpToNow()
         baselined.value = true
-      } else if (!ready) {
+      } else {
         baselined.value = false
         open.value = false
         minimized.value = false

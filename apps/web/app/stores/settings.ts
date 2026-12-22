@@ -3,7 +3,7 @@ import { type LocalePref, currentLocale, detectLocale } from '~/i18n'
 import { migrate } from '~/utils/settings-migration'
 import { safeStorage } from '~/utils/storage'
 import type { ThemeVariantPref } from '~/utils/settings-migration'
-import { DEFAULT_ZOOM, type Density } from '~/utils/layout'
+import type { Density } from '~/utils/layout'
 import { DEFAULT_PLACE, type DockMode, type Place, validMode, validPlace } from '~/utils/chat-dock'
 
 export interface LocalSettings {
@@ -164,7 +164,7 @@ export const useSettingsStore = defineStore('settings', () => {
     root.dataset.motion = s.motion
     const layout = useLayoutStore()
     root.dataset.density = layout.density ?? s.density
-    root.dataset.zoom = String(layout.zoom ?? DEFAULT_ZOOM)
+    root.dataset.zoom = String(layout.zoom)
     root.dataset.notify = s.notifyPos
     applyLocale()
   }
