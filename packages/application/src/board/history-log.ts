@@ -157,8 +157,8 @@ export function restoreCommands(target: BoardState, now: BoardState): RewindPlan
     if (work.notes[t.id]!.color !== t.color) apply({ t: 'note.color', id: t.id, color: t.color })
   }
 
-  // Stryker disable next-line ArrayDeclaration: an idea outside any cluster has one member at most, which key() ignores
   const members = (s: BoardState, gid: string | null) =>
+    // Stryker disable next-line ArrayDeclaration: an idea outside any cluster has one member at most, which key() ignores
     gid === null ? [] : common.filter((n) => s.notes[n.id]!.groupId === gid).map((n) => n.id)
   const key = (ids: string[]) => (ids.length >= 2 ? JSON.stringify(ids) : '')
   const targetKey = (id: string) => key(members(target, target.notes[id]!.groupId))

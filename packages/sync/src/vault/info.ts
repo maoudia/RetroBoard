@@ -30,12 +30,13 @@ const isTimed = (v: unknown): v is Timed<unknown> =>
 /** Untrusted JSON to an info document, or null when it is not one (an empty or half-synced file is not one). */
 export function parseInfo<I extends InfoDoc>(text: string): I | null {
   let v: Record<string, unknown> | null
-  // Stryker disable next-line BlockStatement: v stays undefined and the check below refuses it
+  // Stryker disable BlockStatement: v stays undefined and the check below refuses it (next-line misses a block that spans lines)
   try {
     v = JSON.parse(text) as Record<string, unknown> | null
   } catch {
     return null
   }
+  // Stryker restore BlockStatement
   if (!v) return null
   if (
     !Number.isInteger(v.version) ||

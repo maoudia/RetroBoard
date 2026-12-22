@@ -32,10 +32,11 @@ export function votingOver(s: Pick<VotingView, 'settings' | 'agenda'>): boolean 
 }
 
 /** The ideas to list after the vote, or null while voting is not over. */
-// Stryker disable next-line StringLiteral,ArrayDeclaration: any other sort name or an empty order falls through to the same default
 export function votedIdeas(
   s: VotingView,
+  // Stryker disable next-line StringLiteral: any other sort name falls through to the same default
   sort: VotedSort = 'votes',
+  // Stryker disable next-line ArrayDeclaration: an empty order falls through to the same default
   columnOrder: readonly string[] = [],
 ): VotedIdea[] | null {
   if (!votingOver(s)) return null
@@ -68,6 +69,7 @@ export function votedIdeas(
       return [...ideas].sort(
         (a, b) =>
           (a.author === null ? 1 : 0) - (b.author === null ? 1 : 0) ||
+          // Stryker disable next-line StringLiteral: two missing authors compare equal whatever the stand-in string, one missing is ordered by the term above
           (a.author ?? '').localeCompare(b.author ?? '', undefined, { sensitivity: 'base' }),
       )
     default:

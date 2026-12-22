@@ -94,6 +94,7 @@ describe('setup agent tools: formats and suggestions', () => {
     const { tool } = make()
     const run = async (input: Record<string, unknown>) =>
       JSON.stringify(await tool('retro_suggest_format').run({ goal: 'ideas', ...input }))
+    expect(await run({ mood: 5 })).not.toBe(await run({ mood: 1 }))
     expect(await run({ mood: 99 })).toBe(await run({ mood: 5 }))
     expect(await run({ mood: -4 })).toBe(await run({ mood: 1 }))
     expect(await run({ mood: 2.6 })).toBe(await run({ mood: 3 }))

@@ -28,7 +28,7 @@ const isCount = (v: unknown, max: number): v is number =>
 const { atob, btoa } = globalThis as unknown as { atob: (text: string) => string; btoa: (text: string) => string }
 const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes))
 const fromBase64 = (text: string): Uint8Array | null => {
-  // Stryker disable next-line BlockStatement: undefined is refused by the same check as null
+  // Stryker disable BlockStatement: undefined is refused by the same check as null (next-line misses a block that spans lines)
   try {
     return Uint8Array.from(atob(text), (c: string) => c.charCodeAt(0))
   } catch {
@@ -36,6 +36,7 @@ const fromBase64 = (text: string): Uint8Array | null => {
   }
 }
 
+// Stryker restore BlockStatement
 /** Untrusted input to a transfer message, or null. */
 export function parseTransferMessage(v: unknown): TransferMessage | null {
   const m = v as Record<string, unknown> | null

@@ -669,6 +669,7 @@ describe('the story list of a poker room', () => {
 
     it('ignores an empty list, a list that is not an array and a list with one bad story or a repeated id', () => {
       expect(ids(play([imp([])]))).toEqual([])
+      expect(foldEvent(play([]), imp([]))).toMatchObject({ ok: false })
       expect(ids(play([imp('Story')]))).toEqual([])
       expect(ids(play([imp([...list(2), { id: 'bad id', title: 'T' }])]))).toEqual([])
       expect(ids(play([imp([...list(2), { id: 'p0', title: 'again' }])]))).toEqual([])

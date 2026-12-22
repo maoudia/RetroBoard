@@ -228,11 +228,11 @@ export async function deriveVaultKeys(master: Uint8Array, vaultId: string): Prom
   if (master.length !== 32) throw new Error('master key must be 32 bytes')
   const salt = utf8(vaultId)
   const derive = (info: string) => hkdf(master, salt, utf8(info))
-  // Stryker disable next-line BooleanLiteral: whether a key that never leaves this closure is extractable is not observable
   const nameKey = await subtle().importKey(
     'raw',
     await derive('rb/vault/name/v1'),
     { name: 'HMAC', hash: 'SHA-256' },
+    // Stryker disable next-line BooleanLiteral: whether a key that never leaves this closure is extractable is not observable
     false,
     ['sign'],
   )
