@@ -83,7 +83,7 @@ export function openAiCompatibleLocal(cfg: OpenAiLocalConfig): LlmPort {
         const { done, value } = await reader.read()
         if (done) break
         const lines = (rest + dec.decode(value, { stream: true })).split('\n')
-        rest = lines.pop() ?? ''
+        rest = lines.pop() as string
         yield* sseDeltas(lines)
       }
       yield* sseDeltas([rest])
