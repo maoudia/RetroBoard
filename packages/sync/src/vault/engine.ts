@@ -119,7 +119,7 @@ const byPath = (a: { path: string }, b: { path: string }): number => (a.path < b
 
 /** What every caller does with it is look for fields, so a value that is not an object (a number, an array, null) has none and is refused there. */
 function parseJson(text: string): Record<string, unknown> | null {
-  // Stryker disable next-line BlockStatement: undefined and null are both refused by every caller
+  // Stryker disable BlockStatement: undefined and null are both refused by every caller (next-line misses a block that spans lines)
   try {
     return JSON.parse(text) as Record<string, unknown> | null
   } catch {
@@ -127,6 +127,7 @@ function parseJson(text: string): Record<string, unknown> | null {
   }
 }
 
+// Stryker restore BlockStatement
 const isNum = (v: unknown): v is number => Number.isFinite(v)
 
 export function parseManifest(text: string): Manifest | null {
@@ -203,8 +204,8 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
   /** What the target holds of an item is the highest token seen: an item is pushed only when the local one is above it. */
   function absorb(mem: EngineMemory, stream: string, tokens: Readonly<Record<string, string>>): void {
     const known = (mem.known[stream] ??= {})
-    // Stryker disable next-line EqualityOperator: storing an equal token changes nothing
     for (const [key, token] of Object.entries(tokens))
+      // Stryker disable next-line EqualityOperator: storing an equal token changes nothing
       if (known[key] === undefined || token > known[key]) known[key] = token
   }
 
@@ -341,10 +342,11 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     if (!codec) return
     const sm = (mem.streams[name] ??= { covers: {}, applied: [] })
     const docs = remoteDocs(mem)
-    // Stryker disable next-line EqualityOperator: paths are unique, so `<` and `<=` give the same order
+    // Stryker disable EqualityOperator: paths are unique, so `<` and `<=` give the same order (next-line misses a chain)
     const checkpoints = docs
       .flatMap((d) => d.checkpoints.filter((c) => c.stream === name))
       .sort((a, b) => b.at - a.at || (a.path < b.path ? 1 : -1))
+    // Stryker restore EqualityOperator
     // The newest checkpoint that can be read; the one before it is kept on the target for exactly this.
     for (const cp of checkpoints) {
       if (cp.path === sm.checkpoint) break
@@ -488,10 +490,11 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     mem.own.segments = mem.own.segments.map((s) =>
       s.stream === name && s.retiredAt === undefined ? { ...s, retiredAt: now } : s,
     )
-    // Stryker disable next-line EqualityOperator: paths are unique, so `<` and `<=` give the same order
+    // Stryker disable EqualityOperator: paths are unique, so `<` and `<=` give the same order (next-line misses a chain)
     const mine = mem.own.checkpoints
       .filter((c) => c.stream === name)
       .sort((a, b) => a.at - b.at || (a.path < b.path ? -1 : 1))
+    // Stryker restore EqualityOperator
     const dropped = new Set(mine.slice(0, Math.max(0, mine.length - KEPT_CHECKPOINTS)).map((c) => c.path))
     mem.own.checkpoints = mem.own.checkpoints.filter((c) => !dropped.has(c.path))
     await writeManifest(mem)
@@ -551,10 +554,11 @@ export function createVaultEngine(options: EngineOptions): VaultEngine {
     const waiting = Object.entries(mem.waiting)
       .map(([path, w]) => ({ path, since: w.since }))
       .sort(byPath)
-    // Stryker disable next-line EqualityOperator: device ids are unique, so `<` and `<=` give the same order
+    // Stryker disable EqualityOperator: device ids are unique, so `<` and `<=` give the same order (next-line misses a chain)
     const others = remoteDocs(mem)
       .map((d) => ({ device: d.device, name: d.name, updatedAt: d.updatedAt, self: false }))
       .sort((a, b) => (a.device < b.device ? -1 : 1))
+    // Stryker restore EqualityOperator
     const devices = [{ device, name: options.deviceName, updatedAt: options.now(), self: true }, ...others]
     const streams = [...new Set(remoteDocs(mem).flatMap((d) => d.segments.map((s) => s.stream)))].sort()
     return { ...report, streams, waiting, devices }

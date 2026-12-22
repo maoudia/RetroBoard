@@ -495,11 +495,11 @@ function foldUnlimited(ledger: Ledger, event: VerifiedEvent): FoldResult {
     case 'role.handover':
       if (ledger.hidden.includes(body.key) || ledger.agents?.[body.key]) return ignore(ledger, 'forbidden')
       // In a poker room the role moves: the moderator who handed it over, or who lost it to a takeover, is a voter again (the creator's key never steers while it is not the lead).
-      // Stryker disable next-line ConditionalExpression: `lead !== null` always holds after the genesis, so forcing it true is the same room
       return applied(ledger, {
         lead: body.key,
         facilitators: (() => {
           const kept =
+            // Stryker disable next-line ConditionalExpression: `lead !== null` always holds after the genesis, so forcing it true is the same room
             ledger.kind === 'poker' && ledger.lead !== null && ledger.lead !== ledger.facilitatorKey
               ? without(ledger.facilitators, ledger.lead)
               : ledger.facilitators

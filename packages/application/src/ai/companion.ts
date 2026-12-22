@@ -16,8 +16,8 @@ export const COMPANION_CHOICES: readonly CompanionChoice[] = ['', 'auto', ...COM
 
 /** The persona of each theme; a theme without one gets the coach. */
 const BY_THEME: Record<string, CompanionPersona> = { buccaneer: 'pirate', sakura: 'zen', paper: 'zen', minimal: 'zen' }
-// Stryker disable next-line StringLiteral: any key that is no theme gives the coach
 export const personaForTheme = (themeId: string | null | undefined): CompanionPersona =>
+  // Stryker disable next-line StringLiteral: any key that is no theme gives the coach
   BY_THEME[themeId ?? ''] ?? 'coach'
 
 /** The persona to speak with, or null when the companion is off. An unknown stored value counts as off. */

@@ -26,9 +26,9 @@ const ActionText = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(LIMI
 const ActionOwner = v.pipe(v.string(), v.trim(), v.maxLength(LIMITS.actionOwner))
 const ActionStatus = v.picklist(['todo', 'doing', 'done', 'blocked', 'dropped'])
 /** Calendar date, YYYY-MM-DD, and a real one (no 2026-02-31). */
-// Stryker disable next-line Regex: the calendar check on this line already refuses every string the anchors would (it parses and round-trips the date)
 const DueDate = v.pipe(
   v.string(),
+  // Stryker disable next-line Regex: the calendar check on the next line already refuses every string the anchors would (it parses and round-trips the date)
   v.regex(/^\d{4}-\d{2}-\d{2}$/),
   v.check((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d)),
 )

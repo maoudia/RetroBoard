@@ -28,7 +28,7 @@ const data = (lines: readonly string[]) =>
 function jsonOf(answer: string): unknown {
   // No bracket or a closing one before the opening one slices to nothing that parses: the catch covers every such answer.
   const slice = answer.slice(answer.search(/[[{]/), Math.max(answer.lastIndexOf(']'), answer.lastIndexOf('}')) + 1)
-  // Stryker disable next-line BlockStatement: undefined and null both mean "no JSON" to every caller
+  // Stryker disable BlockStatement: undefined and null both mean "no JSON" to every caller (next-line misses a block that spans lines)
   try {
     return JSON.parse(slice)
   } catch {
@@ -36,6 +36,7 @@ function jsonOf(answer: string): unknown {
   }
 }
 
+// Stryker restore BlockStatement
 const clean = (s: unknown, max: number): string =>
   typeof s === 'string' ? trimEdges(s.replace(/\s+/g, ' ').trim(), '"\'`').slice(0, max) : ''
 
@@ -138,7 +139,7 @@ export const parseNarrative = (answer: string): string =>
 type Ask = { system: string; prompt: string }
 /** The answer, or null: a provider that is gone, refuses or throws means "no suggestion". */
 async function ask(llm: LlmPort, q: Ask, signal?: { readonly aborted: boolean }): Promise<string | null> {
-  // Stryker disable next-line BlockStatement: undefined and null both mean "no answer" to every caller
+  // Stryker disable BlockStatement: undefined and null both mean "no answer" to every caller (next-line misses a block that spans lines)
   try {
     return await llm.complete(q.prompt, { system: q.system, signal })
   } catch {
@@ -146,6 +147,7 @@ async function ask(llm: LlmPort, q: Ask, signal?: { readonly aborted: boolean })
   }
 }
 
+// Stryker restore BlockStatement
 export const suggestTitlesWithAi = async (llm: LlmPort, texts: readonly string[], lang: AiLang): Promise<string[]> => {
   const a = texts.length ? await ask(llm, titlesPrompt(texts, lang)) : null
   return a ? parseTitles(a) : []
