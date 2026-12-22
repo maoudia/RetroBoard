@@ -41,8 +41,8 @@ export function useLiveShare(boardEl: Ref<HTMLElement | null>) {
     pending = c
     const now = Date.now()
     const interval = cursorInterval(board.peers.length)
-    if (canSendCursor(lastSent, now, interval)) flush()
-    else trailing ??= setTimeout(flush, interval - (now - (lastSent ?? now)))
+    if (lastSent === null || canSendCursor(lastSent, now, interval)) flush()
+    else trailing ??= setTimeout(flush, interval - (now - lastSent))
   }
 
   function point(target: EventTarget | null, x: number, y: number, drag: boolean) {

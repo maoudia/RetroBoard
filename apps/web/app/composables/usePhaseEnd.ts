@@ -64,25 +64,16 @@ export function usePhaseEnd() {
     const now = Date.now() + board.skew
     const agenda = (snap.agenda ?? null) as AgendaState | null
     const a = sampleAgenda(agenda, now)
+    const phase = agenda?.phases[agenda.current]?.kind ?? null
+    const next = agenda?.phases[agenda.current + 1]?.kind ?? null
     for (const e of timerEvents(agendaPrev, a)) {
-      if (e === 'warning') warn(agenda?.phases[agenda.current]?.kind ?? null)
-      else if (agenda) {
-        announce({
-          id: ++seq,
-          source: 'agenda',
-          phase: agenda.phases[agenda.current]?.kind ?? null,
-          next: agenda.phases[agenda.current + 1]?.kind ?? null,
-        })
-      }
+      if (e === 'warning') warn(phase)
+      else announce({ id: ++seq, source: 'agenda', phase, next })
     }
     // Facilitator bot (change local-ai-companion): a nudge for every two minutes over, the wrap-up once the retro closes.
     const over = overtimeNudge(agendaPrev, a)
     if (over !== null && settings.s.phaseWarning)
-      push(
-        t('bot.overtime', { phase: phaseName(agenda?.phases[agenda.current]?.kind ?? null), minutes: over }),
-        'warn',
-        5000,
-      )
+      push(t('bot.overtime', { phase: phaseName(phase), minutes: over }), 'warn', 5000)
     if (retroClosed(agendaState, agenda) && board.access.canSteer) wrapUp.value = true
     agendaState = agenda
     agendaPrev = a
