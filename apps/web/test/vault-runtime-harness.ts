@@ -101,8 +101,6 @@ export const makeVault = (over: Record<string, unknown> = {}): any => ({
 
 export const dir = (name = 'Folder'): any => ({ name, getDirectoryHandle: vi.fn(async (n: string) => dir(n)) })
 
-export const infoBytes = (vaultId = 'v1'): Uint8Array => new TextEncoder().encode(JSON.stringify({ vaultId }))
-
 export function makeState() {
   return {
     connection: ref<any>(null),
