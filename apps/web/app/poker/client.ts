@@ -348,7 +348,7 @@ export class PokerClient {
     if (id === null || this.ledger.poker?.story !== id) return
     this.reopenFor = null
     if (this.round?.story !== id && this.roundSecret)
-      await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, false))
+      await this.send_(await this.roundStart(`r${this.ledger.poker!.rounds.length + 1}`, false))
   }
 
   /** The room changed: open the ballots a reveal published, show the view, then write what only this device can write. */
@@ -701,7 +701,7 @@ export class PokerClient {
     const holder = this.ledger.poker?.seats.find((s) => s.key === round.opener)
     if (!holder || steers(this.ledger, holder.key) || this.sent.has(`restart:${round.id}`)) return
     this.sent.add(`restart:${round.id}`)
-    await this.send_(await this.roundStart(`r${(this.ledger.poker?.rounds.length ?? 0) + 1}`, true))
+    await this.send_(await this.roundStart(`r${this.ledger.poker!.rounds.length + 1}`, true))
   }
 
   /** My card kept in the tab (a reload) when the room no longer holds it: the relay forgets a room nobody is in, so it is sealed and sent again, once. */
@@ -796,9 +796,7 @@ export class PokerClient {
           decided: r.decided,
           stats: open ? roundStatistics(r.deck, Object.values(cards.picks)) : null,
           cards: open
-            ? Object.entries(cards.picks).flatMap(([key, i]) =>
-                r.deck[i] === undefined ? [] : [{ voter: names.get(key) ?? '?', card: r.deck[i]! }],
-              )
+            ? Object.entries(cards.picks).map(([key, i]) => ({ voter: names.get(key) ?? '?', card: r.deck[i]! }))
             : null,
         }
       }),
@@ -819,7 +817,7 @@ export class PokerClient {
       const index = cards?.picks[s.key]
       return {
         seat: { ...s, name: named.get(s.key)! },
-        card: index === undefined ? null : (round!.deck[index] ?? null),
+        card: index === undefined ? null : round!.deck[index]!,
       }
     })
     const stats =
@@ -848,7 +846,7 @@ export class PokerClient {
     }))
     this.explainers = seats
     const stories: StoryView[] = (poker?.stories ?? []).map((x) => {
-      const played = (poker?.rounds ?? []).filter((r) => r.story === x.id)
+      const played = poker!.rounds.filter((r) => r.story === x.id)
       return {
         id: x.id,
         title: x.title,
