@@ -52,13 +52,12 @@ export const useActivityStore = defineStore('activity', () => {
   function watchPublished(items: ReturnType<typeof publishedBetween>) {
     if (!items.length) return
     recordPublished(batcher.add(items, Date.now()))
-    const due = batcher.dueAt()
     clearTimeout(publishTimer)
-    if (due !== null)
-      publishTimer = setTimeout(
-        () => recordPublished(batcher.flush(Math.max(Date.now(), due))),
-        Math.max(0, due - Date.now()),
-      )
+    const due = batcher.dueAt()!
+    publishTimer = setTimeout(
+      () => recordPublished(batcher.flush(Math.max(Date.now(), due))),
+      Math.max(0, due - Date.now()),
+    )
   }
   watch(
     () => board.snapshot,
@@ -150,8 +149,9 @@ export const useActivityStore = defineStore('activity', () => {
   function announce(events: { kind: string; name?: string | null }[]) {
     if (board.snapshot?.settings.announceArrivals === false) return
     for (const e of events) {
-      if (e.kind === 'participant.joined') pending.joined.push(e.name ?? t('common.anonymous'))
-      else if (e.kind === 'participant.left') pending.left.push(e.name ?? t('common.anonymous'))
+      // Presence events always carry a name: `presenceBetween` skips people who show none.
+      if (e.kind === 'participant.joined') pending.joined.push(e.name!)
+      else if (e.kind === 'participant.left') pending.left.push(e.name!)
     }
     if (!pending.joined.length && !pending.left.length) return
     clearTimeout(timer)

@@ -16,7 +16,8 @@ export const useDraftsStore = defineStore('drafts', () => {
   // No IndexedDB (private modes, prerendering): no key, so drafts stay in memory only.
   const storage = createSealedStorage(
     import.meta.client && typeof indexedDB !== 'undefined' ? createLocalSealer() : null,
-    import.meta.client ? localStorage : { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    // Prerendering has no storage and no sealer: only `remove` is ever called, and it ignores the missing storage.
+    (import.meta.client ? localStorage : undefined) as Storage,
   )
   // Writes go one after the other, after the room has been read, and take the value as it is then: an older value never
   // lands over a newer one, and what was stored is never overwritten by what was typed while it loaded.

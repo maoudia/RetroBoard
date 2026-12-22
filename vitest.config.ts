@@ -62,9 +62,8 @@ export default defineConfig({
       thresholds: {
         'packages/*/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         'apps/relay/src/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
-        // The web stores, composables and utils (change code-health-for-agents): measured on 2026-12-19 (97.8 / 93.7 / 94.9 / 98.3),
-        // set just under it. A ratchet: raise it with every test added, never lower it.
-        'apps/web/app/{stores,composables,utils}/**': { statements: 97, branches: 93, functions: 94, lines: 98 },
+        // The web stores, composables and utils are fully covered: a line that cannot be reached is dead code and is removed.
+        'apps/web/app/{stores,composables,utils}/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // The estimation, poker and pages folders are fully covered: nothing below 100 is accepted.
         'apps/web/app/{estimation,poker,pages}/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
         // The components (one slice per pull request): measured on 2026-12-21 under happy-dom with @vue/test-utils. Raise it with every slice.
