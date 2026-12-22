@@ -15,6 +15,8 @@ import PokerThrows from '../app/components/poker/PokerThrows.vue'
 
 enableAutoUnmount(afterEach)
 
+const layoutClass = ref('desktop')
+
 vi.mock('../app/components/poker/DeckFan.vue', () => ({
   default: { props: ['cards', 'look', 'size'], template: '<i data-stub="fan" />' },
 }))
@@ -38,6 +40,7 @@ const components = {
 beforeEach(() => {
   vi.stubGlobal('useT', () => ({ t: (k: string, p?: { n?: number }) => (p?.n ? `${k}:${p.n}` : k) }))
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('useLayoutStore', () => ({ cls: layoutClass.value }))
   vi.stubGlobal('computed', computed)
 })
 
@@ -199,17 +202,25 @@ describe('PokerTable', () => {
     const w = mountTable(many(10, 3))
     expect(w.get('[data-testid="poker-stage"]').attributes('data-size')).toBe('m')
     expect(w.find('[data-testid="poker-ghost"]').exists()).toBe(false)
-    expect(w.get('[data-testid="poker-seats"]').classes()).toContain('many')
-    expect(w.findAll('[data-stub="seat"]')[3]!.attributes('style')).toContain('--k: 0')
+    // The person (seat 3) is at the bottom centre: the last row of the grid.
+    const rows = w.findAll('[data-stub="seat"]').map((s) => Number(/grid-row: (\d+)/.exec(s.attributes('style')!)![1]))
+    expect(rows[3]).toBe(Math.max(...rows))
+    expect(w.get('[data-testid="poker-stage"]').attributes('data-phone')).toBe('false')
   })
   it('uses the smallest size beyond 14 and copes with nobody being me', () => {
     const w = mountTable(many(15, -1))
     expect(w.get('[data-testid="poker-stage"]').attributes('data-size')).toBe('s')
-    expect(w.findAll('[data-stub="seat"]')[1]!.attributes('style')).toContain('--k: 1')
+    expect(w.findAll('[data-stub="seat"]')[1]!.attributes('style')).toContain('grid-column')
   })
-  it('keeps the large size at up to 8 seats without many', () => {
+  it('keeps the large size at up to 8 seats', () => {
     const w = mountTable(many(8))
     expect(w.get('[data-testid="poker-stage"]').attributes('data-size')).toBe('l')
-    expect(w.get('[data-testid="poker-seats"]').classes()).not.toContain('many')
+  })
+  it('seats a phone on a portrait table of four columns', () => {
+    layoutClass.value = 'phone'
+    const w = mountTable(many(6))
+    expect(w.get('[data-testid="poker-stage"]').attributes('data-phone')).toBe('true')
+    expect(w.get('[data-testid="poker-seats"]').attributes('style')).toContain('--cols: 4')
+    layoutClass.value = 'desktop'
   })
 })
