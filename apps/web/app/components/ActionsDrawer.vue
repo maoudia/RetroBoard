@@ -32,7 +32,7 @@ const ideas = computed(() =>
 )
 const TOP = 8
 const showAll = ref(false)
-const shownIdeas = computed(() => (showAll.value ? (ideas.value ?? []) : (ideas.value ?? []).slice(0, TOP)))
+const shownIdeas = computed(() => (showAll.value ? ideas.value! : ideas.value!.slice(0, TOP)))
 const columnTitle = (id: string) => board.columns.find((c) => c.id === id)?.title ?? ''
 const SORT_LABEL: Record<VotedSort, string> = {
   votes: 'votedIdeas.sort.votes',
@@ -324,7 +324,7 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
                 @click="jumper.jump(a.sourceNote)"
               >
                 <Icon name="lucide:sticky-note" aria-hidden="true" />
-                {{ t('actions.fromLink', { text: clip(jumper.sourceText(a.sourceNote) ?? '') }) }}
+                {{ t('actions.fromLink', { text: clip(jumper.sourceText(a.sourceNote)!) }) }}
               </button>
               <small v-else-if="a.sourceNote" class="muted from">{{ t('actions.fromGone') }}</small>
               <small v-if="a.carriedFrom !== null" class="muted from">{{
