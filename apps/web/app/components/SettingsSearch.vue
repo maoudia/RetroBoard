@@ -24,7 +24,7 @@ function apply() {
   groups.forEach((g, gi) => {
     for (const child of Array.from(g.children) as HTMLElement[]) {
       if (child.tagName === 'H3') continue
-      rows.push({ text: child.textContent ?? '', group: gi })
+      rows.push({ text: child.textContent, group: gi })
       nodes.push(child)
     }
   })

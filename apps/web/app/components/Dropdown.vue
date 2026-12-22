@@ -60,9 +60,9 @@ function reservedBottom(vh: number, sheet = false): number {
 
 /** Fit the panel in the visible area (visual viewport, minus the reserved bars): below the trigger, else above, else over the trigger using the whole height, scrolling inside only when even that is too short. */
 function place() {
-  const t = trigger.value?.getBoundingClientRect()
-  const p = panel.value
-  if (!t || !p) return
+  // Both are always rendered; the listeners that call this are removed before unmount.
+  const t = trigger.value!.getBoundingClientRect()
+  const p = panel.value!
   placedAt = { top: t.top, left: t.left }
   if (isSheet()) {
     // The stylesheet pins the sheet to the bottom edge; the height depends on the visible area (the phone keyboard) and the sheet rests on the presenter or turn bar when there is one (board-history).
@@ -109,8 +109,7 @@ function place() {
 
 /** The bottom fade says there is more below; it goes when the content is scrolled to the end or fits. */
 function edge() {
-  const p = panel.value
-  if (!p) return
+  const p = panel.value!
   p.toggleAttribute('data-more', p.scrollHeight - p.scrollTop - p.clientHeight > 2)
   p.tabIndex = p.scrollHeight > p.clientHeight + 1 ? 0 : -1
 }

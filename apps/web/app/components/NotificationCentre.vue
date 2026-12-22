@@ -26,7 +26,7 @@ const choiceOf = (id: (typeof ATTENTION_CATEGORIES)[number]['id']): Choice => {
   return v === undefined ? 'global' : v ? 'on' : 'off'
 }
 const pickChoice = (id: (typeof ATTENTION_CATEGORIES)[number]['id'], c: Choice) => {
-  if (boardId.value) perBoard.setCategory(boardId.value, id, c === 'global' ? null : c === 'on')
+  perBoard.setCategory(boardId.value!, id, c === 'global' ? null : c === 'on')
 }
 const CHOICES: Choice[] = ['global', 'on', 'off']
 

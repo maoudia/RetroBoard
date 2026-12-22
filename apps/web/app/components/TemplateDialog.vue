@@ -17,8 +17,8 @@ watch(open, (v) => {
   if (v) picked.value = board.settings?.templateId ?? null
 })
 
+/** The button is disabled without a pick. */
 function apply() {
-  if (!picked.value) return
   if (board.noteCount > 0) {
     confirm.value = true
     return

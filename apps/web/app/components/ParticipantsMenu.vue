@@ -45,7 +45,7 @@ const sameName = computed(() => {
   const seen = new Map<string, number>()
   return board.peers.map((p) => {
     const k = nameKey(p.name)
-    if (!k || (count.get(k) ?? 0) < 2) return 0
+    if (!k || count.get(k)! < 2) return 0
     seen.set(k, (seen.get(k) ?? 0) + 1)
     return seen.get(k)!
   })

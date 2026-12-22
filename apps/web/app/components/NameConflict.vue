@@ -73,7 +73,7 @@ function keep() {
 
 <template>
   <aside v-if="shown" class="conflict conflict" role="status" aria-live="polite" data-testid="name-conflict">
-    <p><Icon name="lucide:users-round" aria-hidden="true" /> {{ t('conflict.name.title', { name: clash ?? '' }) }}</p>
+    <p><Icon name="lucide:users-round" aria-hidden="true" /> {{ t('conflict.name.title', { name: clash! }) }}</p>
     <div class="row">
       <button class="btn btn-sm btn-primary" type="button" data-testid="conflict-choose" @click="choose">
         <Icon name="lucide:check" /> {{ t('conflict.name.choose') }}

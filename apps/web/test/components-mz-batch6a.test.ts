@@ -445,12 +445,12 @@ it('NotificationCentre sets do-not-disturb and privacy', async () => {
 })
 
 it('NotificationCentre per-board choices and mute', async () => {
-  ;(perBoard.of as ReturnType<typeof vi.fn>).mockReturnValue({ muted: false, cats: { a: true, b: false } })
+  ;(perBoard.of as ReturnType<typeof vi.fn>).mockReturnValue({ muted: false, cats: { phase: true, timer: false } })
   const w = mount(NotificationCentre, { global: { stubs } })
   const selects = w.findAll('select')
   expect(selects.length).toBeGreaterThan(1)
   const values = selects.map((s) => (s.element as HTMLSelectElement).value)
-  expect(new Set(values).size).toBeGreaterThanOrEqual(1)
+  expect(values.slice(0, 3)).toEqual(['on', 'off', 'global'])
   const sel = selects[0]!
   await sel.setValue('on')
   expect(perBoard.setCategory).toHaveBeenLastCalledWith('room1', expect.any(String), true)
