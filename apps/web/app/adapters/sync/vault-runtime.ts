@@ -371,10 +371,9 @@ export function createVaultRuntime(ctx: VaultRuntimeContext) {
   /** A browser that connected a server or a service before: its sealed settings come back, then the vault asks to be opened. */
   async function initRemote() {
     step.value = 'unlock'
-    const back =
-      (await ensureRemote()
-        ?.restore()
-        .catch(() => 'missing' as const)) ?? 'missing'
+    const back = await ensureRemote()!
+      .restore()
+      .catch(() => 'missing' as const)
     status.value = back === 'ready' ? 'locked' : back === 'sign-in-again' ? 'sign-in-again' : 'off'
     if (back === 'ready') await resumeUnlocked()
   }
