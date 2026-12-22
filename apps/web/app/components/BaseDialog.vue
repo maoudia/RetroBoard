@@ -10,8 +10,7 @@ const el = ref<HTMLDialogElement | null>(null)
 let closingFromProp = false
 
 function sync() {
-  const d = el.value
-  if (!d) return
+  const d = el.value!
   if (props.open && !d.open) d.showModal()
   else if (!props.open && d.open) {
     closingFromProp = true

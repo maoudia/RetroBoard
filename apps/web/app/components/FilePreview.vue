@@ -25,16 +25,15 @@ const ROW_CAP = 300
 const kind = computed(() => previewKind(props.file))
 const size = computed(() => formatSize(fileSize(props.file.content)))
 const format = computed(() => kindOf(props.file.name))
-const text = computed(() => (typeof props.file.content === 'string' ? props.file.content : ''))
+/** Read only for the kinds that show text: a binary file never reaches it. */
+const text = computed(() => props.file.content as string)
 const srcdoc = computed(() =>
   kind.value === 'html' || kind.value === 'markdown' ? frameDocument(kind.value, text.value) : '',
 )
-const rows = computed(() =>
-  kind.value === 'table' ? parseDelimited(text.value, props.file.name.endsWith('.tsv') ? '\t' : ',') : [],
-)
+/** Read only by the table view. */
+const rows = computed(() => parseDelimited(text.value, props.file.name.endsWith('.tsv') ? '\t' : ','))
 const json = computed(() => {
   if (kind.value === 'jsonl') return parseJsonLines(text.value)
-  if (kind.value !== 'json') return []
   try {
     return [JSON.parse(text.value) as unknown]
   } catch {

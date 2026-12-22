@@ -28,8 +28,7 @@ const label = computed(() =>
 const overtime = computed(() => !!label.value?.overtime)
 /** Phase name and the figure the person chose; in overtime the excess is spelled out as well (red). */
 const line = computed(() => {
-  const v = s.value
-  if (!v) return ''
+  const v = s.value! // Read only under `v-if="s && agenda"`.
   if (v.ended) return t('agenda.ended')
   if (!v.current || !label.value) return v.next ? t('stepper.notStarted', { phase: name(v.next) }) : ''
   const time = t(settings.s.stepperTime === 'elapsed' ? 'stepper.elapsed' : 'stepper.left', { time: label.value.text })

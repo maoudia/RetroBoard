@@ -91,11 +91,10 @@ const { locale } = useT()
 const aiTitles = ref<string[]>([])
 const aiBusy = ref(false)
 async function askAi() {
-  if (!llm.port.value) return
   aiBusy.value = true
   aiTitles.value = (
     await suggestTitlesWithAi(
-      llm.port.value,
+      llm.port.value!, // the button shows only with a provider
       props.item.notes.map((n) => n.text),
       locale.value === 'fr' ? 'fr' : 'en',
     )

@@ -38,9 +38,9 @@ watch(remaining, (r) => {
   if (t?.running && r === 0 && celebrated.value !== t.endsAt) {
     celebrated.value = t.endsAt
     if (settings.s.sound) chime()
-    const rect = el.value?.getBoundingClientRect()
-    if (rect) confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, theme.theme.noteColors, 70)
-    el.value?.classList.add('shake')
+    const rect = el.value!.getBoundingClientRect()
+    confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, theme.theme.noteColors, 70)
+    el.value!.classList.add('shake')
     setTimeout(() => el.value?.classList.remove('shake'), 700)
   }
 })

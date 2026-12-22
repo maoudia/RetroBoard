@@ -9,13 +9,13 @@ import { customPhaseIds, doableIn, hasCustomPlan, neverAllowed, PLAN_CAPABILITIE
 const { t } = useT()
 const board = useBoardStore()
 const agenda = computed(() => board.snapshot?.agenda ?? null)
-const phases = computed<Phase[]>(() => agenda.value?.phases ?? [])
+/** Read only under `v-if="agenda"`. */
+const phases = computed<Phase[]>(() => agenda.value!.phases)
 const label = (p: Phase) => t(`agenda.phase.${p.kind}`)
 const custom = computed(() => hasCustomPlan(phases.value))
 const trapped = computed(() => neverAllowed(phases.value))
 const summary = computed(() => {
-  const a = agenda.value
-  if (!a) return ''
+  const a = agenda.value!
   if (!a.rules) return t('phases.summary.rulesOff')
   if (!agendaRunning(a)) return ''
   const phase = a.phases[a.current]!

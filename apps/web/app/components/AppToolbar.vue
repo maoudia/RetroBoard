@@ -49,7 +49,7 @@ function fit() {
     : bar.clientWidth -
       BAR_SPACING_PX -
       (bar.querySelector<HTMLElement>('.timer-slot')?.offsetWidth ?? 0) -
-      (bar.querySelector<HTMLElement>('.chrome-toggle')?.offsetWidth ?? 0) -
+      bar.querySelector<HTMLElement>('.chrome-toggle')!.offsetWidth -
       MIN_BRAND_PX
   const compact = tools.scrollWidth > room + 1
   bar.toggleAttribute('data-compact', compact)
@@ -80,10 +80,8 @@ onMounted(() => {
   })
   observer.observe(el.value)
   // Buttons come and go (undo, publish all) and labels change with the language: measure again.
-  if (toolsEl.value) {
-    content = new MutationObserver(fitSoon)
-    content.observe(toolsEl.value, { childList: true, subtree: true, characterData: true })
-  }
+  content = new MutationObserver(fitSoon)
+  content.observe(toolsEl.value!, { childList: true, subtree: true, characterData: true })
   fit()
 })
 /** Simple keeps nine tools in view and tucks the rest behind More; advanced shows every button (change simple-mode-ux-pass, 6.2). */

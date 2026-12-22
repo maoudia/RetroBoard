@@ -32,7 +32,7 @@ function toggleVoting() {
 /** Open voting: reopen after a close, or open it now outside the Vote phase (until the next phase change). */
 function openVoting() {
   if (vstate.value === 'closed') board.commands.reopenVoting()
-  else if (vstate.value === 'phase-closed') board.commands.openVotingNow(true)
+  else board.commands.openVotingNow(true) // 'phase-closed': the only other state that reaches here
 }
 const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reveal.endsAt > Date.now() + board.skew)
 </script>
@@ -70,7 +70,7 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
         class="state"
         :data-state="vstate"
         :aria-label="`${chipText}. ${stateText}`"
-        :title="chipTitle ?? stateText"
+        :title="chipTitle"
         :disabled="!board.access.canSteer"
         :data-testid="isOpen ? 'close-voting' : 'voting-open'"
         data-voting-state-chip

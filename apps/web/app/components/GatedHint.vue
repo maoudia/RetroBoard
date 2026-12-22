@@ -3,11 +3,11 @@ import type { Availability } from '@retroboard/application'
 const { t } = useT()
 /** `what`: i18n prefix of the gated action (gated.write, gated.vote, ...): `.closed`, `.opens`. */
 const props = defineProps<{ availability: Availability; what: string; testid?: string; compact?: boolean }>()
-const phase = (k: string | null) => (k ? t(`agenda.phase.${k}` as never) : '')
+const phase = (k: string) => t(`agenda.phase.${k}` as never)
 const text = computed(() =>
   props.availability.canOverride
     ? t('gated.bypass')
-    : t(`${props.what}.closed` as never, { phase: phase(props.availability.closedBy) }),
+    : t(`${props.what}.closed` as never, { phase: phase(props.availability.closedBy!) }),
 )
 const opens = computed(() =>
   !props.availability.allowed && props.availability.opensAt
