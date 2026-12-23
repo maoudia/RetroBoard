@@ -107,7 +107,7 @@ export async function wrapMasterKey(
   secret: Uint8Array,
   opts: { vaultId: string; keyId: string; kind: WrapKind; kdf: KdfParams; now: number },
 ): Promise<KeyWrap> {
-  if (!kdfFitsKind(opts.kdf, opts.kind)) throw new Error('key derivation parameters refused')
+  if (!kdfFitsKind(opts.kdf, opts.kind)) throw new Error('refused')
   const salt = randomBytes(16)
   const wrapKey = await deriveWrapKey(secret, salt, opts.kdf)
   const sealed = await seal(wrapKey, master, wrapAad(opts.vaultId, opts.keyId, opts.kind))
