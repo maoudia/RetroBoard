@@ -70,6 +70,23 @@ Private drafts, votes, groups, a shared agenda with timer, presenter mode, chat,
 - Agent instructions: [AGENTS.md](AGENTS.md), skill `.claude/skills/retroboard-stack` (commits are authored by Claude only, work goes through pull requests merged by a bot, in parallel git worktrees)
 - Skills `openspec-propose`, `openspec-apply-change`, `openspec-archive-change` (Claude Code: `/openspec-propose` and so on; OpenCode: ask for them by name).
 
+### The local software factory
+
+Agents do not run on GitHub: the cloud agent workflows are disabled. The maintainer runs the factory on their own Mac with `pnpm factory:local`.
+It takes an issue labelled `agent:claude` (or `agent:opus`), runs Claude Code in a fresh worktree, runs `pnpm verify`, and opens a pull request. GitHub only runs the ordinary tests, and a human merges.
+
+```mermaid
+flowchart LR
+  I["Issue labelled agent:claude or agent:opus"] --> L["pnpm factory:local (maintainer's Mac)"]
+  L --> W["Claude Code in a fresh worktree"]
+  W --> V["pnpm verify and commits:check"]
+  V --> P["Pull request"]
+  P --> T["GitHub: ordinary tests"]
+  T --> H["Human review and merge"]
+```
+
+Details, limits and safety notes: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Features
 
 | | |
