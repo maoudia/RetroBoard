@@ -166,6 +166,6 @@ const canReveal = computed(
   inline-size: min(100%, 28rem);
 }
 .act {
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 </style>

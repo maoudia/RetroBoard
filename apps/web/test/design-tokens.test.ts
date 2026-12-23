@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -179,5 +179,97 @@ describe('a labelled button is not an icon-only button (change history-panel-pho
       .filter(({ f }) => f.endsWith('.vue'))
       .flatMap(({ f, s }) => labelled(s).map((txt) => `${f.replace(`${root}/`, '')}: ${txt}`))
     expect(bad, 'use .btn .btn-sm for a labelled button; .mini-btn is icon-only').toEqual([])
+  })
+})
+
+/**
+ * Adoption guards (change ui-component-adoption): the drift away from the shared components and tokens only shrinks. Per-file counts live in
+ * ui-baselines.json; lower a number when you remove a use, never raise it. `UI_BASELINE_WRITE=1 pnpm vitest run design-tokens` rewrites the file
+ * (review the diff: a number may only go down).
+ */
+describe('adoption of the shared components and tokens only grows', () => {
+  const rel = (f: string) => f.replace(`${root}/`, '')
+  const style = (s: string) => (s.includes('</') ? (s.match(/<style[\s\S]*?<\/style>/g) ?? []).join('\n') : s)
+  const template = (s: string) => s.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '')
+  const PIXELS = new Set([600, 1024, 1600, 2400])
+  const MEASURES: Record<string, (f: string, s: string) => number> = {
+    // Raw controls outside packages/ui: a hand-written <button>, <select> or checkbox (use Button, IconButton, Select, Toggle, CheckPill).
+    rawControls: (f, s) =>
+      f.endsWith('.vue') ? (template(s).match(/<button\b|<select\b|type="checkbox"/g) ?? []).length : 0,
+    // A numeric z-index (0 and var(--z-*) are fine): the layers are --z-* tokens in base.css.
+    zIndex: (f, s) =>
+      f === 'assets/css/base.css'
+        ? 0
+        : (style(s).match(/z-index: *(?!0\b|var\(--z-|calc\(var\(--z-)[^;}\s]+/g) ?? []).length,
+    // A media width other than 600, 1024, 1600 and 2400 px (docs/design-system.md, screens).
+    breakpoints: (_f, s) =>
+      [...style(s).matchAll(/@media([^{]*)\{/g)]
+        .flatMap((m) => [...m[1]!.matchAll(/(?:min|max)-width: *(\d+)px/g)])
+        .filter((m) => !PIXELS.has(Number(m[1]))).length,
+    // A scoped rule that restyles a shared button or badge class: change the primitive instead.
+    localOverrides: (f, s) =>
+      f === 'assets/css/base.css'
+        ? 0
+        : [...style(s).matchAll(/([^{}@]+)\{/g)].filter((m) =>
+            /\.(btn|icon-btn|mini-btn|chip|badge)(?![\w-])/.test(m[1]!),
+          ).length,
+  }
+  const measure = (name: string) =>
+    Object.fromEntries(
+      all
+        .map(({ f, s }) => [rel(f), MEASURES[name]!(rel(f), s)] as const)
+        .filter(([, n]) => n > 0)
+        .sort(([a], [b]) => a.localeCompare(b)),
+    )
+  /** Imports of a primitive of packages/ui in the app: this one only grows. */
+  const adopted = () => {
+    const names = new Set(
+      all.flatMap(({ s }) => [...s.matchAll(/from '@retroboard\/ui\/(\w+)\.vue'/g)].map((m) => m[1]!)),
+    )
+    return Object.fromEntries(
+      [...names]
+        .sort()
+        .map((n) => [
+          n,
+          all.filter(({ f, s }) => !f.includes('/dev/') && s.includes(`@retroboard/ui/${n}.vue'`)).length,
+        ]),
+    )
+  }
+  const baselinePath = join(__dirname, 'ui-baselines.json')
+  const now = { ...Object.fromEntries(Object.keys(MEASURES).map((k) => [k, measure(k)])), adopted: adopted() }
+  if (process.env.UI_BASELINE_WRITE) writeFileSync(baselinePath, `${JSON.stringify(now, null, 2)}\n`)
+  const base = JSON.parse(readFileSync(baselinePath, 'utf8')) as typeof now
+
+  const why: Record<string, string> = {
+    rawControls: 'use Button, IconButton, Select, Toggle or CheckPill from @retroboard/ui instead of a raw control',
+    zIndex: 'use a --z-* layer token (base.css) instead of a number',
+    breakpoints: 'use 600, 1024, 1600 or 2400 px (docs/design-system.md, screens)',
+    localOverrides:
+      'do not restyle .btn, .icon-btn, .mini-btn, .chip or .badge in a component: change the shared class or primitive',
+  }
+  for (const k of Object.keys(MEASURES)) {
+    it(`${k}: no file goes above its baseline (${why[k]})`, () => {
+      const cur = now[k as keyof typeof now] as Record<string, number>
+      const prev = base[k as keyof typeof now] as Record<string, number>
+      expect(
+        Object.entries(cur)
+          .filter(([f, n]) => n > (prev[f] ?? 0))
+          .map(([f, n]) => `${f}: ${n} (allowed ${prev[f] ?? 0})`),
+        why[k],
+      ).toEqual([])
+    })
+  }
+
+  it('the primitives of packages/ui are imported at least as often as at the baseline', () => {
+    expect(
+      Object.entries(base.adopted)
+        .filter(([n, c]) => (now.adopted[n] ?? 0) < c)
+        .map(([n, c]) => `${n}: ${now.adopted[n] ?? 0} files (was ${c})`),
+      'a primitive lost an importer: the migration only goes forward',
+    ).toEqual([])
+  })
+
+  it('no icon button is hand-written: .mini-btn and .ico-btn are gone from the components', () => {
+    expect(all.filter(({ s }) => /\.?\b(mini-btn|ico-btn)\b/.test(s)).map(({ f }) => rel(f))).toEqual([])
   })
 })

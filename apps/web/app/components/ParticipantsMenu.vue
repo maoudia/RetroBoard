@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { connectionState, nameKey, parseAppearance, seenAs } from '@retroboard/application'
 import { talkClock, talkShares, type Peer } from '@retroboard/domain'
 import { isSolo } from '~/utils/solo'
@@ -180,95 +181,86 @@ function role(
             data-testid="badge-speaking"
             ><Icon name="lucide:mic" /> {{ t('talk.now') }}</span
           >
-          <button
+          <IconButton
+            size="sm"
             v-else-if="talkOn && p.key && (board.access.canSteer || (p.me && board.settings?.talkSelfStart))"
-            class="mini-btn"
-            type="button"
-            :aria-label="t(p.me ? 'talk.take' : 'talk.give', { name: p.name ?? t('common.anonymous') })"
-            :title="t(p.me ? 'talk.take' : 'talk.give', { name: p.name ?? t('common.anonymous') })"
+            :label="t(p.me ? 'talk.take' : 'talk.give', { name: p.name ?? t('common.anonymous') })"
             :data-testid="`talk-give-${i}`"
             @click="giveFloor(p)"
           >
             <Icon name="lucide:mic" />
-          </button>
+          </IconButton>
           <span v-if="manageable(p)" class="acts">
-            <button
+            <IconButton
+              size="sm"
               v-if="p.role === 'participant'"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.promote', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.promote', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.promote.short')"
               data-testid="role-promote"
               @click="role('role.delegate', p)"
             >
               <Icon name="lucide:shield-plus" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
+              size="sm"
               v-if="p.role === 'co-facilitator'"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.revoke', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.revoke', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.revoke.short')"
               data-testid="role-revoke"
               @click="role('role.revoke', p)"
             >
               <Icon name="lucide:shield-minus" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
+              size="sm"
               v-if="!p.hidden"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.handover', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.handover', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.handover.short')"
               data-testid="role-handover"
               @click="handOver = p"
             >
               <Icon name="lucide:crown" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
+              size="sm"
               v-if="p.role === 'participant'"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.rename', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.rename', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.rename.short')"
               data-testid="role-rename"
               @click="renaming = p"
             >
               <Icon name="lucide:pencil" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
+              size="sm"
               v-if="p.role === 'participant' && !p.hidden"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.hide', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.hide', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.hide.short')"
               data-testid="role-hide"
               @click="role('participant.hide', p)"
             >
               <Icon name="lucide:eye-off" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
+              size="sm"
               v-if="p.role === 'participant'"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.remove', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.remove', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.remove.short')"
               data-testid="role-remove"
               @click="removing = p"
             >
               <Icon name="lucide:user-x" />
-            </button>
-            <button
+            </IconButton>
+            <IconButton
+              size="sm"
               v-if="p.hidden"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('roles.unhide', { name: p.name ?? t('common.anonymous') })"
+              :label="t('roles.unhide', { name: p.name ?? t('common.anonymous') })"
               :title="t('roles.unhide.short')"
               data-testid="role-unhide"
               @click="role('participant.unhide', p)"
             >
               <Icon name="lucide:eye" />
-            </button>
+            </IconButton>
           </span>
         </li>
       </ul>

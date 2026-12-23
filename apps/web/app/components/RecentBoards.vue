@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { getTheme } from '@retroboard/themes'
 import { lastOpenedLabel } from '~/utils/relative-time'
 
@@ -44,16 +45,15 @@ const lanes = computed(() => {
           <strong>{{ r.title }}</strong>
           <small class="muted">{{ lastOpenedLabel(r.at, now, locale) }}</small>
         </NuxtLink>
-        <button
+        <IconButton
+          size="sm"
           v-if="removable"
-          class="mini-btn"
-          type="button"
-          :aria-label="t('profile.recents.remove')"
+          :label="t('profile.recents.remove')"
           :data-testid="`recent-remove-${r.id}`"
           @click="recents.remove(r.id)"
         >
           <Icon name="lucide:x" />
-        </button>
+        </IconButton>
       </li>
     </template>
   </ul>

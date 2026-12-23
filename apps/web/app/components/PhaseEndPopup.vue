@@ -108,7 +108,7 @@ function more() {
 /* Doubled: board.vue's `.page > :not(.ambient)` would otherwise make it position: relative (below the columns, off screen). */
 .end.end {
   position: fixed;
-  z-index: 75;
+  z-index: calc(var(--z-popup) + 5);
   left: 50%;
   top: 84px;
   translate: -50% 0;

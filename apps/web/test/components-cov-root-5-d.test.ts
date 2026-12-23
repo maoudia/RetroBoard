@@ -72,13 +72,13 @@ describe('AgendaEditor', () => {
     const kinds = () => draftOf(w).phases.map((p) => p.kind)
     const first = kinds()
     const rows = () => w.findAll('li[data-testid^="agenda-row-"]')
-    const [up0, down0] = rows()[0]!.findAll('.mini-btn')
+    const [up0, down0] = rows()[0]!.findAll('.ui-ibtn')
     expect(up0!.attributes('disabled')).toBeDefined()
     await down0!.trigger('click')
     expect(kinds().slice(0, 2)).toEqual([first[1], first[0]])
-    await rows()[1]!.findAll('.mini-btn')[0]!.trigger('click')
+    await rows()[1]!.findAll('.ui-ibtn')[0]!.trigger('click')
     expect(kinds()).toEqual(first)
-    const last = rows().at(-1)!.findAll('.mini-btn')[1]!
+    const last = rows().at(-1)!.findAll('.ui-ibtn')[1]!
     expect(last.attributes('disabled')).toBeDefined()
     // a click that slips through on the edge does nothing
     last.element.removeAttribute('disabled')
@@ -94,7 +94,7 @@ describe('AgendaEditor', () => {
     const w = setup(base({ phases: withEstimate }))
     expect(w.find('[data-testid="agenda-add-estimate"]').exists()).toBe(false)
     const n = withEstimate.length
-    await w.get('[data-testid="agenda-row-8"] .mini-btn:last-of-type').trigger('click')
+    await w.get('[data-testid="agenda-row-8"] .ui-ibtn:last-of-type').trigger('click')
     expect(draftOf(w).phases).toHaveLength(n - 1)
     await w.get('[data-testid="agenda-add-estimate"]').trigger('click')
     expect(draftOf(w).phases.at(-1)).toEqual({ kind: 'estimate', minutes: 40 })
@@ -102,7 +102,7 @@ describe('AgendaEditor', () => {
 
   it('does not let the last phase go', () => {
     const w = setup(base({ phases: [{ kind: 'write', minutes: 5 }] }))
-    expect(w.get('[data-testid="agenda-row-0"] .mini-btn:last-of-type').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="agenda-row-0"] .ui-ibtn:last-of-type').attributes('disabled')).toBeDefined()
   })
 
   it('toggles the rules and options through their pills and switches', async () => {

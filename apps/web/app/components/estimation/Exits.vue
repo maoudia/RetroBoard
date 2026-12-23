@@ -114,6 +114,6 @@ const flag = (f: 'parked' | 'split') => item.value && estimation.command({ t: 'i
   gap: var(--sp-2);
 }
 .act {
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 </style>

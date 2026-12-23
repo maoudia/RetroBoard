@@ -130,7 +130,7 @@ const renaming = ref<Record<string, string>>({})
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   font-weight: 600;
 }
 .rhythm {
@@ -147,7 +147,7 @@ const renaming = ref<Record<string, string>>({})
 }
 .every select {
   margin-inline-start: auto;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 .pass {
   list-style: none;
@@ -169,7 +169,7 @@ const renaming = ref<Record<string, string>>({})
 .rename .input {
   flex: 1;
   min-inline-size: 0;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 .hint {
   margin: 0;

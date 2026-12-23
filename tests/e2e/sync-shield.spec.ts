@@ -293,7 +293,7 @@ for (const width of [360, 768, 1280, 2560]) {
     const box = (await shield(page).boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(width)
-    if (width <= 720) {
+    if (width <= 600) {
       expect(box.width).toBeGreaterThanOrEqual(44)
       expect(box.height).toBeGreaterThanOrEqual(44)
     }

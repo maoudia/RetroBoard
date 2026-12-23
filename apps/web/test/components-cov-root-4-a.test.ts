@@ -169,7 +169,7 @@ it('BaseDialog opens, closes by the button and reports it', async () => {
   expect(el.open).toBe(true)
   expect(w.find('.ft').exists()).toBe(true)
   expect(w.get('dialog').attributes('style')).toContain('--dlg-w: 520px')
-  await w.get('.mini-btn').trigger('click')
+  await w.get('.ui-ibtn').trigger('click')
   await vi.waitFor(() => expect(w.emitted('update:open')).toEqual([[false]]))
 })
 
@@ -210,7 +210,7 @@ it('BaseDialog backdrop click closes only when closable, cancel is blocked when 
   const ev = new Event('cancel', { cancelable: true })
   w2.get('dialog').element.dispatchEvent(ev)
   expect(ev.defaultPrevented).toBe(true)
-  expect(w2.find('.mini-btn').exists()).toBe(false)
+  expect(w2.find('.ui-ibtn').exists()).toBe(false)
   await w2.get('dialog').trigger('click')
   expect((w2.get('dialog').element as HTMLDialogElement).open).toBe(true)
   const w3 = dlg({ open: true })

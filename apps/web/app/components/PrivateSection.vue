@@ -890,7 +890,7 @@ header > .title {
 .compose-root[data-sheet] {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-popover);
   display: grid;
   align-items: end;
   background: rgb(5 5 12 / 0.45);
@@ -1006,7 +1006,7 @@ header > .title {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0.4rem 0.6rem;
   border: 2px dashed var(--accent);
   border-radius: var(--r-sm);

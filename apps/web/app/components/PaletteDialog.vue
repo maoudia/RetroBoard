@@ -96,7 +96,7 @@ watch(group, (el) => el?.querySelector<HTMLElement>('[aria-checked="true"]')?.fo
   gap: 0.4rem;
   margin: 0.5rem auto 0;
   padding: 0 1rem;
-  min-height: 44px;
+  min-height: var(--tap);
   border-radius: 999px;
   border: 1px solid var(--border);
   background: transparent;

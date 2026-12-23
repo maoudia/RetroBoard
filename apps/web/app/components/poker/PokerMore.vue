@@ -44,7 +44,7 @@ defineProps<{ unread: number }>()
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0.4rem 0.7rem;
   border-radius: var(--r-sm);
   font-size: var(--fs-sm);

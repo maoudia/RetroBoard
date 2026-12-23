@@ -22,7 +22,7 @@ defineProps<{ toolsLabel: string }>()
 .appbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-bar);
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -54,10 +54,10 @@ defineProps<{ toolsLabel: string }>()
   margin-left: 0.5rem;
 }
 /* A phone: the toolbar's own measures (a 34 px mark, .5rem gaps) and icon-only buttons of 44 px, so that the title keeps room (the label stays for assistive technology). */
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .tools :deep(.icon-btn) {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     padding-inline: 0.25rem;
   }
   .tools :deep(.icon-btn span:not(.badge)) {
@@ -69,7 +69,7 @@ defineProps<{ toolsLabel: string }>()
     white-space: nowrap;
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .appbar {
     gap: 0.5rem;
     padding-inline: 0.5rem;

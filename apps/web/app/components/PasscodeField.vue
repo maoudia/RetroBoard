@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import {
   DEFAULT_PASSPHRASE,
   DEFAULT_RANDOM,
@@ -67,17 +68,15 @@ watch(style, generate)
         aria-describedby="pass-hint"
         data-testid="setup-passcode"
       />
-      <button
-        class="mini-btn"
-        type="button"
+      <IconButton
+        size="sm"
         :disabled="!model"
-        :aria-label="t('setup.passcode.copy')"
-        :title="t('setup.passcode.copy')"
+        :label="t('setup.passcode.copy')"
         data-testid="passcode-copy"
         @click="copy"
       >
         <Icon name="lucide:copy" />
-      </button>
+      </IconButton>
     </div>
     <p id="pass-hint" class="muted small">{{ t('setup.passcode.auto.hint') }}</p>
   </section>
@@ -95,38 +94,27 @@ watch(style, generate)
         :aria-describedby="'pass-hint pass-meter'"
         data-testid="setup-passcode"
       />
-      <button
-        class="mini-btn"
-        type="button"
-        :aria-label="t('setup.passcode.regen')"
-        :title="t('setup.passcode.regen')"
-        data-testid="passcode-regen"
-        @click="generate"
-      >
+      <IconButton size="sm" :label="t('setup.passcode.regen')" data-testid="passcode-regen" @click="generate">
         <Icon name="lucide:refresh-cw" />
-      </button>
-      <button
-        class="mini-btn"
-        type="button"
-        :aria-pressed="shown"
-        :aria-label="shown ? t('setup.passcode.hide') : t('setup.passcode.show')"
-        :title="shown ? t('setup.passcode.hide') : t('setup.passcode.show')"
+      </IconButton>
+      <IconButton
+        size="sm"
+        :pressed="shown"
+        :label="shown ? t('setup.passcode.hide') : t('setup.passcode.show')"
         data-testid="passcode-reveal"
         @click="shown = !shown"
       >
         <Icon :name="shown ? 'lucide:eye-off' : 'lucide:eye'" />
-      </button>
-      <button
-        class="mini-btn"
-        type="button"
+      </IconButton>
+      <IconButton
+        size="sm"
         :disabled="!model"
-        :aria-label="t('setup.passcode.copy')"
-        :title="t('setup.passcode.copy')"
+        :label="t('setup.passcode.copy')"
         data-testid="passcode-copy"
         @click="copy"
       >
         <Icon name="lucide:copy" />
-      </button>
+      </IconButton>
     </div>
     <p id="pass-hint" class="muted small">{{ model ? t('setup.passcode.hint') : t('setup.passcode.none') }}</p>
     <p id="pass-meter" class="meter" :data-strength="model ? strength : 'none'" data-testid="passcode-strength">

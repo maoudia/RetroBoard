@@ -109,6 +109,6 @@ h3 {
 .add select {
   flex: 1;
   min-inline-size: 0;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 </style>

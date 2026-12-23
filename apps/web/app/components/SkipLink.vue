@@ -18,7 +18,7 @@ function skip(e: Event) {
 <style scoped>
 .skip-link {
   position: fixed;
-  z-index: 100;
+  z-index: var(--z-skip);
   top: 0.5rem;
   left: 0.5rem;
   padding: 0.6rem 1rem;

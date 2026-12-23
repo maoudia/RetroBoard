@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import type { SnapshotNote } from '@retroboard/domain'
 const { t } = useT()
 
@@ -65,17 +66,16 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
 <template>
   <Dropdown width="210px" menu>
     <template #trigger="{ toggle, open }">
-      <button
-        class="mini-btn"
-        type="button"
-        :aria-label="t('note.options')"
+      <IconButton
+        size="sm"
+        :label="t('note.options')"
         aria-haspopup="menu"
         :aria-expanded="open"
         :data-testid="`note-menu-${note.id}`"
         @click.stop="toggle"
       >
         <Icon name="lucide:ellipsis-vertical" />
-      </button>
+      </IconButton>
     </template>
     <template #default="{ close }">
       <ColorPicker

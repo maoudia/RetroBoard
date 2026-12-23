@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { LIMITS } from '@retroboard/domain'
 import { type ColumnItem, suggestClusterTitles, suggestTitlesWithAi } from '@retroboard/application'
 const { t } = useT()
@@ -142,15 +143,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
           @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
         />
         <span v-if="!board.countsHidden" class="pill mono"><Icon name="lucide:thumbs-up" /> {{ item.votes }}</span>
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('group.closeLabel')"
-          data-testid="group-close"
-          @click="close"
-        >
+        <IconButton size="sm" :label="t('group.closeLabel')" data-testid="group-close" @click="close">
           <Icon name="lucide:x" />
-        </button>
+        </IconButton>
       </header>
       <div
         v-if="suggestions.length"
@@ -295,7 +290,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .scrim {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: var(--z-panel);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;

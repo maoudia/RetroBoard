@@ -46,7 +46,7 @@ const toggle = () => (raised.value ? board.commands.lowerHand() : board.commands
 .talkq {
   box-sizing: border-box;
   position: fixed;
-  z-index: 44;
+  z-index: calc(var(--z-live) - 1);
   left: 1rem;
   bottom: 4.6rem;
   display: grid;

@@ -44,7 +44,7 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
 <style scoped>
 .toasts {
   position: fixed;
-  z-index: 80;
+  z-index: var(--z-toast);
   left: 50%;
   translate: -50% 0;
   width: min(440px, calc(100vw - 2rem));
@@ -89,7 +89,7 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
 }
 .act,
 .x {
-  min-height: 44px;
+  min-height: var(--tap);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -108,7 +108,7 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
   background: color-mix(in oklab, var(--tone) 14%, transparent);
 }
 .x {
-  min-width: 44px;
+  min-width: var(--tap);
   border: 0;
   background: transparent;
   color: var(--muted);

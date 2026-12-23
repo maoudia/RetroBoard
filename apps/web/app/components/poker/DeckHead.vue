@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 // The head of the deck builder (change poker-deck-studio, S7): the optional name of the deck and the menu with "Import a list".
 import { pt } from '~/poker/strings'
 
@@ -19,16 +20,15 @@ const emit = defineEmits<{ 'update:modelValue': [name: string]; import: [] }>()
     />
     <Dropdown menu>
       <template #trigger="{ toggle, open: isOpen }">
-        <button
-          type="button"
-          class="mini-btn"
-          :aria-label="pt('poker.builder.menu')"
+        <IconButton
+          size="sm"
+          :label="pt('poker.builder.menu')"
           :aria-expanded="isOpen"
           data-testid="poker-builder-menu"
           @click="toggle"
         >
           <Icon name="lucide:ellipsis" />
-        </button>
+        </IconButton>
       </template>
       <button type="button" role="menuitem" class="item" data-testid="poker-builder-import" @click="emit('import')">
         <Icon name="lucide:clipboard-paste" /> {{ pt('poker.builder.import') }}
@@ -52,7 +52,7 @@ const emit = defineEmits<{ 'update:modelValue': [name: string]; import: [] }>()
   gap: var(--sp-2);
   align-items: center;
   inline-size: 100%;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   padding: 0 var(--sp-3);
   border: 0;
   background: none;

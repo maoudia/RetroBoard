@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import {
   AGENDA_PRESETS,
   capabilityOn,
@@ -111,33 +112,30 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
             :data-testid="`agenda-minutes-${i}`"
             @change="setMinutes(i, ($event.target as HTMLInputElement).value)"
           />
-          <button
-            class="mini-btn"
-            type="button"
+          <IconButton
+            size="sm"
             :disabled="i === 0"
-            :aria-label="t('agenda.up', { phase: phaseName(p.kind) })"
+            :label="t('agenda.up', { phase: phaseName(p.kind) })"
             @click="move(i, -1)"
           >
             <Icon name="lucide:arrow-up" />
-          </button>
-          <button
-            class="mini-btn"
-            type="button"
+          </IconButton>
+          <IconButton
+            size="sm"
             :disabled="i === model.phases.length - 1"
-            :aria-label="t('agenda.down', { phase: phaseName(p.kind) })"
+            :label="t('agenda.down', { phase: phaseName(p.kind) })"
             @click="move(i, 1)"
           >
             <Icon name="lucide:arrow-down" />
-          </button>
-          <button
-            class="mini-btn"
-            type="button"
+          </IconButton>
+          <IconButton
+            size="sm"
             :disabled="model.phases.length <= 1"
-            :aria-label="t('agenda.remove', { phase: phaseName(p.kind) })"
+            :label="t('agenda.remove', { phase: phaseName(p.kind) })"
             @click="remove(i)"
           >
             <Icon name="lucide:x" />
-          </button>
+          </IconButton>
           <details v-if="advanced" class="pol" :data-testid="`agenda-policy-${i}`">
             <summary>
               {{ t('agenda.policy.summary', { phase: phaseName(p.kind) })

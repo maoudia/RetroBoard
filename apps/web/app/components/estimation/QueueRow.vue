@@ -144,7 +144,7 @@ function key(e: KeyboardEvent) {
   justify-content: flex-end;
 }
 .icon {
-  min-inline-size: 44px;
-  min-block-size: 44px;
+  min-inline-size: var(--tap);
+  min-block-size: var(--tap);
 }
 </style>

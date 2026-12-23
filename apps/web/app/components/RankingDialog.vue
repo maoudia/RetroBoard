@@ -339,7 +339,7 @@ function toAction(item: RankedItem) {
   overflow: hidden;
   clip-path: inset(50%);
 }
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .list li {
     grid-template-columns: 2rem 1fr auto;
   }

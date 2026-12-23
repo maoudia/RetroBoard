@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { CHAT_TEXT_MAX } from '@retroboard/domain'
 const { t } = useT()
 
@@ -159,18 +160,17 @@ const up = () => clearTimeout(press)
       </p>
       <Dropdown v-if="canDelete" ref="menu" width="160px" menu class="more">
         <template #trigger="{ toggle, open }">
-          <button
-            class="mini-btn"
-            type="button"
+          <IconButton
+            size="sm"
             data-chat-more
-            :aria-label="t('chat.msg.more')"
+            :label="t('chat.msg.more')"
             aria-haspopup="menu"
             :aria-expanded="open"
             :data-testid="`chat-more-${id}`"
             @click.stop="toggle"
           >
             <Icon name="lucide:ellipsis" />
-          </button>
+          </IconButton>
         </template>
         <template #default="{ close }">
           <button
@@ -252,9 +252,9 @@ const up = () => clearTimeout(press)
   .more {
     opacity: 1;
   }
-  .more :deep(.mini-btn) {
-    width: 44px;
-    height: 44px;
+  .more :deep(.ui-ibtn) {
+    width: var(--tap);
+    height: var(--tap);
   }
 }
 .editor {

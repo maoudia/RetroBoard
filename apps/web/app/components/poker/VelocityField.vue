@@ -49,13 +49,13 @@ function rate(e: Event) {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   font-weight: 600;
 }
 .every .input {
   margin-inline-start: auto;
   inline-size: 6rem;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 .hint {
   margin: 0;

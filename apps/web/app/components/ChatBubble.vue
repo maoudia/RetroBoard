@@ -424,7 +424,7 @@ const menuEnd = computed(() =>
 /* One fixed 48 px square, moved with a transform set from script (never an inline style in the markup: CSP). */
 .bubble-dock {
   position: fixed;
-  z-index: 45;
+  z-index: var(--z-live);
   top: 0;
   left: 0;
   width: 48px;
@@ -523,7 +523,7 @@ const menuEnd = computed(() =>
 }
 .bubble-menu {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-raised);
   min-width: 14rem;
   margin: 0;
   padding: 0.25rem;
@@ -550,7 +550,7 @@ const menuEnd = computed(() =>
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 0 0.75rem;
   border: 0;
   border-radius: var(--r-sm);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { menuItem } from '~/utils/menu-items'
 const { t } = useT()
 const runUndo = useUndo()
@@ -248,17 +249,16 @@ onBeforeUnmount(() => {
     </nav>
     <!-- The menus slide away and a chevron stays to bring them back: by hand, on scroll on phones, and by default in
       presenter mode (changes mobile-board-space and ux-irritants-wave-2). -->
-    <button
-      class="mini-btn chrome-toggle"
-      type="button"
+    <IconButton
+      size="sm"
+      class="chrome-toggle"
       :aria-expanded="!ui.chromeHidden"
-      :aria-label="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')"
-      :title="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')"
+      :label="t(ui.chromeHidden ? 'toolbar.showMenus' : 'toolbar.hideMenus')"
       :data-testid="ui.chromeHidden ? 'chrome-show' : 'chrome-hide'"
       @click="ui.chromeHidden = !ui.chromeHidden"
     >
       <Icon :name="ui.chromeHidden ? 'lucide:chevrons-down' : 'lucide:chevrons-up'" />
-    </button>
+    </IconButton>
   </header>
 </template>
 
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
 .toolbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-bar);
   display: grid;
   grid-template-columns: 1fr auto 1fr auto;
   align-items: center;
@@ -321,12 +321,12 @@ onBeforeUnmount(() => {
   margin-left: 0.5rem;
 }
 /* Next to the tools the clock keeps its width: squeezed, it spilled under them and fit() measured it too narrow. */
-@media (min-width: 1101px) {
+@media (min-width: 1024px) {
   .timer-slot {
     min-width: max-content;
   }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1024px) {
   .toolbar {
     grid-template-columns: 1fr auto auto;
   }
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   }
 }
 /* Labels stay in the accessibility tree on phones: visually hidden, not display:none (axe button-name). */
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .icon-btn span:not(.badge) {
     position: absolute;
     width: 1px;
@@ -376,7 +376,7 @@ onBeforeUnmount(() => {
   }
   .icon-btn {
     position: relative;
-    min-width: 44px;
+    min-width: var(--tap);
   }
   .toolbar {
     padding-inline: 1rem;
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .toolbar[data-compact] :deep(.icon-btn:not(.more-menu *)) {
-  min-width: 44px;
+  min-width: var(--tap);
 }
 .toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) .keycap) {
   top: -2px;
@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
   padding: 0 3px;
 }
 /* Phone: the board title (not its theme line) and the shield share the first row with the compact clock; the board switcher stays in the profile and on the home page. */
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .toolbar {
     gap: 0.5rem;
   }

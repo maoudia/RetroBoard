@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { LIMITS } from '@retroboard/domain'
 import { confetti } from '~/utils/fx'
 import { chime } from '~/utils/sound'
@@ -65,31 +66,30 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
         <circle class="trk" cx="22" cy="22" r="19" />
         <circle class="arc" cx="22" cy="22" r="19" />
       </svg>
-      <button
-        class="mini-btn go"
-        type="button"
-        :aria-label="running ? t('timer.pause') : t('timer.start')"
+      <IconButton
+        size="sm"
+        class="go"
+        :label="running ? t('timer.pause') : t('timer.start')"
         data-testid="timer-toggle"
         :disabled="!board.access.canSteer"
         :title="board.access.canSteer ? undefined : t('roles.askFacilitator')"
         @click="toggle"
       >
         <Icon :name="running ? 'lucide:pause' : 'lucide:play'" />
-      </button>
+      </IconButton>
     </span>
     <Dropdown align="start" width="150px" menu>
       <template #trigger="{ toggle: tg, open }">
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('timer.menu')"
+        <IconButton
+          size="sm"
+          :label="t('timer.menu')"
           :aria-expanded="open"
           data-testid="timer-menu"
           :disabled="!board.access.canSteer"
           @click="tg"
         >
           <Icon name="lucide:rotate-ccw" />
-        </button>
+        </IconButton>
       </template>
       <template #default="{ close }">
         <span class="lbl-sm muted">{{ t('timer.resetTo') }}</span>

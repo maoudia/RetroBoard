@@ -100,7 +100,7 @@ const label = (c: LiveCursor) => c.name || t('common.anonymous')
 .cursors {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: var(--z-cursor);
   pointer-events: none;
   overflow: hidden;
 }

@@ -77,6 +77,6 @@ dd {
   font-weight: 600;
 }
 .exp {
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 </style>

@@ -60,7 +60,7 @@ function report() {
 <style scoped>
 .wrap.wrap {
   position: fixed;
-  z-index: 75;
+  z-index: calc(var(--z-popup) + 5);
   left: 50%;
   top: 84px;
   translate: -50% 0;

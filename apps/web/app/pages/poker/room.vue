@@ -863,7 +863,7 @@ h1 {
 }
 @media (min-width: 600px) {
   .act {
-    min-block-size: 44px;
+    min-block-size: var(--tap);
     justify-self: center;
     min-inline-size: 12rem;
   }

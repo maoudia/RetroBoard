@@ -69,7 +69,7 @@ watch([now, endsAt], () => {
 <style scoped>
 .reveal {
   position: fixed;
-  z-index: 45;
+  z-index: var(--z-live);
   top: 7.5rem;
   left: 50%;
   translate: -50% 0;

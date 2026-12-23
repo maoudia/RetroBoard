@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 const { t } = useT()
 const props = withDefaults(defineProps<{ open: boolean; title: string; width?: string; closable?: boolean }>(), {
   width: '520px',
@@ -61,9 +62,9 @@ function onBackdrop(e: MouseEvent) {
     <template v-if="open">
       <header class="dlg-head">
         <h2>{{ title }}</h2>
-        <button v-if="closable" class="mini-btn" type="button" :aria-label="t('common.close')" @click="el?.close()">
+        <IconButton v-if="closable" size="sm" :label="t('common.close')" @click="el?.close()">
           <Icon name="lucide:x" />
-        </button>
+        </IconButton>
       </header>
       <!-- Focusable: long content scrolls with the keyboard (axe scrollable-region-focusable). -->
       <div class="dlg-body" tabindex="0"><slot /></div>

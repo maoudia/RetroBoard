@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { inviteFromHash } from '~/utils/invite'
 const { t, locale } = useT()
@@ -51,19 +52,18 @@ const long = computed(
 <template>
   <Dropdown align="start" width="280px">
     <template #trigger="{ toggle, open }">
-      <button
-        class="mini-btn shield"
-        type="button"
+      <IconButton
+        size="sm"
+        class="shield"
         :data-state="state"
         aria-haspopup="true"
         :aria-expanded="open"
-        :aria-label="t(`crypto.${state}.short`)"
-        :title="t(`crypto.${state}.short`)"
+        :label="t(`crypto.${state}.short`)"
         data-testid="encryption-badge"
         @click="toggle"
       >
         <Icon :name="icon" />
-      </button>
+      </IconButton>
     </template>
     <p class="expl" data-testid="encryption-explain">
       <strong>{{ t(`crypto.${state}.short`) }}</strong><span>{{ long }}</span

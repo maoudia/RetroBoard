@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 const { t } = useT()
 const ui = useUiStore()
 const board = useBoardStore()
@@ -24,81 +25,61 @@ function step(d: 1 | -1) {
     data-reserve-bottom
     data-avoid-chat
   >
-    <button
-      class="mini-btn"
-      type="button"
-      :aria-label="t('presenter.focus.prev')"
-      data-testid="focus-prev"
-      @click="step(-1)"
-    >
+    <IconButton size="sm" :label="t('presenter.focus.prev')" data-testid="focus-prev" @click="step(-1)">
       <Icon name="lucide:chevron-left" />
-    </button>
+    </IconButton>
     <span class="cur" role="status" data-testid="focus-current">{{ label }}</span>
-    <button
-      class="mini-btn"
-      type="button"
-      :aria-label="t('presenter.focus.next')"
-      data-testid="focus-next"
-      @click="step(1)"
-    >
+    <IconButton size="sm" :label="t('presenter.focus.next')" data-testid="focus-next" @click="step(1)">
       <Icon name="lucide:chevron-right" />
-    </button>
+    </IconButton>
     <span class="sep" aria-hidden="true" />
-    <button
-      class="mini-btn"
-      type="button"
-      :aria-pressed="ui.focusStyle === 'centre'"
-      :aria-label="t('presenter.focus.centre')"
-      :title="t('presenter.focus.centre')"
+    <IconButton
+      size="sm"
+      :pressed="ui.focusStyle === 'centre'"
+      :label="t('presenter.focus.centre')"
       data-testid="focus-centre"
-      :class="{ on: ui.focusStyle === 'centre' }"
+      :active="ui.focusStyle === 'centre'"
       @click="ui.focusStyle = 'centre'"
     >
       <Icon name="lucide:focus" />
-    </button>
-    <button
-      class="mini-btn"
-      type="button"
-      :aria-pressed="ui.focusStyle === 'accordion'"
-      :aria-label="t('presenter.focus.accordion')"
-      :title="t('presenter.focus.accordion')"
+    </IconButton>
+    <IconButton
+      size="sm"
+      :pressed="ui.focusStyle === 'accordion'"
+      :label="t('presenter.focus.accordion')"
       data-testid="focus-accordion"
-      :class="{ on: ui.focusStyle === 'accordion' }"
+      :active="ui.focusStyle === 'accordion'"
       @click="ui.focusStyle = 'accordion'"
     >
       <Icon name="lucide:columns-3" />
-    </button>
-    <button
+    </IconButton>
+    <IconButton
+      size="sm"
       v-if="cursorsEnabled()"
-      class="mini-btn"
-      type="button"
-      :class="{ on: ui.laser }"
-      :aria-pressed="ui.laser"
-      :aria-label="t('presenter.laser')"
-      :title="t('presenter.laser')"
+      :active="ui.laser"
+      :pressed="ui.laser"
+      :label="t('presenter.laser')"
       data-testid="focus-laser"
       @click="ui.laser = !ui.laser"
     >
       <Icon name="lucide:crosshair" />
-    </button>
-    <button
-      class="mini-btn"
-      type="button"
-      :aria-label="t('presenter.focus.all')"
-      :title="t('presenter.focus.all')"
+    </IconButton>
+    <IconButton
+      size="sm"
+      :label="t('presenter.focus.all')"
       :disabled="ui.focusColumn === null"
       data-testid="focus-all"
       @click="ui.focusColumn = null"
     >
       <Icon name="lucide:maximize" />
-    </button>
+    </IconButton>
   </div>
 </template>
 
 <style scoped>
 div.pfocus.glass {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-popover);
   left: 50%;
   bottom: 16px;
   translate: -50% 0;
@@ -125,10 +106,6 @@ div.pfocus.glass {
   height: 20px;
   background: var(--border);
   margin: 0 0.15rem;
-}
-.mini-btn.on {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 @media (max-width: 600px) {
   div.pfocus.glass {

@@ -99,7 +99,7 @@ const shown = computed(() => fanCards(scaleOf(props.cards), props.size === 'hero
   --a: 15deg;
 }
 .fan > :deep(.pcard:nth-child(3)) {
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 @keyframes deal {
   from {

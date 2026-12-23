@@ -239,13 +239,13 @@ dd {
 }
 .estimate {
   margin: 0;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   font-size: calc(var(--fs-md) * var(--scale));
   font-weight: 700;
 }
 .use {
   justify-self: center;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 .history {
   font-size: calc(var(--fs-sm) * var(--scale));
@@ -287,7 +287,7 @@ dd {
   --poker-card-k: 0.3;
 }
 /* A tablet in portrait: the results sit under the table in two columns, the numbers, the meter and the outliers at the left, the distribution at the right. */
-@media (min-width: 600px) and (max-width: 1023px) {
+@media (min-width: 600px) and (max-width: 1024px) {
   .results {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: var(--sp-4);

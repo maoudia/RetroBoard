@@ -297,7 +297,7 @@ const touch = useTouchDrag(stackEl, {
   left: 0.55rem;
   right: 0.55rem;
   bottom: 0.45rem;
-  z-index: 2;
+  z-index: var(--z-lifted);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -430,7 +430,7 @@ const touch = useTouchDrag(stackEl, {
 <style>
 .peek {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-popover);
   display: grid;
   gap: 0.3rem;
   margin: 0;
