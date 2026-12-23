@@ -208,6 +208,36 @@ it('ModeEscape goes advanced, announces, focuses the heading, then goes back', a
   expect(w.get('[data-testid=mode-escape-live]').text()).toBe('mode.escape.removed')
 })
 
+it('ModeEscape keeps its button in place: it scrolls the dialog body by how far the button moved', async () => {
+  settings.s.uiMode = 'simple'
+  const w = mountEscape('<section data-advanced><h3>H</h3></section>')
+  const body = document.querySelector<HTMLElement>('.dlg-body')!
+  body.style.overflowY = 'auto'
+  Object.defineProperty(body, 'scrollHeight', { value: 900, configurable: true })
+  Object.defineProperty(body, 'clientHeight', { value: 300, configurable: true })
+  const tops = [100, 340]
+  vi.spyOn(w.get('[data-testid=mode-escape]').element, 'getBoundingClientRect').mockImplementation(
+    () => ({ top: tops.shift() ?? 340 }) as DOMRect,
+  )
+  await w.get('[data-testid=mode-advanced]').trigger('click')
+  await flushPromises()
+  expect(body.scrollTop).toBe(240)
+})
+
+it('ModeEscape scrolls the page when no ancestor scrolls', async () => {
+  settings.s.uiMode = 'simple'
+  const w = mountEscape('<section data-advanced><h3>H</h3></section>')
+  const page = document.documentElement
+  page.scrollTop = 0
+  const tops = [50, 80]
+  vi.spyOn(w.get('[data-testid=mode-escape]').element, 'getBoundingClientRect').mockImplementation(
+    () => ({ top: tops.shift() ?? 80 }) as DOMRect,
+  )
+  await w.get('[data-testid=mode-advanced]').trigger('click')
+  await flushPromises()
+  expect(page.scrollTop).toBe(30)
+})
+
 it('ModeEscape focuses a control, the row itself, or nothing', async () => {
   const w = mountEscape('<div data-advanced><button class="b">go</button></div>')
   await w.get('[data-testid=mode-advanced]').trigger('click')

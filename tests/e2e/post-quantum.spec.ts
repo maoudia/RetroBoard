@@ -82,7 +82,8 @@ test('the home page says it, in both languages, and the security page backs it u
     ['/en/security', 'en', 'post-quantum'],
   ] as const) {
     const res = await page.goto(path)
-    expect(res?.status()).toBe(200)
+    // Pages are served `no-cache`: a browser that holds the page revalidates and the relay answers 304, which Firefox reports.
+    expect([200, 304]).toContain(res?.status())
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.getByTestId('security-page')).toContainText(word)
     await expect(page.getByTestId('security-table').locator('tbody tr')).toHaveCount(7)
