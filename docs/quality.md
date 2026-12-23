@@ -42,7 +42,7 @@ scanning and the maintainer owns the fix. The score after the change is read on 
 
 ## Relay targets
 
-The relay has two runtimes (ADR-0036): the Worker with its Durable Object (`wrangler dev`) and the Node adapter (`apps/relay/dist/node.mjs`). The same checks run against either:
+The relay has two runtimes (ADR-0036): the Worker with its Durable Object (`wrangler dev`) and the Node adapter (`apps/relay/dist/node.mjs`, built by `pnpm --filter @retroboard/relay build:node`). The same checks run against either:
 
 ```bash
 node scripts/smoke.mjs http://127.0.0.1:8787            # site, headers, one live frame across the relay

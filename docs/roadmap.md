@@ -52,9 +52,9 @@ One command measures them: `pnpm launch:check` ([`scripts/launch/gates.json`](..
 Anything not on this list slipped to R3.
 
 * Nightly health: the nightly gate above, the quarantine and the streak. Delivered and archived: `agentic-delivery-harness` ([proposal](../openspec/changes/archive/2026-11-14-agentic-delivery-harness/proposal.md)).
-* Accessibility gate: `a11y-gate-and-derived-contrast` ([proposal](../openspec/changes/a11y-gate-and-derived-contrast/proposal.md)), axe, contrast and keyboard specs in the push gate; Lighthouse.
-* Safe deploys: `deploy-safe-sessions` ([proposal](../openspec/changes/deploy-safe-sessions/proposal.md)), a deploy during a retro no longer drops peer links or hides events of a newer client.
-* Landing and launch kit: `landing-v2-and-product-video` ([proposal](../openspec/changes/landing-v2-and-product-video/proposal.md)), then `public-launch` ([proposal](../openspec/changes/public-launch/proposal.md)): indexing of the public pages, one page per retro format, the launch kit and `pnpm launch:check`, the readiness check of the gate above.
+* Accessibility gate: `a11y-gate-and-derived-contrast` ([proposal](../openspec/changes/archive/2026-11-20-a11y-gate-and-derived-contrast/proposal.md)), axe, contrast and keyboard specs in the push gate; Lighthouse.
+* Safe deploys: `deploy-safe-sessions` ([proposal](../openspec/changes/archive/2026-11-20-deploy-safe-sessions/proposal.md)), a deploy during a retro no longer drops peer links or hides events of a newer client.
+* Landing and launch kit: `landing-v2-and-product-video` ([proposal](../openspec/changes/archive/2026-12-18-landing-v2-and-product-video/proposal.md)), then `public-launch` ([proposal](../openspec/changes/archive/2026-11-29-public-launch/proposal.md)): indexing of the public pages, one page per retro format, the launch kit and `pnpm launch:check`, the readiness check of the gate above.
 * Encrypted sync of boards and preferences to a folder the user picks: `user-drive-storage` ([proposal](../openspec/changes/archive/2026-12-11-user-drive-storage/proposal.md)), priority 1 (`priority:1-urgent`), task groups 1 (the `SyncTarget` interface, the browser adapter, local encryption, the board library, the contract tests and the in-memory fake) and 2 (the vault engine with its merge rules, the folder adapter and Preferences > Sync: automatic push and pull, status, disconnect and forget). It is Joplin's "File system" target: the user's own sync client (OneDrive, Drive, Dropbox, iCloud, Syncthing, Nextcloud) carries the encrypted files, so R2 needs no sign-in, no Microsoft registration and no CSP change. Chromium desktop only in R2. Groups 3 to 10 (OneDrive through Graph first, then GitHub, Google Drive, Dropbox, WebDAV, S3, generic HTTP, device pairing) sit in R3 as sub-issues of the same epic.
   The R2 scope grew by this item on 2026-11-14 at the owner's request. Estimate: two groups, one PR each, about 14 agent sessions of two hours in all (about 6 and 8), on top of the launch-path items above and under the limit of 3 changes in progress; smaller than the OneDrive-first plan (about 16 sessions plus the owner's Entra registration) because there is no OAuth, registration or CSP work. The 2026-12-13 target holds if group 1 is merged by 2026-11-27 and group 2 by 2026-12-08; the owner's only task is a live check with a folder carried by their own sync client. If group 2 is late, R2 keeps group 1 (the local library and the encrypted vault format, no sync yet) and group 2 ships right after the launch; the owner decides at the 2026-12-04 review.
 * Sync UX, the product around the sync engine (owner notes 2026-11-20): `sync-ux` ([proposal](../openspec/changes/archive/2026-12-11-sync-ux/proposal.md)), delivered 2026-12-11. Priority 1. Groups 1 to 3 are R2 and small: the shield button (press to sync now), any folder, the onboarding sheet and its once-only nudge. They can ship before the 2026-12-09 freeze (about 5 sessions in all, one pull request each); if capacity is short they ship right after the launch, never at the cost of the launch-path items. Groups 4 to 6 (sealed vault file, pairing without a platform, phones) are R3.
@@ -72,64 +72,64 @@ Moved to R3 on 2026-11-12: `design-system-components`, `ci-toolchain-speed`, `sc
 
 Team workspaces, carried-over actions, undo history, exports, UI polish. Gate: actions are taken over from one retro to the next.
 
-* `attention-and-notifications` ([proposal](../openspec/changes/attention-and-notifications/proposal.md))
-* `team-workspaces` ([proposal](../openspec/changes/team-workspaces/proposal.md))
-* `results-trends` ([proposal](../openspec/changes/results-trends/proposal.md))
-* `visual-regression` ([proposal](../openspec/changes/visual-regression/proposal.md))
-* `agent-maintenance` ([proposal](../openspec/changes/agent-maintenance/proposal.md))
-* `actions-v2-and-carry-over` ([proposal](../openspec/changes/actions-v2-and-carry-over/proposal.md))
-* `profile-avatars-and-team-space` ([proposal](../openspec/changes/profile-avatars-and-team-space/proposal.md))
-* `board-undo-rewind` ([proposal](../openspec/changes/board-undo-rewind/proposal.md))
+* `attention-and-notifications` ([proposal](../openspec/changes/archive/2026-11-29-attention-and-notifications/proposal.md))
+* `team-workspaces` ([proposal](../openspec/changes/archive/2026-11-11-team-workspaces/proposal.md))
+* `results-trends` ([proposal](../openspec/changes/archive/2026-11-28-results-trends/proposal.md))
+* `visual-regression` ([proposal](../openspec/changes/archive/2026-12-19-visual-regression/proposal.md))
+* `agent-maintenance` ([proposal](../openspec/changes/archive/2026-11-28-agent-maintenance/proposal.md))
+* `actions-v2-and-carry-over` ([proposal](../openspec/changes/archive/2026-11-06-actions-v2-and-carry-over/proposal.md))
+* `profile-avatars-and-team-space` ([proposal](../openspec/changes/archive/2026-12-10-profile-avatars-and-team-space/proposal.md))
+* `board-undo-rewind` ([proposal](../openspec/changes/archive/2026-11-06-board-undo-rewind/proposal.md))
 * `export-destinations-v2` ([proposal](../openspec/changes/archive/2026-12-11-export-destinations-v2/proposal.md))
-* `board-creation-v2` ([proposal](../openspec/changes/board-creation-v2/proposal.md))
-* `cluster-reveal-motion` ([proposal](../openspec/changes/cluster-reveal-motion/proposal.md))
-* `facilitator-moderation` ([proposal](../openspec/changes/facilitator-moderation/proposal.md))
-* `talk-time-v2` ([proposal](../openspec/changes/talk-time-v2/proposal.md))
-* `up-down-votes` ([proposal](../openspec/changes/up-down-votes/proposal.md))
-* `calendar-agenda-import` ([proposal](../openspec/changes/calendar-agenda-import/proposal.md))
+* `board-creation-v2` ([proposal](../openspec/changes/archive/2026-12-04-board-creation-v2/proposal.md))
+* `cluster-reveal-motion` ([proposal](../openspec/changes/archive/2026-11-09-cluster-reveal-motion/proposal.md))
+* `facilitator-moderation` ([proposal](../openspec/changes/archive/2026-11-20-facilitator-moderation/proposal.md))
+* `talk-time-v2` ([proposal](../openspec/changes/archive/2026-12-18-talk-time-v2/proposal.md))
+* `up-down-votes` ([proposal](../openspec/changes/archive/2026-11-28-up-down-votes/proposal.md))
+* `calendar-agenda-import` ([proposal](../openspec/changes/archive/2026-12-04-calendar-agenda-import/proposal.md))
 * `design-system-components` ([proposal](../openspec/changes/archive/2026-12-05-design-system-components/proposal.md)), delivered and archived
-* `ci-toolchain-speed` ([proposal](../openspec/changes/ci-toolchain-speed/proposal.md))
+* `ci-toolchain-speed` ([proposal](../openspec/changes/archive/2026-12-10-ci-toolchain-speed/proposal.md))
 * `scorecard-hardening` ([proposal](../openspec/changes/archive/2026-11-29-scorecard-hardening/proposal.md))
 * `code-health-for-agents` (change to open: `openspec-propose`; its formatting commit conflicts with every open pull request: the week after the launch)
-* `note-edit-and-unpublish` ([proposal](../openspec/changes/note-edit-and-unpublish/proposal.md))
-* `note-zoom-on-double-tap` ([proposal](../openspec/changes/note-zoom-on-double-tap/proposal.md))
-* `group-colors-menu-and-scope` ([proposal](../openspec/changes/group-colors-menu-and-scope/proposal.md))
-* `column-defaults-and-collapse` ([proposal](../openspec/changes/column-defaults-and-collapse/proposal.md))
-* `chat-floating-dock` ([proposal](../openspec/changes/chat-floating-dock/proposal.md))
-* `chat-message-controls` ([proposal](../openspec/changes/chat-message-controls/proposal.md))
-* `phase-transition-guidance` ([proposal](../openspec/changes/phase-transition-guidance/proposal.md))
-* `simple-mode-ux-pass` ([proposal](../openspec/changes/simple-mode-ux-pass/proposal.md))
-* `join-code-drop-fallback` ([proposal](../openspec/changes/join-code-drop-fallback/proposal.md))
+* `note-edit-and-unpublish` ([proposal](../openspec/changes/archive/2026-11-28-note-edit-and-unpublish/proposal.md))
+* `note-zoom-on-double-tap` ([proposal](../openspec/changes/archive/2026-11-28-note-zoom-on-double-tap/proposal.md))
+* `group-colors-menu-and-scope` ([proposal](../openspec/changes/archive/2026-11-28-group-colors-menu-and-scope/proposal.md))
+* `column-defaults-and-collapse` ([proposal](../openspec/changes/archive/2026-12-04-column-defaults-and-collapse/proposal.md))
+* `chat-floating-dock` ([proposal](../openspec/changes/archive/2026-11-28-chat-floating-dock/proposal.md))
+* `chat-message-controls` ([proposal](../openspec/changes/archive/2026-12-18-chat-message-controls/proposal.md))
+* `phase-transition-guidance` ([proposal](../openspec/changes/archive/2026-11-28-phase-transition-guidance/proposal.md))
+* `simple-mode-ux-pass` ([proposal](../openspec/changes/archive/2026-12-11-simple-mode-ux-pass/proposal.md))
+* `join-code-drop-fallback` ([proposal](../openspec/changes/archive/2026-11-28-join-code-drop-fallback/proposal.md))
 * `phase-controls` ([proposal](../openspec/changes/archive/2026-12-07-phase-controls/proposal.md)), per-phase capability switches in advanced mode and the lock on post-its (owner notes 2026-11-20)
-* `creation-team-first` ([proposal](../openspec/changes/creation-team-first/proposal.md)), team and project at the top of board creation, in both modes
-* `cursors-off-for-now` ([proposal](../openspec/changes/cursors-off-for-now/proposal.md)), shared pointers paused behind a flag
-* `publish-announcements` ([proposal](../openspec/changes/publish-announcements/proposal.md)), "Alex published 4 ideas to Wish List"
-* `done-celebration` ([proposal](../openspec/changes/done-celebration/proposal.md)), a per-theme animation when an idea is done
+* `creation-team-first` ([proposal](../openspec/changes/archive/2026-11-28-creation-team-first/proposal.md)), team and project at the top of board creation, in both modes
+* `cursors-off-for-now` ([proposal](../openspec/changes/archive/2026-11-28-cursors-off-for-now/proposal.md)), shared pointers paused behind a flag
+* `publish-announcements` ([proposal](../openspec/changes/archive/2026-12-04-publish-announcements/proposal.md)), "Alex published 4 ideas to Wish List"
+* `done-celebration` ([proposal](../openspec/changes/archive/2026-11-29-done-celebration/proposal.md)), a per-theme animation when an idea is done
 * `export-consolidation` ([proposal](../openspec/changes/archive/2026-12-11-export-consolidation/proposal.md)), three doors for data leaving the app
-* `local-data-durability` ([proposal](../openspec/changes/local-data-durability/proposal.md)), the browser is the only copy of a board: persistence status, sealed drafts
+* `local-data-durability` ([proposal](../openspec/changes/archive/2026-11-28-local-data-durability/proposal.md)), the browser is the only copy of a board: persistence status, sealed drafts
 * Delivered and archived: `portable-relay-core` ([proposal](../openspec/changes/archive/2026-11-14-portable-relay-core/proposal.md)), see Cloudflare independence below
 
 ## R4 Monetisation and growth (target 2027-03-14)
 
 Licensing, offers, sponsors, marketplace, services, premium themes. Gate: first sale collected.
 
-* `licensing-and-monetization` ([proposal](../openspec/changes/licensing-and-monetization/proposal.md)): shelved on 2026-11-19, see ADR-0040
-* `themes-pop-culture` ([proposal](../openspec/changes/themes-pop-culture/proposal.md))
-* `scrum-poker` ([proposal](../openspec/changes/scrum-poker/proposal.md)), **epic**: planning poker rooms, the growth item of R4 now that monetisation is shelved; it can move to R3 if R3 shrinks
-* `poker-design-v2` ([proposal](../openspec/changes/poker-design-v2/proposal.md)), priority 2 (`priority:2-design`): the design of the poker room, written first after the owner's phone screenshot of 2026-11-21 (33 measured defects, wireframes per screen class and state, six task groups ordered so that the card and the hand and the phone room in one viewport come first); it delivers the presentation of tasks 3.1 and 3.2 of `scrum-poker`. It sits with its epic in R4; its groups 1 and 2 can move to R3 (one `GROUP_OVERRIDES` line each) if the owner decides the beta must look right before it is promoted
-* The follow-ups of the owner's review of the live poker (2026-11-21), written as OpenSpec changes, all `priority:2-design`, in the **sequence the owner fixed**: (1) finish the actual standalone poker, group 6 of `poker-design-v2` (in progress, another worker); (2) `poker-deck-studio` ([proposal](../openspec/changes/poker-deck-studio/proposal.md)): the typed comma list becomes a gallery of decks as fans of real cards and a visual deck builder, seven deck families where the card itself draws the scale, four special cards instead of the coffee card, a card skin for each theme, decks saved in the team space, it stays inside the standalone poker; (3) `poker-in-retroboard` ([proposal](../openspec/changes/archive/2026-12-19-poker-in-retroboard/proposal.md)): poker as a kind of the product, with a reuse matrix of every RetroBoard feature (89 rows), the room theme imposed by its moderator, one creation flow and landing, library entries, one share panel, one export hub, the shared session and room tools, and a removal list of everything poker duplicates; (4) `board-estimation-phase` ([proposal](../openspec/changes/board-estimation-phase/proposal.md)), the owner's preferred shape of the integration: tickets imported on a board, a voting poker phase of the board's own phase machine with a sealed round per ticket, the agreed estimate as a badge on the note and a CSV back into Jira's import, with ADR-0045 (proposed) recording that the round state lives in the board's ledger. Each is an additive follow-up that rewrites no released text of `poker-design-v2` or `scrum-poker`; each names what it replaces once implemented. They depend on each other in that order in `scripts/github/sync-issues.mjs`; the GitHub issues are created by `--apply`, which has not been run
+* `licensing-and-monetization` ([proposal](../openspec/changes/archive/2026-11-20-licensing-and-monetization/proposal.md)): shelved on 2026-11-19, see ADR-0040
+* `themes-pop-culture` ([proposal](../openspec/changes/archive/2026-11-29-themes-pop-culture/proposal.md))
+* `scrum-poker` ([proposal](../openspec/changes/archive/2026-12-17-scrum-poker/proposal.md)), **epic**: planning poker rooms, the growth item of R4 now that monetisation is shelved; it can move to R3 if R3 shrinks
+* `poker-design-v2` ([proposal](../openspec/changes/archive/2026-11-28-poker-design-v2/proposal.md)), priority 2 (`priority:2-design`): the design of the poker room, written first after the owner's phone screenshot of 2026-11-21 (33 measured defects, wireframes per screen class and state, six task groups ordered so that the card and the hand and the phone room in one viewport come first); it delivers the presentation of tasks 3.1 and 3.2 of `scrum-poker`. It sits with its epic in R4; its groups 1 and 2 can move to R3 (one `GROUP_OVERRIDES` line each) if the owner decides the beta must look right before it is promoted
+* The follow-ups of the owner's review of the live poker (2026-11-21), written as OpenSpec changes, all `priority:2-design`, in the **sequence the owner fixed**: (1) finish the actual standalone poker, group 6 of `poker-design-v2` (in progress, another worker); (2) `poker-deck-studio` ([proposal](../openspec/changes/archive/2026-12-18-poker-deck-studio/proposal.md)): the typed comma list becomes a gallery of decks as fans of real cards and a visual deck builder, seven deck families where the card itself draws the scale, four special cards instead of the coffee card, a card skin for each theme, decks saved in the team space, it stays inside the standalone poker; (3) `poker-in-retroboard` ([proposal](../openspec/changes/archive/2026-12-19-poker-in-retroboard/proposal.md)): poker as a kind of the product, with a reuse matrix of every RetroBoard feature (89 rows), the room theme imposed by its moderator, one creation flow and landing, library entries, one share panel, one export hub, the shared session and room tools, and a removal list of everything poker duplicates; (4) `board-estimation-phase` ([proposal](../openspec/changes/archive/2026-12-19-board-estimation-phase/proposal.md)), the owner's preferred shape of the integration: tickets imported on a board, a voting poker phase of the board's own phase machine with a sealed round per ticket, the agreed estimate as a badge on the note and a CSV back into Jira's import, with ADR-0045 (proposed) recording that the round state lives in the board's ledger. Each is an additive follow-up that rewrites no released text of `poker-design-v2` or `scrum-poker`; each names what it replaces once implemented. They depend on each other in that order in `scripts/github/sync-issues.mjs`; the GitHub issues are created by `--apply`, which has not been run Status 2026-12-24: `poker-deck-studio` (archived 2026-12-18), `poker-in-retroboard` and `board-estimation-phase` (archived 2026-12-19) are delivered.
 * `jira-estimation-import` ([proposal](../openspec/changes/archive/2026-12-11-jira-estimation-import/proposal.md)): Jira stories in by paste and CSV, estimates back, after `scrum-poker`
-* `open-source-business` ([proposal](../openspec/changes/open-source-business/proposal.md)): shelved on 2026-11-19, see ADR-0040 (no CLA, sponsorware, offers or prices)
+* `open-source-business` ([proposal](../openspec/changes/archive/2026-11-20-open-source-business/proposal.md)): shelved on 2026-11-19, see ADR-0040 (no CLA, sponsorware, offers or prices)
 
 ## R5 Agents (target 2027-05-02)
 
 MCP server, agent sessions, local AI companion. Gate: an agent runs a retro end to end.
 
-* `retro-mcp-and-agent-sessions` ([proposal](../openspec/changes/retro-mcp-and-agent-sessions/proposal.md))
-* `local-ai-companion` ([proposal](../openspec/changes/local-ai-companion/proposal.md))
-* `funny-local-companion` ([proposal](../openspec/changes/funny-local-companion/proposal.md))
-* `agent-feedback-and-timeboxed-sessions` ([proposal](../openspec/changes/agent-feedback-and-timeboxed-sessions/proposal.md))
-* `agents-first-class` ([proposal](../openspec/changes/agents-first-class/proposal.md))
+* `retro-mcp-and-agent-sessions` ([proposal](../openspec/changes/archive/2026-12-19-retro-mcp-and-agent-sessions/proposal.md))
+* `local-ai-companion` ([proposal](../openspec/changes/archive/2026-12-12-local-ai-companion/proposal.md))
+* `funny-local-companion` ([proposal](../openspec/changes/archive/2026-12-12-funny-local-companion/proposal.md))
+* `agent-feedback-and-timeboxed-sessions` ([proposal](../openspec/changes/archive/2026-12-17-agent-feedback-and-timeboxed-sessions/proposal.md))
+* `agents-first-class` ([proposal](../openspec/changes/archive/2026-12-18-agents-first-class/proposal.md))
 
 ## Owner notes of 2026-11-20
 

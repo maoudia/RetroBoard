@@ -2,7 +2,7 @@
 
 The guide (`/guide/fr/` and `/guide/en/`) and its tutorial video are generated from the real application, so they match what
 users see. This page is for the person who changes the product or publishes the video. The design is in
-`openspec/changes/user-manual-and-tutorials` and the rule is in `AGENTS.md`: **a change that touches user-facing behaviour
+`openspec/changes/archive/2026-11-09-user-manual-and-tutorials` and the rule is in `AGENTS.md`: **a change that touches user-facing behaviour
 updates the guide in the same pull request.**
 
 ## What is where

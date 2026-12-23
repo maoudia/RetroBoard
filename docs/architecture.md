@@ -131,7 +131,7 @@ The behaviour below is `RoomCore` (`apps/relay/src/core/room.ts`), written once 
 - **Never** calls `ctx.storage`. A test in CI fails if the relay code (including the core) references the storage API.
 - Node adapter only: a payload limit equal to the frame limit (close 1009), ping and idle timeout, send-buffer guard, per-address connection cap and connect rate, `SIGTERM` drain closing every socket with 1001. These replace the part of the edge protection that a self-hosted instance does not have; volumetric protection stays the operator's proxy. The adapter never logs a URL (the room id is in the query string).
 
-**A deploy during a live board** (change `deploy-safe-sessions`): a relay restart closes every socket and gives everyone a new connection id, but the WebRTC links are not closed with it. `ws.onclose` keeps the mesh; at the next `welcome` the open links are held for 30 s (`HOLD_MS`) and re-keyed to the new ids by the session key announced in presence (`PeerMesh.hold`, `rekey`; `heldKeys` in `encrypted.ts`). A participant that reconnects alone is handled the same way on the others' `peers` frame. Meanwhile events flow over the links, then the usual `have` exchange fills what was missed; a link nobody claims in time is closed and set up again the ordinary way. The relay sees no new frame (design: `openspec/changes/deploy-safe-sessions/design.md`).
+**A deploy during a live board** (change `deploy-safe-sessions`): a relay restart closes every socket and gives everyone a new connection id, but the WebRTC links are not closed with it. `ws.onclose` keeps the mesh; at the next `welcome` the open links are held for 30 s (`HOLD_MS`) and re-keyed to the new ids by the session key announced in presence (`PeerMesh.hold`, `rekey`; `heldKeys` in `encrypted.ts`). A participant that reconnects alone is handled the same way on the others' `peers` frame. Meanwhile events flow over the links, then the usual `have` exchange fills what was missed; a link nobody claims in time is closed and set up again the ordinary way. The relay sees no new frame (design: `openspec/changes/archive/2026-11-20-deploy-safe-sessions/design.md`).
 
 ### 5.4 Resurrection (replication)
 
@@ -274,7 +274,7 @@ Note: whether Slack incoming webhooks accept a browser `fetch` (CORS) must be ve
 ### 10.2 Release and deploy
 
 - Conventional Commits (enforced by hook and CI) + release-please for the SemVer version and `CHANGELOG.md`. The release is automatic: when `Checks` and `Quality` are green on main, the workflow merges the release PR, tags `vX.Y.Z`, publishes the GitHub Release and pushes the image `ghcr.io/maoudia/retroboard` (ADR-0025, `docs/self-hosting.md`).
-- Main is deployed by Workers Builds (already connected) with build `npm run generate` (or `pnpm generate`; was going to be `pnpm turbo run build --filter=web`), then smoke tests against production, then `wrangler rollback` if smoke fails.
+- Main is deployed by Workers Builds (already connected) with build `npm run generate` (or `pnpm generate`), then smoke tests against production, then `wrangler rollback` if smoke fails.
 - `@retroboard/mcp` is published on npm with provenance on release tags.
 
 ### 10.3 Agentic workflows
