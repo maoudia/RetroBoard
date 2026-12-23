@@ -174,6 +174,13 @@ const fm = (obj) =>
     .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
     .join('\n')}\n---\n`
 
+/** Frontmatter of a Claude agent: model, effort and turns come from its row of factory/budget.yaml. */
+function claudeFm(n, w, jobs) {
+  const job = Object.values(jobs).find((j) => j.worker === n)
+  const { model, reasoningLevel: effort } = job?.harness ?? {}
+  return fm({ name: n, description: w.data.description, model, effort, maxTurns: job?.maxTurns })
+}
+
 /** Every generated file: path relative to the repository root -> content. */
 export function render(model) {
   const { root, workers, foreman, skills, jobs } = model
@@ -181,17 +188,7 @@ export function render(model) {
   for (const [n, w] of Object.entries(workers)) {
     const body = `${HEADER}\n\n${n === foreman ? foremanText(model) : w.body}\n`
     const { model: m } = w.data
-    const job = Object.values(jobs).find((j) => j.worker === n)
-    out.set(
-      `.claude/agents/${n}.md`,
-      fm({
-        name: n,
-        description: w.data.description,
-        model: job?.harness.model,
-        effort: job?.harness.reasoningLevel,
-        maxTurns: job?.maxTurns,
-      }) + body,
-    )
+    out.set(`.claude/agents/${n}.md`, claudeFm(n, w, jobs) + body)
     out.set(
       `.opencode/agents/${n}.md`,
       fm({ description: w.data.description, mode: n === foreman ? 'primary' : 'subagent', model: m }) + body,
