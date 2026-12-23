@@ -92,12 +92,14 @@ export function buildPrompt(issue) {
   ].join('\n')
 }
 
-export const agentEnv = (env, identity) => ({
+// `dir` is the worktree: mise must trust its .mise.toml (and only that dir) or node and pnpm fail there.
+export const agentEnv = (env, identity, dir) => ({
   ...Object.fromEntries(ENV_KEYS.filter((k) => env[k] !== undefined).map((k) => [k, env[k]])),
   GIT_AUTHOR_NAME: identity,
   GIT_COMMITTER_NAME: identity,
   GIT_AUTHOR_EMAIL: 'noreply@anthropic.com',
   GIT_COMMITTER_EMAIL: 'noreply@anthropic.com',
+  MISE_TRUSTED_CONFIG_PATHS: dir,
 })
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', cwd: repo, ...opts }).trim()
@@ -116,10 +118,10 @@ function work(issue, budget) {
     cwd: dir,
     input: buildPrompt(issue),
     stdio: ['pipe', 'inherit', 'inherit'],
-    env: agentEnv(process.env, 'Claude'),
+    env: agentEnv(process.env, 'Claude', dir),
   })
   if (agent.status !== 0) return console.error(`#${n}: claude failed, worktree kept at ${dir}`)
-  const opts = { cwd: dir, stdio: 'inherit', env: agentEnv(process.env, 'Claude') }
+  const opts = { cwd: dir, stdio: 'inherit', env: agentEnv(process.env, 'Claude', dir) }
   const ahead = run('git', ['rev-list', '--count', 'origin/main..HEAD'], { cwd: dir })
   if (ahead === '0') return console.error(`#${n}: no commit made, worktree kept at ${dir}`)
   const verify = ['install --frozen-lockfile', 'verify', 'commits:check'].every(

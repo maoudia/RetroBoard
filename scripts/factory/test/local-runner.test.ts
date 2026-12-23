@@ -45,9 +45,10 @@ describe('factory local runner', () => {
   })
 
   it('keeps tokens out of the agent environment', () => {
-    const env = agentEnv({ PATH: '/bin', HOME: '/h', GH_TOKEN: 'x', ANTHROPIC_API_KEY: 'y' }, 'Claude')
+    const env = agentEnv({ PATH: '/bin', HOME: '/h', GH_TOKEN: 'x', ANTHROPIC_API_KEY: 'y' }, 'Claude', '/tmp/wt')
     expect(Object.keys(env)).not.toContain('GH_TOKEN')
     expect(Object.keys(env)).not.toContain('ANTHROPIC_API_KEY')
     expect(env.GIT_AUTHOR_NAME).toBe('Claude')
+    expect(env.MISE_TRUSTED_CONFIG_PATHS).toBe('/tmp/wt')
   })
 })
