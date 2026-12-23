@@ -44,6 +44,7 @@
     "wip": "node scripts/quality/wip-check.mjs",
     "factory:sync": "node scripts/factory/sync.mjs",
     "factory:check": "node scripts/factory/sync.mjs --check",
+    "factory:local": "node scripts/factory/local-runner.mjs",
     "quarantine": "node scripts/quality/quarantine.mjs",
     "nightly:streak": "node scripts/quality/nightly-streak.mjs",
     "lighthouse": "node scripts/quality/lighthouse.mjs",
