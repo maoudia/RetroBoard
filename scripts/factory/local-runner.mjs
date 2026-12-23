@@ -15,8 +15,36 @@ import { parse } from 'yaml'
 const repo = join(import.meta.dirname, '../..')
 export const LABELS = ['agent:claude', 'agent:opus']
 // Closed list: no gh, no push, no shell beyond pnpm/openspec and read-only-ish git.
-export const ALLOWED =
-  'Bash(pnpm:*),Bash(npx openspec:*),Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Read,Edit,Write,Glob,Grep'
+export const ALLOWED = [
+  ...['install', 'verify', 'test', 'format', 'lint', 'typecheck', 'generate', 'commits:check'].map(
+    (c) => `Bash(pnpm ${c}:*)`,
+  ),
+  ...['npx openspec', 'git add', 'git commit', 'git status', 'git diff', 'git log'].map((c) => `Bash(${c}:*)`),
+  'Read',
+  'Edit',
+  'Write',
+  'Glob',
+  'Grep',
+].join(',')
+// Deny beats allow. Same style as the agent workflows (PR 1089) plus the Mac credential places. Best effort, not a sandbox.
+const SECRET_DIRS = ['~/.ssh', '~/.config', '~/.claude', '~/.aws', '~/.gnupg', '~/Library/Keychains']
+export const DENIED = [
+  ...SECRET_DIRS.flatMap((d) => [`Read(${d}/**)`, `Edit(${d}/**)`, `Write(${d}/**)`]),
+  'Read(~/.npmrc)',
+  'Read(~/.netrc)',
+  'Read(//etc/**)',
+  'Bash(pnpm exec:*)',
+  'Bash(pnpm dlx:*)',
+  'Bash(pnpm x:*)',
+  'Bash(pnpm run:*)',
+  'Bash(env:*)',
+  'Bash(printenv:*)',
+  'Bash(security:*)',
+  'Bash(curl:*)',
+  'Bash(wget:*)',
+  'WebFetch',
+  'WebSearch',
+].join(',')
 // What `claude` needs to find its login and git to find its identity; nothing else (no GH_TOKEN, no API keys).
 const ENV_KEYS = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'LANG', 'TMPDIR']
 
@@ -42,6 +70,8 @@ export function buildArgs(budget, issue) {
     String(job.maxTurns),
     '--allowedTools',
     ALLOWED,
+    '--disallowedTools',
+    DENIED,
   ]
 }
 
@@ -86,7 +116,7 @@ function work(issue, budget) {
     env: agentEnv(process.env, 'Claude'),
   })
   if (agent.status !== 0) return console.error(`#${n}: claude failed, worktree kept at ${dir}`)
-  const opts = { cwd: dir, stdio: 'inherit' }
+  const opts = { cwd: dir, stdio: 'inherit', env: agentEnv(process.env, 'Claude') }
   const ahead = run('git', ['rev-list', '--count', 'origin/main..HEAD'], { cwd: dir })
   if (ahead === '0') return console.error(`#${n}: no commit made, worktree kept at ${dir}`)
   const verify = ['install --frozen-lockfile', 'verify', 'commits:check'].every(

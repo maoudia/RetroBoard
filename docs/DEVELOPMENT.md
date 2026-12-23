@@ -99,7 +99,14 @@ and `pnpm commits:check`. When both pass it pushes `agent/issue-<n>` and opens a
 `Change:` when the issue names one, else the `no-spec` label). A human merges; auto-merge is never enabled.
 
 - `pnpm factory:local --issue 42` works that issue only; `pnpm factory:local --watch 10` polls every 10 minutes.
-- The issue text is passed as data. The agent gets a closed tool list (`pnpm`, `npx openspec`, `git add/commit/status/diff/log`,
-  file tools), no `gh`, no `git push`, never a permission bypass, and only `PATH`, `HOME`, `USER`, `SHELL`, `TERM`,
-  `LANG`, `TMPDIR` of your environment (so no `GH_TOKEN`); commits are authored as `Claude <noreply@anthropic.com>`.
+- The issue text is passed as data. The agent gets a closed tool list (`pnpm install|verify|test|format|lint|typecheck|generate|commits:check`,
+  `npx openspec`, `git add/commit/status/diff/log`, file tools), no `gh`, no `git push`, never a permission bypass, and a
+  deny list (`pnpm exec|dlx|x|run`, `env`, `curl`, `Read`/`Edit`/`Write` of `~/.ssh`, `~/.config`, `~/.claude`, `~/.aws`, `~/.gnupg`,
+  keychains, `~/.npmrc`; same style as the agent workflows). The agent and `pnpm verify` get only `PATH`, `HOME`, `USER`,
+  `SHELL`, `TERM`, `LANG`, `TMPDIR` of your environment (so no `GH_TOKEN`); commits are authored as `Claude <noreply@anthropic.com>`.
+- **This is not a sandbox.** The agent runs as you: deny rules on Bash and paths are best effort, and a repo script
+  it edits (for example in `package.json`) runs under `pnpm verify`. Only owner-authored issues are taken; read the diff
+  before you merge.
+- The runner is described for Open Factory Spec in `factory/runners/mac-local.yaml` (macOS, aarch64; the factory's
+  `workerDefaults` use it with `auth.source: environment`, the local login, no secret); the script stays the executor.
 - Needs `gh` logged in and `claude` logged in on the Mac. A failed run keeps its worktree and prints the path.

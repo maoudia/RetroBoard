@@ -30,6 +30,13 @@ describe('factory local runner', () => {
     expect(sonnet.slice(0, 7)).toEqual(['-p', '--model', 'sonnet', '--effort', 'medium', '--max-turns', '50'])
     expect(buildArgs(budget, issue(1, 'owner', 'agent:opus'))[2]).toBe('opus')
     expect(sonnet.join(' ')).not.toMatch(/dangerously|bypass|gh |push/)
+    const allowed = sonnet[sonnet.indexOf('--allowedTools') + 1]
+    const denied = sonnet[sonnet.indexOf('--disallowedTools') + 1]
+    expect(allowed).not.toMatch(/pnpm:\*|exec|dlx/)
+    expect(denied).toContain('Bash(pnpm exec:*)')
+    expect(denied).toContain('Bash(pnpm dlx:*)')
+    for (const d of ['.ssh', '.config', '.claude', '.aws', '.npmrc', 'Library/Keychains'])
+      expect(denied).toContain(`Read(~/${d}`)
   })
 
   it('keeps tokens out of the agent environment', () => {
