@@ -88,3 +88,18 @@ One Node version runs in development, CI and production, and `.node-version` is 
 `scripts/quality/test/runtime-versions.test.ts` (part of `pnpm test`) fails when any of these drifts. To move to a new LTS: edit `.node-version`, run `mise install`, set the Dockerfile base images, `engines.node` and `@types/node` to the new major, then `pnpm verify`.
 
 `pnpm` is pinned in `.mise.toml` and in `package.json#packageManager` (read by Corepack); keep those two equal when bumping it.
+
+## Local factory runner (agent issues on your own Mac)
+
+`pnpm factory:local` runs the factory on the maintainer's machine instead of GitHub Actions: no runner, no daemon, no API key.
+It takes the oldest open issue labelled `agent:claude` (or `agent:opus`) **written by the repository owner**, adds a git
+worktree from `origin/main` under the system temp folder, runs the installed `claude -p` there with the model, effort and
+max turns of `jobs.implement` in `factory/budget.yaml` (opus only with the `agent:opus` label), then runs `pnpm verify`
+and `pnpm commits:check`. When both pass it pushes `agent/issue-<n>` and opens a pull request (`Closes #n`, plus
+`Change:` when the issue names one, else the `no-spec` label). A human merges; auto-merge is never enabled.
+
+- `pnpm factory:local --issue 42` works that issue only; `pnpm factory:local --watch 10` polls every 10 minutes.
+- The issue text is passed as data. The agent gets a closed tool list (`pnpm`, `npx openspec`, `git add/commit/status/diff/log`,
+  file tools), no `gh`, no `git push`, never a permission bypass, and only `PATH`, `HOME`, `USER`, `SHELL`, `TERM`,
+  `LANG`, `TMPDIR` of your environment (so no `GH_TOKEN`); commits are authored as `Claude <noreply@anthropic.com>`.
+- Needs `gh` logged in and `claude` logged in on the Mac. A failed run keeps its worktree and prints the path.
