@@ -79,18 +79,18 @@ describe('checkFrame', () => {
     expect(wide.length).toBeLessThan(MAX_FRAME_BYTES)
     expect(checkFrame(fresh(), wide, 0, 10_000)).toMatchObject({ verdict: 'close', code: 1009 })
     expect(checkFrame(fresh(), '\u20ac'.repeat(10), 0, 10_000)).toEqual({ verdict: 'ok', frame: null })
-    // 1, 2, 3 and 4 byte characters, and a lone surrogate, each sit on the right side of the limit
+    // 1, 2, 3 and 4 byte characters each sit on the right side of the limit
     for (const [ch, bytes] of [
       ['a', 1],
       ['\u00e9', 2],
       ['\u20ac', 3],
       ['\ud83d\ude00', 4],
-      ['\ud83d', 3],
     ] as const) {
       const fits = ch.repeat(Math.floor(MAX_FRAME_BYTES / bytes))
       expect(checkFrame(fresh(), fits, 0, 10_000).verdict).toBe('ok')
       expect(checkFrame(fresh(), fits + ch.repeat(2), 0, 10_000).verdict).toBe('close')
     }
+    expect(checkFrame(fresh(), '\ud83d', 0, 10_000).verdict).toBe('close') // a lone surrogate is not text
   })
 
   it('returns the parsed frame, or null for anything that is not a client frame', () => {

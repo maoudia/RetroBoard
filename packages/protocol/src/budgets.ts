@@ -85,22 +85,16 @@ export type FrameCheck =
   | { verdict: 'drop' }
   | { verdict: 'close'; code: number; reason: string }
 
-/** Size, parse and rate check of one raw message. `frame` is null when the message is not a client frame. */
-/** UTF-8 length of a string (a lone surrogate counts 3, as the encoder's replacement character does). */
-function utf8Bytes(s: string): number {
-  let n = 0
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i)
-    if (c < 0x80) n += 1
-    else if (c < 0x800) n += 2
-    else if (c >= 0xd800 && c < 0xdc00 && (s.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
-      n += 4
-      i++
-    } else n += 3
+/** UTF-8 length of a string; a lone surrogate (text no socket delivers) is refused as too large. */
+const utf8Bytes = (s: string): number => {
+  try {
+    return unescape(encodeURIComponent(s)).length
+  } catch {
+    return Infinity
   }
-  return n
 }
 
+/** Size, parse and rate check of one raw message. `frame` is null when the message is not a client frame. */
 export function checkFrame(b: Budgets, data: unknown, now: number, windowMs: number): FrameCheck {
   // Length first (cheap, and bytes are never fewer than characters), then the real byte count of multi-byte text.
   if (typeof data !== 'string' || data.length > MAX_FRAME_BYTES || utf8Bytes(data) > MAX_FRAME_BYTES)
