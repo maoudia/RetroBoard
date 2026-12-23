@@ -273,7 +273,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
           :data-testid="`step-${id}`"
           @click="stepId = id"
         >
-          <span class="n">{{ i + 1 }}</span> {{ t(`new.step.${id}`) }}
+          <span class="n">{{ i + 1 }}</span><span class="lab">{{ t(`new.step.${id}`) }}</span>
         </button>
       </nav>
       <div v-if="hasProfile" class="quick" data-testid="new-quick">
@@ -396,6 +396,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
       <section v-if="advanced" v-show="show('actions')" class="card panel">
         <CarryOverPicker v-model="carry" :team-id="teamChoice" :project="projectName" />
       </section>
+      <!-- One bar, always in view: Back, then Next or (last step) Create. It submits the form by id (change create-actions-visible). -->
       <div v-if="advanced" class="stepnav" data-testid="step-nav">
         <button type="button" class="btn" :disabled="stepIndex === 0" data-testid="step-back" @click="go(-1)">
           <Icon name="lucide:arrow-left" /> {{ t('new.step.back') }}
@@ -408,6 +409,9 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
           @click="go(1)"
         >
           {{ t('new.step.next') }} <Icon name="lucide:arrow-right" />
+        </button>
+        <button v-else type="submit" form="board-setup-form" class="btn btn-primary" data-testid="setup-submit">
+          <Icon name="lucide:rocket" /> {{ t('new.submit') }}
         </button>
       </div>
       <ModeEscape surface="creation" />
@@ -430,6 +434,9 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
   border-radius: var(--r-sm);
   background: var(--accent-soft);
   font-size: var(--fs-sm);
+}
+.wrap > * {
+  min-width: 0;
 }
 .new {
   position: relative;
@@ -456,8 +463,8 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
 .wrap {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex; /* a flex column, not a grid: the sticky step bar sticks only inside a container that spans the page */
+  flex-direction: column;
   gap: 1.4rem;
   width: min(1040px, 100% - 2rem);
   margin: 0 auto;
@@ -515,6 +522,23 @@ h1 {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+/* Phones: six round numbers on one line, only the current step keeps its name. */
+@media (max-width: 600px) {
+  .steps {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+  .step {
+    padding: 0.3rem;
+  }
+  .step:not(.on) .lab {
+    display: none;
+  }
+  .step.on {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
 .step .n {
   display: grid;
   place-items: center;
@@ -533,9 +557,24 @@ h1 {
   gap: 0.6rem 1rem;
 }
 .stepnav {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+  margin-inline: calc(-1 * var(--sp-4));
+  padding: var(--sp-3) var(--sp-4) max(var(--sp-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.stepnav .btn {
+  min-height: 3rem;
+}
+.stepnav .btn-primary {
+  flex: 1 1 auto;
+  max-width: 20rem;
+  justify-content: center;
 }
 .simple-extras {
   display: grid;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The page of a step before the room (change poker-design-v2, K10): the start page and the name step share this one look. A bar, a column of
-// content and, in a form, one filled button: fixed at the foot of a phone (48 px, above the safe-area inset), in the flow from 600 px (56 px).
+// content and, in a form, one filled button: fixed at the foot of a phone (48 px, above the safe-area inset), at the foot of the screen at every width too (56 px from 600 px).
 import PokerBar from '~/components/poker/PokerBar.vue'
 import { pt } from '~/poker/strings'
 
@@ -59,15 +59,10 @@ const emit = defineEmits<{ submit: [] }>()
     flex: none;
     padding-bottom: var(--sp-4);
   }
+  /* The bar stays at the foot of the screen at every width (change create-actions-visible); its button keeps the column's width. */
   .foot {
-    position: static;
-    inline-size: 100%;
-    max-inline-size: 36rem;
-    margin-inline: auto;
-    padding: 0 var(--sp-4) var(--sp-6);
-    border-top: 0;
-    background: transparent;
-    box-sizing: border-box;
+    padding-inline: max(var(--sp-4), calc((100% - 36rem) / 2));
+    padding-bottom: var(--sp-4);
   }
   .foot :deep(.primary) {
     min-block-size: 56px;
