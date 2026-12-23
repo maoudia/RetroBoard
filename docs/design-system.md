@@ -98,7 +98,7 @@ The token layer and the guard exist. The component primitives (Button, Segmented
 
 ## Scrum Poker: the table and the cards (change poker-design-v2)
 
-The rules of the Scrum Poker room in one page (the reasoning, the wireframes and the measures are in `openspec/changes/poker-design-v2/design.md`, K1 to K12). The code is in `apps/web/app/components/poker/` and `apps/web/app/pages/poker/`; no theme file is involved, the poker interface is component CSS on the tokens above.
+The rules of the Scrum Poker room in one page (the reasoning, the wireframes and the measures are in `openspec/changes/archive/2026-11-28-poker-design-v2/design.md`, K1 to K12). The code is in `apps/web/app/components/poker/` and `apps/web/app/pages/poker/`; no theme file is involved, the poker interface is component CSS on the tokens above.
 
 - **One viewport on a phone (K1).** Under 600 px the room is a bar, a middle region and a dock over `100dvh`. The page never scrolls; the middle region is the only thing that may, and only for more than 8 voters (390x664 and 360x640 are the sizes that are checked). No visible heading names a region; assistive technology does.
 - **The dock is the thumb zone (K2).** The hand while voting, the moderator's two buttons or a voter's one hint after the reveal. It is fixed at the bottom above the safe-area inset and in the same place in every state. The hand leaves at the reveal; it is never dimmed.

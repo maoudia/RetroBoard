@@ -52,11 +52,11 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 ## post-quantum-encryption
 
 - [ ] `post-quantum-encryption` 6.4: Decide whether to commission an independent review of the hybrid combiner (`packages/crypto/src/kem.ts`, ADR-0048) and of `@noble/post-quantum` 0.8.0 (no independent audit of that version was found when it was pinned; the security page says so). Blocking for the signature group and for device pairing. Record the outcome on the security page and in `docs/security/post-quantum.md`.
-  Change: `openspec/changes/post-quantum-encryption/`.
+  Change: `openspec/changes/archive/2026-12-19-post-quantum-encryption/`.
 - [ ] `post-quantum-encryption` 1.2: Run `quality/pq-benchmark.mjs` bundle in the browser of a real mid-range phone (the throttled Chromium numbers in `quality/pq-benchmark.json` are a stand-in), add a `phone` entry to the file, and compare it with the thresholds (one hand-off under 250 ms, a session key under 100 ms).
-  Change: `openspec/changes/post-quantum-encryption/`.
+  Change: `openspec/changes/archive/2026-12-19-post-quantum-encryption/`.
 - [ ] `post-quantum-encryption` 6.1: After the release, read the key-exchange group the connection to the production site negotiates (Chrome DevTools, Security tab, or `curl -v --curves X25519MLKEM768`) and confirm it is the hybrid one on a current Chrome, Firefox and Safari. `node scripts/smoke.mjs https://retroboard.maoudia.com` prints the group a local Chromium negotiates; Firefox and Safari still need a look by hand.
-  Change: `openspec/changes/post-quantum-encryption/`.
+  Change: `openspec/changes/archive/2026-12-19-post-quantum-encryption/`.
 
 ## Gravatar picture (change profile-avatars-and-team-space, 1.4)
 
@@ -85,4 +85,4 @@ Linked from the [roadmap](roadmap.md) (R1 and R2).
 - [ ] WebDAV behind the CORS snippet of docs/storage-webdav.md, and a real S3 or MinIO bucket from a browser. Waived for this release by the captain; not run.
 - [ ] Run the adapter contract against WebDAV and MinIO containers in CI (`apps/web/test/remote-live.test.ts`): it needs a workflow change, which only the maintainer may make. Pending.
 - [ ] `post-quantum-encryption` 6.2: Add a CI job (a workflow file, which agents may not edit) that compares the `@noble/post-quantum` tarball with its repository tag on a version bump, following the checklist in `docs/security/post-quantum.md`; try it on a dummy bump.
-  Change: `openspec/changes/post-quantum-encryption/`.
+  Change: `openspec/changes/archive/2026-12-19-post-quantum-encryption/`.
