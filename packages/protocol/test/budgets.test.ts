@@ -74,6 +74,13 @@ describe('checkFrame', () => {
     expect(checkFrame(fresh(), exact, 0, 10_000)).toEqual({ verdict: 'ok', frame: null })
   })
 
+  it('measures the size in bytes: a short string of multi-byte characters is too large', () => {
+    const wide = '\u20ac'.repeat(Math.floor(MAX_FRAME_BYTES / 2)) // 3 bytes each, fewer characters than the limit
+    expect(wide.length).toBeLessThan(MAX_FRAME_BYTES)
+    expect(checkFrame(fresh(), wide, 0, 10_000)).toMatchObject({ verdict: 'close', code: 1009 })
+    expect(checkFrame(fresh(), '\u20ac'.repeat(10), 0, 10_000)).toEqual({ verdict: 'ok', frame: null })
+  })
+
   it('returns the parsed frame, or null for anything that is not a client frame', () => {
     expect(checkFrame(fresh(), pub(), 0, 10_000)).toMatchObject({ verdict: 'ok', frame: { t: 'pub' } })
     expect(checkFrame(fresh(), 'not json', 0, 10_000)).toEqual({ verdict: 'ok', frame: null })

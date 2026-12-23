@@ -679,12 +679,14 @@ describe('the story on the table', () => {
     expect(link.attributes('href')).toContain('ABC-1')
     expect(link.attributes('href')).toContain('acme.atlassian.net')
     expect(w.get('[data-testid="poker-story-line"]').text()).toContain('Login')
+    expect(w.get('[data-testid="poker-story-line-host"]').text()).toBe('(acme.atlassian.net)')
   })
 
   it('shows the plain key without a site, and only the title without a key', async () => {
     const w = await live(view({ story: story({ key: 'ABC-1' }) }))
     expect(w.find('[data-testid="poker-story-line-link"]').exists()).toBe(false)
     expect(w.get('.key').text()).toBe('ABC-1')
+    expect(w.find('[data-testid="poker-story-line-host"]').exists()).toBe(false)
     await push(view({ story: story(), jiraSite: 'https://acme.atlassian.net' }))
     expect(w.find('.key').exists()).toBe(false)
     expect(w.get('[data-testid="poker-story-line"]').text()).toBe('Login')

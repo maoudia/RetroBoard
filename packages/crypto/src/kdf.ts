@@ -97,6 +97,9 @@ export interface KeyWrap {
   readonly updatedTime: number
 }
 
+/** The unstretched HKDF suits the high-entropy recovery key only: a typed password needs a stretching KDF. */
+const kdfFitsKind = (kdf: KdfParams, kind: WrapKind) => kdf.id !== 'hkdf-sha256' || kind === 'recovery'
+
 const wrapAad = (vaultId: string, keyId: string, kind: WrapKind) => utf8(`rb/wrap/v1|${vaultId}|${keyId}|${kind}`)
 
 export async function wrapMasterKey(
@@ -104,6 +107,7 @@ export async function wrapMasterKey(
   secret: Uint8Array,
   opts: { vaultId: string; keyId: string; kind: WrapKind; kdf: KdfParams; now: number },
 ): Promise<KeyWrap> {
+  if (!kdfFitsKind(opts.kdf, opts.kind)) throw new Error('key derivation parameters refused')
   const salt = randomBytes(16)
   const wrapKey = await deriveWrapKey(secret, salt, opts.kdf)
   const sealed = await seal(wrapKey, master, wrapAad(opts.vaultId, opts.keyId, opts.kind))
@@ -121,7 +125,7 @@ export async function wrapMasterKey(
 export async function unwrapMasterKey(wrap: KeyWrap, secret: Uint8Array, vaultId: string): Promise<Bytes | null> {
   const salt = fromBase64Url(wrap.salt)
   const sealed = fromBase64Url(wrap.wrapped)
-  if (!salt || !sealed || !isAcceptableKdf(wrap.kdf)) return null
+  if (!salt || !sealed || !isAcceptableKdf(wrap.kdf) || !kdfFitsKind(wrap.kdf, wrap.kind)) return null
   return open(await deriveWrapKey(secret, salt, wrap.kdf), sealed, wrapAad(vaultId, wrap.keyId, wrap.kind))
 }
 

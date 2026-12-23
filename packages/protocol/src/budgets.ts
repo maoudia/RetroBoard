@@ -86,8 +86,12 @@ export type FrameCheck =
   | { verdict: 'close'; code: number; reason: string }
 
 /** Size, parse and rate check of one raw message. `frame` is null when the message is not a client frame. */
+const encoder = new TextEncoder()
+
 export function checkFrame(b: Budgets, data: unknown, now: number, windowMs: number): FrameCheck {
-  if (typeof data !== 'string' || data.length > MAX_FRAME_BYTES) return { verdict: 'close', ...CLOSE_TOO_LARGE }
+  // Length first (cheap, and bytes are never fewer than characters), then the real byte count of multi-byte text.
+  if (typeof data !== 'string' || data.length > MAX_FRAME_BYTES || encoder.encode(data).length > MAX_FRAME_BYTES)
+    return { verdict: 'close', ...CLOSE_TOO_LARGE }
   let raw: unknown
   try {
     raw = JSON.parse(data)

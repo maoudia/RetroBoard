@@ -501,6 +501,8 @@ const storyLink = computed(() => {
   const s = view.value?.story
   return s?.key && view.value?.jiraSite ? issueLink(view.value.jiraSite, s.key) : null
 })
+/** The host the story links lead to, shown beside the key so a link to another site is visible (the moderator sets it). */
+const storyHost = computed(() => (storyLink.value ? new URL(view.value!.jiraSite!).host : ''))
 /** Nobody has played a card yet: the deck an import proposes is switched on by default. */
 const fresh = computed(() => (view.value?.round?.voted ?? 0) === 0 && (view.value?.round?.n ?? 1) <= 1)
 function importJira(request: ImportRequest) {
@@ -584,6 +586,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
               data-testid="poker-story-line-link"
               >{{ view.story.key }}</a
             >
+            <span v-if="storyHost" class="muted" data-testid="poker-story-line-host">({{ storyHost }})</span>
             <span v-else-if="view.story.key" class="key">{{ view.story.key }}</span> {{ view.story.title }}
           </p>
           <PokerTable :seats="view.seats" :revealed="!!round?.revealed" @invite="openInvite">

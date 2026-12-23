@@ -160,6 +160,17 @@ describe('password wrap', () => {
     expect((await unlockWithPassword(both, 'another long password'))?.master).toEqual(master)
     expect((await unlockWithPassword(both, PASSWORD))?.master).toEqual(master)
   })
+  it('keeps the unstretched hkdf for the recovery key: a password wrap cannot use it', async () => {
+    const { info, master } = await createVaultInfo(PASSWORD, 1, FLOOR)
+    const opts = { vaultId: info.vaultId, keyId: info.activeKeyId.value, kdf: { id: 'hkdf-sha256' } as const, now: 1 }
+    await expect(wrapMasterKey(master, passwordBytes(PASSWORD), { ...opts, kind: 'password' })).rejects.toThrow(
+      'refused',
+    )
+    const recovery = await wrapMasterKey(master, randomBytes(32), { ...opts, kind: 'recovery' })
+    expect(await unwrapMasterKey(recovery, randomBytes(32), info.vaultId)).toBeNull()
+    // a recovery wrap relabelled as a password wrap (a tampered info.json) is refused before any derivation
+    expect(await unwrapMasterKey({ ...recovery, kind: 'password' }, passwordBytes(PASSWORD), info.vaultId)).toBeNull()
+  })
   it('refuses a wrap that was weakened, tampered with or is malformed', async () => {
     const { info, master } = await createVaultInfo(PASSWORD, 1, FLOOR)
     const wrap = info.wraps[0]!
