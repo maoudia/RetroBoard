@@ -23,6 +23,7 @@ beforeEach(() => {
   env = makeEnv()
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -110,6 +111,8 @@ describe('boards page: board furniture', () => {
     env.board.votingEnabled = true
     env.board.hiddenColumns = [{ id: 'x' }]
     env.ui.filterOpen = true
+    // The new turn scrolls its column 200 ms later: that timer is fake, so it cannot fire after the test environment is gone.
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
     env.board.snapshot = { settings: {}, agenda: { phases: [], current: 0 }, turn: 2 }
     await flushPromises()
     for (const n of ['PhaseStepper', 'ReviewNudge', 'VoteBar', 'TurnBar', 'BoardFilter', 'HiddenColumns'])
