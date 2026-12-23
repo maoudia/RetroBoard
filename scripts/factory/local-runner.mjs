@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Local factory runner: takes one open `agent:claude` / `agent:opus` issue written by the repository owner, works on it
+// Local factory runner: takes one open `agent:claude` / `agent:opus` issue written by the logged-in gh user, works on it
 // in a fresh git worktree from origin/main with the locally installed `claude -p` (maintainer login, no API key),
 // verifies, pushes the branch and opens a pull request that a human merges. Nothing runs on GitHub.
 //   pnpm factory:local              one issue, then exit
-//   pnpm factory:local --issue 42   that issue (still owner-only)
+//   pnpm factory:local --issue 42   that issue (still your issues only)
 //   pnpm factory:local --watch 10   poll every 10 minutes (default 10), one issue per tick
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -48,10 +48,13 @@ export const DENIED = [
 // What `claude` needs to find its login and git to find its identity; nothing else (no GH_TOKEN, no API keys).
 const ENV_KEYS = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'LANG', 'TMPDIR']
 
-/** First open issue of the owner that carries a runner label; `skip` holds issue numbers already worked on. */
-export function pickIssue(issues, owner, skip = []) {
+/** Issue numbers that already have an agent/issue-<n> branch, from `git ls-remote --heads` output. */
+export const pushedIssues = (out) => [...out.matchAll(/refs\/heads\/agent\/issue-(\d+)$/gm)].map((m) => Number(m[1]))
+
+/** First open issue of `login` that carries a runner label; `skip` holds issue numbers already worked on. */
+export function pickIssue(issues, login, skip = []) {
   return issues
-    .filter((i) => i.author?.login === owner && !skip.includes(i.number))
+    .filter((i) => i.author?.login === login && !skip.includes(i.number))
     .filter((i) => (i.labels ?? []).some((l) => LABELS.includes(l.name)))
     .sort((a, b) => a.number - b.number)[0]
 }
@@ -145,13 +148,15 @@ function work(issue, budget) {
 }
 
 function tick(budget, only) {
-  const owner = JSON.parse(gh('repo', 'view', '--json', 'owner')).owner.login
+  // The repository owner is an organization: the one who runs this is the logged-in user.
+  const login = JSON.parse(gh('api', 'user')).login
+  const pushed = pushedIssues(run('git', ['ls-remote', '--heads', 'origin', 'agent/issue-*']))
   const issues = LABELS.flatMap((l) =>
     JSON.parse(gh('issue', 'list', '--state', 'open', '--label', l, '--json', 'number,title,body,author,labels')),
   )
-  const issue = pickIssue(only ? issues.filter((i) => i.number === only) : issues, owner)
+  const issue = pickIssue(only ? issues.filter((i) => i.number === only) : issues, login, pushed)
   if (issue) work(issue, budget)
-  else console.log('no open owner issue labelled agent:claude or agent:opus')
+  else console.log('no open issue of yours labelled agent:claude or agent:opus')
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

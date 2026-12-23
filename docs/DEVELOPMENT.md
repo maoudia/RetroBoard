@@ -92,7 +92,7 @@ One Node version runs in development, CI and production, and `.node-version` is 
 ## Local factory runner (agent issues on your own Mac)
 
 `pnpm factory:local` runs the factory on the maintainer's machine instead of GitHub Actions: no runner, no daemon, no API key.
-It takes the oldest open issue labelled `agent:claude` (or `agent:opus`) **written by the repository owner**, adds a git
+It takes the oldest open issue labelled `agent:claude` (or `agent:opus`) **written by the `gh` user who runs it** (`gh api user`; the repository owner is an organization), skipping issues whose `agent/issue-<n>` branch already exists, adds a git
 worktree from `origin/main` under the system temp folder, runs the installed `claude -p` there with the model, effort and
 max turns of `jobs.implement` in `factory/budget.yaml` (opus only with the `agent:opus` label), then runs `pnpm verify`
 and `pnpm commits:check`. When both pass it pushes `agent/issue-<n>` and opens a pull request (`Closes #n`, plus
@@ -105,7 +105,7 @@ and `pnpm commits:check`. When both pass it pushes `agent/issue-<n>` and opens a
   keychains, `~/.npmrc`; same style as the agent workflows). The agent and `pnpm verify` get only `PATH`, `HOME`, `USER`,
   `SHELL`, `TERM`, `LANG`, `TMPDIR` of your environment (so no `GH_TOKEN`); commits are authored as `Claude <noreply@anthropic.com>`.
 - **This is not a sandbox.** The agent runs as you: deny rules on Bash and paths are best effort, and a repo script
-  it edits (for example in `package.json`) runs under `pnpm verify`. Only owner-authored issues are taken; read the diff
+  it edits (for example in `package.json`) runs under `pnpm verify`. Only your own issues are taken; read the diff
   before you merge.
 - The runner is described for Open Factory Spec in `factory/runners/mac-local.yaml` (macOS, aarch64; the factory's
   `workerDefaults` use it with `auth.source: environment`, the local login, no secret); the script stays the executor.
