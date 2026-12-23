@@ -282,10 +282,12 @@ Note: whether Slack incoming webhooks accept a browser `fetch` (CORS) must be ve
 | Workflow | Trigger | Does |
 |---|---|---|
 | `agent-implement` | Issue labelled `agent:claude` or `agent:opencode` | Runs `anthropics/claude-code-action@v1` or `anomalyco/opencode/github@latest` with `/openspec-apply-change <change>` scoped to the task group in the issue, opens a PR |
-| `agent-review` | PR opened/updated | Claude code-review plugin posts inline comments; checks spec conformance |
+| `agent-review` | PR opened or ready for review (not each push); label `agent:rerun` asks for another run | One sonnet pass posts inline comments; checks spec conformance |
 | `agent-mention` | `@claude`, `/opencode` in comments | Interactive help |
-| `agent-triage` | Nightly (and manual) | Reads the open issues and pull requests, opens one summary issue; read-only tools plus `gh issue create`, skips without the agent secret |
+| `agent-triage` | Weekly (and manual) | Reads the open issues and pull requests and returns one summary; a separate job without the agent files the issue, skips without the agent secret |
 | `agent-docs` | Weekly (and manual) | Checks the docs and the user guide against the code, opens one summary issue; same tools and guard, never writes to the repository |
+
+Model, effort and turns: one table, `factory/budget.yaml` (haiku for triage, score and docs; sonnet for spec, implement, review and `@claude`; low effort except spec, implement and mention, which run medium). Opus runs only on an issue a maintainer labels `agent:opus`. `pnpm factory:check` fails when a workflow or a generated agent file drifts from the table; the factory score also runs once per pull request (opened or ready for review, label `agent:rerun` to repeat). No multi-agent orchestration.
 
 Guardrails: `--max-turns`, job timeouts, concurrency 1 per issue, only maintainers can trigger, agents cannot change `.github/workflows` or secrets, required human review, merge queue. Credentials: `CLAUDE_CODE_OAUTH_TOKEN` (subscription) or `ANTHROPIC_API_KEY`. Sources: <https://code.claude.com/docs/en/github-actions>, <https://opencode.ai/docs/github/>.
 

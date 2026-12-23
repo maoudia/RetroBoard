@@ -1,6 +1,9 @@
 ---
 name: "spec"
 description: "Writes or completes the OpenSpec spec delta of a task group before implementation."
+model: "sonnet"
+effort: "medium"
+maxTurns: 40
 ---
 <!-- generated from factory/ by scripts/factory/sync.mjs, do not edit -->
 

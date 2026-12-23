@@ -4,7 +4,7 @@ name: Agent triage
 # Needs a CLAUDE_CODE_OAUTH_TOKEN secret; without it the job skips itself, like the other agent workflows.
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 3 * * 1'
   workflow_dispatch:
 
 permissions: {}
@@ -50,7 +50,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            You are the nightly triage agent of ${{ github.repository }}. Read AGENTS.md first.
+            You are the weekly triage agent of ${{ github.repository }}. Read AGENTS.md first.
             List the open issues and open pull requests (gh issue list, gh pr list, gh issue view, gh pr view).
             Return the body of ONE summary issue titled "Triage summary <YYYY-MM-DD>":
             stale or blocked items, pull requests waiting for review or with failing checks, duplicates, issues missing an OpenSpec change.
@@ -58,7 +58,9 @@ jobs:
           # Closed tool list in default permission mode (the action's auto mode would widen it), no network tool, and deny
           # rules for the files that hold the token (/proc/self/environ and the runner and CLI state). Deny beats allow.
           claude_args: |
-            --max-turns 20
+            --model haiku
+            --effort low
+            --max-turns 15
             --permission-mode default
             --json-schema '{"type":"object","properties":{"body":{"type":"string","maxLength":30000}},"required":["body"],"additionalProperties":false}'
             --allowedTools "Read,Glob,Grep,Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh pr list:*),Bash(gh pr view:*)"

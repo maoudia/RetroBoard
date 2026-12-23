@@ -1,0 +1,56 @@
+# Central budget of every agent job: model, thinking level (effort) and maximum turns, in one place.
+# scripts/factory/sync.mjs writes model, effort and maxTurns into the generated agent files of the `worker` rows and
+# `pnpm factory:check` fails when a workflow step of a `workflow` row (the `claude_args` of anthropics/claude-code-action,
+# or a `claude -p` call) says anything else. The harness entries follow factory/schemas (harness.model, reasoningLevel).
+# Models are Claude Code aliases (haiku, sonnet, opus); effort is low, medium, high, xhigh or max.
+# Opus is never a default: `opus.label` names the label a maintainer puts on one issue to run that job on opus.
+# Agent review and factory score run when a pull request is opened or ready for review, and again when a maintainer
+# adds the label `agent:rerun`; they do not run on every push. Triage runs weekly, docs weekly.
+jobs:
+  triage:
+    worker: triage
+    workflow: agent-triage.yml
+    job: triage
+    harness: { model: haiku, reasoningLevel: low }
+    maxTurns: 15
+  docs:
+    workflow: agent-docs.yml
+    job: docs
+    harness: { model: haiku, reasoningLevel: low }
+    maxTurns: 20
+  score:
+    workflow: factory-score.yml
+    job: score
+    harness: { model: haiku, reasoningLevel: low }
+    maxTurns: 20
+  spec:
+    worker: spec
+    harness: { model: sonnet, reasoningLevel: medium }
+    maxTurns: 40
+  implement:
+    worker: implementer
+    workflow: claude.yml
+    job: implement
+    harness: { model: sonnet, reasoningLevel: medium }
+    maxTurns: 50
+    opus: { label: 'agent:opus' }
+  review:
+    worker: reviewer
+    workflow: agent-review.yml
+    job: review
+    harness: { model: sonnet, reasoningLevel: low }
+    maxTurns: 20
+  mention:
+    workflow: claude.yml
+    job: mention
+    harness: { model: sonnet, reasoningLevel: medium }
+    maxTurns: 30
+  foreman:
+    worker: foreman
+    harness: { model: sonnet, reasoningLevel: medium }
+    maxTurns: 40
+  benchmark:
+    workflow: factory-benchmark.yml
+    job: run
+    harness: { model: sonnet, reasoningLevel: medium }
+    maxTurns: 50
