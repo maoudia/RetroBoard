@@ -15,9 +15,8 @@ const view = computed(() => estimation.view)
 const round = computed(() => view.value?.round ?? null)
 const note = computed(() => board.snapshot?.notes.find((n) => n.id === view.value?.item))
 const layout = useLayoutStore()
-/** A laptop or a wall shows the queue beside the ticket; a phone and a tablet keep it in a sheet (the button under the ticket). */
+/** A laptop or a wall shows the queue beside the ticket; a phone and a tablet keep it behind the button under the ticket, open in the page. */
 const wide = computed(() => layout.cls === 'desktop' || layout.cls === 'wall')
-const sheet = ref(false)
 const say = (line: Say) => pt(line.key, line.params)
 const status = computed(() => (statusOf(view.value!) ? say(statusOf(view.value!)!) : ''))
 const hint = computed(() => {
@@ -45,16 +44,6 @@ const canReveal = computed(
           <EstimationSummary closing />
         </template>
         <div v-if="note" class="ticket" data-testid="estimate-ticket"><NoteCard :note="note" /></div>
-        <button
-          v-if="!wide"
-          type="button"
-          class="btn btn-ghost sheet-btn"
-          data-testid="estimate-queue-open"
-          @click="sheet = true"
-        >
-          <Icon name="lucide:list-ordered" /> {{ t('estimate.queue.open') }}
-        </button>
-
         <PokerTable v-if="view.seats.length" :seats="view.seats" :revealed="!!round?.revealed">
           <template #center>
             <p class="muted">{{ status }}</p>
@@ -82,6 +71,8 @@ const canReveal = computed(
         </PokerTable>
 
         <p v-if="hint && dock !== 'revealed'" class="muted" data-testid="poker-hint">{{ hint }}</p>
+        <!-- Narrow: the queue is a section of the page under the table, not a modal sheet that covers the Open, Reveal and exit buttons (change create-actions-visible). -->
+        <section v-if="!wide" class="under" :aria-label="t('estimate.queue.label')"><EstimationQueue /></section>
       </div>
       <div v-if="view.stats && view.onTable" class="res">
         <PokerResults
@@ -117,9 +108,6 @@ const canReveal = computed(
         <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
       </button>
     </div>
-    <BaseDialog v-if="!wide" v-model:open="sheet" :title="t('estimate.queue.label')" width="480px">
-      <EstimationQueue v-if="sheet" />
-    </BaseDialog>
     <PokerDock v-if="dock !== 'none' && round && view.onTable">
       <PokerHand v-if="dock === 'hand'" :deck="round.deck" :mine="view.mine" @pick="estimation.vote($event)" />
       <EstimationExits v-else-if="view.moderator" />
@@ -160,9 +148,8 @@ const canReveal = computed(
   justify-content: center;
   padding: var(--sp-1) var(--sp-3);
 }
-.sheet-btn {
-  justify-self: center;
-  min-block-size: 44px;
+.under {
+  min-inline-size: 0;
 }
 .of {
   margin: 0;

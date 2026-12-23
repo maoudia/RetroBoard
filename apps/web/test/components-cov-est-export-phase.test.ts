@@ -178,18 +178,13 @@ it('results of the ticket on the table: use a card', async () => {
   expect(mountPhase().find('.results').exists()).toBe(false)
 })
 
-it('narrow: the queue is in a sheet, the actions in a bar', async () => {
+it('narrow: the queue is a section under the table, the actions in a bar', async () => {
   layout.cls = 'phone'
   estimation.view = baseView({ onTable: false })
   const w = mountPhase()
   expect(w.find('.side').exists()).toBe(false)
-  expect(w.find('.sheet').attributes('data-open')).toBe('false')
-  expect(w.find('.sheet .queue').exists()).toBe(false)
-  await w.find('[data-testid=estimate-queue-open]').trigger('click')
-  expect(w.find('.sheet').attributes('data-open')).toBe('true')
-  expect(w.find('.sheet .queue').exists()).toBe(true)
-  await w.find('.shut').trigger('click')
-  expect(w.find('.sheet').attributes('data-open')).toBe('false')
+  expect(w.find('.under .queue').exists()).toBe(true)
+  expect(w.find('[data-testid=estimate-queue-open]').exists()).toBe(false)
   expect(w.find('.table [data-testid=estimate-open]').exists()).toBe(false)
   await w.find('[data-testid=estimate-bar] [data-testid=estimate-open]').trigger('click')
   expect(estimation.startRound).toHaveBeenCalledWith('n1')
