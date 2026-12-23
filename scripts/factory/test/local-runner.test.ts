@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 // @ts-expect-error plain ESM script without types
-import { agentEnv, buildArgs, pickIssue } from '../local-runner.mjs'
+import { agentEnv, buildArgs, pickIssue, pushedIssues } from '../local-runner.mjs'
 
 const budget = parse(readFileSync(join(import.meta.dirname, '../../../factory/budget.yaml'), 'utf8'))
 const issue = (number: number, login: string, ...labels: string[]) => ({
@@ -23,6 +23,11 @@ describe('factory local runner', () => {
     expect(pickIssue(issues, 'owner')?.number).toBe(3)
     expect(pickIssue(issues, 'owner', [3])?.number).toBe(4)
     expect(pickIssue(issues, 'nobody')).toBeUndefined()
+    // branches already pushed are skipped, the next issue is taken
+    const pushed = pushedIssues('abc\trefs/heads/agent/issue-3\ndef\trefs/heads/agent/issue-40\n')
+    expect(pushed).toEqual([3, 40])
+    expect(pickIssue(issues, 'owner', pushed)?.number).toBe(4)
+    expect(pickIssue(issues, 'owner', [3, 4])).toBeUndefined()
   })
 
   it('builds the claude arguments from the budget, opus only with its label, never bypassing permissions', () => {
