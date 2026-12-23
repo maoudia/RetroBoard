@@ -18,6 +18,8 @@ overrides:
   # GHSA-gg6h-894w-4m9c (quadratic-time DoS), via markdownlint, dev only. 2.9.1 is the latest release (patched version a verifier in the OSV run).
   're2js@<2.9.1': ^2.9.1
   'dompurify@<3.4.18': ^3.4.18
+  # GHSA-26pv-57r2-4g6r (axios >=1.0.0 <1.22.0), via @allurereport/* which pin 1.21.0 exactly; dev only.
+  'axios@<1.22.0': ^1.22.0
   # node-forge GHSA set (<=1.4.0), via nuxt dev server (listhen) only; 1.4.1 fixes all but GHSA-86w9 (ignored in osv-scanner.toml).
   # 1.4.3 also fixes GHSA-6889-vf6x-f3g5, GHSA-6cv4-p8m7-4r25, GHSA-j8rw-jp99-435v, GHSA-w4xr-hqv8-ch44 (<1.4.3).
   'node-forge@<1.4.4': ^1.4.4
