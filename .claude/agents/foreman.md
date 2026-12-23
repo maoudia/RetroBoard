@@ -1,6 +1,9 @@
 ---
 name: "foreman"
 description: "Drives one OpenSpec task group from an agent:ready issue to a pull request (triage, spec, implement, review, handoff)."
+model: "sonnet"
+effort: "medium"
+maxTurns: 40
 ---
 <!-- generated from factory/ by scripts/factory/sync.mjs, do not edit -->
 

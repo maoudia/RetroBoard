@@ -112,7 +112,7 @@ jobs:
           git config user.email factory-benchmark@users.noreply.github.com
           full="$PROMPT Commit your work on the current branch with Conventional Commits; do not push and do not open a pull request."
           if [ "$CONFIGURATION" = claude ]; then
-            claude -p "$full" --max-turns 80 --allowedTools "Bash(pnpm:*),Bash(npx openspec:*),Bash(git:*),Read,Edit,Write,Glob,Grep" \
+            claude -p "$full" --model sonnet --effort medium --max-turns 50 --allowedTools "Bash(pnpm:*),Bash(npx openspec:*),Bash(git:*),Read,Edit,Write,Glob,Grep" \
               --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//dev/**),Read(//etc/**),Read(//run/**),Read(//root/**),Read(//home/runner/work/_temp/**),Read(//home/runner/work/_actions/**),Read(//home/runner/runners/**),Read(~/.claude/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.npmrc),Bash(env:*),Bash(printenv:*),Bash(*/proc/*),Bash(*OAUTH_TOKEN*),Bash(*ANTHROPIC_API_KEY*)"
           else
             opencode run --model anthropic/claude-sonnet-4-6 "$full"

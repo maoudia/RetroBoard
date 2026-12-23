@@ -1,10 +1,10 @@
 name: Factory score
 
 # Scores every agent pull request (all commits by Claude <noreply@anthropic.com>) with the rubrics of factory/scorers
-# and posts one comment, updated on each push. Informational: it never blocks a merge.
+# and posts one comment, once when the pull request is opened or ready for review; the label agent:rerun asks for another run. Informational: it never blocks a merge.
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    types: [opened, ready_for_review, labeled]
 
 permissions: {}
 
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   preflight:
     # Secrets are not available to fork pull requests; score only branches of this repository.
-    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft && (github.event.action != 'labeled' || github.event.label.name == 'agent:rerun')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -61,6 +61,8 @@ jobs:
             Markdown table (scorer, label, score, passing yes/no, one-line reason) and the mean score. Change no file.
           # Deny rules for the files that hold the token (/proc/self/environ, runner and CLI state); deny beats allow.
           claude_args: |
-            --max-turns 30
+            --model haiku
+            --effort low
+            --max-turns 20
             --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Read,Glob,Grep"
             --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//dev/**),Read(//etc/**),Read(//run/**),Read(//root/**),Read(//home/runner/work/_temp/**),Read(//home/runner/work/_actions/**),Read(//home/runner/runners/**),Read(~/.claude/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.npmrc),Bash(env:*),Bash(printenv:*),Bash(*/proc/*),Bash(*OAUTH_TOKEN*),Bash(*ANTHROPIC_API_KEY*)"

@@ -57,6 +57,8 @@ jobs:
           # Closed tool list in default permission mode (the action's auto mode would widen it), no network tool, and deny
           # rules for the files that hold the token (/proc/self/environ and the runner and CLI state). Deny beats allow.
           claude_args: |
+            --model haiku
+            --effort low
             --max-turns 20
             --permission-mode default
             --json-schema '{"type":"object","properties":{"body":{"type":"string","maxLength":30000}},"required":["body"],"additionalProperties":false}'

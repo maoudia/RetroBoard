@@ -1,6 +1,9 @@
 ---
 name: "implementer"
 description: "Implements one OpenSpec task group of RetroBoard with tests, i18n and docs, then runs pnpm verify."
+model: "sonnet"
+effort: "medium"
+maxTurns: 50
 ---
 <!-- generated from factory/ by scripts/factory/sync.mjs, do not edit -->
 

@@ -9,7 +9,7 @@ const repo = join(import.meta.dirname, '../../..')
 
 const copy = () => {
   const root = mkdtempSync(join(tmpdir(), 'factory-'))
-  for (const p of ['factory', '.agents', '.claude', '.opencode', 'AGENTS.md'])
+  for (const p of ['factory', '.agents', '.claude', '.opencode', '.github/workflows', 'AGENTS.md'])
     cpSync(join(repo, p), join(root, p), { recursive: true, verbatimSymlinks: true })
   return root
 }
@@ -27,6 +27,20 @@ describe('factory sync', () => {
     expect(sync(root, { write: true }).drift).toHaveLength(1)
     expect(sync(root).drift).toEqual([])
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe(readFileSync(join(repo, 'AGENTS.md'), 'utf8'))
+  })
+
+  it('fails when a workflow drifts from the model, effort and max turns of factory/budget.yaml', () => {
+    const root = copy()
+    const f = join(root, '.github/workflows/agent-triage.yml')
+    writeFileSync(
+      f,
+      readFileSync(f, 'utf8').replace('--model haiku', '--model opus').replace('--max-turns 15', '--max-turns 90'),
+    )
+    const { errors } = sync(root)
+    expect(errors).toEqual([
+      expect.stringContaining('agent-triage.yml: job triage has model opus'),
+      expect.stringContaining('agent-triage.yml: job triage has maxTurns 90'),
+    ])
   })
 
   it('rejects a factory that breaks the schema or has no foreman', () => {

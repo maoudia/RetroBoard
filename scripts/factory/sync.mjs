@@ -86,6 +86,40 @@ function invariants(io, { factory, workers, scorers, skills }, errors) {
   return foremen[0]
 }
 
+const FLAGS = { model: /--model[ =](\$\{\{.*?\}\}|\S+)/, effort: /--effort[ =](\S+)/, maxTurns: /--max-turns[ =](\d+)/ }
+
+/** What the claude steps of a workflow job pass as --model, --effort and --max-turns (first occurrence each). */
+function stepFlags(job) {
+  const text = (job.steps ?? []).map((s) => `${s.with?.claude_args ?? ''}\n${s.run ?? ''}`).join('\n')
+  return Object.fromEntries(Object.entries(FLAGS).map(([k, re]) => [k, re.exec(text)?.[1]]))
+}
+
+/** The central table: schema-valid harness entries, and every workflow job passing exactly its model, effort and turns. */
+function budget(io, workers, errors) {
+  const { jobs } = io.yaml('budget.yaml')
+  for (const [n, j] of Object.entries(jobs)) {
+    io.check('common.schema.json#/$defs/harnessOverride', j.harness, `factory/budget.yaml: ${n}`, errors)
+    if (j.worker && !workers[j.worker]) errors.push(`factory/budget.yaml: ${n} names unknown worker ${j.worker}`)
+    if (!j.workflow) continue
+    const file = `.github/workflows/${j.workflow}`
+    const path = join(io.root, file)
+    const job = existsSync(path) ? parse(readFileSync(path, 'utf8')).jobs?.[j.job] : undefined
+    if (!job) {
+      errors.push(`factory/budget.yaml: ${n} names ${file} job ${j.job}, which does not exist`)
+      continue
+    }
+    const model = j.opus
+      ? `\${{ github.event.label.name == '${j.opus.label}' && 'opus' || '${j.harness.model}' }}`
+      : j.harness.model
+    const want = { model, effort: j.harness.reasoningLevel, maxTurns: String(j.maxTurns) }
+    const got = stepFlags(job)
+    for (const k of Object.keys(want))
+      if (got[k] !== want[k])
+        errors.push(`${file}: job ${j.job} has ${k} ${got[k] ?? '(none)'}, factory/budget.yaml wants ${want[k]}`)
+  }
+  return jobs
+}
+
 /** Reads and validates factory/; returns the model and the list of errors. */
 export function load(root) {
   const f = join(root, 'factory')
@@ -93,7 +127,7 @@ export function load(root) {
   const check = validator(root)
   const yaml = (p) => parse(readFileSync(join(f, p), 'utf8'))
   const md = (p) => frontmatter(readFileSync(join(f, p), 'utf8'), `factory/${p}`)
-  const io = { f, check, yaml, md }
+  const io = { f, check, yaml, md, root }
   const each = (dir, read, schema) =>
     ls(join(f, dir)).map((n) => {
       const item = { n, ...read(n) }
@@ -110,9 +144,10 @@ export function load(root) {
   each('automations', (n) => md(`automations/${n}/automation.md`), 'automation.schema.json')
   const scorers = each('scorers', (n) => md(`scorers/${n}/scorer.md`), 'scorer.schema.json')
   benchmarks(io, workers, errors)
+  const jobs = budget(io, workers, errors)
   const skills = ls(join(f, 'skills'))
   const foreman = invariants(io, { factory, workers, scorers, skills }, errors)
-  return { root, factory, workers, foreman, skills, errors }
+  return { root, factory, workers, foreman, skills, jobs, errors }
 }
 
 const prompt = (root, s) =>
@@ -141,12 +176,22 @@ const fm = (obj) =>
 
 /** Every generated file: path relative to the repository root -> content. */
 export function render(model) {
-  const { root, workers, foreman, skills } = model
+  const { root, workers, foreman, skills, jobs } = model
   const out = new Map()
   for (const [n, w] of Object.entries(workers)) {
     const body = `${HEADER}\n\n${n === foreman ? foremanText(model) : w.body}\n`
     const { model: m } = w.data
-    out.set(`.claude/agents/${n}.md`, fm({ name: n, description: w.data.description, model: m }) + body)
+    const job = Object.values(jobs).find((j) => j.worker === n)
+    out.set(
+      `.claude/agents/${n}.md`,
+      fm({
+        name: n,
+        description: w.data.description,
+        model: job?.harness.model,
+        effort: job?.harness.reasoningLevel,
+        maxTurns: job?.maxTurns,
+      }) + body,
+    )
     out.set(
       `.opencode/agents/${n}.md`,
       fm({ description: w.data.description, mode: n === foreman ? 'primary' : 'subagent', model: m }) + body,

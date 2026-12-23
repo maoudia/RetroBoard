@@ -1,6 +1,9 @@
 ---
 name: "triage"
 description: "Checks that an issue meets the definition of ready and names the OpenSpec change, task group, files and tests."
+model: "haiku"
+effort: "low"
+maxTurns: 15
 ---
 <!-- generated from factory/ by scripts/factory/sync.mjs, do not edit -->
 

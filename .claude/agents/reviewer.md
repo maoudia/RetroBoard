@@ -1,6 +1,9 @@
 ---
 name: "reviewer"
 description: "Reviews a RetroBoard task-group branch against its OpenSpec change, AGENTS.md and the definition of done."
+model: "sonnet"
+effort: "low"
+maxTurns: 20
 ---
 <!-- generated from factory/ by scripts/factory/sync.mjs, do not edit -->
 
