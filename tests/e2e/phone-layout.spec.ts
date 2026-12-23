@@ -126,7 +126,8 @@ test.describe('primary actions in the thumb zone on a 360 px phone', () => {
     await expect(go).toBeVisible()
     const box = (await go.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(48)
-    expect(box.width).toBeGreaterThanOrEqual((await page.getByTestId('setup-form').boundingBox())!.width - 1) // as wide as the form
+    // The bar of the advanced stepper holds Back beside it (change create-actions-visible): it fills the rest of the row.
+    expect(box.width).toBeGreaterThanOrEqual((await page.getByTestId('setup-form').boundingBox())!.width * 0.6)
     // At the top of a long form the button is already in view, at the foot of the screen.
     expect(box.y + box.height).toBeGreaterThan(740 - 32)
     expect(box.y + box.height).toBeLessThanOrEqual(740)

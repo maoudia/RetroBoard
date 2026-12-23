@@ -221,7 +221,7 @@ function onSubmit() {
 </script>
 
 <template>
-  <form class="setup" data-testid="setup-form" @submit.prevent="onSubmit">
+  <form id="board-setup-form" class="setup" data-testid="setup-form" @submit.prevent="onSubmit">
     <label v-show="show('team')" class="lbl"
       >{{ t('setup.name') }}
       <input
@@ -432,7 +432,8 @@ function onSubmit() {
       :confirm-label="t('setup.passcode.noneOk')"
       @confirm="emit('submit', result())"
     />
-    <button v-show="show('review')" class="btn btn-primary go" type="submit" data-testid="setup-submit">
+    <!-- In the advanced stepper the page owns the one action bar (Back, Next, Create), linked to this form by id. -->
+    <button v-if="!step" class="btn btn-primary go" type="submit" data-testid="setup-submit">
       <Icon name="lucide:rocket" /> {{ submitLabel }}
     </button>
   </form>
@@ -466,28 +467,29 @@ h3 {
   font-size: var(--fs-sm);
   font-weight: 800;
 }
+/* The primary action sticks to the bottom of the screen at every width while the form scrolls: a long form never hides it (change create-actions-visible). */
 .go {
+  position: sticky;
+  bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
+  z-index: 5;
   align-self: flex-end;
+  min-height: 3rem;
   padding: 0.8rem 1.5rem;
   font-size: var(--fs-md);
+  box-shadow:
+    var(--shadow-2),
+    0 -0.5rem 0.75rem 0.5rem color-mix(in oklab, var(--bg) 85%, transparent);
 }
-/* Phones: the primary action is a large centred button in the thumb zone, full width and stuck to the bottom while the form scrolls (change responsive-and-i18n-hardening). */
+/* Phones: full width in the thumb zone. */
 @media (max-width: 480px) {
   /* The sticky button is clamped to the form top while the form is below the fold: this room keeps it off the first field (target size, change creation-team-first). */
   .setup::before {
     content: '';
   } /* an empty flex item: its gap moves the first field below the button, padding would not (sticky clamps to the content box) */
   .go {
-    position: sticky;
-    bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
-    z-index: 5;
     align-self: stretch;
     justify-content: center;
-    min-height: 3rem;
     font-size: var(--fs-lg);
-    box-shadow:
-      var(--shadow-2),
-      0 -0.5rem 0.75rem 0.5rem color-mix(in oklab, var(--bg) 85%, transparent);
   }
 }
 .review {
