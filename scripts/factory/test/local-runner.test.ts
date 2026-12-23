@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 // @ts-expect-error plain ESM script without types
-import { agentEnv, buildArgs, pickIssue, pushedIssues } from '../local-runner.mjs'
+import { agentEnv, buildArgs, pickIssue, protectedChanges, pushedIssues, verifyEnv } from '../local-runner.mjs'
 
 const budget = parse(readFileSync(join(import.meta.dirname, '../../../factory/budget.yaml'), 'utf8'))
 const issue = (number: number, login: string, ...labels: string[]) => ({
@@ -50,5 +50,34 @@ describe('factory local runner', () => {
     expect(Object.keys(env)).not.toContain('ANTHROPIC_API_KEY')
     expect(env.GIT_AUTHOR_NAME).toBe('Claude')
     expect(env.MISE_TRUSTED_CONFIG_PATHS).toBe('/tmp/wt')
+  })
+
+  it('refuses a branch that touches what the runner runs or trusts', () => {
+    const bad = [
+      '.github/workflows/ci.yml',
+      '.githooks/pre-push',
+      'package.json',
+      'apps/web/package.json',
+      'scripts/ci/spec-gate.mjs',
+      'pnpm-lock.yaml',
+      'eslint.config.mjs',
+      'apps/web/vitest.config.ts',
+      '.jscpd.json',
+      '.dependency-cruiser.cjs',
+      'knip.json',
+      'openspec/config.yaml',
+      '.claude/settings.json',
+    ]
+    expect(protectedChanges(bad.join('\n'))).toEqual(bad)
+    expect(
+      protectedChanges('apps/web/app/pages/index.vue\npackages/domain/src/a.ts\nopenspec/changes/x/tasks.md\n'),
+    ).toEqual([])
+  })
+
+  it('runs the post-agent steps with a scratch HOME and no tokens', () => {
+    const env = verifyEnv({ PATH: '/bin', HOME: '/h', GH_TOKEN: 'x' }, 'Claude', '/wt', '/scratch', '/h')
+    expect(env.HOME).toBe('/scratch')
+    expect(env.MISE_DATA_DIR).toBe('/h/.local/share/mise')
+    expect(Object.keys(env)).not.toContain('GH_TOKEN')
   })
 })
