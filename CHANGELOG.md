@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.107.0](https://github.com/maoudia/RetroBoard/compare/v1.106.0...v1.107.0) (2026-12-23)
+
+
+### Features
+
+* **estimation:** team velocity in workdays on numeric poker decks ([076d8aa](https://github.com/maoudia/RetroBoard/commit/076d8aa1ca59fc1301bd94a19aa5d3491b5c2d44))
+
+
+### Refactoring
+
+* **web:** clear the scroll timers of the boards page on unmount ([19dc42f](https://github.com/maoudia/RetroBoard/commit/19dc42f3b2510c8b9c43f9ac64b92d4acbe6e7af))
+
 ## [1.106.0](https://github.com/maoudia/RetroBoard/compare/v1.105.0...v1.106.0) (2026-12-22)
 
 
