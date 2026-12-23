@@ -3,6 +3,7 @@
   "specs": [
     "poker-deck-themes",
     "mobile-visual",
+    "create-actions",
     "poker-deck-room",
     "encryption",
     "agents",
