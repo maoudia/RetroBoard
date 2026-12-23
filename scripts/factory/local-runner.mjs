@@ -7,7 +7,7 @@
 //   pnpm factory:local --watch 10   poll every 10 minutes (default 10), one issue per tick
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
@@ -47,6 +47,25 @@ export const DENIED = [
 ].join(',')
 // What `claude` needs to find its login and git to find its identity; nothing else (no GH_TOKEN, no API keys).
 const ENV_KEYS = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'LANG', 'TMPDIR']
+
+// What the runner itself runs or trusts after the agent exits (install, verify, hooks, push). A branch touching any of
+// it is not verified or pushed: a human reviews it instead.
+const PROTECTED = [
+  /^(\.github|\.githooks|\.husky|\.agents|\.claude|\.opencode|scripts|factory)\//,
+  /(^|\/)package\.json$/,
+  /^(pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.mise\.toml|mise\.lock|\.node-version|LICENSE|Dockerfile)$/,
+  /^openspec\/config\.yaml$/,
+  /^\.[\w-]+\.(c|m)?js(on)?$/, // dotfile tool configs: .jscpd.json, .dependency-cruiser.cjs
+  /(^|\/)[\w.-]*\.config\.(c|m)?[jt]s$/, // vitest, eslint, playwright, nuxt... configs run by verify
+  /(^|\/)(knip|stryker\.config)\.json$/,
+]
+
+/** The changed files (from `git diff --name-only`) that the runner must not run code from; empty means clean. */
+export const protectedChanges = (names) =>
+  names
+    .split('\n')
+    .map((f) => f.trim())
+    .filter((f) => f && PROTECTED.some((re) => re.test(f)))
 
 /** Issue numbers that already have an agent/issue-<n> branch, from `git ls-remote --heads` output. */
 export const pushedIssues = (out) => [...out.matchAll(/refs\/heads\/agent\/issue-(\d+)$/gm)].map((m) => Number(m[1]))
@@ -102,6 +121,14 @@ export const agentEnv = (env, identity, dir) => ({
   MISE_TRUSTED_CONFIG_PATHS: dir,
 })
 
+// Post-agent steps: same minimal env, but a scratch HOME so no login, key or Keychain is in reach. mise keeps its real
+// data dir (tool installs only); pnpm may refetch into its own store under the scratch HOME.
+export const verifyEnv = (env, identity, dir, scratch, home = homedir()) => ({
+  ...agentEnv(env, identity, dir),
+  HOME: scratch,
+  MISE_DATA_DIR: env.MISE_DATA_DIR ?? join(home, '.local/share/mise'),
+})
+
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', cwd: repo, ...opts }).trim()
 const gh = (...args) => run('gh', args)
 
@@ -121,9 +148,13 @@ function work(issue, budget) {
     env: agentEnv(process.env, 'Claude', dir),
   })
   if (agent.status !== 0) return console.error(`#${n}: claude failed, worktree kept at ${dir}`)
-  const opts = { cwd: dir, stdio: 'inherit', env: agentEnv(process.env, 'Claude', dir) }
   const ahead = run('git', ['rev-list', '--count', 'origin/main..HEAD'], { cwd: dir })
   if (ahead === '0') return console.error(`#${n}: no commit made, worktree kept at ${dir}`)
+  const touched = protectedChanges(run('git', ['diff', '--name-only', 'origin/main...HEAD'], { cwd: dir }))
+  if (touched.length)
+    return console.error(`#${n}: branch touches ${touched.join(', ')}; not run, not pushed, worktree kept at ${dir}`)
+  const scratch = mkdtempSync(join(tmpdir(), 'factory-home-'))
+  const opts = { cwd: dir, stdio: 'inherit', env: verifyEnv(process.env, 'Claude', dir, scratch) }
   const verify = ['install --frozen-lockfile', 'verify', 'commits:check'].every(
     (c) => spawnSync('pnpm', c.split(' '), opts).status === 0,
   )
