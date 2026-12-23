@@ -29,7 +29,7 @@ const MIN_BRAND_PX = 170
 const MIN_TITLE_PX = 48
 /** The toolbar padding (2 x 1rem) and its three column gaps (1rem each). */
 const BAR_SPACING_PX = 32 + 48
-const stacked = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 1100px)')
+const stacked = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 1024px)')
 /**
  * Labels show while they fit; when they do not, the buttons turn icon-only (`data-compact`) and keep their name as tooltip
  * (the accessible name never leaves: the label is visually hidden, not removed). Measured with the labels on and in one
@@ -44,7 +44,7 @@ function fit() {
   bar.removeAttribute('data-notitle')
   const title = bar.querySelector<HTMLElement>('.title')
   if (title && title.offsetWidth < MIN_TITLE_PX) bar.setAttribute('data-notitle', '')
-  // At 1100 px and under the tools have their own row; above, they share the row with the brand and the clock.
+  // At 1024 px and under the tools have their own row; above, they share the row with the brand and the clock.
   const room = stacked?.matches
     ? tools.clientWidth
     : bar.clientWidth -
