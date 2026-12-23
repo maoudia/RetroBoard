@@ -49,7 +49,10 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: --max-turns 40
+          # Deny rules for the files that hold the token (/proc/self/environ, runner and CLI state); deny beats allow.
+          claude_args: |
+            --max-turns 40
+            --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//dev/**),Read(//etc/**),Read(//run/**),Read(//root/**),Read(//home/runner/work/_temp/**),Read(//home/runner/work/_actions/**),Read(//home/runner/runners/**),Read(~/.claude/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.npmrc),Bash(env:*),Bash(printenv:*),Bash(*/proc/*),Bash(*OAUTH_TOKEN*),Bash(*ANTHROPIC_API_KEY*)"
 
   implement:
     permissions:
@@ -84,6 +87,8 @@ jobs:
             Before opening the pull request run: pnpm verify, pnpm generate, pnpm e2e.
             Open one pull request whose body contains "Change: <change>" and "Closes #${{ github.event.issue.number }}".
             Do not edit .github/workflows, openspec/config.yaml, LICENSE or secrets.
+          # Deny rules for the files that hold the token (/proc/self/environ, runner and CLI state); deny beats allow.
           claude_args: |
             --max-turns 80
             --allowedTools "Bash(pnpm:*),Bash(npx openspec:*),Bash(git:*),Bash(gh pr create:*),Bash(gh issue view:*),Read,Edit,Write,Glob,Grep"
+            --disallowedTools "Read(//proc/**),Read(//sys/**),Read(//dev/**),Read(//etc/**),Read(//run/**),Read(//root/**),Read(//home/runner/work/_temp/**),Read(//home/runner/work/_actions/**),Read(//home/runner/runners/**),Read(~/.claude/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.npmrc),Bash(env:*),Bash(printenv:*),Bash(*/proc/*),Bash(*OAUTH_TOKEN*),Bash(*ANTHROPIC_API_KEY*)"
