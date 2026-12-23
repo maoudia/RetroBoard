@@ -27,3 +27,17 @@ describe('e2e specs outside the push gate', () => {
     expect(rest.filter((f) => core.includes(f))).toEqual([])
   })
 })
+
+describe('device-class specs', () => {
+  it('layout.json lists existing spec files only', () => {
+    const dir = join(import.meta.dirname, '../../../tests/e2e')
+    const { specs } = JSON.parse(readFileSync(join(dir, 'layout.json'), 'utf8')) as { specs: string[] }
+    const files = new Set(readdirSync(dir))
+    expect(specs.filter((s) => !files.has(`${s}.spec.ts`))).toEqual([])
+    const { workerd, specs: core } = JSON.parse(readFileSync(join(dir, 'core.json'), 'utf8')) as {
+      workerd: string[]
+      specs: string[]
+    }
+    expect(workerd.filter((s) => !core.includes(s))).toEqual([]) // the short workerd run is a subset of the gate
+  })
+})

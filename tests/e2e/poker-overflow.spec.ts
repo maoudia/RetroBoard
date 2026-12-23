@@ -2,12 +2,13 @@ import { expect, type Page, test } from '@playwright/test'
 import { overflowing } from './helpers'
 
 /**
- * Overflow of the Scrum Poker routes (change poker-design-v2, task 6.2, K12): at 360, 390, 768, 1000, 1024 and 1440 px, in French, English and the pseudo-locale
+ * Overflow of the Scrum Poker routes (change poker-design-v2, task 6.2, K12): at one width per device class (360 phone, 768 tablet, 1024 desktop), in French, English and the pseudo-locale
  * (`?lang=pseudo`, about 40% longer), with eight voters whose names have 24 characters, nothing leaves the screen sideways, no control is cut off, a
  * button label stays on one line and a hint takes two lines at most, on the start page, the name step and the room in every state. The eight
  * voters are eight tabs of one browser (the seat lives in the tab's session storage).
  */
-const WIDTHS = [360, 390, 768, 1000, 1024, 1440] as const
+// One size per device class (phone, tablet, desktop): 390, 1000 and 1440 sit in the same screen class as one of these.
+const WIDTHS = [360, 768, 1024] as const
 const LANGS = [
   { id: 'fr', locale: 'fr-FR', query: '' },
   { id: 'en', locale: 'en-US', query: '' },

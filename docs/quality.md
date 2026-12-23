@@ -6,7 +6,7 @@ and then `.github/workflows/quality-reports.yml` (the slow tail: the rest of the
 | Job (workflow) | What | Kept as |
 |---|---|---|
 | Unit tests and coverage (quality) | Vitest with v8 coverage and the coverage ratchets | Pages `coverage/`, `unit/results.json`; artifact `quality-unit` |
-| Playwright core (chromium, 2 shards; quality) | The push gate: the specs of `tests/e2e/core.json` against the Node adapter (`E2E_TARGET=node`), then against `wrangler dev` in the job "Playwright wrangler" | The Allure report; artifact `playwright-<project>-<n>` (HTML report, JSON, traces) |
+| Playwright core (chromium, 6 shards; quality, e2e) | The push gate: the specs of `tests/e2e/core.json` against the Node adapter (`E2E_TARGET=node`), then a short run against `wrangler dev` (the `workerd` list of `core.json`: encryption, sync, reconnection, one create-and-join) in the job "Playwright wrangler (short)". On a pull request the required checks "Playwright (chromium 1/2)" and "2/2" are gate jobs that need the six shards (`scripts/ci/scope.mjs`) and pass without them for a documentation-only change (docs/**, openspec/**, root *.md that no build or spec reads) | The Allure report; artifact `playwright-<project>-<n>` (HTML report, JSON, traces) |
 | Playwright rest of the suite (chromium, 5 shards; reports) | Every spec outside the gate (`pnpm e2e:rest`), so Allure holds the whole suite once. Does not gate the run (`continue-on-error`); the nightly run repeats it on every browser | The Allure report; artifact `playwright-rest-<n>` |
 | Mutation testing (reports) | Stryker on the pure packages, one full pass per package in parallel (6 shards), merged and compared with the floors by the ratchet job | Pages `mutation/` (one report per package); artifacts `mutation-shard-<package>`, `quality-mutation` |
 | Allure report (unit + every e2e shard + mutation) | `allure-vitest` and `allure-playwright` write raw results when `ALLURE_RESULTS_DIR` is set; `allure generate` aggregates them with a history file kept on Pages; `scripts/quality/mutation-allure.mjs` turns the Stryker report into results (one per package, one failed result per undetected mutant) | Pages `allure/` (report and `history.jsonl`); artifacts `allure-results-*` |
@@ -119,7 +119,7 @@ fallback is a GitHub App token for release-please (a secret only the owner can a
 
 ### Nightly timing (measured 2026-11-12 and 2026-11-13)
 
-The nightly is 29 jobs of 9 to 19 minutes each (about 400 job-minutes in total) on a plan that runs 20 jobs at a time, so
+The nightly was 29 jobs of 9 to 19 minutes each (about 400 job-minutes in total) until 2026-12-23, when the width projects became device classes: it is now 17 jobs (the nightly matrix lists them) on a plan that runs 20 jobs at a time, so
 a run takes the longest of: total work divided by 20 (about 20 minutes), and the slowest job plus the wait of the jobs
 that started in a second wave. Last green nightly (run 43310995127): 30.4 minutes, of which the last 9 jobs waited up to
 13.5 minutes in the queue. What was tried:
