@@ -15,8 +15,35 @@ permissions:
   contents: read
 
 jobs:
-  e2e:
-    name: Playwright (${{ matrix.project }}${{ matrix.shard != '1/1' && format(' {0}', matrix.shard) || '' }})
+  # Documentation-only pull requests (docs/**, openspec/**, root *.md that no build or spec reads) skip the browser work.
+  # Any other change, a failed detection and every other event run it all. Decision and tests: scripts/ci/scope.mjs.
+  changes:
+    name: Detect a documentation-only change
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      docs-only: ${{ steps.scope.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - id: scope
+        run: node scripts/ci/scope.mjs detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+  # The core gate in six parallel shards of one worker each (a second worker was flaky, see playwright.config.ts).
+  shard:
+    name: Playwright shard (${{ matrix.project }} ${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     # Ready-made browsers: no apt packages to download (the Ubuntu mirrors failed for hours and blocked every run).
     # Keep the tag equal to @playwright/test in pnpm-lock.yaml and bump the digest with it (same image in e2e.yml,
@@ -28,9 +55,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PR gate: Chromium only. Firefox, phone, tv and WebKit run nightly (nightly.yml).
+        # PR gate: Chromium only. Firefox, phone, tablet, tv and WebKit run nightly (nightly.yml).
         project: [chromium]
-        shard: ['1/2', '2/2']
+        shard: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,11 +80,35 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: playwright-${{ matrix.project }}${{ matrix.shard != '1/1' && format('-{0}', strategy.job-index) || '' }}
+          name: playwright-${{ matrix.project }}-${{ strategy.job-index }}
           path: |
             playwright-report
             test-results
           retention-days: 7
+
+  # The two required checks keep their names, "Playwright (chromium 1/2)" and "(chromium 2/2)": each one passes when every
+  # shard passed, or when the shards were skipped because the change is documentation only. A failed, cancelled or
+  # unexpectedly skipped shard fails both.
+  e2e:
+    name: Playwright (${{ matrix.project }} ${{ matrix.gate }})
+    needs: [changes, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium]
+        gate: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - run: node scripts/ci/scope.mjs gate
+        env:
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          SHARDS: ${{ needs.shard.result }}
 
   # The smoke test and the relay contract (scripts/relay-contract.mjs) against each runtime of the relay: the Node adapter and
   # `wrangler dev` (the Worker and the Durable Object). Change portable-relay-core, task 4.2.
@@ -82,20 +133,18 @@ jobs:
       - run: pnpm generate
       - run: scripts/ci/relay-checks.sh ${{ matrix.target }}
 
-  # The same core specs against `wrangler dev`, the runtime of the hosted service: the required Playwright checks above run on the
-  # Node adapter (E2E_TARGET=node), this job keeps the Worker and the Durable Object covered.
+  # A short run against `wrangler dev`, the runtime of the hosted service (the shards above use the Node adapter): the
+  # encryption, sync and reconnection specs and one create-and-join journey (`workerd` in tests/e2e/core.json). The relay
+  # contract runs on both runtimes in relay-checks. Skipped for a documentation-only change.
   e2e-workerd:
-    name: Playwright wrangler (${{ matrix.project }} ${{ matrix.shard }})
+    name: Playwright wrangler (short)
+    needs: changes
+    if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --ipc=host --init
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium]
-        shard: ['1/2', '2/2']
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,13 +156,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm generate
-      - run: pnpm e2e:core --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+      - run: pnpm e2e:core --project=chromium
         env:
           E2E_TARGET: workerd
+          E2E_SUBSET: workerd
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: playwright-workerd-${{ matrix.project }}-${{ strategy.job-index }}
+          name: playwright-workerd-short
           path: |
             playwright-report
             test-results
