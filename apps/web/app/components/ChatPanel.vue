@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { connectionState } from '@retroboard/application'
 import { CHAT_TEXT_MAX } from '@retroboard/domain'
 import type { Peer } from '@retroboard/domain'
@@ -212,47 +213,24 @@ const flip = () => {
           ><ConnDot :state="myState" /> {{ t('chat.online', { n: people.length }) }}</span
         >
         <span class="tools">
-          <button
+          <IconButton
+            size="sm"
             v-if="board.access.canSteer && chat.messages.length"
-            class="mini-btn"
-            type="button"
-            :aria-label="t('chat.clear')"
-            :title="t('chat.clear')"
+            :label="t('chat.clear')"
             data-testid="chat-clear"
             @click="clearAsk = true"
           >
             <Icon name="lucide:trash" />
-          </button>
-          <button
-            class="mini-btn"
-            type="button"
-            :aria-label="t('chat.flip')"
-            :title="t('chat.flip')"
-            data-testid="chat-flip"
-            @click="flip"
-          >
+          </IconButton>
+          <IconButton size="sm" :label="t('chat.flip')" data-testid="chat-flip" @click="flip">
             <Icon name="lucide:arrow-left-right" />
-          </button>
-          <button
-            class="mini-btn"
-            type="button"
-            :aria-label="t('chat.minimize')"
-            :title="t('chat.minimize')"
-            data-testid="chat-minimize"
-            @click="chat.minimize()"
-          >
+          </IconButton>
+          <IconButton size="sm" :label="t('chat.minimize')" data-testid="chat-minimize" @click="chat.minimize()">
             <Icon :name="side === 'right' ? 'lucide:chevrons-right' : 'lucide:chevrons-left'" />
-          </button>
-          <button
-            class="mini-btn"
-            type="button"
-            :aria-label="t('chat.close')"
-            :title="t('chat.close')"
-            data-testid="chat-close"
-            @click="chat.close()"
-          >
+          </IconButton>
+          <IconButton size="sm" :label="t('chat.close')" data-testid="chat-close" @click="chat.close()">
             <Icon name="lucide:x" />
-          </button>
+          </IconButton>
         </span>
       </header>
 
@@ -388,7 +366,7 @@ const flip = () => {
 <style scoped>
 .chat {
   position: fixed;
-  z-index: 45;
+  z-index: var(--z-live);
   top: calc(var(--toolbar-actual, 64px) + 2.6rem); /* clears the agenda strip under the toolbar */
   bottom: 12px;
   width: min(380px, calc(100vw - 16px));

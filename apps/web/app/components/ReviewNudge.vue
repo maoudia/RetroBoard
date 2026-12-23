@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { reviewState } from '@retroboard/application'
 import { agendaRunning, phaseClock } from '@retroboard/domain'
 const { t } = useT()
@@ -120,16 +121,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
     <button v-if="canSteer" class="btn btn-primary" type="button" data-testid="review-nudge-start" @click="start">
       <Icon name="lucide:pencil" /> {{ t('review.empty.start') }}
     </button>
-    <button
-      class="mini-btn"
-      type="button"
-      :aria-label="t('review.empty.dismiss')"
-      :title="t('review.empty.dismiss')"
-      data-testid="review-nudge-dismiss"
-      @click="dismiss"
-    >
+    <IconButton size="sm" :label="t('review.empty.dismiss')" data-testid="review-nudge-dismiss" @click="dismiss">
       <Icon name="lucide:x" />
-    </button>
+    </IconButton>
   </section>
 </template>
 
@@ -172,7 +166,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
     justify-content: center;
   }
 }
-@media (min-width: 2200px) {
+@media (min-width: 2400px) {
   .nudge {
     width: min(100% - 4rem, 40rem);
     font-size: var(--fs-lg);

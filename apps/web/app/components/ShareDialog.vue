@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { chatInvite, emailInvite, mailtoHref } from '@retroboard/application'
 import { td } from '~/i18n'
 import { boardHash, inviteFromHash, participantLink } from '~/utils/invite'
@@ -192,15 +193,9 @@ onBeforeUnmount(() => host.stop())
           :aria-label="t('share.passcode')"
           data-testid="share-passcode-value"
         />
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-pressed="showCode"
-          :aria-label="t('share.showPasscode')"
-          @click="showCode = !showCode"
-        >
+        <IconButton size="sm" :pressed="showCode" :label="t('share.showPasscode')" @click="showCode = !showCode">
           <Icon :name="showCode ? 'lucide:eye-off' : 'lucide:eye'" />
-        </button>
+        </IconButton>
         <button class="btn" type="button" data-testid="copy-passcode" @click="copyPasscode">
           <Icon name="lucide:key-round" /> {{ t('share.copyPasscode') }}
         </button>
@@ -367,7 +362,7 @@ onBeforeUnmount(() => host.stop())
   min-width: 0;
   white-space: nowrap;
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .acts .btn {
     flex-basis: 100%;
   }
@@ -489,7 +484,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--tap);
 }
 @media (max-width: 600px) {
   .how {
@@ -503,7 +498,7 @@ h3 {
   .row .btn {
     width: 100%;
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
   }
   .row.code {
     flex-direction: row;
@@ -524,7 +519,7 @@ h3 {
   }
   .acts .btn {
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
     white-space: nowrap;
   }
   .jc {
@@ -533,7 +528,7 @@ h3 {
   }
   .jc > .btn {
     justify-content: center;
-    min-height: 44px;
+    min-height: var(--tap);
   }
   .notes {
     gap: 0.6rem;

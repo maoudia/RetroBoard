@@ -807,7 +807,7 @@ async function wipe() {
 
 <style scoped>
 .touch-seg button {
-  min-height: 44px;
+  min-height: var(--tap);
 }
 .chat-places {
   justify-content: flex-start;

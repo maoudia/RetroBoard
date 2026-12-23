@@ -546,7 +546,7 @@ async function postSlack() {
   gap: 1rem;
   min-height: 0;
 }
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .hub {
     grid-template-columns: 1fr;
   }

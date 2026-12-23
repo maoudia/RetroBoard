@@ -343,7 +343,7 @@ nav.stepper.stepper {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .next {
     display: none;
   }

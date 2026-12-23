@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { votingState } from '@retroboard/application'
 const { t } = useT()
 const board = useBoardStore()
@@ -81,30 +82,26 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
         <span v-if="board.votingClosed" data-testid="voting-closed" class="sr-only" />
       </button>
       <span class="state-text" role="status" data-testid="voting-state-text">{{ stateText }}</span>
-      <button
+      <IconButton
         v-if="board.votingClosed"
-        class="btn btn-sm ico-btn"
-        type="button"
-        :title="t('votebar.results')"
+        :label="t('votebar.results')"
         data-testid="open-ranking"
         @click="ui.open('ranking')"
       >
-        <Icon name="lucide:trophy" /><span class="sr-only">{{ t('votebar.results') }}</span>
-      </button>
+        <Icon name="lucide:trophy" />
+      </IconButton>
       <!-- Facilitator-only controls grouped in one menu (change facilitator-controls-v2). -->
       <Dropdown v-if="board.access.canSteer" menu>
         <template #trigger="{ toggle, open }">
-          <button
-            class="btn btn-sm ico-btn"
-            type="button"
+          <IconButton
+            :label="t('votebar.more')"
             aria-haspopup="menu"
             :aria-expanded="open"
-            :title="t('votebar.more')"
             data-testid="votebar-more"
             @click="toggle"
           >
-            <Icon name="lucide:sliders-horizontal" /><span class="sr-only">{{ t('votebar.more') }}</span>
-          </button>
+            <Icon name="lucide:sliders-horizontal" />
+          </IconButton>
         </template>
         <template #default="{ close }">
           <ToggleSwitch
@@ -229,13 +226,8 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
 .right .btn {
   min-height: 36px;
 }
-.ico-btn {
-  width: 36px;
-  padding: 0;
-  justify-content: center;
-}
 /* Phone: one row that slides sideways like the toolbar, votes left as a pill at the start. */
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .votebar {
     gap: 0.35rem 0.6rem;
     padding: 0.35rem 0.75rem;

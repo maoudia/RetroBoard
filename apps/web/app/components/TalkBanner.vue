@@ -91,7 +91,7 @@ const end = () => (mine.value ? board.commands.giveBackFloor() : board.commands.
   box-sizing: border-box;
   max-width: calc(100vw - 2rem);
   position: fixed;
-  z-index: 45;
+  z-index: var(--z-live);
   left: 1rem;
   bottom: 1rem;
   display: flex;

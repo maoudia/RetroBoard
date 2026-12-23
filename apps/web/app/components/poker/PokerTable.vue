@@ -135,7 +135,7 @@ const layout = computed(() => seatLayout(places.value, phone.value))
   place-items: center;
   align-content: center;
   gap: var(--sp-1);
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   padding: var(--sp-1);
   border: 2px dashed var(--muted);
   border-radius: var(--r-sm);

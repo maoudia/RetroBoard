@@ -3,6 +3,9 @@
 :root {
   --ctl-h: 2.25rem;
   --ctl-h-sm: 1.75rem;
+  /* Icon button sizes: one scale. A coarse pointer gets a --tap square around either, without changing the look. */
+  --ibtn: var(--ctl-h);
+  --ibtn-sm: 1.875rem;
   --ctl-pad-x: var(--sp-3, 0.75rem);
   --ctl-radius: var(--r-pill, 999px);
   --ctl-border: var(--border);

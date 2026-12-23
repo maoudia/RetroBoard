@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import type { SettingsPatch } from '@retroboard/application'
 import { DISPLAY_SCALES, LIMITS, NOTE_TEXT_MIN } from '@retroboard/domain'
 import { errorLabel } from '~/utils/labels'
@@ -136,25 +137,23 @@ const saveTitle = () => {
               ><small class="muted">{{ t('options.votesPer.hint') }}</small></span
             >
             <span class="stepper">
-              <button
-                class="mini-btn"
-                type="button"
-                :aria-label="t('options.less')"
+              <IconButton
+                size="sm"
+                :label="t('options.less')"
                 :disabled="s.voteLimit <= LIMITS.minVotes"
                 @click="setLimit(s.voteLimit - 1)"
               >
                 <Icon name="lucide:minus" />
-              </button>
+              </IconButton>
               <output class="mono" data-testid="opt-votes">{{ s.voteLimit }}</output>
-              <button
-                class="mini-btn"
-                type="button"
-                :aria-label="t('options.more')"
+              <IconButton
+                size="sm"
+                :label="t('options.more')"
                 :disabled="s.voteLimit >= LIMITS.maxVotes"
                 @click="setLimit(s.voteLimit + 1)"
               >
                 <Icon name="lucide:plus" />
-              </button>
+              </IconButton>
             </span>
           </div>
           <ToggleSwitch
@@ -183,26 +182,24 @@ const saveTitle = () => {
               ><small class="muted">{{ t('options.perItem.hint') }}</small></span
             >
             <span class="stepper">
-              <button
-                class="mini-btn"
-                type="button"
-                :aria-label="t('options.perItem.less')"
+              <IconButton
+                size="sm"
+                :label="t('options.perItem.less')"
                 :disabled="s.maxVotesPerItem <= 1"
                 @click="set({ maxVotesPerItem: s.maxVotesPerItem - 1 })"
               >
                 <Icon name="lucide:minus" />
-              </button>
+              </IconButton>
               <output class="mono" data-testid="opt-per-item">{{ s.maxVotesPerItem }}</output>
-              <button
-                class="mini-btn"
-                type="button"
-                :aria-label="t('options.perItem.more')"
+              <IconButton
+                size="sm"
+                :label="t('options.perItem.more')"
                 :disabled="s.maxVotesPerItem >= s.voteLimit"
                 data-testid="opt-per-item-more"
                 @click="set({ maxVotesPerItem: s.maxVotesPerItem + 1 })"
               >
                 <Icon name="lucide:plus" />
-              </button>
+              </IconButton>
             </span>
           </div>
           <div v-if="advanced" class="line">
@@ -340,27 +337,25 @@ const saveTitle = () => {
               ><small class="muted">{{ t('options.noteMax.hint') }}</small></span
             >
             <span class="stepper">
-              <button
-                class="mini-btn"
-                type="button"
-                :aria-label="t('options.noteMax.less')"
+              <IconButton
+                size="sm"
+                :label="t('options.noteMax.less')"
                 :disabled="s.noteMaxLength <= NOTE_TEXT_MIN"
                 data-testid="opt-note-max-less"
                 @click="set({ noteMaxLength: Math.max(NOTE_TEXT_MIN, s.noteMaxLength - 20) })"
               >
                 <Icon name="lucide:minus" />
-              </button>
+              </IconButton>
               <output class="mono" data-testid="opt-note-max">{{ s.noteMaxLength }}</output>
-              <button
-                class="mini-btn"
-                type="button"
-                :aria-label="t('options.noteMax.more')"
+              <IconButton
+                size="sm"
+                :label="t('options.noteMax.more')"
                 :disabled="s.noteMaxLength >= LIMITS.noteText"
                 data-testid="opt-note-max-more"
                 @click="set({ noteMaxLength: Math.min(LIMITS.noteText, s.noteMaxLength + 20) })"
               >
                 <Icon name="lucide:plus" />
-              </button>
+              </IconButton>
             </span>
           </div>
         </section>

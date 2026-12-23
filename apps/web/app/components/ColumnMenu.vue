@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { groupByAuthorPlan, groupSimilarPlan } from '@retroboard/application'
 import { NOTE_COLOR_COUNT } from '@retroboard/domain'
 import type { Column } from '@retroboard/domain'
@@ -60,17 +61,16 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
 <template>
   <Dropdown menu>
     <template #trigger="{ toggle, open }">
-      <button
-        class="mini-btn"
-        type="button"
-        :aria-label="t('column.options')"
+      <IconButton
+        size="sm"
+        :label="t('column.options')"
         aria-haspopup="menu"
         :aria-expanded="open"
         :data-testid="`col-menu-${column.id}`"
         @click="toggle"
       >
         <Icon name="lucide:ellipsis-vertical" />
-      </button>
+      </IconButton>
     </template>
     <template #default="{ close }">
       <button

@@ -213,7 +213,7 @@ defineExpose({
   position: fixed;
   inset: auto;
   margin: 0;
-  z-index: 60;
+  z-index: var(--z-popover);
   min-width: 220px;
   max-width: min(92vw, 360px);
   max-height: min(var(--dd-max, 70dvh), 520px);

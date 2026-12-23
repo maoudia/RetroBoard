@@ -124,26 +124,22 @@ function onDrop() {
         ><Icon name="lucide:hourglass" aria-hidden="true" /> {{ t('agents.pending') }}</span
       >
       <template v-if="note.pending && board.access.role !== 'participant'">
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('agents.approve')"
-          :title="t('agents.approve')"
+        <IconButton
+          size="sm"
+          :label="t('agents.approve')"
           :data-testid="`approve-${note.id}`"
           @click.stop="board.commands.approve(note.id)"
         >
           <Icon name="lucide:check" />
-        </button>
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('agents.reject')"
-          :title="t('agents.reject')"
+        </IconButton>
+        <IconButton
+          size="sm"
+          :label="t('agents.reject')"
           :data-testid="`reject-${note.id}`"
           @click.stop="board.commands.deleteNote(note.id)"
         >
           <Icon name="lucide:x" />
-        </button>
+        </IconButton>
       </template>
       <small v-if="note.edited" class="edited" :data-testid="`edited-${note.id}`">{{ t('note.edited') }}</small>
       <!-- Someone has this idea open in the writing zone: a light mark, not a board event (change note-edit-and-unpublish). -->
@@ -248,7 +244,7 @@ function onDrop() {
   .note:hover {
     transform: rotate(0) translateY(-3px) scale(1.015);
     box-shadow: var(--shadow-2);
-    z-index: 2;
+    z-index: var(--z-lifted);
   }
 }
 .note:active {

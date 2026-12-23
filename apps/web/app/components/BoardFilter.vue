@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { isFilterActive, matchesFilter } from '@retroboard/application'
 import { NOTE_COLOR_COUNT } from '@retroboard/domain'
 const { t } = useT()
@@ -73,9 +74,9 @@ onMounted(() => input.value?.focus())
     <span class="count muted" role="status" data-testid="filter-count">{{
       active ? t('filter.count', { n: shown, total: notes.length }) : ''
     }}</span>
-    <button class="mini-btn" type="button" :aria-label="t('filter.close')" data-testid="filter-close" @click="close">
+    <IconButton size="sm" :label="t('filter.close')" data-testid="filter-close" @click="close">
       <Icon name="lucide:x" />
-    </button>
+    </IconButton>
   </section>
 </template>
 

@@ -46,7 +46,7 @@ const { t } = useT()
 <style scoped>
 .personas summary {
   cursor: pointer;
-  min-height: 44px;
+  min-height: var(--tap);
   display: flex;
   align-items: center;
   font-weight: 600;
@@ -60,7 +60,7 @@ const { t } = useT()
 .p {
   display: grid;
   place-items: center;
-  min-height: 44px;
+  min-height: var(--tap);
   border: 2px solid transparent;
   border-radius: var(--r-control);
   background: var(--surface2);

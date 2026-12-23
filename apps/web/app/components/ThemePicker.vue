@@ -140,7 +140,7 @@ h4 small {
   line-height: 1.25;
 }
 /* A phone or a tablet: one theme per row, the preview beside the name, so a theme is about 64 px high instead of 136 to 151. */
-@media (max-width: 1099px) {
+@media (max-width: 1024px) {
   .grid {
     grid-template-columns: 1fr;
     gap: var(--sp-2);

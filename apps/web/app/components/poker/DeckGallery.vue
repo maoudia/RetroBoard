@@ -103,7 +103,7 @@ const ICON = { info: 'circle-help', pass: 'skip-forward', split: 'split', known:
   border-style: dashed;
 }
 .specials summary {
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   display: flex;
   align-items: center;
   cursor: pointer;

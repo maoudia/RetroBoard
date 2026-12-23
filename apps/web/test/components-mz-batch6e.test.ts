@@ -537,7 +537,7 @@ describe('ShareDialog', () => {
     expect((w.find('[data-testid="share-url"]').element as HTMLInputElement).value).toContain('#participant')
     const pass = w.find('[data-testid="share-passcode-value"]')
     expect(pass.attributes('type')).toBe('password')
-    await w.find('.mini-btn').trigger('click')
+    await w.find('.ui-ibtn').trigger('click')
     expect(pass.attributes('type')).toBe('text')
     await w.find('[data-testid="copy-passcode"]').trigger('click')
     expect(copy).toHaveBeenLastCalledWith({ text: 'pw', done: 'share.passcodeCopied' })

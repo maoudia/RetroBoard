@@ -27,7 +27,7 @@ const { t } = useT()
 .logo:hover {
   transform: rotate(-8deg) scale(1.08);
 }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .logo {
     width: 34px;
     height: 34px;

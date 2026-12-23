@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
 /* A dock at the bottom: the board stays fully visible and the idea in turn is ringed in place. */
 div.walk.walk {
   position: fixed;
-  z-index: 65;
+  z-index: calc(var(--z-popover) + 5);
   left: 0;
   right: 0;
   bottom: 76px;
@@ -203,7 +203,7 @@ footer {
 }
 button.start.start {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-popover);
   left: 16px;
   bottom: 16px;
 }

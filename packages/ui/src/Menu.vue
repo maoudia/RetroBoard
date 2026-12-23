@@ -39,7 +39,7 @@ const emit = defineEmits<{ select: [id: string] }>()
   background: var(--surface);
   color: var(--ctl-ink);
   box-shadow: var(--shadow-2);
-  z-index: 60;
+  z-index: var(--z-popover, 60);
 }
 .ui-row {
   display: flex;

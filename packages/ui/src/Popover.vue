@@ -23,7 +23,7 @@ defineProps<{ label: string }>()
   color: var(--ctl-ink);
   font-size: var(--fs-md);
   box-shadow: var(--shadow-2);
-  z-index: 60;
+  z-index: var(--z-popover, 60);
 }
 .ui-pop:focus-visible {
   outline: 2px solid var(--ctl-focus);

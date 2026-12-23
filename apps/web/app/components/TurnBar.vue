@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 /**
  * Column turns (change ux-irritants-wave-3): a thin strip that says which column is open for writing.
  * The facilitator moves to the previous or next column or stops the turns; everyone else just reads it.
@@ -17,46 +18,41 @@ const go = (i: number) => {
 <template>
   <div v-if="current" class="turnbar glass" role="status" data-testid="turn-bar" data-reserve-bottom>
     <Icon name="lucide:scan-line" class="ti" />
-    <button
+    <IconButton
+      size="sm"
       v-if="board.access.canSteer"
-      class="mini-btn"
-      type="button"
       :disabled="at <= 0"
-      :aria-label="t('turn.prev')"
-      :title="t('turn.prev')"
+      :label="t('turn.prev')"
       data-testid="turn-prev"
       @click="go(at - 1)"
     >
       <Icon name="lucide:chevron-left" />
-    </button>
+    </IconButton>
     <span class="name"
       ><strong>{{ current.title }}</strong
       ><small class="muted sr-only">{{ t('turn.open.text', { title: current.title }) }}</small></span
     >
     <span class="muted pos" aria-hidden="true">{{ at + 1 }}/{{ cols.length }}</span>
-    <button
+    <IconButton
+      size="sm"
       v-if="board.access.canSteer"
-      class="mini-btn"
-      type="button"
       :disabled="at >= cols.length - 1"
-      :aria-label="t('turn.next')"
-      :title="t('turn.next')"
+      :label="t('turn.next')"
       data-testid="turn-next"
       @click="go(at + 1)"
     >
       <Icon name="lucide:chevron-right" />
-    </button>
-    <button
+    </IconButton>
+    <IconButton
+      size="sm"
       v-if="board.access.canSteer"
-      class="mini-btn stop"
-      type="button"
-      :aria-label="t('turn.stop')"
-      :title="t('turn.stop')"
+      class="stop"
+      :label="t('turn.stop')"
       data-testid="turn-stop"
       @click="board.commands.setTurn(null)"
     >
       <Icon name="lucide:x" />
-    </button>
+    </IconButton>
   </div>
 </template>
 

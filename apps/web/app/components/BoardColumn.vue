@@ -297,7 +297,7 @@ const expanded = computed(() =>
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   box-shadow: var(--shadow-2);
-  z-index: 2;
+  z-index: var(--z-lifted);
 }
 .col.col[data-turn='off'] {
   flex: 1 1 270px;
@@ -380,7 +380,7 @@ const expanded = computed(() =>
   bottom: 12px;
   right: -13px;
   width: 10px;
-  z-index: 3;
+  z-index: var(--z-float);
   cursor: col-resize;
   touch-action: none;
   border-radius: var(--r-pill);

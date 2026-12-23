@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { inviteFromHash, participantLink } from '~/utils/invite'
 const { t } = useT()
 const board = useBoardStore()
@@ -27,24 +28,22 @@ const dismissed = ref(false)
     >
       <header>
         <strong>{{ t('presenter.join') }}</strong>
-        <button
-          class="mini-btn"
-          type="button"
+        <IconButton
+          size="sm"
           :aria-expanded="!folded"
-          :aria-label="t(folded ? 'presenter.unfold' : 'presenter.fold')"
+          :label="t(folded ? 'presenter.unfold' : 'presenter.fold')"
           @click="folded = !folded"
         >
           <Icon :name="folded ? 'lucide:chevron-up' : 'lucide:chevron-down'" />
-        </button>
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('presenter.closeJoin')"
+        </IconButton>
+        <IconButton
+          size="sm"
+          :label="t('presenter.closeJoin')"
           data-testid="presenter-join-close"
           @click="dismissed = true"
         >
           <Icon name="lucide:x" />
-        </button>
+        </IconButton>
       </header>
       <template v-if="!folded">
         <QrCode :value="url" :label="t('share.qr.alt')" :size="200" />
@@ -63,7 +62,7 @@ const dismissed = ref(false)
   position: fixed;
   right: 1rem;
   bottom: 1rem;
-  z-index: 35;
+  z-index: calc(var(--z-bar) + 5);
   display: grid;
   gap: 0.5rem;
   width: 232px;

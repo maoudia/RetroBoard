@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import {
   retroStatsOf,
   type SmartSuggestion,
@@ -177,15 +178,9 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
         <span>{{
           t('actions.fromNote', { text: source.text.length > 80 ? `${source.text.slice(0, 80)}...` : source.text })
         }}</span>
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('actions.detach')"
-          data-testid="action-source-clear"
-          @click="source = null"
-        >
+        <IconButton size="sm" :label="t('actions.detach')" data-testid="action-source-clear" @click="source = null">
           <Icon name="lucide:x" />
-        </button>
+        </IconButton>
       </p>
       <div v-if="llm.port.value" class="smart" data-testid="smart">
         <button
@@ -335,35 +330,26 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
               <span v-if="a.owner" class="pill">{{ a.owner }}</span>
               <span v-if="a.due" class="pill due-pill"><Icon name="lucide:calendar" /> {{ a.due }}</span>
             </span>
-            <button
+            <IconButton
+              size="sm"
               v-if="entry.canStart.value && sourceIdea(a)"
-              class="mini-btn"
-              type="button"
-              :aria-label="t('estimate.entry.phase')"
-              :title="t('estimate.entry.phase')"
+              :label="t('estimate.entry.phase')"
               :data-testid="`action-estimate-${a.id}`"
               @click="entry.estimate(sourceIdea(a)!.id, sourceIdea(a)!.columnId)"
             >
               <Icon name="lucide:spade" />
-            </button>
-            <button
-              class="mini-btn"
-              type="button"
-              :aria-label="t('estimate.entry.room')"
-              :title="t('estimate.entry.room')"
+            </IconButton>
+            <IconButton
+              size="sm"
+              :label="t('estimate.entry.room')"
               :data-testid="`action-estimate-room-${a.id}`"
               @click="entry.inRoom(a.text)"
             >
               <Icon name="lucide:door-open" />
-            </button>
-            <button
-              class="mini-btn"
-              type="button"
-              :aria-label="t('actions.delete')"
-              @click="board.commands.deleteAction(a.id)"
-            >
+            </IconButton>
+            <IconButton size="sm" :label="t('actions.delete')" @click="board.commands.deleteAction(a.id)">
               <Icon name="lucide:trash" />
-            </button>
+            </IconButton>
           </li>
         </ul>
       </section>
@@ -537,7 +523,7 @@ li.hl {
   text-align: center;
   padding: 1rem;
 }
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .add {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

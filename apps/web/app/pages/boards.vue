@@ -949,7 +949,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
 }
 .page > :not(.ambient, .chat, .bubble, .bubble-box, .bubble-dock, .talk, .talkq, .newer) {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 /* Folded menus on phones: only the slim top bar stays (change mobile-board-space). */
 .page :deep(.tools),
@@ -1114,7 +1114,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
   /* The write button floats at the right of the thumb zone, just above the tab bar (or the foot of the screen with a single column). */
   .page > .compose-fab {
     position: fixed;
-    z-index: 20;
+    z-index: var(--z-panel);
     right: var(--sp-3);
     bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
     display: inline-flex;
@@ -1161,7 +1161,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
 }
 .offline {
   position: fixed;
-  z-index: 50;
+  z-index: var(--z-sheet);
   top: 76px;
   left: 50%;
   translate: -50% 0;
@@ -1206,7 +1206,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
 .opening-cols .sk:nth-child(n + 2) {
   display: none;
 }
-@media (min-width: 720px) {
+@media (min-width: 600px) {
   .opening-cols .sk:nth-child(n + 2) {
     display: flex;
   }

@@ -43,6 +43,24 @@
   --panel-w: min(92vw, 22rem);
   --panel-pad: var(--sp-2) var(--sp-3);
   --row-gap: var(--sp-2);
+  /* Layers: a component takes a --z-* token, never a number (docs/design-system.md). Small ones stack inside a component; the rest order the app:
+     panel < bar < cursor < live (chat, talk, countdown) < sheet < popover (menus) < popup (nudges) < toast < skip link < drag ghost. */
+  --z-raised: 1;
+  --z-lifted: 2;
+  --z-float: 3;
+  --z-panel: 20;
+  --z-bar: 30;
+  --z-cursor: 40;
+  --z-live: 45;
+  --z-sheet: 50;
+  --z-popover: 60;
+  --z-popup: 70;
+  --z-toast: 80;
+  --z-skip: 100;
+  --z-drag: 200;
+  /* Touch: the hit area of a control on a coarse pointer (WCAG 2.5.5), and the floor of any target (WCAG 2.5.8). */
+  --tap: 44px;
+  --tap-min: 24px;
   --dur-fast: 0.15s;
   --dur-base: 0.25s;
   --dur-slow: 0.4s;
@@ -322,7 +340,7 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1);
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   text-align: start;
   background: none;
   border: 0;
@@ -340,7 +358,7 @@ button.row-pick {
   justify-content: flex-start;
 }
 .btn-touch {
-  min-block-size: 44px;
+  min-block-size: var(--tap);
 }
 .btn-start {
   justify-self: start;
@@ -351,21 +369,6 @@ button.row-pick {
 }
 .panel-row > .act {
   white-space: nowrap;
-}
-.mini-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.mini-btn:hover {
-  background: color-mix(in oklab, currentColor 14%, transparent);
 }
 
 /* Fields */
@@ -598,7 +601,7 @@ dialog.dlg::backdrop {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   :root {
     --toolbar-h: 56px;
   }
@@ -676,7 +679,7 @@ dialog.dlg::backdrop {
   box-shadow:
     0 0 0 10px var(--accent-soft),
     var(--shadow-2);
-  z-index: 3;
+  z-index: var(--z-float);
   transition: box-shadow 0.3s;
 }
 :root[data-presenter] .note .vote {
@@ -707,7 +710,7 @@ dialog.dlg::backdrop {
 }
 :root[data-focus='centre'] .board > .col[data-focused] {
   transform: scale(1.04);
-  z-index: 2;
+  z-index: var(--z-lifted);
   box-shadow: var(--shadow-2);
 }
 /* Accordion (change presenter-accordion-motion): the focused column unfolds, the others fold to labelled spines.
@@ -991,7 +994,7 @@ main:focus {
   white-space: normal;
   text-align: center;
 }
-@media (max-width: 420px) {
+@media (max-width: 600px) {
   .pick-seg button {
     padding-inline: 0.45rem;
   }
@@ -1056,7 +1059,7 @@ main:focus {
 }
 
 /* Phones: every toolbar label is visually hidden, also inside child menus (Participants, Export, Activity). */
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .tools .icon-btn:not(.more-menu *) > span:not(.badge) {
     position: absolute;
     width: 1px;
@@ -1069,8 +1072,6 @@ main:focus {
 
 /* Touch screens: small controls keep their look and layout but answer to a 44 px square (WCAG 2.5.5 target size), by growing the hit area outwards. */
 @media (pointer: coarse) {
-  .mini-btn,
-  .ui-ibtn,
   .icon-btn,
   .tools .avatar,
   .logo,
@@ -1082,10 +1083,8 @@ main:focus {
     position: relative;
   }
   .pick-seg button {
-    min-block-size: 44px;
+    min-block-size: var(--tap);
   }
-  .mini-btn::after,
-  .ui-ibtn::after,
   .icon-btn::after,
   .tools .avatar::after,
   .logo::after,
@@ -1096,8 +1095,8 @@ main:focus {
   .state::after {
     content: '';
     position: absolute;
-    inset-block: calc((100% - max(100%, 44px)) / 2);
-    inset-inline: calc((100% - max(100%, 44px)) / 2);
+    inset-block: calc((100% - max(100%, var(--tap))) / 2);
+    inset-inline: calc((100% - max(100%, var(--tap))) / 2);
   }
 }
 
@@ -1113,7 +1112,7 @@ main:focus {
 .touch-ghost {
   position: fixed !important;
   inset: 0 auto auto 0;
-  z-index: 200;
+  z-index: var(--z-drag);
   margin: 0 !important;
   pointer-events: none;
   opacity: 0.92;

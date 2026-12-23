@@ -355,7 +355,7 @@ h3 {
   display: flex;
   gap: var(--sp-2);
   align-items: flex-start;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   font-size: var(--fs-sm);
 }
 .row {

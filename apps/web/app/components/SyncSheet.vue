@@ -132,7 +132,7 @@ watch(
   align-items: center;
   gap: var(--sp-3);
   inline-size: 100%;
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   padding: var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-card);

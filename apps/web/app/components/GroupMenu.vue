@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import type { ColumnItem } from '@retroboard/application'
 const { t } = useT()
 
@@ -13,17 +14,16 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
   <div class="gmenu">
     <Dropdown width="210px" menu>
       <template #trigger="{ toggle, open }">
-        <button
-          class="mini-btn"
-          type="button"
-          :aria-label="t('group.options')"
+        <IconButton
+          size="sm"
+          :label="t('group.options')"
           aria-haspopup="menu"
           :aria-expanded="open"
           :data-testid="`gmenu-menu-${id}`"
           @click.stop="toggle"
         >
           <Icon name="lucide:ellipsis-vertical" />
-        </button>
+        </IconButton>
       </template>
       <template #default="{ close }">
         <button
@@ -150,7 +150,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
   position: absolute;
   top: var(--sp-1);
   inset-inline-end: var(--sp-1);
-  z-index: 3;
+  z-index: var(--z-float);
   color: var(--note-ink);
 }
 @media (hover: hover) and (pointer: fine) {

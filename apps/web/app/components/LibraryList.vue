@@ -285,8 +285,8 @@ function forget() {
     white-space: nowrap;
   }
   .acts .btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
   }
 }
 [data-screen='tv'] .title {

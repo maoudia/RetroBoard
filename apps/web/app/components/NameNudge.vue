@@ -92,7 +92,7 @@ function never() {
 <style scoped>
 .nudge {
   position: fixed;
-  z-index: 70;
+  z-index: var(--z-popup);
   right: 18px;
   bottom: 18px;
   max-width: min(24rem, calc(100vw - 36px));

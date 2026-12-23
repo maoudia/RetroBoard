@@ -384,7 +384,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
   cursor: pointer;
 }
 /* Phone: a compact pill (smaller ring, no caption) so the board title keeps its place beside it. */
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .clockrow {
     --ring-size: 40px;
     gap: 0.25rem;
@@ -600,7 +600,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
 
 <style>
 /* TV screens: the toolbar rings grow. Presenter mode zooms the columns only, never the toolbar (#228). */
-@media (min-width: 2200px) {
+@media (min-width: 2400px) {
   :root {
     --ring-size: 96px;
   }

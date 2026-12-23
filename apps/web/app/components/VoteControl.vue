@@ -224,8 +224,8 @@ onBeforeUnmount(() => clearTimeout(plusTimer))
 }
 @media (pointer: coarse) {
   .vote.lock-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--tap);
+    min-height: var(--tap);
   }
 } /* touch target */
 .vote.undo {

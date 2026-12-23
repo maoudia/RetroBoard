@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
 <style scoped>
 div.spot.spot {
   position: fixed;
-  z-index: 65;
+  z-index: calc(var(--z-popover) + 5);
   inset: 0;
   display: grid;
   place-items: center;
@@ -286,7 +286,7 @@ footer {
   }
 }
 /* Phone (under 600 px): full-width card, the controls in a bottom bar with 44 px touch targets. */
-@media (max-width: 599px) {
+@media (max-width: 600px) {
   div.spot.spot.zoom {
     padding: 0;
     place-items: stretch;
@@ -306,13 +306,13 @@ footer {
     padding: 0.6rem 0 max(0.6rem, env(safe-area-inset-bottom));
   }
   .zoom footer .btn {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: var(--tap);
+    min-width: var(--tap);
     justify-content: center;
   }
 }
 /* TV (2560 px and up): the card and the text stop growing. */
-@media (min-width: 2560px) {
+@media (min-width: 2400px) {
   .card {
     width: 90rem;
   }

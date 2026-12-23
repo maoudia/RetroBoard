@@ -50,7 +50,7 @@ const label = (c: Parameters<typeof categoryInfo>[0]) => t(categoryInfo(c).label
 <style scoped>
 .digest {
   position: fixed;
-  z-index: 70;
+  z-index: var(--z-popup);
   left: 18px;
   bottom: 18px;
   max-width: min(24rem, calc(100vw - 36px));

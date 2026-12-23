@@ -285,7 +285,7 @@ const jiraFile = () => ({
   font-size: var(--fs-sm);
 }
 a.key {
-  min-block-size: 44px;
+  min-block-size: var(--tap);
   display: inline-flex;
   align-items: center;
   color: var(--text);

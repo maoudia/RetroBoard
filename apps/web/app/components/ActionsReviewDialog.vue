@@ -163,7 +163,7 @@ li {
   background: var(--accent-soft);
   color: var(--accent);
 }
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   li {
     grid-template-columns: 1fr;
   }

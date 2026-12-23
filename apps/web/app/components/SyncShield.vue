@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 import { clockLabel } from '~/utils/relative-time'
 import { shieldAction, signInReturnTo } from '~/utils/sync-status'
 
@@ -84,14 +85,13 @@ onBeforeUnmount(holdEnd)
 <template>
   <Dropdown align="start" width="260px">
     <template #trigger="{ toggle }">
-      <button
-        class="mini-btn sync-shield"
-        type="button"
+      <IconButton
+        size="sm"
+        class="sync-shield"
         :data-status="vault.status"
         :data-connected="vault.connected"
         :data-action="action"
-        :aria-label="label"
-        :title="label"
+        :label="label"
         data-testid="sync-shield"
         @click="press"
         @contextmenu.prevent="toggle"
@@ -101,7 +101,7 @@ onBeforeUnmount(holdEnd)
         @pointerleave="holdEnd"
       >
         <IconSyncShield :status="vault.status" />
-      </button>
+      </IconButton>
     </template>
     <template #default="{ close }">
       <p class="state" role="status" data-testid="sync-shield-state">
@@ -184,7 +184,7 @@ onBeforeUnmount(holdEnd)
   width: 36px;
   height: 36px;
 }
-@media (max-width: 720px), (pointer: coarse) {
+@media (max-width: 600px), (pointer: coarse) {
   .sync-shield {
     width: 44px;
     height: 44px;

@@ -309,7 +309,7 @@ function importCards(list: string[], replace: boolean) {
     align-items: center;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 600px) {
   .stage {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;

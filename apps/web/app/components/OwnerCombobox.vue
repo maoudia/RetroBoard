@@ -130,7 +130,7 @@ const label = (o: { name: string; source: string }) =>
 }
 .list {
   position: absolute;
-  z-index: 5;
+  z-index: calc(var(--z-float) + 2);
   inset: calc(100% + 4px) 0 auto;
   margin: 0;
   padding: 0.25rem;

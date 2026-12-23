@@ -57,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 <style scoped>
 .companion.companion {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-popover);
   left: var(--sp-4, 16px);
   bottom: var(--sp-4, 16px);
   width: min(22rem, calc(100vw - 32px));

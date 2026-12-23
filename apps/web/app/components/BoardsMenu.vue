@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@retroboard/ui/IconButton.vue'
 /** The board switcher: next to the title in advanced mode, a labelled row of the More menu in simple mode. */
 import { type CloneKind, cloneSpec } from '@retroboard/application'
 import { CLONE_KEY } from '~/utils/clone'
@@ -48,19 +49,18 @@ async function saveToLibrary() {
       >
         <Icon name="lucide:chevrons-up-down" class="ico" /><span>{{ t('toolbar.boards') }}</span>
       </button>
-      <button
+      <IconButton
+        size="sm"
         v-else
-        class="mini-btn boards-btn"
-        type="button"
+        class="boards-btn"
         aria-haspopup="true"
         :aria-expanded="open"
-        :aria-label="t('toolbar.boards')"
-        :title="t('toolbar.boards')"
+        :label="t('toolbar.boards')"
         data-testid="btn-boards"
         @click="toggle"
       >
         <Icon name="lucide:chevrons-up-down" />
-      </button>
+      </IconButton>
     </template>
     <template #default="{ close }">
       <span class="boards-head muted">{{ t('toolbar.boards') }}</span>
