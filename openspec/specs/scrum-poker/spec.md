@@ -122,11 +122,15 @@ Each seat SHALL show an avatar, the name on one line with an ellipsis, a card sl
 - **THEN** their avatar has a ring and a hidden word "you", and a moderator's seat has a crown icon named "Moderator"
 
 ### Requirement: A table on larger screens
-From 600 px wide the seats SHALL sit around an oval table, the person at the bottom centre and the others clockwise in join order, by CSS alone with the DOM kept in join order. For up to 20 seats none SHALL overlap another or leave the stage; where the browser cannot place by trigonometric functions the phone grid SHALL be used.
+On every screen the seats SHALL sit around a rectangular table with rounded corners, the person at the bottom centre and the others in join order, by CSS alone with the DOM kept in join order. From 600 px wide the seats SHALL use the four sides; under 600 px they SHALL use the two long sides of a portrait table and then its top edge. For up to 20 seats none SHALL overlap another or leave the stage, and on a phone the room SHALL still fit one viewport with the hand in the thumb zone.
 
 #### Scenario: Six voters on a tablet
 - **WHEN** six voters are seated on a 768x1024 screen
-- **THEN** their seats lie on an ellipse around the table, the person's seat is at the bottom centre, the round and the primary action are in the middle of the table and no seats overlap
+- **THEN** their seats lie on the sides of a rectangular table, the person's seat is at the bottom centre, the round and the primary action are in the middle of the table and no seats overlap
+
+#### Scenario: Six voters on a phone
+- **WHEN** six voters are seated on a 390x664 phone
+- **THEN** a portrait rectangular table is shown with seats on its left and right sides, the person's seat at the bottom, and the hand is inside the viewport without scrolling the page
 
 #### Scenario: Seat sizes by count
 - **WHEN** the room has up to 8, 9 to 14, or 15 to 20 seats
@@ -500,11 +504,19 @@ A person SHALL be able to turn the pictures off for themselves. The cards on the
 - **THEN** their cards show labels only, and another participant still sees the pictures
 
 ### Requirement: Seven deck families
-The room SHALL offer seven decks, each with its own look and its default special cards: Fibonacci with the Spiral look, modified Fibonacci with Cairn, T-shirt sizes with Tee, powers of two with Doubles, complexity (1 to 5) with Peaks, time (hours, days, weeks) with Hourglass, and confidence (1 to 5) with Focus. Every picture SHALL be generated from tokens and inline vector paths, with no image file, no remote asset and no hard-coded colour.
+The room SHALL offer eight decks, each with its own look and its default special cards: Fibonacci with the Spiral look, modified Fibonacci with Cairn, T-shirt sizes with Tee, powers of two with Doubles, linear (1 to 10) with Peaks, complexity (1 to 5) with Peaks, time (1h, 2h, 4h, 1d, 2d, 3d, 4d, 5d, 1w, 2w) with Hourglass, and confidence (1 to 5) with Focus. Every picture SHALL be generated from tokens and inline vector paths, with no image file, no remote asset and no hard-coded colour.
 
 #### Scenario: The presets
 - **WHEN** the gallery is opened
-- **THEN** it offers the seven decks in that order, Fibonacci chosen, each with its look, and the first card of the Fibonacci deck is 0 and the last is 89
+- **THEN** it offers the eight decks in that order, Fibonacci chosen, each with its look, and the first card of the Fibonacci deck is 0 and the last is 89
+
+#### Scenario: Linear
+- **WHEN** the moderator chooses the linear deck
+- **THEN** the hand shows 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10 followed by the special cards
+
+#### Scenario: Four and five days
+- **WHEN** the moderator chooses the time deck
+- **THEN** the hand shows 4d and 5d between 3d and 1w
 
 #### Scenario: Doubling is the picture
 - **WHEN** the Doubles card 16 and the card 8 are compared
@@ -976,3 +988,41 @@ In a poker room created with a `q` link, each sealed card SHALL be sealed to a h
 #### Scenario: Round key is per round
 - **WHEN** a round is revealed
 - **THEN** the published key opens the cards of that round and no other, and the cards were never readable before the reveal by anyone who holds only the link
+
+### Requirement: The room menu shares the board menu's items and icons
+The poker room's overflow menu SHALL show the items it shares with a board's overflow menu (share, language, light or dark, density, zoom, attention and notifications, shortcuts and help, export, leave) with the same icons, words and order, built from one shared definition, followed by the room's own items. A test SHALL fail when a shared item differs between the two menus.
+
+#### Scenario: Same icons
+- **WHEN** a person opens the overflow menu of a board and of a poker room
+- **THEN** each shared item has the same icon at its left, the same label and the same position in both
+
+#### Scenario: Room items
+- **WHEN** the moderator opens the room's menu
+- **THEN** the deck and theme items come after the shared items, each with an icon
+
+#### Scenario: A new board item
+- **WHEN** a developer adds an item to the board's shared menu
+- **THEN** it appears in the room menu too, or the parity test fails until it is marked board-only
+
+### Requirement: Points are shown in workdays from the team velocity
+A poker room SHALL hold a velocity in points per workday (0.1 to 50, one decimal) and an on/off switch, on by default at 1 point per workday and started from its team's value. While it is on and the deck is numeric, the results and the agreed estimate SHALL show the equivalent in workdays rounded to one decimal; a non-numeric deck SHALL NOT show it. Only the moderator SHALL change the velocity, and every participant SHALL see the same conversion.
+
+#### Scenario: Default
+- **WHEN** a new room with the Fibonacci deck reveals an agreed 5
+- **THEN** the result reads 5 points and about 5 workdays at 1 point per workday
+
+#### Scenario: A team velocity
+- **WHEN** the moderator sets 1.7 points per workday and the team agrees on 8
+- **THEN** every participant sees about 4.7 workdays next to the 8
+
+#### Scenario: Off
+- **WHEN** the moderator switches the velocity off
+- **THEN** no workday line is shown in the results or the estimate badge
+
+#### Scenario: T-shirt sizes
+- **WHEN** the deck is T-shirt sizes
+- **THEN** no workday line is shown and the velocity field says it applies to numeric decks only
+
+#### Scenario: Not the moderator
+- **WHEN** a participant without moderation rights sends a velocity change
+- **THEN** every replica ignores it
