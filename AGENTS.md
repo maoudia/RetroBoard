@@ -74,7 +74,7 @@ Starts at `triage`.
 ```bash
 pnpm install
 pnpm format        # Prettier, 120 columns (`pnpm format:check` is part of verify); a formatting-only commit goes in .git-blame-ignore-revs
-pnpm verify        # format check + lint + typecheck + arch + duplication (jscpd) + knip + adr + wip ceiling + factory sync + unit + openspec validate --all --strict
+pnpm verify        # format check + lint + typecheck + arch + duplication (jscpd) + knip + adr + wip ceiling + factory:check + quarantine + docs:check + launch:media:check + unit + openspec validate --all --strict
 pnpm factory:sync  # regenerate .claude/agents, .opencode/agents, factory skills and the AGENTS.md factory block from factory/
 pnpm generate      # static site + CSP hashes
 pnpm dev:worker    # http://localhost:8787 (site + relay)
