@@ -4,21 +4,28 @@ name: Agent auto-merge
 # The bot (not the maintainer's account) enables auto-merge, so the merge is recorded as the bot's: a Claude commit never
 # carries the maintainer's identity. Pull requests with any other author (the maintainer, a contributor) are left to a human.
 # Rebase merge keeps the commits and their authors as they are (a squash commit would be authored by the merging account).
+# Runs when Checks has finished green on a pull request (workflow_run): the repository policy no longer starts
+# pull_request_target workflows. The definition of this workflow comes from the default branch, so a pull request cannot
+# change the rule it is judged by; the pull request is only read through the API, never checked out or run.
 on:
-  # zizmor: pull_request_target is needed for a write token; nothing of the pull request is checked out or run.
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, reopened, synchronize, ready_for_review]
+  # zizmor: workflow_run runs the default branch with a write token; the PR number comes from the payload, nothing of the PR is run.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Checks]
+    types: [completed]
 
 permissions: {}
 
 concurrency:
-  group: agent-automerge-${{ github.event.pull_request.number }}
+  group: agent-automerge-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
   cancel-in-progress: true
 
 jobs:
   automerge:
     name: Enable auto-merge
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot'
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.pull_requests[0].number != null
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -29,9 +36,13 @@ jobs:
       - name: Enable auto-merge when every commit is Claude's
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+          # Same conditions as before, read from the API: a draft, a bot author or a head that moved since Checks ran is left alone.
+          read -r kind draft head < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '[.user.type, .draft, .head.sha] | @tsv')
+          if [ "$kind" = Bot ] || [ "$draft" = true ] || [ "$head" != "$SHA" ]; then echo "::notice::not for this run (bot author, draft or newer commit)"; exit 0; fi
           others=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate --jq '[.[] | select(.commit.author.email != "noreply@anthropic.com")] | length')
           if [ "$others" != "0" ]; then echo "::notice::$others commit(s) are not authored by Claude: a human merges this pull request"; exit 0; fi
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --rebase
