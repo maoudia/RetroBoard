@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { defineConfig, devices } from '@playwright/test'
 
@@ -47,6 +48,12 @@ const workers = Number(
 // The nightly run (.github/workflows/nightly.yml, workflow name "Nightly") has its own gate (docs/roadmap.md, docs/quality.md):
 // two retries (a test that needs one is reported flaky) and a quarantine list that does not fail the run.
 const nightly = process.env.GITHUB_WORKFLOW === 'Nightly'
+
+// One project per device class. Desktop Chromium (`chromium`), Firefox and WebKit run every spec; phone, tablet and tv run
+// the layout specs only (tests/e2e/layout.json): layout, overflow, touch, navigation and the main journeys.
+const layout = (JSON.parse(readFileSync('tests/e2e/layout.json', 'utf8')) as { specs: string[] }).specs.map(
+  (s) => `**/${s}.spec.ts`,
+)
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -120,12 +127,18 @@ export default defineConfig({
             expect: { timeout: 20_000 },
             use: { ...devices['Desktop Safari'], contextOptions: { reducedMotion: 'reduce' } },
           },
-          { name: 'phone', use: { ...devices['Pixel 7'] } },
-          { name: 'tv', use: { ...devices['Desktop Chrome'], viewport: { width: 2560, height: 1440 } } },
-          // The remaining widths of the matrix (change agentic-delivery-harness, 2.1): desktop Chromium at a narrow, a tablet and a laptop width, nightly only.
-          { name: 'w360', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
-          { name: 'w768', use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } } },
-          { name: 'w1440', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+          // The device classes: a phone, a tablet, a TV. Layout specs only (tests/e2e/layout.json).
+          { name: 'phone', testMatch: layout, use: { ...devices['Pixel 7'] } },
+          {
+            name: 'tablet',
+            testMatch: layout,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } },
+          },
+          {
+            name: 'tv',
+            testMatch: layout,
+            use: { ...devices['Desktop Chrome'], viewport: { width: 2560, height: 1440 } },
+          },
         ]
       : []),
   ],

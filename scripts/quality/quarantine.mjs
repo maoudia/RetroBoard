@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { verdict } from './wip-check.mjs'
 
 /** Projects of playwright.config.ts that run in the nightly (webkit reports but never gates). */
-export const PROJECTS = ['chromium', 'firefox', 'phone', 'tv', 'w360', 'w768', 'w1440', 'webkit']
+export const PROJECTS = ['chromium', 'firefox', 'phone', 'tablet', 'tv', 'webkit']
 
 /** True when a failure of `file` (a path) in `project` is quarantined. `projects: ["*"]` stands for every project. */
 export function isQuarantined(entries, file, project) {

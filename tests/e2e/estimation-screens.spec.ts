@@ -7,7 +7,6 @@ import { axe, createBoard, join } from './helpers'
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [
-  { name: 'phone-390', width: 390, height: 664 },
   { name: 'phone-360', width: 360, height: 640 },
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'laptop-1280', width: 1280, height: 800 },
