@@ -22,9 +22,9 @@ workerDefaults:
     # Empty: the harness default model.
     model: ""
     auth:
-      source: secret
-      secretName: CLAUDE_CODE_OAUTH_TOKEN
-  runner: linux-node
+      # The local Claude Code login of the Mac: no secret, nothing to store.
+      source: environment
+  runner: mac-local
 
 scorerDefaults:
   runner: linux-node

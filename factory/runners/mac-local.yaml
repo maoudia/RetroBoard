@@ -1,0 +1,4 @@
+description: The maintainer's Mac (Apple silicon), driven by scripts/factory/local-runner.mjs (pnpm factory:local). Not a sandbox; uses the installed Node, pnpm and Claude Code login.
+platform:
+  os: macos
+  arch: aarch64
