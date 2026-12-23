@@ -16,22 +16,14 @@ const host = ref<HTMLElement | null>(null)
 const said = ref('')
 
 /** The nearest ancestor that scrolls (the dialog body, else the page). */
-function scroller(el: HTMLElement | null): Element {
-  for (let p = el?.parentElement; p; p = p.parentElement)
+function scroller(el: HTMLElement): Element {
+  for (let p = el.parentElement; p; p = p.parentElement)
     if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p
   return document.documentElement
 }
 
-async function toggle() {
-  const on = !advanced.value
-  // Keep the button where it is on screen while groups appear above it: browsers differ on native scroll anchoring.
-  const top = host.value?.getBoundingClientRect().top ?? 0
-  settings.patch({ uiMode: on ? 'advanced' : 'simple' })
-  said.value = on ? t('mode.escape.added', { n: added.value }) : t('mode.escape.removed')
-  await nextTick()
-  if (host.value) scroller(host.value).scrollTop += host.value.getBoundingClientRect().top - top
-  if (!on) return
-  // First group that appeared: its heading takes focus (or the first control of an added row), without scrolling the dialog.
+/** First group that appeared: its heading takes focus (or the first control of an added row), without scrolling the dialog. */
+function focusFirstAdded() {
   const first = host.value?.closest('.dlg-body, main, body')?.querySelector<HTMLElement>('[data-advanced]')
   const target =
     first?.querySelector<HTMLElement>('h3') ?? first?.querySelector<HTMLElement>('input, button, select') ?? first
@@ -39,6 +31,19 @@ async function toggle() {
     if (!target.matches('input, button, select, a[href]')) target.setAttribute('tabindex', '-1')
     target.focus({ preventScroll: true })
   }
+}
+
+async function toggle() {
+  const on = !advanced.value
+  // Keep the button where it is on screen while groups appear above it: browsers differ on native scroll anchoring.
+  const el = host.value!
+  const top = el.getBoundingClientRect().top
+  settings.patch({ uiMode: on ? 'advanced' : 'simple' })
+  said.value = on ? t('mode.escape.added', { n: added.value }) : t('mode.escape.removed')
+  await nextTick()
+  scroller(el).scrollTop += el.getBoundingClientRect().top - top
+  if (!on) return
+  focusFirstAdded()
 }
 </script>
 
