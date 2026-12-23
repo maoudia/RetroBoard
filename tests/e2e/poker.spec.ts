@@ -1295,13 +1295,11 @@ const playRound = async (mod: Page, others: readonly Page[], cards: readonly str
 }
 /** Filled buttons that a person can see: a voter has none, the moderator at most one. */
 const filled = (page: Page) => page.locator('button.btn-primary:visible, a.btn-primary:visible').count()
-/** Starts recording the flips of the table: every transition on a card of a seat, with its timing, and when one was last running. */
+/** Starts recording the flips of the table: every transition on a card of a seat, and when one was last running. */
 const recordFlips = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as {
-      __flips: { seen: { duration: number; delay: number; start: number }[]; first: number; lastRunning: number }
-    }
-    w.__flips = { seen: [], first: 0, lastRunning: 0 }
+    const w = window as unknown as { __flips: { anims: Animation[]; lastRunning: number } }
+    w.__flips = { anims: [], lastRunning: 0 }
     const known = new WeakSet<Animation>()
     const loop = (now: number) => {
       for (const a of document.getAnimations()) {
@@ -1309,9 +1307,7 @@ const recordFlips = (page: Page) =>
         if (!(target instanceof HTMLElement) || !target.classList.contains('flip')) continue
         if (!known.has(a)) {
           known.add(a)
-          const t = a.effect!.getTiming()
-          w.__flips.seen.push({ duration: Number(t.duration), delay: Number(t.delay), start: Number(a.startTime) })
-          if (!w.__flips.first) w.__flips.first = now
+          w.__flips.anims.push(a)
         }
         if (a.playState === 'running' || a.playState === 'pending') w.__flips.lastRunning = now
       }
@@ -1319,15 +1315,16 @@ const recordFlips = (page: Page) =>
     }
     requestAnimationFrame(loop)
   })
+/** The flips seen so far; `start` is read now, when every one has left `pending` (its start time is null before that). */
 const flips = (page: Page) =>
-  page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          __flips: { seen: { duration: number; delay: number; start: number }[]; first: number; lastRunning: number }
-        }
-      ).__flips,
-  )
+  page.evaluate(() => {
+    const f = (window as unknown as { __flips: { anims: Animation[]; lastRunning: number } }).__flips
+    const seen = f.anims.map((a) => {
+      const t = a.effect!.getTiming()
+      return { duration: Number(t.duration), delay: Number(t.delay), start: Number(a.startTime) }
+    })
+    return { seen, lastRunning: f.lastRunning }
+  })
 
 test('the reveal flips every card in 280 ms, all within 60 ms of each other, none running at 400 ms, and none at all under reduced motion', async ({
   browser,
@@ -1381,8 +1378,8 @@ test('the reveal flips every card in 280 ms, all within 60 ms of each other, non
     Math.max(...run.seen.map((f) => f.start + f.delay + f.duration)) - Math.min(...starts),
     'every flip is over 400 ms after the reveal',
   ).toBeLessThan(400)
-  // Observed by a sampler on the page's frames: a loaded CI runner delays a frame by tens of ms, so only this sampled bound has slack (the exact bounds above are the contract).
-  expect(run.lastRunning - run.first, 'none is running 500 ms after the first').toBeLessThan(500)
+  // Observed by a sampler on the page's frames, on the animations' own clock: the last frame that saw one running is measured from the earliest start the animations report, not from the frame that first noticed them (a loaded runner stalls the page between frames, and measuring from that frame turned a stall into a late flip).
+  expect(run.lastRunning - Math.min(...starts), 'none is running 500 ms after the first').toBeLessThan(500)
 
   // Reduced motion, from the system: a new round, the same reveal, no transition at all and the faces are there at once.
   await page.getByTestId('poker-next').click()
