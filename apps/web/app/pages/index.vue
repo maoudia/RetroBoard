@@ -80,7 +80,7 @@ const tab = ref<'pro' | 'fun'>('pro')
 const themes = computed(() => THEMES.filter((t) => t.group === tab.value))
 const scrolled = ref(false)
 /** The brand page: Studio in the visitor's light or dark, whatever board theme is set (change landing-redesign). */
-if (import.meta.client) useLandingTheme()
+onMounted(useLandingTheme)
 
 /** Join by pasting the board link (change join-by-link): only the part after the # is used, and it never leaves the browser. */
 const joinText = ref('')

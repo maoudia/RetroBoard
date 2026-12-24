@@ -56,6 +56,7 @@ const globals: Record<string, unknown> = {
   useRoute: () => state.route,
   useRecentsStore: () => state.recents,
   useSetupAgentTools: vi.fn(),
+  useLandingTheme: vi.fn(),
   useJoinByCode: () => state.byCode,
   useIdentityStore: () => state.identity,
   cursorsEnabled: () => state.cursors,
@@ -80,6 +81,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('landing head', () => {
+  it('puts the brand theme on once mounted', async () => {
+    await mountPage()
+    expect(globals.useLandingTheme).toHaveBeenCalledOnce()
+  })
+
   it('sets the title and the share text from the dictionary', async () => {
     await mountPage()
     const head = vi.mocked(globals.useHead as (h: unknown) => void).mock.calls[0]?.[0] as { title: { value: string } }

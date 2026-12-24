@@ -21,6 +21,7 @@ const globals: Record<string, unknown> = {
   useRoute: () => reactive({ hash: '' }),
   useRecentsStore: () => reactive({ items: [] }),
   useSetupAgentTools: vi.fn(),
+  useLandingTheme: vi.fn(),
   useJoinByCode: () => ({ state: ref('idle'), number: ref(''), join: vi.fn(), cancel: vi.fn() }),
   useIdentityStore: () => ({ name: '', load: vi.fn() }),
   cursorsEnabled: () => true,
