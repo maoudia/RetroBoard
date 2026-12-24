@@ -73,7 +73,7 @@ test('the start page is one decision: deck chips fill the round chips, a deck of
   await noViolation(page, 'start')
 })
 
-test('the start page: the button is 48 px and fixed at the foot of a phone, 56 px in the flow from 600 px; one press makes the room with the Fibonacci deck', async ({
+test('the start page: the button is 48 px and fixed at the foot of a phone, 56 px and still in view from 600 px; one press makes the room with the Fibonacci deck', async ({
   browser,
   browserName,
 }) => {
@@ -109,11 +109,12 @@ test('the start page: the button is 48 px and fixed at the foot of a phone, 56 p
   await desk.goto('/new?kind=poker')
   const flow = (await desk.getByTestId('poker-start-action').boundingBox())!
   expect(flow.height).toBeGreaterThanOrEqual(56)
-  // In the flow, in a 36 rem column: its box is not the sticky foot of a phone.
+  // Still in a 36 rem column, and in view without scrolling (change create-actions-visible): the foot is sticky at every width.
   expect(flow.width).toBeLessThanOrEqual(36 * 16)
+  expect(flow.y + flow.height).toBeLessThanOrEqual(800)
   expect(
     await desk.getByTestId('poker-start-action').evaluate((el) => getComputedStyle(el.parentElement!).position),
-  ).toBe('static')
+  ).toBe('sticky')
   await wide.close()
 })
 
