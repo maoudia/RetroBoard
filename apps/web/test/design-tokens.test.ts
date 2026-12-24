@@ -190,7 +190,9 @@ describe('a labelled button is not an icon-only button (change history-panel-pho
 describe('adoption of the shared components and tokens only grows', () => {
   const rel = (f: string) => f.replace(`${root}/`, '')
   const style = (s: string) => (s.includes('</') ? (s.match(/<style[\s\S]*?<\/style>/g) ?? []).join('\n') : s)
-  const template = (s: string) => s.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '')
+  // The markup of a component is what sits between its first <template> and its last </template>.
+  const template = (s: string) =>
+    s.slice(Math.max(s.indexOf('<template>'), 0), Math.max(s.lastIndexOf('</template>'), 0))
   const PIXELS = new Set([600, 1024, 1600, 2400])
   const MEASURES: Record<string, (f: string, s: string) => number> = {
     // Raw controls outside packages/ui: a hand-written <button>, <select> or checkbox (use Button, IconButton, Select, Toggle, CheckPill).
