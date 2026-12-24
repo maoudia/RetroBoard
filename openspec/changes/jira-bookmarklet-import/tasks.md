@@ -8,6 +8,8 @@
 
 - [ ] 2.1 Define `retroboard-jira/1` (schema, bounds) and its pure parser next to the Jira paste and CSV parsers, wired into the paste import preview; verify unit tests for valid, hostile, oversized and unknown-version payloads
 
+- [ ] 2.2 Payload and bookmarklet errors (unknown version, malformed, oversized) reuse the reason codes and sentences of `poker-input-and-wording-clarity` (task 1.1 and 1.2); verify the unit tests assert the same codes. Start after that group is merged
+
 ## 3. Bookmarklet
 
 - [ ] 3.1 Write `scripts/jira-bookmarklet/` (view detection, same-origin search on Cloud and Data Center, ADF to text, clipboard, toast) and the build step that emits the `javascript:` URL; verify unit tests on recorded Jira responses (fixtures, no live call)

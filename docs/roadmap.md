@@ -121,6 +121,16 @@ Licensing, offers, sponsors, marketplace, services, premium themes. Gate: first 
 * `jira-estimation-import` ([proposal](../openspec/changes/archive/2026-12-11-jira-estimation-import/proposal.md)): Jira stories in by paste and CSV, estimates back, after `scrum-poker`
 * `open-source-business` ([proposal](../openspec/changes/open-source-business/proposal.md)): shelved on 2026-11-19, see ADR-0040 (no CLA, sponsorware, offers or prices)
 
+## Estimation production readiness (review of 2026-12-24)
+
+The poker room (still Beta, ADR-0044) and the estimation phase of a board were played end to end on a real relay (report in the agent task data, summarised in each proposal). The core holds: sealed votes, 20 voters, reloads, relay restart. Four changes close the gap, ranked, with the owner's open decisions listed in the review report:
+
+* P0 `poker-long-session-limits` ([proposal](../openspec/changes/poker-long-session-limits/proposal.md)): the round and story limits are said and have a way out.
+* P0 `poker-moderator-continuity` ([proposal](../openspec/changes/poker-moderator-continuity/proposal.md)): an absent moderator or facilitator is said and a co-moderator can continue; a device that cannot store the room says so.
+* P0 (last) `estimation-production-gate` ([proposal](../openspec/changes/estimation-production-gate/proposal.md)): written exit criteria, `pnpm estimation:check`, the 20-person soak and sealed-vote tests, then the Beta mark comes off.
+* P1 `poker-input-and-wording-clarity` ([proposal](../openspec/changes/poker-input-and-wording-clarity/proposal.md)): every bad import input gets a sentence, the room says "room", joins are calm.
+* P2 `jira-bookmarklet-import` ([proposal](../openspec/changes/jira-bookmarklet-import/proposal.md)): one-click capture from Jira, after the error vocabulary above.
+
 ## R5 Agents (target 2027-05-02)
 
 MCP server, agent sessions, local AI companion. Gate: an agent runs a retro end to end.
