@@ -82,7 +82,7 @@ test('the vote bar controls share one height and the bar stays on one or two row
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice', oneFacilitator: true })
   const heights = await page
     .getByTestId('votebar')
-    .locator('.state, .right .btn')
+    .locator('.state, .right .btn, .right .ui-ibtn')
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
   expect(heights.length).toBeGreaterThanOrEqual(2)
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(2)
