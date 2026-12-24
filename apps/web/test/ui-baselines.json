@@ -29,7 +29,7 @@
     "components/DndIndicator.vue": 1,
     "components/EncryptionBadge.vue": 1,
     "components/estimation/Exits.vue": 7,
-    "components/estimation/Phase.vue": 5,
+    "components/estimation/Phase.vue": 4,
     "components/estimation/Queue.vue": 2,
     "components/estimation/QueueRow.vue": 5,
     "components/estimation/Starter.vue": 1,
@@ -136,14 +136,14 @@
     "error.vue": 3,
     "pages/boards.vue": 4,
     "pages/index.vue": 7,
-    "pages/new.vue": 6,
+    "pages/new.vue": 7,
     "pages/poker/index.vue": 1,
     "pages/poker/room.vue": 6
   },
   "zIndex": {
     "components/BoardSetupForm.vue": 1,
     "pages/index.vue": 2,
-    "pages/new.vue": 2
+    "pages/new.vue": 3
   },
   "breakpoints": {
     "components/BoardSetupForm.vue": 1,
@@ -171,7 +171,7 @@
     "components/PhasePlan.vue": 2,
     "components/poker/DeckOptions.vue": 2,
     "components/poker/DeckTile.vue": 2,
-    "components/poker/PokerMore.vue": 4,
+    "components/poker/PokerMore.vue": 5,
     "components/PrivateSection.vue": 3,
     "components/ProfileDialog.vue": 3,
     "components/RankingDialog.vue": 1,
@@ -182,7 +182,8 @@
     "components/TeamSwitcher.vue": 2,
     "components/ThemePicker.vue": 2,
     "components/VoteBar.vue": 1,
-    "pages/index.vue": 2
+    "pages/index.vue": 2,
+    "pages/new.vue": 1
   },
   "adopted": {
     "Badge": 0,
