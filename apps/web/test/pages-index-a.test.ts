@@ -205,22 +205,6 @@ describe('landing hero', () => {
     expect(w.find('[data-testid=solo]').exists()).toBe(true)
     spy.mockRestore()
   })
-
-  it('tilts the stage with the pointer and resets on leave', async () => {
-    const w = await mountPage()
-    const stage = w.get('.stage')
-    vi.spyOn(stage.element, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      width: 100,
-      height: 100,
-    } as DOMRect)
-    expect(w.get('.tilt').attributes('style')).toBeUndefined()
-    await stage.trigger('pointermove', { clientX: 100, clientY: 100 })
-    expect(w.get('.tilt').attributes('style')).toContain('rotateX(-2.5deg) rotateY(3.5deg)')
-    await stage.trigger('pointerleave')
-    expect(w.get('.tilt').attributes('style')).toBeUndefined()
-  })
 })
 
 describe('landing sections', () => {

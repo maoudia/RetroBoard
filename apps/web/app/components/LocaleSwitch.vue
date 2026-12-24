@@ -36,11 +36,12 @@ function pick(id: 'fr' | 'en') {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .loc button {
+  min-block-size: var(--tap-min, 24px);
   padding: 0.22rem 0.6rem;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--loc-ink, #48484c);
+  color: var(--loc-ink, var(--muted));
   font: inherit;
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -51,11 +52,11 @@ function pick(id: 'fr' | 'en') {
     color 0.2s;
 }
 .loc button:hover {
-  color: var(--loc-ink-on, #1d1d1f);
+  color: var(--loc-ink-on, var(--text));
 }
 .loc button.on {
-  background: var(--loc-on, #fff);
-  color: var(--loc-ink-on, #1d1d1f);
+  background: var(--loc-on, var(--surface));
+  color: var(--loc-ink-on, var(--text));
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
 }
 </style>

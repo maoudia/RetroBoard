@@ -78,7 +78,7 @@ Type roles: body `--fs-md`; secondary text and hints `--fs-sm` in `--muted`; bad
 
 ## 6. Status and next steps
 
-The token layer and the guard exist. The component primitives (Button, Segmented, Menu as Vue components in `packages/ui`) and the choice of a base library are tracked in the `design-system-components` change (spike and ADR first). Marketing pages (`pages/index.vue`, `components/Landing*`) keep their own look and are exempt from the radius rule.
+The token layer and the guard exist. The component primitives (Button, Segmented, Menu as Vue components in `packages/ui`) and the choice of a base library are tracked in the `design-system-components` change (spike and ADR first). The landing (`pages/index.vue`, `components/Landing*`) follows the same rules as the product (change landing-redesign): no hex colour, radii and sizes from the tokens, light and dark from the theme. It pins the Studio theme (the brand charter) in the visitor's variant, so a board theme never restyles it; its first paint uses the Studio values in `rgb()` until the theme is written on `<html>`.
 
 ## Switches, state icons and in-place controls (feedback-wave-4)
 

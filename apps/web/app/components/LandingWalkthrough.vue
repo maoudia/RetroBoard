@@ -161,17 +161,17 @@ onBeforeUnmount(stop)
 
 <style scoped>
 .wt {
-  --ink: #1d1d1f;
-  --blue: #0071e3;
+  --ink: var(--text);
+  --blue: var(--accent);
   width: min(760px, 100%);
   margin: 2.5rem auto 0;
   text-align: left;
 }
 .screen {
   padding: var(--sp-4);
-  border: 1px solid #e5e5ea;
+  border: 1px solid var(--border);
   border-radius: var(--r-card);
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.25);
 }
 .scene {
@@ -188,8 +188,8 @@ onBeforeUnmount(stop)
   min-height: 250px;
   overflow: hidden;
   border-radius: var(--r-sm);
-  background: #fbfbfd;
-  border: 1px solid #ececf0;
+  background: var(--bg);
+  border: 1px solid var(--border);
   color: var(--ink);
   font-size: var(--fs-xs);
 }
@@ -206,7 +206,7 @@ figcaption {
   padding: 0.4rem 1rem;
   border-radius: 999px;
   background: var(--blue);
-  color: #fff;
+  color: var(--accent-ink);
   font-size: var(--fs-xs);
   font-weight: 700;
 }
@@ -214,8 +214,8 @@ figcaption {
   display: block;
   padding: 0.5rem 0.6rem;
   border-radius: var(--r-xs);
-  background: #fde68a;
-  color: var(--ink);
+  background: var(--note-0);
+  color: var(--note-ink);
   font-style: normal;
   font-weight: 500;
   box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.3);
@@ -228,8 +228,8 @@ figcaption {
   width: min(300px, 90%);
   padding: var(--sp-4);
   border-radius: var(--r-card);
-  background: #fff;
-  border: 1px solid #ececf0;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .chips,
 .swatches {
@@ -240,27 +240,27 @@ figcaption {
 .chips i {
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--border);
   font-style: normal;
   font-weight: 600;
 }
 .chips i.pick {
   border-color: var(--blue);
-  background: #e8f1ff;
-  color: #0058b9;
+  background: var(--accent-soft);
+  color: var(--text);
 }
 .swatches i {
   width: 28px;
   height: 20px;
   border-radius: var(--r-xs);
-  background: #fde68a;
+  background: var(--note-0);
   border: 2px solid transparent;
 }
 .swatches i:nth-child(2) {
-  background: #bbf7d0;
+  background: var(--note-3);
 }
 .swatches i:nth-child(3) {
-  background: #fbcfe8;
+  background: var(--note-2);
 }
 .swatches i.pick {
   border-color: var(--ink);
@@ -274,8 +274,8 @@ figcaption {
 .link {
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
-  background: #fff;
-  border: 1px solid #d2d2d7;
+  background: var(--surface);
+  border: 1px solid var(--border);
   font-weight: 600;
 }
 .qr {
@@ -285,8 +285,8 @@ figcaption {
   width: 90px;
   height: 90px;
   padding: 6px;
-  background: #fff;
-  border: 1px solid #d2d2d7;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--r-xs);
 }
 .qr i {
@@ -304,7 +304,7 @@ figcaption {
   width: 30px;
   height: 30px;
   margin-left: -6px;
-  border: 2px solid #fbfbfd;
+  border: 2px solid var(--bg);
   border-radius: 50%;
   background: hsl(var(--h, 210) 75% 78%);
   color: var(--ink);
@@ -331,21 +331,21 @@ figcaption {
   min-height: 130px;
   padding: var(--sp-2);
   border-radius: var(--r-sm);
-  background: #fff;
-  border: 1px solid #ececf0;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .col.c2 .draft,
 .col.c2 .note {
-  background-color: #fbcfe8;
+  background-color: var(--note-2);
 }
 .col.c3 .draft,
 .col.c3 .note {
-  background-color: #bbf7d0;
+  background-color: var(--note-3);
 }
 .draft {
   height: 34px;
   border-radius: var(--r-xs);
-  border: 2px dashed #86868b;
+  border: 2px dashed var(--muted);
 }
 .col .note {
   height: 34px;
@@ -369,7 +369,7 @@ figcaption {
   padding: 0.2rem 0.7rem;
   border-radius: 999px;
   background: var(--ink);
-  color: #fff;
+  color: var(--accent-ink);
   font-weight: 700;
 }
 .grp .note {
@@ -383,7 +383,7 @@ figcaption {
 .grp .b {
   left: 22px;
   top: 62px;
-  background: #fbcfe8;
+  background: var(--note-2);
 }
 
 .vote {
@@ -399,7 +399,7 @@ figcaption {
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  background: conic-gradient(var(--blue) 0 55%, #e5e5ea 55% 100%);
+  background: conic-gradient(var(--blue) 0 55%, var(--border) 55% 100%);
 }
 .ring em {
   display: grid;
@@ -407,7 +407,7 @@ figcaption {
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  background: #fbfbfd;
+  background: var(--bg);
   font-style: normal;
   font-weight: 700;
 }
@@ -421,19 +421,19 @@ figcaption {
   align-items: center;
   padding: 0.4rem 0.6rem;
   border-radius: var(--r-xs);
-  background: #fde68a;
+  background: var(--note-0);
 }
 .g2 {
-  background: #fbcfe8;
+  background: var(--note-2);
 }
 .g3 {
-  background: #bbf7d0;
+  background: var(--note-3);
 }
 .g b {
   padding: 0 0.5rem;
   border-radius: 999px;
   background: var(--ink);
-  color: #fff;
+  color: var(--accent-ink);
 }
 .dots {
   grid-column: 1 / -1;
@@ -460,7 +460,7 @@ figcaption {
   width: 80px;
   padding-top: var(--sp-2);
   border-radius: var(--r-xs) var(--r-xs) 0 0;
-  background: #fde68a;
+  background: var(--note-0);
   transform-origin: bottom;
 }
 .p b {
@@ -471,11 +471,11 @@ figcaption {
 }
 .p2 {
   height: 120px;
-  background: #e5e5ea;
+  background: var(--border);
 }
 .p3 {
   height: 85px;
-  background: #fdba74;
+  background: var(--note-5);
 }
 
 .act {
@@ -489,12 +489,12 @@ figcaption {
   min-width: 220px;
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-sm);
-  background: #fff;
-  border: 1px solid #ececf0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-left: 4px solid var(--blue);
 }
 .item em {
-  color: #6e6e73;
+  color: var(--muted);
   font-style: normal;
 }
 
@@ -510,15 +510,15 @@ figcaption {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-size: var(--fs-lg);
   cursor: pointer;
 }
 .pp:hover {
-  background: #f5f5f7;
+  background: var(--surface2);
 }
 .pp:focus-visible,
 .pip:focus-visible {
@@ -544,7 +544,7 @@ figcaption {
   position: absolute;
   inset: 7px;
   border-radius: 50%;
-  background: #aeaeb2;
+  background: var(--muted);
 }
 .pip.cur::before {
   background: var(--blue);

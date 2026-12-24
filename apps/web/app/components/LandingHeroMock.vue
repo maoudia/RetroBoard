@@ -1,100 +1,142 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 const { t } = useT()
 /**
- * Looping product demo built with CSS only: notes drop in, votes tick, cursors wander. Colours and timings live in
- * the stylesheet (the landing is prerendered under a strict CSP: no style attribute in the markup).
+ * The hero of the landing (change landing-redesign): the real board drawn from the product's own tokens (sticky notes,
+ * surfaces, accent), and one control that shows the same board as the relay carries it, in ciphertext. The picture is
+ * CSS only (the landing is prerendered under a strict CSP: no style attribute) and decorative: the control and its
+ * caption carry the meaning. The motion is the explanation: notes land, cursors drift, text becomes ciphertext.
  */
 const cols = [
-  { title: 'Start', notes: ['landing.mock.n1', 'landing.mock.n2'] as const },
-  { title: 'Stop', notes: ['landing.mock.n3', 'landing.mock.n4', 'landing.mock.n5'] as const },
-  { title: 'Continue', notes: ['landing.mock.n6', 'landing.mock.n7'] as const },
+  { title: 'Start', tone: 0, notes: ['landing.mock.n1', 'landing.mock.n2'] as const },
+  { title: 'Stop', tone: 2, notes: ['landing.mock.n3', 'landing.mock.n4'] as const },
+  { title: 'Continue', tone: 3, notes: ['landing.mock.n6'] as const },
 ]
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+/** Same length as the text, deterministic: the server render and the hydrated page agree. */
+function cipher(text: string, seed: number): string {
+  let s = seed * 9301 + text.length * 49297 + 1
+  return Array.from(text, (c) => {
+    s = (s * 9301 + 49297) % 233280
+    return c === ' ' ? ' ' : ALPHABET[s % ALPHABET.length]
+  }).join('')
+}
 let n = 0
-const rows = cols.map((c) => ({ ...c, items: c.notes.map((key) => ({ key, n: n++ })) }))
+const rows = cols.map((c) => ({
+  ...c,
+  items: c.notes.map((key) => {
+    const k = n++
+    return { key, n: k, secret: (txt: string) => cipher(txt, k) }
+  }),
+}))
+
+const peek = ref(false)
+function set(next: boolean) {
+  peek.value = next
+}
 </script>
 
 <template>
-  <div class="win" aria-hidden="true">
-    <div class="chrome">
-      <span class="dots"><i /><i /><i /></span>
-      <span class="url">retroboard</span>
-      <span class="who"><b>A</b><b>B</b><b>C</b></span>
+  <figure class="mock" :data-peek="peek" data-testid="hero-board">
+    <div class="win" aria-hidden="true">
+      <div class="bar">
+        <strong class="title">
+          <span class="plain">{{ t('landing.mock.sprint') }}</span>
+          <span class="secret mono">{{ cipher(t('landing.mock.sprint'), 7) }}</span>
+        </strong>
+        <span class="timer"><i class="ring" />04:12</span>
+        <span class="who"><b>A</b><b>B</b><b>C</b></span>
+      </div>
+      <div class="board">
+        <section v-for="c in rows" :key="c.title" class="col" :class="`t${c.tone}`">
+          <span class="h">{{ c.title }}</span>
+          <article v-for="(it, i) in c.items" :key="it.key" class="note" :data-n="it.n">
+            <span class="txt">
+              <span class="plain">{{ t(it.key) }}</span>
+              <span class="secret mono">{{ it.secret(t(it.key)) }}</span>
+            </span>
+            <span v-if="i === 0" class="vote"><Icon name="lucide:thumbs-up" />1</span>
+          </article>
+        </section>
+      </div>
+      <template v-if="cursorsEnabled()">
+        <span v-for="c in ['a', 'b']" :key="c" class="cursor" :class="c"
+          ><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1l11 6-5 1.5L6 14z" /></svg
+          ><em>{{ c === 'a' ? 'Alice' : 'Bob' }}</em></span
+        >
+      </template>
     </div>
-    <div class="bar">
-      <strong>{{ t('landing.mock.sprint') }}</strong>
-      <span class="timer"><i class="ring" />04:12</span>
-      <span class="pill">{{ t('landing.mock.votes') }}</span>
-    </div>
-    <div class="board">
-      <section v-for="c in rows" :key="c.title" class="col">
-        <h4><i />{{ c.title }}</h4>
-        <article v-for="(it, i) in c.items" :key="it.key" class="note" :data-n="it.n">
-          {{ t(it.key) }}
-          <span v-if="i === 0" class="vote">+1</span>
-        </article>
-      </section>
-    </div>
-    <span v-if="cursorsEnabled()" class="cursor a"
-      ><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1l11 6-5 1.5L6 14z" fill="#0071e3" /></svg
-      ><em>Alice</em></span
-    >
-    <span v-if="cursorsEnabled()" class="cursor b"
-      ><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1l11 6-5 1.5L6 14z" fill="#1b7f3b" /></svg
-      ><em>Bob</em></span
-    >
-  </div>
+    <figcaption class="cap">
+      <span class="view" role="group" :aria-label="t('landing.peek.label')">
+        <Button
+          :variant="peek ? 'secondary' : 'primary'"
+          :aria-pressed="!peek"
+          data-testid="peek-team"
+          @click="set(false)"
+        >
+          <Icon name="lucide:users" /> {{ t('landing.peek.team') }}
+        </Button>
+        <Button
+          :variant="peek ? 'primary' : 'secondary'"
+          :aria-pressed="peek"
+          data-testid="peek-server"
+          @click="set(true)"
+        >
+          <Icon name="lucide:server" /> {{ t('landing.peek.server') }}
+        </Button>
+      </span>
+      <span class="hint">{{ t('landing.peek.hint') }}</span>
+    </figcaption>
+  </figure>
 </template>
 
 <style scoped>
+.mock {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  min-width: 0;
+}
 .win {
   position: relative;
-  width: 100%;
-  background: #fff;
-  border: 1px solid #e5e5ea;
-  border-radius: 22px;
-  box-shadow:
-    0 40px 80px -30px rgb(0 0 0 / 0.28),
-    0 8px 24px rgb(0 0 0 / 0.06);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
   overflow: hidden;
   text-align: left;
+  color: var(--text);
 }
-.chrome {
+.bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: #f5f5f7;
-  border-bottom: 1px solid #e5e5ea;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
-.dots {
-  display: flex;
-  gap: 7px;
-}
-.dots i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #d1d1d6;
-}
-.dots i:nth-child(1) {
-  background: #ff5f57;
-}
-.dots i:nth-child(2) {
-  background: #febc2e;
-}
-.dots i:nth-child(3) {
-  background: #28c840;
-}
-.url {
+.title {
   flex: 1;
-  max-width: 280px;
-  margin: 0 auto;
-  padding: 4px 12px;
-  border-radius: var(--r-sm);
-  background: #fff;
-  color: #6e6e73;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--surface2);
   font-size: var(--fs-xs);
-  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) 0 70%, var(--border) 70% 100%);
 }
 .who {
   display: flex;
@@ -105,11 +147,12 @@ const rows = cols.map((c) => ({ ...c, items: c.notes.map((key) => ({ key, n: n++
   width: 24px;
   height: 24px;
   margin-left: -6px;
-  border: 2px solid #f5f5f7;
+  border: 2px solid var(--surface);
   border-radius: 50%;
-  background: hsl(var(--h) 75% 78%);
-  color: #1d1d1f;
+  background: hsl(var(--h) 70% 76%);
+  color: var(--note-ink);
   font-size: var(--fs-xs);
+  font-weight: 600;
 }
 .who b:nth-child(1) {
   --h: 210;
@@ -118,269 +161,216 @@ const rows = cols.map((c) => ({ ...c, items: c.notes.map((key) => ({ key, n: n++
   --h: 140;
 }
 .who b:nth-child(3) {
-  --h: 320;
-}
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 18px;
-  color: #1d1d1f;
-  border-bottom: 1px solid #f0f0f3;
-}
-.bar strong {
-  font-size: var(--fs-sm);
-}
-.pill {
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #e8f1ff;
-  color: #0058b9;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-.timer {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: var(--fs-sm);
-}
-.ring {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2.5px solid #0071e3;
-  border-right-color: transparent;
-  animation: spin 2.4s linear infinite;
+  --h: 330;
 }
 .board {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  padding: 16px 18px 22px;
-  background: #fbfbfd;
-  min-height: 300px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--bg);
 }
 .col {
   display: grid;
-  gap: 10px;
   align-content: start;
-  padding: 12px;
-  border-radius: var(--r-card);
-  background: #fff;
-  border: 1px solid #ececf0;
+  gap: var(--sp-2);
+  min-width: 0;
 }
-.col:nth-child(1) {
-  --c: #fde68a;
-}
-.col:nth-child(2) {
-  --c: #fbcfe8;
-}
-.col:nth-child(3) {
-  --c: #bbf7d0;
-}
-h4 {
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 2px;
-  color: #1d1d1f;
+.col .h {
+  margin: 0 0 var(--sp-1);
+  color: var(--muted);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
-h4 i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--c);
-}
-/* A note never fades: its text keeps full contrast on its colour at every frame (axe reads mid-animation blends as low contrast). It drops in and pops out instead. */
 .note {
   position: relative;
-  padding: 10px 11px;
+  padding: var(--sp-3);
   border-radius: var(--r-sm);
-  background: var(--c);
-  color: #1d1d1f;
+  background: var(--note-0);
+  color: var(--note-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  box-shadow: var(--shadow-1);
+}
+.t2 .note {
+  background: var(--note-2);
+}
+.t3 .note {
+  background: var(--note-3);
+}
+.txt {
+  display: grid;
+}
+/* Both texts share one cell: the note keeps the height of the longer, and the swap never moves the board. */
+.txt > *,
+.title > * {
+  grid-area: 1 / 1;
+}
+.title {
+  display: grid;
+}
+.secret {
+  opacity: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-xs);
-  font-weight: 500;
-  line-height: 1.3;
-  box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.35);
-  visibility: hidden;
-  animation: cycle 14s var(--d) infinite both;
+  line-height: 1.5;
 }
-/* One after the other, every 0.55 s, each leaning its own way. */
-.note[data-n='0'] {
-  --d: 0.4s;
-  --tilt: -1.6deg;
+.mono {
+  font-family: var(--f-mono);
 }
-.note[data-n='1'] {
-  --d: 0.95s;
-  --tilt: 1.2deg;
+.plain,
+.secret {
+  transition: opacity var(--dur-base);
 }
-.note[data-n='2'] {
-  --d: 1.5s;
-  --tilt: -0.8deg;
+[data-peek='true'] .plain {
+  opacity: 0;
 }
-.note[data-n='3'] {
-  --d: 2.05s;
-  --tilt: 1.6deg;
+[data-peek='true'] .secret {
+  opacity: 1;
 }
-.note[data-n='4'] {
-  --d: 2.6s;
-  --tilt: -1.2deg;
+[data-peek='true'] .note {
+  background: var(--surface2);
+  color: var(--muted);
 }
-.note[data-n='5'] {
-  --d: 3.15s;
-  --tilt: 0.8deg;
-}
-.note[data-n='6'] {
-  --d: 3.7s;
-  --tilt: -1.6deg;
+.note {
+  transition:
+    background-color var(--dur-base),
+    color var(--dur-base);
 }
 .vote {
   position: absolute;
-  right: 6px;
-  bottom: -8px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #1d1d1f;
-  color: #fff;
+  inset: auto var(--sp-2) calc(var(--sp-2) * -1) auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: var(--fs-xs);
-  font-weight: 700;
-  animation: tick 14s calc(var(--d) + 1.5s) infinite both;
-}
-@keyframes cycle {
-  0% {
-    visibility: hidden;
-    transform: translateY(-34px) rotate(8deg) scale(0.92);
-  }
-  .1% {
-    visibility: visible;
-  }
-  4% {
-    transform: translateY(4px) rotate(-1deg) scale(1.02);
-  }
-  6%,
-  88% {
-    visibility: visible;
-    transform: translateY(0) rotate(var(--tilt));
-  }
-  94% {
-    visibility: visible;
-    transform: translateY(6px) scale(0.96);
-  }
-  94.1%,
-  100% {
-    visibility: hidden;
-    transform: translateY(6px) scale(0.9);
-  }
-}
-@keyframes tick {
-  0%,
-  8% {
-    transform: scale(0);
-  }
-  12% {
-    transform: scale(1.3);
-  }
-  16%,
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes spin {
-  to {
-    rotate: 360deg;
-  }
+  font-weight: 650;
 }
 .cursor {
   position: absolute;
-  display: inline-flex;
+  display: flex;
   align-items: flex-start;
-  gap: 2px;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.2));
+}
+.cursor svg {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+.cursor.b svg {
+  fill: var(--success);
 }
 .cursor em {
-  margin-top: 12px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: #fff;
+  margin: 14px 0 0 -2px;
+  padding: 1px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: var(--fs-xs);
   font-style: normal;
-  font-weight: 600;
-}
-.cursor.a em {
-  background: #0071e3;
 }
 .cursor.b em {
-  background: #1b7f3b;
+  background: var(--success);
+  color: var(--surface);
 }
 .cursor.a {
-  animation: wander-a 11s ease-in-out infinite;
+  left: 24%;
+  top: 56%;
 }
 .cursor.b {
-  animation: wander-b 13s ease-in-out infinite;
+  left: 62%;
+  top: 34%;
 }
-@keyframes wander-a {
-  0%,
-  100% {
-    left: 18%;
-    top: 38%;
-  }
-  30% {
-    left: 46%;
-    top: 62%;
-  }
-  60% {
-    left: 70%;
-    top: 46%;
-  }
-  80% {
-    left: 30%;
-    top: 74%;
-  }
+.cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
 }
-@keyframes wander-b {
-  0%,
-  100% {
-    left: 78%;
-    top: 70%;
-  }
-  25% {
-    left: 52%;
-    top: 44%;
-  }
-  55% {
-    left: 24%;
-    top: 58%;
-  }
-  80% {
-    left: 64%;
-    top: 34%;
-  }
+.view {
+  display: inline-flex;
+  gap: var(--sp-2);
 }
-@media (max-width: 640px) {
-  .board {
-    grid-template-columns: 1fr 1fr;
-  }
+.view :deep(.ui-btn) {
+  min-block-size: var(--tap, 44px);
+}
+.hint {
+  flex: 1 1 16rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
   .col:nth-child(3) {
     display: none;
   }
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cursor.b {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .note {
+    animation: land 0.5s var(--ease, ease-out) both;
+    animation-delay: calc(0.25s + var(--i, 0) * 0.1s);
+  }
+  .note[data-n='1'] {
+    --i: 1;
+  }
+  .note[data-n='2'] {
+    --i: 2;
+  }
+  .note[data-n='3'] {
+    --i: 3;
+  }
+  .note[data-n='4'] {
+    --i: 4;
+  }
+  .note[data-n='5'] {
+    --i: 5;
+  }
+  .note[data-n='6'] {
+    --i: 6;
+  }
+  .cursor.a {
+    animation: drift-a 9s ease-in-out infinite alternate;
+  }
+  .cursor.b {
+    animation: drift-b 11s ease-in-out infinite alternate;
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      translate: 0 -14px;
+      rotate: -2deg;
+    }
+  }
+  @keyframes drift-a {
+    to {
+      translate: 18% -22%;
+    }
+  }
+  @keyframes drift-b {
+    to {
+      translate: -26% 30%;
+    }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .plain,
+  .secret,
   .note {
-    visibility: visible;
-    animation: none;
-  }
-  .vote,
-  .cursor,
-  .ring {
-    animation: none;
+    transition: none;
   }
 }
 </style>
