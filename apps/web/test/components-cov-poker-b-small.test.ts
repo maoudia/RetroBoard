@@ -110,7 +110,7 @@ describe('PokerMore', () => {
   it('labels the button by the unread count and shows the slot', () => {
     const w = mount(PokerMore, { props: { unread: 3 }, slots: { default: '<b class="in" />' }, global: { components } })
     expect(w.get('[data-testid="poker-more"]').attributes('aria-label')).toBe('toolbar.more.unread:3')
-    expect(w.get('.badge').text()).toBe('3')
+    expect(w.get('.badge').attributes('data-n')).toBe('3')
     expect(w.find('.in').exists()).toBe(true)
   })
   it('has the plain label and no badge without unread', () => {

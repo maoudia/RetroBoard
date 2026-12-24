@@ -18,7 +18,7 @@ defineProps<{ unread: number }>()
           @click="toggle"
         >
           <Icon name="lucide:ellipsis" class="ico" /><span>{{ t('toolbar.more') }}</span>
-          <span v-if="unread" class="badge">{{ unread }}</span>
+          <span v-if="unread" class="badge" :data-n="unread" aria-hidden="true"></span>
         </button>
       </template>
       <template #default>
@@ -52,6 +52,10 @@ defineProps<{ unread: number }>()
 }
 .more-menu :deep(.icon-btn .ico) {
   font-size: var(--fs-lg);
+}
+.badge::after {
+  /* The count is drawn, not written: the button's name already says it, and a number in its text made it differ from the name. */
+  content: attr(data-n);
 }
 .more-menu :deep(.icon-btn .badge) {
   position: static;
