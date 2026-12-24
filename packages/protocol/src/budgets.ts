@@ -96,9 +96,7 @@ const utf8Bytes = (s: string): number => {
 
 /** Size, parse and rate check of one raw message. `frame` is null when the message is not a client frame. */
 export function checkFrame(b: Budgets, data: unknown, now: number, windowMs: number): FrameCheck {
-  // Length first (cheap, and bytes are never fewer than characters), then the real byte count of multi-byte text.
-  if (typeof data !== 'string' || data.length > MAX_FRAME_BYTES || utf8Bytes(data) > MAX_FRAME_BYTES)
-    return { verdict: 'close', ...CLOSE_TOO_LARGE }
+  if (typeof data !== 'string' || utf8Bytes(data) > MAX_FRAME_BYTES) return { verdict: 'close', ...CLOSE_TOO_LARGE }
   let raw: unknown
   try {
     raw = JSON.parse(data)
