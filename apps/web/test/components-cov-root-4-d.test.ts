@@ -37,7 +37,7 @@ it('LandingHeroMock draws the cursors only when they are enabled', () => {
   cursors = false
   const w = mount(LandingHeroMock, opts)
   expect(w.findAll('.cursor')).toHaveLength(0)
-  expect(w.findAll('.note')).toHaveLength(7)
+  expect(w.findAll('.note')).toHaveLength(5)
   expect(w.findAll('.vote')).toHaveLength(3)
 })
 

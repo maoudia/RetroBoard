@@ -46,13 +46,10 @@ describe('design tokens', () => {
     expect(bad, 'use var(--fs-*) from base.css').toEqual([])
   })
 
-  it('radii use the radius tokens (pills, circles and hairline bars stay literal; marketing pages are exempt)', () => {
-    const marketing = /^(components\/Landing|pages\/index\.vue)/
+  it('radii use the radius tokens (pills, circles and hairline bars stay literal)', () => {
     const one = /^(0|50%|999px|[1-4]px|var\(--[\w-]+(, *[^)]+)?\)|calc\(.+\)|[\d.]+%|inherit)$/
     const parts = (v: string) => v.replace(/var\([^)]*\)|calc\([^)]*\)/g, (m) => m.replace(/ /g, '')).split(/ +/)
-    const bad = decl('border-radius').filter(
-      ({ f, v }) => !marketing.test(f) && !v.startsWith('calc(') && !parts(v).every((x) => one.test(x)),
-    )
+    const bad = decl('border-radius').filter(({ v }) => !v.startsWith('calc(') && !parts(v).every((x) => one.test(x)))
     expect(
       bad.map((b) => `${b.f}: ${b.v}`),
       'use var(--r-xs|--r-sm|--r-control|--r-card)',
@@ -60,11 +57,10 @@ describe('design tokens', () => {
   })
 
   it('every labelled button has an icon at the left of its label (numeric and status chips are exempt)', () => {
-    const marketing = /^(components\/Landing|pages\/index\.vue)/
     const exempt =
       /^(\+\d+|\{\{ n \}\}|\{\{ t\(`actions\.status\.\$\{s\}`\) \}\}|\{\{ t\('agenda\.preset', \{ n \}\) \}\}|\{\{ emoji \}\})$/
     const bad = all
-      .filter(({ f }) => f.endsWith('.vue') && !marketing.test(f.replace(`${root}/`, '')))
+      .filter(({ f }) => f.endsWith('.vue'))
       .flatMap(({ f, s }) =>
         [...s.matchAll(/<(button|NuxtLink|a)\b([^>]*?)>([\s\S]*?)<\/\1>/g)]
           .filter((m) => /class="[^"]*\bbtn\b/.test(m[2]!) && !/<Icon|<svg/.test(m[3]!))
@@ -78,7 +74,6 @@ describe('design tokens', () => {
   })
 
   it('hard-coded colours only shrink: no component gets a new hex colour (docs/design-system.md, section 2)', () => {
-    const marketing = /^(components\/Landing|pages\/index\.vue|components\/LocaleSwitch\.vue)/
     // Hex inside a style block, except a fallback written as var(--token, #hex).
     const hex = (src: string) =>
       [
@@ -87,9 +82,7 @@ describe('design tokens', () => {
           .matchAll(/#[0-9a-fA-F]{3,8}\b/g),
       ].length
     const now = Object.fromEntries(
-      all
-        .map(({ f, s }) => [f.replace(`${root}/`, ''), hex(s)] as const)
-        .filter(([f, n]) => n > 0 && !marketing.test(f)),
+      all.map(({ f, s }) => [f.replace(`${root}/`, ''), hex(s)] as const).filter(([, n]) => n > 0),
     )
     const over = Object.entries(now)
       .filter(([f, n]) => n > (BASELINE[f] ?? 0))

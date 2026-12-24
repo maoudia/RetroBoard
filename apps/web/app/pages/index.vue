@@ -15,7 +15,14 @@ const pokerAboutHref = computed(() => (locale.value === 'en' ? '/en/scrum-poker'
 const guideHref = computed(() => `/guide/${locale.value}/`)
 const whatsNewHref = computed(() => (locale.value === 'en' ? '/en/whats-new' : '/whats-new'))
 
-useHead({ title: computed(() => t('landing.title')), meta: [{ name: 'theme-color', content: '#fbfbfd' }] })
+useHead({
+  title: computed(() => t('landing.title')),
+  // The Studio page colour (packages/themes), light and dark.
+  meta: [
+    { name: 'theme-color', content: '#f5f5f7', media: '(prefers-color-scheme: light)' },
+    { name: 'theme-color', content: '#111113', media: '(prefers-color-scheme: dark)' },
+  ],
+})
 useShareText(() => t('landing.title'))
 const router = useRouter()
 /** A team link (#team=...) opens its join dialog; the component is loaded only then. */
@@ -31,16 +38,49 @@ watch(
 )
 const recents = useRecentsStore()
 useSetupAgentTools()
+/** The cards below the fold: a key of the dictionary and an icon each (the text is `landing.<group>.<key>.h` and `.p`). */
+const features = computed(
+  () =>
+    [
+      ['live', 'lucide:users'],
+      ['private', 'lucide:lock'],
+      ['group', 'lucide:layers'],
+      ['timer', 'lucide:timer'],
+      ['suggest', 'lucide:lightbulb'],
+      ['agenda', 'rb:agenda-ring'],
+      ['podium', 'rb:vote-ticket'],
+      ...(cursorsEnabled() ? [['cursors', 'lucide:users']] : []),
+      ['export', 'rb:export'],
+    ] as const,
+)
+const pqCards = [
+  ['kem', 'lucide:key-round'],
+  ['key', 'lucide:lock-keyhole'],
+  ['relay', 'lucide:eye-off'],
+  ['limits', 'lucide:book-open'],
+] as const
+const agentCards = [
+  ['webmcp', 'rb:agent'],
+  ['mcp', 'lucide:plug'],
+  ['export', 'lucide:file-json'],
+] as const
+const privacyItems = [
+  ['noaccount', 'lucide:user-round'],
+  ['ephemeral', 'lucide:timer'],
+  ['notrack', 'lucide:lock'],
+  ['local', 'lucide:eye-off'],
+] as const
+const openCards = [
+  ['license', 'lucide:key-round'],
+  ['self', 'lucide:server'],
+  ['commercial', 'lucide:users'],
+  ['notrack', 'lucide:eye-off'],
+] as const
 const tab = ref<'pro' | 'fun'>('pro')
 const themes = computed(() => THEMES.filter((t) => t.group === tab.value))
 const scrolled = ref(false)
-const tilt = reactive({ x: 0, y: 0 })
-/** Bound only while the pointer tilts the stage: the page is prerendered under a strict CSP, so the markup carries no style attribute. */
-const tiltStyle = computed(() =>
-  tilt.x || tilt.y
-    ? { style: { transform: `perspective(1400px) rotateX(${-tilt.y * 2.5}deg) rotateY(${tilt.x * 3.5}deg)` } }
-    : {},
-)
+/** The brand page: Studio in the visitor's light or dark, whatever board theme is set (change landing-redesign). */
+if (import.meta.client) useLandingTheme()
 
 /** Join by pasting the board link (change join-by-link): only the part after the # is used, and it never leaves the browser. */
 const joinText = ref('')
@@ -80,16 +120,6 @@ function openScanned(hash: string) {
 // "Try solo" opens the regular creation flow with solo preselected (change solo-parity-and-dedup).
 function solo() {
   void router.push({ path: '/new', query: { solo: '1' } })
-}
-
-function onMove(e: PointerEvent) {
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  tilt.x = ((e.clientX - r.left) / r.width - 0.5) * 2
-  tilt.y = ((e.clientY - r.top) / r.height - 0.5) * 2
-}
-const onLeave = () => {
-  tilt.x = 0
-  tilt.y = 0
 }
 
 /** Retro (the prerendered default) or Estimation; the stored choice is read once mounted, so the prerendered markup never changes. */
@@ -146,7 +176,7 @@ onMounted(() => {
     <header class="nav" :class="{ scrolled }">
       <div class="nav-in">
         <NuxtLink to="/" class="brand" aria-label="RetroBoard"
-          ><span class="mark"><BrandMark :size="20" /></span>{{ t('brand.name') }}</NuxtLink
+          ><span class="mark"><BrandMark :size="20" /></span><span class="name">{{ t('brand.name') }}</span></NuxtLink
         >
         <nav class="links" :aria-label="t('landing.nav.label')">
           <a href="#features">{{ t('landing.nav.features') }}</a><a href="#themes">{{ t('landing.nav.themes') }}</a
@@ -157,9 +187,13 @@ onMounted(() => {
         <div class="right">
           <LocaleSwitch />
           <ProfileButton />
-          <NuxtLink to="/new" class="cta sm" :aria-label="t('landing.nav.createLabel')" data-testid="nav-create">{{
-            t('landing.nav.create')
-          }}</NuxtLink>
+          <NuxtLink
+            to="/new"
+            class="btn btn-primary btn-sm cta"
+            :aria-label="t('landing.nav.createLabel')"
+            data-testid="nav-create"
+            ><Icon name="lucide:plus" /> {{ t('landing.nav.create') }}</NuxtLink
+          >
         </div>
       </div>
     </header>
@@ -167,87 +201,100 @@ onMounted(() => {
     <LazyTeamJoin v-if="joiningTeam" />
     <main id="main">
       <section class="hero">
-        <span class="eyebrow" data-reveal><Icon name="lucide:sparkles" /> {{ t('landing.eyebrow') }}</span>
-        <h1 data-reveal data-d="1" data-testid="hero-title">
-          {{ t('landing.hero.a') }}<br />{{ t('landing.hero.b') }}
-        </h1>
-        <p class="sub" data-reveal data-d="2">{{ t('landing.sub') }}</p>
-        <div class="actions" data-reveal data-d="3">
-          <span class="pick-seg kind" role="group" :aria-label="t('landing.kind.label')" data-testid="landing-kind">
-            <button
-              type="button"
-              :class="{ on: kind === 'retro' }"
-              :aria-pressed="kind === 'retro'"
-              data-testid="kind-retro"
-              @click="pickKind('retro')"
+        <div class="copy">
+          <span class="eyebrow" data-reveal><Icon name="lucide:sparkles" /> {{ t('landing.eyebrow') }}</span>
+          <h1 data-reveal data-d="1" data-testid="hero-title">
+            {{ t('landing.hero.a') }}<br />{{ t('landing.hero.b') }}
+          </h1>
+          <p class="sub" data-reveal data-d="2">{{ t('landing.sub') }}</p>
+          <ul class="facts" data-reveal data-d="2" data-testid="hero-facts">
+            <li><Icon name="lucide:user-round" /> {{ t('landing.p.noaccount.h') }}</li>
+            <li><Icon name="lucide:lock-keyhole" /> {{ t('landing.fact.e2e') }}</li>
+            <li><Icon name="lucide:server" /> {{ t('landing.fact.nostore') }}</li>
+            <li v-if="pq">
+              <a class="pq-badge" :href="securityHref" data-testid="hero-pq-badge"
+                ><Icon name="lucide:atom" /> {{ t('landing.pq.badge') }}</a
+              >
+            </li>
+          </ul>
+          <div class="actions" data-reveal data-d="3">
+            <span class="pick-seg kind" role="group" :aria-label="t('landing.kind.label')" data-testid="landing-kind">
+              <button
+                type="button"
+                :class="{ on: kind === 'retro' }"
+                :aria-pressed="kind === 'retro'"
+                data-testid="kind-retro"
+                @click="pickKind('retro')"
+              >
+                {{ t('landing.kind.retro') }}
+              </button>
+              <button
+                type="button"
+                :class="{ on: kind === 'poker' }"
+                :aria-pressed="kind === 'poker'"
+                data-testid="kind-poker"
+                @click="pickKind('poker')"
+              >
+                {{ t('landing.kind.poker') }} <BetaTag v-if="kind === 'poker'" />
+              </button>
+            </span>
+            <NuxtLink
+              :to="kind === 'poker' ? { path: '/new', query: { kind: 'poker' } } : '/new'"
+              class="btn btn-primary cta big"
+              data-testid="hero-create"
+              ><Icon name="lucide:plus" />
+              {{ t(kind === 'poker' ? 'landing.createPoker' : 'landing.create') }}</NuxtLink
             >
-              {{ t('landing.kind.retro') }}
+            <button v-if="kind === 'retro'" class="btn btn-ghost cta" type="button" data-testid="solo" @click="solo">
+              <Icon name="lucide:user-round" /> {{ t('landing.trySolo') }}
             </button>
-            <button
-              type="button"
-              :class="{ on: kind === 'poker' }"
-              :aria-pressed="kind === 'poker'"
-              data-testid="kind-poker"
-              @click="pickKind('poker')"
+          </div>
+          <form class="join" data-reveal data-d="4" data-testid="join-form" @submit.prevent="join">
+            <label class="lead-in" for="join-input">{{ t('landing.join.lead') }}</label>
+            <div class="row">
+              <input
+                id="join-input"
+                v-model="joinText"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                :placeholder="t('landing.join.placeholder')"
+                :aria-invalid="joinError"
+                :aria-describedby="joinError ? 'join-error' : undefined"
+                data-testid="join-input"
+                @input="joinError = false"
+              />
+              <button type="submit" class="btn" data-testid="join-go">
+                <Icon name="lucide:log-in" /> {{ t('landing.join.go') }}
+              </button>
+              <JoinScanner button-class="btn" @found="openScanned" />
+            </div>
+            <p
+              v-if="byCode.state.value !== 'idle'"
+              class="join-code-state"
+              role="status"
+              data-testid="join-code-state"
+              :data-state="byCode.state.value"
             >
-              {{ t('landing.kind.poker') }} <BetaTag v-if="kind === 'poker'" />
-            </button>
-          </span>
-          <NuxtLink
-            :to="kind === 'poker' ? { path: '/new', query: { kind: 'poker' } } : '/new'"
-            class="cta"
-            data-testid="hero-create"
-            >{{ t(kind === 'poker' ? 'landing.createPoker' : 'landing.create') }} <Icon name="lucide:arrow-right"
-          /></NuxtLink>
-          <button v-if="kind === 'retro'" class="ghost" type="button" data-testid="solo" @click="solo">
-            {{ t('landing.trySolo') }}
-          </button>
+              <template v-if="byCode.state.value === 'connecting' || byCode.state.value === 'waiting'"
+                >{{ t('landing.join.waiting') }}
+                <strong class="mono" data-testid="join-number">{{ byCode.number.value }}</strong>
+                <button type="button" class="link" data-testid="join-cancel" @click="byCode.cancel()">
+                  {{ t('landing.join.cancel') }}
+                </button></template
+              >
+              <template v-else>{{ t(`landing.join.${byCode.state.value}` as never) }}</template>
+            </p>
+            <p v-if="joinError" id="join-error" class="join-error" role="alert" data-testid="join-error">
+              {{ t('landing.join.invalid') }}
+            </p>
+          </form>
+          <a class="guide-link" :href="guideHref" data-reveal data-d="4" data-testid="landing-guide"
+            ><Icon name="lucide:book-open" /> {{ t('landing.guide') }} <Icon name="lucide:arrow-right"
+          /></a>
         </div>
-        <a v-if="pq" class="pq-badge" :href="securityHref" data-reveal data-d="3" data-testid="hero-pq-badge"
-          ><Icon name="lucide:atom" /> {{ t('landing.pq.badge') }}</a
-        >
-        <a class="guide-pill" :href="guideHref" data-reveal data-d="3" data-testid="landing-guide"
-          ><Icon name="lucide:book-open" /> {{ t('landing.guide') }} <Icon name="lucide:arrow-right"
-        /></a>
-        <form class="join" data-reveal data-d="4" data-testid="join-form" @submit.prevent="join">
-          <label class="sr" for="join-input">{{ t('landing.join.label') }}</label>
-          <input
-            id="join-input"
-            v-model="joinText"
-            type="text"
-            inputmode="url"
-            autocomplete="off"
-            spellcheck="false"
-            :placeholder="t('landing.join.placeholder')"
-            :aria-invalid="joinError"
-            :aria-describedby="joinError ? 'join-error' : undefined"
-            data-testid="join-input"
-            @input="joinError = false"
-          />
-          <button type="submit" class="ghost" data-testid="join-go">
-            <Icon name="lucide:log-in" /> {{ t('landing.join.go') }}
-          </button>
-          <JoinScanner @found="openScanned" />
-          <p
-            v-if="byCode.state.value !== 'idle'"
-            class="join-code-state"
-            role="status"
-            data-testid="join-code-state"
-            :data-state="byCode.state.value"
-          >
-            <template v-if="byCode.state.value === 'connecting' || byCode.state.value === 'waiting'"
-              >{{ t('landing.join.waiting') }}
-              <strong class="mono" data-testid="join-number">{{ byCode.number.value }}</strong>
-              <button type="button" class="link" data-testid="join-cancel" @click="byCode.cancel()">
-                {{ t('landing.join.cancel') }}
-              </button></template
-            >
-            <template v-else>{{ t(`landing.join.${byCode.state.value}` as never) }}</template>
-          </p>
-          <p v-if="joinError" id="join-error" class="join-error" role="alert" data-testid="join-error">
-            {{ t('landing.join.invalid') }}
-          </p>
-        </form>
+        <div class="stage" data-reveal data-d="2"><LandingHeroMock /></div>
         <section
           v-if="recents.items.length"
           class="mine card"
@@ -262,83 +309,17 @@ onMounted(() => {
           <TeamSwitcher />
           <RecentBoards :limit="4" testid="landing-recents-list" />
         </section>
-
-        <div class="stage" data-reveal data-d="4" @pointermove="onMove" @pointerleave="onLeave">
-          <div class="tilt" v-bind="tiltStyle"><LandingHeroMock /></div>
-        </div>
-      </section>
-
-      <section class="stats" data-reveal>
-        <div>
-          <strong>0</strong><span>{{ t('landing.stat.accounts') }}</span>
-        </div>
-        <div>
-          <strong>30</strong><span>{{ t('landing.stat.people') }}</span>
-        </div>
-        <div>
-          <strong>{{ THEMES.length }}</strong><span>{{ t('landing.stat.themes') }}</span>
-        </div>
-        <div>
-          <strong>E2E</strong><span>{{ t('landing.stat.e2e') }}</span>
-        </div>
       </section>
 
       <section id="features" class="sec">
         <h2 data-reveal>
           {{ t('landing.features.h') }} <span class="dim">{{ t('landing.features.dim') }}</span>
         </h2>
-        <div class="bento">
-          <article class="card wide" data-reveal>
-            <div class="vis v-live" aria-hidden="true"><b>A</b><b>B</b><b>C</b><b>D</b><i class="ping" /></div>
-            <h3>{{ t('landing.f.live.h') }}</h3>
-            <p>{{ t('landing.f.live.p') }}</p>
-          </article>
-          <article class="card" data-reveal data-d="1">
-            <div class="vis v-private" aria-hidden="true"><i class="draft" /><i class="shared" /></div>
-            <h3>{{ t('landing.f.private.h') }}</h3>
-            <p>{{ t('landing.f.private.p') }}</p>
-          </article>
-          <article class="card" data-reveal data-d="2">
-            <div class="vis v-group" aria-hidden="true"><i /><i /><i /></div>
-            <h3>{{ t('landing.f.group.h') }}</h3>
-            <p>{{ t('landing.f.group.p') }}</p>
-          </article>
-          <article class="card" data-reveal>
-            <div class="vis v-timer" aria-hidden="true">
-              <svg viewBox="0 0 80 80">
-                <circle cx="40" cy="40" r="32" class="bg" />
-                <circle cx="40" cy="40" r="32" class="fg" /></svg
-              ><span>05:00</span>
-            </div>
-            <h3>{{ t('landing.f.timer.h') }}</h3>
-            <p>{{ t('landing.f.timer.p') }}</p>
-          </article>
-          <article class="card" data-reveal data-d="1">
-            <div class="vis v-suggest" aria-hidden="true">
-              <span>Mad / Sad / Glad</span><span>4 Ls</span><span>Voilier</span>
-            </div>
-            <h3>{{ t('landing.f.suggest.h') }}</h3>
-            <p>{{ t('landing.f.suggest.p') }}</p>
-          </article>
-          <article class="card" data-reveal>
-            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:agenda-ring" /></div>
-            <h3>{{ t('landing.f.agenda.h') }}</h3>
-            <p>{{ t('landing.f.agenda.p') }}</p>
-          </article>
-          <article class="card" data-reveal data-d="1">
-            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:vote-ticket" /></div>
-            <h3>{{ t('landing.f.podium.h') }}</h3>
-            <p>{{ t('landing.f.podium.p') }}</p>
-          </article>
-          <article v-if="cursorsEnabled()" class="card" data-reveal data-d="2">
-            <div class="vis v-icon" aria-hidden="true"><Icon name="lucide:mouse-pointer-2" /></div>
-            <h3>{{ t('landing.f.cursors.h') }}</h3>
-            <p>{{ t('landing.f.cursors.p') }}</p>
-          </article>
-          <article class="card" data-reveal>
-            <div class="vis v-icon" aria-hidden="true"><Icon name="rb:export" /></div>
-            <h3>{{ t('landing.f.export.h') }}</h3>
-            <p>{{ t('landing.f.export.p') }}</p>
+        <div class="grid">
+          <article v-for="([k, icon], i) in features" :key="k" class="card" data-reveal :data-d="i % 3">
+            <span class="ico"><Icon :name="icon" /></span>
+            <h3>{{ t(`landing.f.${k}.h` as never) }}</h3>
+            <p>{{ t(`landing.f.${k}.p` as never) }}</p>
           </article>
         </div>
       </section>
@@ -346,29 +327,14 @@ onMounted(() => {
       <section v-if="pq" id="quantum" class="sec" data-testid="landing-pq">
         <h2 data-reveal>{{ t('landing.pq.h') }}</h2>
         <p class="lead" data-reveal data-d="1">{{ t('landing.pq.lead') }}</p>
-        <ul class="open-grid">
-          <li class="card" data-reveal>
-            <Icon name="lucide:key-round" />
-            <h3>{{ t('landing.pq.kem.h') }}</h3>
-            <p>{{ t('landing.pq.kem.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="1">
-            <Icon name="lucide:lock-keyhole" />
-            <h3>{{ t('landing.pq.key.h') }}</h3>
-            <p>{{ t('landing.pq.key.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="2">
-            <Icon name="lucide:eye-off" />
-            <h3>{{ t('landing.pq.relay.h') }}</h3>
-            <p>{{ t('landing.pq.relay.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="3">
-            <Icon name="lucide:scale" />
-            <h3>{{ t('landing.pq.limits.h') }}</h3>
-            <p>{{ t('landing.pq.limits.p') }}</p>
+        <ul class="grid">
+          <li v-for="([k, icon], i) in pqCards" :key="k" class="card" data-reveal :data-d="i">
+            <span class="ico"><Icon :name="icon" /></span>
+            <h3>{{ t(`landing.pq.${k}.h` as never) }}</h3>
+            <p>{{ t(`landing.pq.${k}.p` as never) }}</p>
           </li>
         </ul>
-        <p class="pq-more" data-reveal>
+        <p class="more" data-reveal>
           <a :href="securityHref" data-testid="pq-more"
             >{{ t('landing.pq.more') }} <Icon name="lucide:arrow-right"
           /></a>
@@ -377,21 +343,11 @@ onMounted(() => {
 
       <section id="agents" class="sec" data-testid="landing-agents">
         <h2 data-reveal>{{ t('landing.agents.h') }}</h2>
-        <ul class="open-grid">
-          <li class="card" data-reveal>
-            <Icon name="rb:agent" />
-            <h3>{{ t('landing.agents.webmcp.h') }}</h3>
-            <p>{{ t('landing.agents.webmcp.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="1">
-            <Icon name="lucide:plug" />
-            <h3>{{ t('landing.agents.mcp.h') }}</h3>
-            <p>{{ t('landing.agents.mcp.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="2">
-            <Icon name="lucide:file-json" />
-            <h3>{{ t('landing.agents.export.h') }}</h3>
-            <p>{{ t('landing.agents.export.p') }}</p>
+        <ul class="grid">
+          <li v-for="([k, icon], i) in agentCards" :key="k" class="card" data-reveal :data-d="i">
+            <span class="ico"><Icon :name="icon" /></span>
+            <h3>{{ t(`landing.agents.${k}.h` as never) }}</h3>
+            <p>{{ t(`landing.agents.${k}.p` as never) }}</p>
           </li>
         </ul>
       </section>
@@ -416,42 +372,20 @@ onMounted(() => {
         <h2 data-reveal>{{ t('landing.how.h') }}</h2>
         <LazyLandingWalkthrough hydrate-on-visible />
         <ol class="steps">
-          <li data-reveal>
-            <span class="n">1</span>
-            <h3>{{ t('landing.how.1.h') }}</h3>
-            <p>{{ t('landing.how.1.p') }}</p>
-          </li>
-          <li data-reveal data-d="1">
-            <span class="n">2</span>
-            <h3>{{ t('landing.how.2.h') }}</h3>
-            <p>{{ t('landing.how.2.p') }}</p>
-          </li>
-          <li data-reveal data-d="2">
-            <span class="n">3</span>
-            <h3>{{ t('landing.how.3.h') }}</h3>
-            <p>{{ t('landing.how.3.p') }}</p>
+          <li v-for="n in 3" :key="n" data-reveal :data-d="n - 1">
+            <span class="n">{{ n }}</span>
+            <h3>{{ t(`landing.how.${n}.h` as never) }}</h3>
+            <p>{{ t(`landing.how.${n}.p` as never) }}</p>
           </li>
         </ol>
       </section>
 
-      <section id="privacy" class="sec dark">
+      <section id="privacy" class="sec band">
         <h2 data-reveal>{{ t('landing.privacy.h') }}</h2>
         <ul class="privacy">
-          <li data-reveal>
-            <Icon name="lucide:user-round" /><strong>{{ t('landing.p.noaccount.h') }}</strong
-            ><span>{{ t('landing.p.noaccount.p') }}</span>
-          </li>
-          <li data-reveal data-d="1">
-            <Icon name="lucide:timer" /><strong>{{ t('landing.p.ephemeral.h') }}</strong
-            ><span>{{ t('landing.p.ephemeral.p') }}</span>
-          </li>
-          <li data-reveal data-d="2">
-            <Icon name="lucide:lock" /><strong>{{ t('landing.p.notrack.h') }}</strong
-            ><span>{{ t('landing.p.notrack.p') }}</span>
-          </li>
-          <li data-reveal data-d="3">
-            <Icon name="lucide:eye-off" /><strong>{{ t('landing.p.local.h') }}</strong
-            ><span>{{ t('landing.p.local.p') }}</span>
+          <li v-for="([k, icon], i) in privacyItems" :key="k" data-reveal :data-d="i">
+            <span class="ico"><Icon :name="icon" /></span><strong>{{ t(`landing.p.${k}.h` as never) }}</strong
+            ><span class="desc">{{ t(`landing.p.${k}.p` as never) }}</span>
           </li>
         </ul>
       </section>
@@ -459,31 +393,16 @@ onMounted(() => {
       <section id="open" class="sec" data-testid="landing-open">
         <h2 data-reveal>{{ t('landing.open.h') }}</h2>
         <p class="lead" data-reveal data-d="1">{{ t('landing.open.lead') }}</p>
-        <ul class="open-grid">
-          <li class="card" data-reveal>
-            <Icon name="lucide:scale" />
-            <h3>{{ t('landing.open.license.h') }}</h3>
-            <p>{{ t('landing.open.license.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="1">
-            <Icon name="lucide:server" />
-            <h3>{{ t('landing.open.self.h') }}</h3>
-            <p>{{ t('landing.open.self.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="2">
-            <Icon name="lucide:handshake" />
-            <h3>{{ t('landing.open.commercial.h') }}</h3>
-            <p>{{ t('landing.open.commercial.p') }}</p>
-          </li>
-          <li class="card" data-reveal data-d="3">
-            <Icon name="lucide:shield-check" />
-            <h3>{{ t('landing.open.notrack.h') }}</h3>
-            <p>{{ t('landing.open.notrack.p') }}</p>
+        <ul class="grid">
+          <li v-for="([k, icon], i) in openCards" :key="k" class="card" data-reveal :data-d="i">
+            <span class="ico"><Icon :name="icon" /></span>
+            <h3>{{ t(`landing.open.${k}.h` as never) }}</h3>
+            <p>{{ t(`landing.open.${k}.p` as never) }}</p>
           </li>
         </ul>
         <p class="open-links" data-reveal>
           <a :href="REPO" rel="noopener" target="_blank" data-testid="open-repo"
-            ><Icon name="lucide:code-xml" /> {{ t('landing.open.repo') }}</a
+            ><Icon name="lucide:book-open" /> {{ t('landing.open.repo') }}</a
           >
           <a :href="`${REPO}/blob/main/LICENSE`" rel="noopener" target="_blank" data-testid="open-license">{{
             t('landing.open.licenseLink')
@@ -508,7 +427,9 @@ onMounted(() => {
 
       <section class="final" data-reveal>
         <h2>{{ t('landing.final') }}</h2>
-        <NuxtLink to="/new" class="cta big">{{ t('landing.create') }} <Icon name="lucide:arrow-right" /></NuxtLink>
+        <NuxtLink to="/new" class="btn btn-primary cta big"
+          ><Icon name="lucide:plus" /> {{ t('landing.create') }}</NuxtLink
+        >
       </section>
     </main>
 
@@ -533,73 +454,86 @@ onMounted(() => {
 </template>
 
 <style>
+/* The page takes its colours from the theme tokens. Before the theme is written on <html> (the prerendered HTML, before any
+   script), Studio stands in for it in the device's variant, so the first paint is neither the dark fallback nor a flash.
+   rgb() on purpose: these are the Studio values of packages/themes, not new colours. */
 html:has(.lp) {
-  color-scheme: light !important;
   scroll-behavior: smooth;
+  color-scheme: light dark;
+}
+html:has(.lp):not([data-theme]) {
+  --bg: rgb(245 245 247);
+  --bg2: rgb(236 236 240);
+  --surface: rgb(255 255 255);
+  --surface2: rgb(245 245 247);
+  --border: rgb(217 217 222);
+  --text: rgb(29 29 31);
+  --muted: rgb(99 99 102);
+  --accent: rgb(0 102 204);
+  --accent-ink: rgb(255 255 255);
+  --f-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:has(.lp):not([data-theme]) {
+    --bg: rgb(17 17 19);
+    --bg2: rgb(26 26 30);
+    --surface: rgb(28 28 31);
+    --surface2: rgb(38 38 42);
+    --border: rgb(58 58 64);
+    --text: rgb(242 242 244);
+    --muted: rgb(161 161 168);
+    --accent: rgb(77 163 255);
+    --accent-ink: rgb(6 17 31);
+  }
 }
 body:has(.lp) {
-  background: #fbfbfd !important;
-  color: #1d1d1f;
+  background: var(--bg);
+  color: var(--text);
 }
 </style>
 
 <style scoped>
 .lp {
-  --ink: #1d1d1f;
-  --ink2: #6e6e73;
-  --line: #d2d2d7;
-  --fill: #f5f5f7;
-  --blue: #0071e3;
-  --blue-d: #0062c4;
+  --wrap: 72rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
   position: relative;
-  color: var(--ink);
-  font-family: -apple-system, 'SF Pro Display', 'Inter Variable', system-ui, sans-serif;
+  color: var(--text);
+  font-family: var(--f-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
-}
-.community {
-  display: grid;
-  gap: 1rem;
-  justify-items: center;
-  text-align: center;
-  padding: 4rem 1.25rem 1rem;
-}
-.community :deep(.btn) {
-  background: var(--fill);
-  color: var(--ink);
-  border-color: var(--line);
-}
-.community :deep(a:not(.btn)) {
-  color: var(--blue);
 }
 .lp h1,
 .lp h2,
 .lp h3 {
   font-family: inherit;
-  font-weight: 700;
 }
-/* Entrance. Nothing above the fold fades in: the prerendered hero is painted, and counts as the largest contentful paint, the moment the stylesheet arrives (a text first painted at opacity 0 is never an LCP candidate), so it only rises into place. Once mounted, the blocks below the fold wait (.wait) and fade in when scrolled into view (.in). The stagger comes from data-d (no style attribute: strict CSP). */
-[data-reveal] {
-  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
+.mono {
+  font-family: var(--f-mono);
 }
-[data-reveal].wait {
-  animation: none;
-  opacity: 0;
-  transform: translateY(26px) scale(0.985);
-  filter: blur(6px);
-}
-[data-reveal].wait.in {
-  opacity: 1;
-  transform: none;
-  filter: none;
-  transition:
-    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
-    filter 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
-}
-@keyframes rise {
-  from {
-    transform: translateY(18px);
+
+/* Entrance. Nothing above the fold fades in: the prerendered hero is painted (and counts as the largest contentful paint) the moment
+   the stylesheet arrives, so it only rises into place. Once mounted, the blocks below the fold wait (.wait) and appear when
+   scrolled into view (.in). The stagger comes from data-d (no style attribute: strict CSP). Reduced motion: none of it. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    animation: rise 0.6s var(--ease, ease-out) var(--d, 0ms) both;
+  }
+  [data-reveal].wait {
+    animation: none;
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  [data-reveal].wait.in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.7s var(--ease, ease-out) var(--d, 0ms),
+      transform 0.7s var(--ease, ease-out) var(--d, 0ms);
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(12px);
+    }
   }
 }
 [data-d='1'] {
@@ -615,904 +549,546 @@ body:has(.lp) {
   --d: 320ms;
 }
 
-/* Always backed: links keep AA contrast whatever section scrolls under the sticky nav. */
+/* Navigation. Always backed: links keep their contrast whatever section scrolls under it. */
 .nav {
   position: sticky;
   top: 0;
-  z-index: 50;
-  background: rgb(251 251 253 / 0.94);
-  transition:
-    background 0.3s,
-    box-shadow 0.3s;
+  z-index: var(--z-bar, 30);
+  background: color-mix(in oklab, var(--bg) 92%, transparent);
+  transition: box-shadow var(--dur-base);
 }
 .nav.scrolled {
-  background: rgb(251 251 253 / 0.94);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.08);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: 0 1px 0 var(--border);
 }
 .nav-in {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  max-width: 1120px;
-  height: 56px;
+  gap: var(--sp-3);
+  max-width: var(--wrap);
+  min-height: 56px;
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding: 0 var(--sp-4);
 }
 .brand {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  color: var(--ink);
-  font-weight: 700;
+  gap: var(--sp-2);
+  min-block-size: var(--tap-min, 24px);
+  color: var(--text);
   font-size: var(--fs-md);
+  font-weight: 700;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .mark {
+  flex: none;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: var(--r-sm);
-  background: var(--blue);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .links {
-  display: flex;
-  gap: 1.6rem;
+  display: none;
+  gap: var(--sp-5);
 }
 .links a {
-  color: #48484c;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 24px);
+  color: var(--muted);
   font-size: var(--fs-sm);
   text-decoration: none;
-  transition: color 0.2s;
 }
 .links a:hover {
-  color: var(--ink);
+  color: var(--text);
 }
 .right {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: var(--sp-2);
+  --loc-ink: var(--muted);
+  --loc-ink-on: var(--text);
+  --loc-on: var(--surface);
 }
 .cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.85rem 1.6rem;
-  border-radius: 999px;
-  background: var(--blue);
-  color: #fff;
-  font-size: var(--fs-md);
-  font-weight: 600;
   text-decoration: none;
-  transition:
-    background 0.2s,
-    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.3s;
-  box-shadow: 0 10px 24px -10px rgb(0 113 227 / 0.6);
-}
-.guide-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--fill);
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background 0.15s,
-    transform 0.15s;
-}
-.pq-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--fill);
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background 0.15s,
-    transform 0.15s;
-}
-.pq-badge:hover {
-  background: #fff;
-  transform: translateY(-1px);
-}
-.pq-more {
-  margin-top: 2rem;
-}
-.pq-more a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--ink);
-  font-weight: 600;
-}
-.guide-pill:hover {
-  background: #fff;
-  transform: translateY(-1px);
-}
-.cta:hover {
-  background: var(--blue-d);
-  transform: translateY(-2px) scale(1.02);
-}
-.cta:active {
-  transform: scale(0.98);
-}
-.cta.sm {
-  padding: 0.45rem 1rem;
-  font-size: var(--fs-sm);
   box-shadow: none;
-  white-space: nowrap;
-  flex: none;
 }
 .cta.big {
-  padding: 1rem 2rem;
-  font-size: var(--fs-lg);
-}
-.join {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  width: min(520px, 100%);
-  justify-self: center;
-}
-.join input {
-  flex: 1 1 260px;
-  min-width: 0;
-  padding: 0.7rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-sm);
-}
-.join input[aria-invalid='true'] {
-  border-color: #b3261e;
-}
-.join .ghost,
-.join :deep(.ghost) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.7rem 1.1rem;
-}
-.join-error {
-  flex-basis: 100%;
-  margin: 0;
-  color: #b3261e;
-  font-size: var(--fs-sm);
-  text-align: center;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.ghost,
-.join :deep(.ghost) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  text-decoration: none;
-  padding: 0.85rem 1.4rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--blue);
-  font: inherit;
+  min-block-size: 52px;
+  padding-inline: var(--sp-5);
   font-size: var(--fs-md);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.ghost:hover,
-.join :deep(.ghost:hover) {
-  background: rgb(0 113 227 / 0.08);
 }
 
+/* Hero: the copy and its one action, then the product. */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 1.4rem;
-  max-width: 1120px;
+  gap: var(--sp-6);
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 4.5rem 1.25rem 3rem;
-  text-align: center;
+  padding: clamp(1.25rem, 4vw, 3.5rem) var(--gutter) clamp(2.5rem, 6vw, 5rem);
+}
+.copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--sp-4);
+  min-width: 0;
 }
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--ink2);
+  gap: var(--sp-2);
+  color: var(--muted);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
 .hero h1 {
-  font-size: clamp(2.9rem, 8vw, 6rem);
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  background: linear-gradient(180deg, #1d1d1f 30%, #6e6e73);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  margin: 0;
+  font-size: clamp(2.25rem, 1.2rem + 3.4vw, 3.75rem);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 .sub {
-  max-width: 620px;
-  color: var(--ink2);
-  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
-  line-height: 1.4;
-  letter-spacing: -0.01em;
+  max-width: 34rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-lg);
+  line-height: 1.5;
 }
-.kind {
-  align-self: center;
-}
-.actions {
+.facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem;
-  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
-/* Recent boards: the landing page has its own light palette, handed to the shared component through the theme tokens. */
-.mine {
-  --text: var(--ink);
-  --muted: var(--ink2);
-  --border: var(--line);
-  --accent-soft: rgb(0 113 227 / 0.08);
-  justify-self: center;
-  width: min(520px, 100%);
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: #fff;
-  text-align: left;
-  box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.25);
+.facts li,
+.pq-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: var(--tap-min, 24px);
 }
-.mine h2 {
-  margin: 0 0 0.4rem;
-  font-size: var(--fs-md);
-  letter-spacing: -0.01em;
+.facts :deep(svg),
+.facts :deep(.iconify) {
+  color: var(--accent);
 }
-.mine .n {
-  font-size: var(--fs-xs);
-  font-weight: 500;
+.pq-badge {
+  color: var(--text);
+  text-decoration: none;
+}
+.pq-badge:hover {
+  color: var(--accent);
+}
+.actions {
+  display: grid;
+  gap: var(--sp-3);
+  width: 100%;
+  margin-top: var(--sp-2);
+}
+.kind button {
+  min-block-size: var(--tap, 44px);
+}
+.pick-seg.kind {
+  width: 100%;
+}
+.join {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 34rem;
+  margin-top: var(--sp-2);
+}
+.lead-in {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.join input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-block-size: var(--tap, 44px);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.join input::placeholder {
+  color: var(--muted);
+}
+.join input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.join .row :deep(.btn) {
+  min-block-size: var(--tap, 44px);
+}
+.join-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+.join-code-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: var(--tap-min, 24px);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.guide-link:hover {
+  color: var(--accent);
 }
 .stage {
-  width: min(960px, 100%);
-  margin-top: 2rem;
+  min-width: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--bg2);
 }
-.tilt {
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-}
-
-.stats {
+.mine {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  max-width: 1000px;
-  margin: 2rem auto 5rem;
-  padding: 0 1.25rem;
-  text-align: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
 }
-.stats strong {
-  display: block;
-  font-size: clamp(2rem, 5vw, 3.2rem);
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+.mine h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
 }
-.stats span {
-  color: var(--ink2);
-  font-size: var(--fs-md);
+.mine .n {
+  font-size: var(--fs-sm);
+  font-weight: 400;
 }
 
+/* Sections. */
 .sec {
-  max-width: 1120px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 5rem 1.25rem;
-  text-align: center;
+  padding: clamp(3rem, 8vw, 6rem) var(--gutter);
+  scroll-margin-top: 3.5rem;
 }
 .sec h2,
-.final h2 {
-  font-size: clamp(2.1rem, 5.5vw, 3.6rem);
-  letter-spacing: -0.04em;
-  line-height: 1.08;
+.final h2,
+.community h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 1rem + 2.4vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 .dim {
-  color: #86868b;
-}
-.sec.alt {
-  max-width: none;
-  background: var(--fill);
-}
-.sec.alt > * {
-  max-width: 1120px;
-  margin-inline: auto;
+  color: var(--muted);
 }
 .lead {
-  max-width: 640px;
-  margin: 1rem auto 0;
-  color: var(--ink2);
-  font-size: var(--fs-xl);
-  line-height: 1.45;
+  max-width: 40rem;
+  margin: var(--sp-3) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-lg);
+  line-height: 1.5;
 }
-
-.bento {
+.grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  margin-top: 3rem;
-  text-align: left;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--sp-4);
+  margin: var(--sp-6) 0 0;
+  padding: 0;
+  list-style: none;
 }
 .card {
   display: grid;
-  gap: 0.5rem;
   align-content: start;
-  padding: 1.8rem;
-  border-radius: 28px;
-  background: var(--fill);
-  transition:
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.5s;
-  overflow: hidden;
-}
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 24px 40px -24px rgb(0 0 0 / 0.25);
-}
-.card.wide {
-  grid-column: span 2;
+  gap: var(--sp-2);
+  padding: var(--sp-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
 }
 .card h3 {
-  font-size: var(--fs-xl);
-  letter-spacing: -0.02em;
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-md);
+  font-weight: 650;
 }
 .card p {
-  color: var(--ink2);
-  line-height: 1.45;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
 }
-.vis {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  height: 130px;
-  margin-bottom: 0.6rem;
-  border-radius: 18px;
-  background: #fff;
-  position: relative;
-  overflow: hidden;
-}
-
-.v-live b {
+.ico {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: -10px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: hsl(var(--h) 75% 78%);
-  font-size: var(--fs-md);
-  animation: bob 3s ease-in-out infinite;
-}
-.v-live b:nth-child(1) {
-  --h: 210;
-}
-.v-live b:nth-child(2) {
-  --h: 140;
-  animation-delay: 0.4s;
-}
-.v-live b:nth-child(3) {
-  --h: 320;
-  animation-delay: 0.8s;
-}
-.v-live b:nth-child(4) {
-  --h: 40;
-  animation-delay: 1.2s;
-}
-.ping {
-  position: absolute;
-  right: 22%;
-  top: 28%;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #34c759;
-  animation: ping 1.8s ease-out infinite;
-}
-@keyframes bob {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-@keyframes ping {
-  0% {
-    box-shadow: 0 0 0 0 rgb(52 199 89 / 0.6);
-  }
-  100% {
-    box-shadow: 0 0 0 20px rgb(52 199 89 / 0);
-  }
-}
-.v-private .draft {
-  position: absolute;
-  left: 14%;
-  width: 70px;
-  height: 56px;
-  border: 2px dashed #86868b;
+  width: 40px;
+  height: 40px;
   border-radius: var(--r-sm);
-  animation: fly 4s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+  font-size: var(--fs-xl);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
-.v-private .shared {
-  position: absolute;
-  right: 14%;
-  width: 70px;
-  height: 56px;
-  border-radius: var(--r-sm);
-  background: #fde68a;
-  box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.4);
-  animation: land 4s ease infinite;
-}
-@keyframes fly {
-  0%,
-  20% {
-    transform: translateX(0) rotate(0);
-    opacity: 1;
-  }
-  55% {
-    transform: translateX(80px) translateY(-26px) rotate(8deg);
-    opacity: 0.9;
-  }
-  70%,
-  100% {
-    transform: translateX(150px);
-    opacity: 0;
-  }
-}
-@keyframes land {
-  0%,
-  55% {
-    opacity: 0;
-    transform: scale(0.6) rotate(-10deg);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1.08) rotate(2deg);
-  }
-  80%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-.v-group i {
-  position: absolute;
-  width: 62px;
-  height: 62px;
-  border-radius: var(--r-sm);
-  box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.4);
-}
-.v-group i:nth-child(1) {
-  background: #fbcfe8;
-  animation: g1 4.5s ease-in-out infinite;
-}
-.v-group i:nth-child(2) {
-  background: #bfdbfe;
-  animation: g2 4.5s ease-in-out infinite;
-}
-.v-group i:nth-child(3) {
-  background: #bbf7d0;
-  animation: g3 4.5s ease-in-out infinite;
-}
-@keyframes g1 {
-  0%,
-  25% {
-    transform: translateX(-70px) rotate(-6deg);
-  }
-  55%,
-  85% {
-    transform: translate(-6px, 6px) rotate(-4deg);
-  }
-  100% {
-    transform: translateX(-70px) rotate(-6deg);
-  }
-}
-@keyframes g2 {
-  0%,
-  25% {
-    transform: translateY(-4px);
-  }
-  55%,
-  85% {
-    transform: translate(0, 0) rotate(2deg);
-  }
-  100% {
-    transform: translateY(-4px);
-  }
-}
-@keyframes g3 {
-  0%,
-  25% {
-    transform: translateX(70px) rotate(6deg);
-  }
-  55%,
-  85% {
-    transform: translate(6px, -6px) rotate(5deg);
-  }
-  100% {
-    transform: translateX(70px) rotate(6deg);
-  }
-}
-.v-timer svg {
-  width: 96px;
-  height: 96px;
-  rotate: -90deg;
-}
-.v-timer circle {
-  fill: none;
-  stroke-width: 6;
-}
-.v-timer .bg {
-  stroke: #ececf0;
-}
-.v-timer .fg {
-  stroke: var(--blue);
-  stroke-linecap: round;
-  stroke-dasharray: 201;
-  animation: ring 6s linear infinite;
-}
-.v-timer span {
-  position: absolute;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-@keyframes ring {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: 201;
-  }
-}
-.v-suggest {
-  flex-direction: column;
-  gap: 6px;
-}
-.v-suggest span {
-  padding: 0.35rem 0.9rem;
-  border-radius: 999px;
-  background: var(--fill);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  animation: pickme 6s ease infinite;
-}
-.v-suggest span:nth-child(2) {
-  animation-delay: 2s;
-}
-.v-suggest span:nth-child(3) {
-  animation-delay: 4s;
-}
-@keyframes pickme {
-  0%,
-  30%,
-  100% {
-    background: var(--fill);
-    color: var(--ink);
-    transform: none;
-  }
-  8%,
-  24% {
-    background: var(--blue);
-    color: #fff;
-    transform: scale(1.06);
-  }
-}
-
-.v-icon {
-  font-size: var(--fs-3xl);
-  color: var(--blue);
-}
-.open-grid {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  margin: 3rem 0 0;
-  padding: 0;
-  text-align: left;
-}
-.open-grid .card :deep(svg) {
-  font-size: var(--fs-2xl);
-  color: var(--blue);
-}
+.more,
 .open-links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem 1.6rem;
-  margin-top: 2rem;
-  font-size: var(--fs-md);
+  gap: var(--sp-2) var(--sp-5);
+  margin: var(--sp-5) 0 0;
 }
+.more a,
 .open-links a {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  color: var(--blue);
+  gap: var(--sp-2);
+  min-block-size: var(--tap-min, 24px);
+  color: var(--accent);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  text-decoration: none;
-}
-.open-links a:hover {
-  text-decoration: underline;
 }
 
+/* Themes. */
 .tabs {
   display: inline-flex;
-  gap: 4px;
-  margin-top: 1.6rem;
-  padding: 4px;
-  border-radius: 999px;
-  background: #e8e8ed;
+  gap: var(--sp-1);
+  margin-top: var(--sp-5);
+  padding: var(--sp-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface2);
 }
 .tabs button {
-  padding: 0.5rem 1.4rem;
+  min-block-size: var(--tap, 44px);
+  padding: 0 var(--sp-5);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
-  color: #48484c;
+  color: var(--muted);
   font: inherit;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background 0.25s,
-    color 0.25s,
-    box-shadow 0.25s;
 }
 .tabs button[aria-selected='true'] {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
 }
 .theme-grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.6rem;
-  margin-top: 2.4rem;
-  text-align: left;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--sp-5);
+  margin-top: var(--sp-6);
 }
-.tc-enter-active {
-  transition:
-    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.tc-enter-from {
-  opacity: 0;
-  transform: translateY(20px) scale(0.96);
-}
-.tc-leave-active {
-  position: absolute;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.tc-move {
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+@media (prefers-reduced-motion: no-preference) {
+  .tc-enter-active {
+    transition:
+      opacity var(--dur-slow),
+      transform var(--dur-slow);
+  }
+  .tc-enter-from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .tc-leave-active {
+    position: absolute;
+    opacity: 0;
+    transition: opacity var(--dur-fast);
+  }
+  .tc-move {
+    transition: transform var(--dur-slow);
+  }
 }
 
+/* How it works. */
 .steps {
-  list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-  margin: 3rem 0 0;
+  gap: var(--sp-5);
+  margin: var(--sp-6) 0 0;
   padding: 0;
-  text-align: left;
+  list-style: none;
 }
 .steps .n {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 1rem;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--sp-3);
   border-radius: 50%;
-  background: var(--ink);
-  color: #fff;
+  background: var(--text);
+  color: var(--bg);
   font-weight: 700;
 }
 .steps h3 {
-  font-size: var(--fs-2xl);
-  letter-spacing: -0.025em;
-  margin-bottom: 0.4rem;
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-lg);
+  font-weight: 650;
 }
 .steps p {
-  color: var(--ink2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
   line-height: 1.5;
-  font-size: var(--fs-md);
 }
 
-.sec.dark {
+/* Privacy: a surface band, themed like everything else. */
+.band {
   max-width: none;
-  background: #1d1d1f;
-  color: #f5f5f7;
-}
-.sec.dark > * {
-  max-width: 1120px;
-  margin-inline: auto;
-}
-.sec.dark h2 {
-  color: #f5f5f7;
+  padding-inline: max(var(--gutter), calc((100% - var(--wrap)) / 2 + var(--gutter)));
+  border-block: 1px solid var(--border);
+  background: var(--surface);
 }
 .privacy {
-  list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  margin-top: 3rem;
+  gap: var(--sp-5);
+  margin-block: var(--sp-6) 0;
   padding: 0;
-  text-align: left;
+  list-style: none;
 }
 .privacy li {
   display: grid;
-  gap: 0.5rem;
   align-content: start;
-  padding: 1.5rem;
-  border-radius: 24px;
-  background: #2a2a2d;
-}
-.privacy li :deep(svg) {
-  font-size: var(--fs-2xl);
-  color: #64d2ff;
+  gap: var(--sp-2);
 }
 .privacy strong {
-  font-size: var(--fs-lg);
-}
-.privacy span {
-  color: #a1a1a6;
-  line-height: 1.45;
   font-size: var(--fs-md);
+  font-weight: 650;
+}
+.privacy .desc {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
 }
 
+.community {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: center;
+  padding: clamp(3rem, 8vw, 5rem) var(--gutter) var(--sp-4);
+  text-align: center;
+}
 .final {
   display: grid;
   justify-items: center;
-  gap: 1.8rem;
-  padding: 7rem 1.25rem;
+  gap: var(--sp-5);
+  padding: clamp(3rem, 9vw, 7rem) var(--gutter);
   text-align: center;
 }
 .foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  gap: var(--sp-1) var(--sp-5);
   justify-content: space-between;
-  max-width: 1120px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 2.5rem;
-  border-top: 1px solid var(--line);
-  color: var(--ink2);
+  padding: var(--sp-5) var(--gutter) var(--sp-6);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
   font-size: var(--fs-sm);
 }
 .foot a {
-  color: var(--ink2);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 24px);
+  color: var(--muted);
+}
+.foot a:hover {
+  color: var(--text);
+}
+.nav a:focus-visible,
+.foot a:focus-visible,
+.sec a:focus-visible,
+.hero a:focus-visible,
+.tabs button:focus-visible,
+.join input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-@media (max-width: 900px) {
-  .links {
-    display: none;
+@media (min-width: 600px) {
+  .nav-in {
+    padding-inline: var(--gutter);
   }
-  .bento,
-  .open-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .card.wide {
-    grid-column: span 2;
-  }
-  .stats {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 2rem;
-  }
-  .steps {
-    grid-template-columns: 1fr;
-  }
-  .privacy {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-/* Small phones: the header keeps every control inside the screen (Create was cut at 360 px). */
-/* Phones: "Start a retro" is a large centred button in the thumb zone, full width at the bottom of the screen, and joining is as easy to hit (change responsive-and-i18n-hardening). */
-@media (max-width: 480px) {
   .actions {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
   }
   .actions .cta {
-    position: fixed;
-    z-index: 40;
-    inset: auto var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom));
-    min-height: 3.25rem;
-    font-size: var(--fs-lg);
-    box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--blue) 65%, transparent);
+    white-space: nowrap;
   }
-  .lp {
-    padding-bottom: 6rem;
+  .pick-seg.kind {
+    width: auto;
   }
-  .join .ghost,
-  .join :deep(.ghost) {
-    flex: 1 0 100%;
-    justify-content: center;
-    min-height: 3rem;
+  .steps,
+  .privacy {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .cta.big {
-    align-self: stretch;
-    min-height: 3.25rem;
+  .privacy {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 420px) {
-  .nav-in {
-    gap: 0.5rem;
-    padding: 0 0.75rem;
+@media (min-width: 1024px) {
+  .links {
+    display: flex;
   }
-  .right {
-    gap: 0.4rem;
+  .hero {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    align-items: center;
+    gap: var(--sp-6) clamp(2rem, 4vw, 4rem);
   }
-  .cta.sm {
-    padding: 0.4rem 0.75rem;
+  .mine {
+    grid-column: 1 / -1;
   }
-  .brand {
-    gap: 0.4rem;
-    font-size: var(--fs-sm);
+  .privacy {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
-  .foot > span {
-    flex-basis: 100%;
+  .actions .cta {
+    justify-content: center;
+    min-block-size: 52px;
   }
-  .bento,
-  .open-grid {
-    grid-template-columns: 1fr;
-  }
-  .card.wide {
-    grid-column: auto;
-  }
-  .privacy {
-    grid-template-columns: 1fr;
-  }
-  .hero {
-    padding-top: 3rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal],
-  [data-reveal].wait {
-    animation: none;
-    opacity: 1;
-    transform: none;
-    filter: none;
-    transition: none;
-  }
-  .tilt {
-    transition: none;
+  .foot {
+    flex-direction: column;
   }
 }
 </style>

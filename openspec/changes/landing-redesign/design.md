@@ -11,3 +11,5 @@ Direction and screenshots (before and after): see the task report; summary here.
 5. **Motion.** CSS only, no new script; `prefers-reduced-motion: reduce` turns every animation off and the board is shown in its settled state.
 6. **Breakpoints and targets.** Media queries use 600, 1024 and 1600 px; controls are at least `--tap` on touch and never under 24 px.
 7. **Tests.** The per-width layout test of the cards becomes one check per device class; one compact check proves the primary action is in view on each class.
+8. **Budget.** The bundle budget is a hard limit, so the page takes nothing new: the cards below the fold are drawn from lists, the stat tiles (already said by the three facts of the first screen) are gone, and icons come from the set the product already bundles (the page uses four fewer icons than before).
+9. **No self-playing demo.** The server view changes only when the visitor asks for it: a timer that flips the board on its own was dropped to keep the page quiet and small.
