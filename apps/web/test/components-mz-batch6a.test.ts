@@ -212,9 +212,6 @@ it('ModeEscape keeps its button in place: it scrolls the dialog body by how far 
   settings.s.uiMode = 'simple'
   const w = mountEscape('<section data-advanced><h3>H</h3></section>')
   const body = document.querySelector<HTMLElement>('.dlg-body')!
-  body.style.overflowY = 'auto'
-  Object.defineProperty(body, 'scrollHeight', { value: 900, configurable: true })
-  Object.defineProperty(body, 'clientHeight', { value: 300, configurable: true })
   const tops = [100, 340]
   vi.spyOn(w.get('[data-testid=mode-escape]').element, 'getBoundingClientRect').mockImplementation(
     () => ({ top: tops.shift() ?? 340 }) as DOMRect,
@@ -224,9 +221,10 @@ it('ModeEscape keeps its button in place: it scrolls the dialog body by how far 
   expect(body.scrollTop).toBe(240)
 })
 
-it('ModeEscape scrolls the page when no ancestor scrolls', async () => {
+it('ModeEscape scrolls the page when it is not in a dialog', async () => {
   settings.s.uiMode = 'simple'
-  const w = mountEscape('<section data-advanced><h3>H</h3></section>')
+  document.body.innerHTML = '<section data-advanced><h3>H</h3></section><div id="m"></div>'
+  const w = mount(ModeEscape, { props: { surface }, global: { stubs }, attachTo: document.getElementById('m')! })
   const page = document.documentElement
   page.scrollTop = 0
   const tops = [50, 80]
