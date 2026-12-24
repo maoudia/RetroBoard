@@ -44,7 +44,7 @@ export async function goStep(page: Page, step: 'team' | 'format' | 'voting' | 'a
   // The setup form is on the page in both modes: once it is there, the step tabs are too (advanced) or never (simple).
   await page
     .getByTestId('setup-form')
-    .waitFor({ timeout: 10000 })
+    .waitFor({ state: 'attached', timeout: 10000 }) // attached, not visible: a step can hide the form itself and the wait cost 10 s each time
     .catch(() => {})
   const tab = page.getByTestId(`step-${step}`)
   if (await tab.count()) await tab.click()
