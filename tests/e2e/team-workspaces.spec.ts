@@ -14,7 +14,6 @@ test('carry-over lists the open actions of the chosen team and project only', as
   await page.getByTestId('action-add').click()
   await page.getByTestId('actions-save-team').click()
   await page.keyboard.press('Escape')
-  await closeShare(page).catch(() => {})
 
   await page.goto('/new')
   // The board above was created under the default team: its action is offered for that team.
