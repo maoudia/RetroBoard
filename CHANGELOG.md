@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.108.0](https://github.com/maoudia/RetroBoard/compare/v1.107.0...v1.108.0) (2026-12-24)
+
+
+### Features
+
+* **ui:** add z-index and tap tokens, one icon button and the documented breakpoints ([486ba47](https://github.com/maoudia/RetroBoard/commit/486ba47119c9fd2a5d4cd2b61eb36ae314952371))
+* **web:** redesign the landing around the product and what the server sees ([212f47f](https://github.com/maoudia/RetroBoard/commit/212f47fa3ffaa568276f7b83391f493cd2b88f61))
+
+
+### Bug Fixes
+
+* **options:** keep the mode escape button in place by scrolling the dialog itself ([a2ef3a7](https://github.com/maoudia/RetroBoard/commit/a2ef3a730a5397eaa69b471aeccb4381610375fb))
+* **options:** split the mode escape focus step to stay within the complexity budget ([6a88737](https://github.com/maoudia/RetroBoard/commit/6a88737a7af3d3b99b70f3f9ca7b75418a894606))
+* **poker:** draw the unread count of the More button so its name matches its visible text ([5834c8c](https://github.com/maoudia/RetroBoard/commit/5834c8c096272fc3a8dbba843fd60b534dd18854))
+* **security:** count frame bytes without TextEncoder ([3f4662b](https://github.com/maoudia/RetroBoard/commit/3f4662b59f384027953499b12e15eeff252b00ae))
+* **security:** keep the frame byte count within the bundle budget ([4bd7594](https://github.com/maoudia/RetroBoard/commit/4bd7594c3122978ff36c024689713bc9a1f8138b))
+* **security:** measure the frame in bytes only ([e707fcc](https://github.com/maoudia/RetroBoard/commit/e707fccdd674ebd51f490b279a1475d43fed44f2))
+* **security:** refuse hkdf for password wraps, measure frames in bytes, show the Jira host ([f8aa8cc](https://github.com/maoudia/RetroBoard/commit/f8aa8cc95a7135bf2646c3978af4d92fd937b464))
+* **test:** read the template of a component by position instead of stripping tags with a regex ([aa526df](https://github.com/maoudia/RetroBoard/commit/aa526df22b4f04c0984358423cb6def22c03f7a0))
+* **ui:** align the toolbar's JS breakpoint with its CSS and document layers, tap size and icon buttons ([a9eb772](https://github.com/maoudia/RetroBoard/commit/a9eb77285db46112ed0e44ecddba0a4fa2c1b22d))
+* **web:** keep the primary action of every creation screen in view ([5035c07](https://github.com/maoudia/RetroBoard/commit/5035c0725f3e7ad7da0bd7cd01d37a325035398e))
+* **web:** show the estimation queue in the page on a phone ([ad9b7d3](https://github.com/maoudia/RetroBoard/commit/ad9b7d3ea86af17a6935757ef3a45da1ae9c9c57))
+
+
+### Performance
+
+* **web:** scroll the dialog body directly in the mode escape to stay within the bundle budget ([b9df615](https://github.com/maoudia/RetroBoard/commit/b9df61571697b2514e05b8071d7517e3c66390f9))
+
 ## [1.107.0](https://github.com/maoudia/RetroBoard/compare/v1.106.0...v1.107.0) (2026-12-23)
 
 
