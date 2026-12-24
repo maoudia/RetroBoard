@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import LandingHeroMock from '../app/components/LandingHeroMock.vue'
 
 for (const [k, v] of Object.entries(vue)) vi.stubGlobal(k, v)
-vi.stubGlobal('useT', () => ({ t: (k: string) => k }))
+// Dots become spaces so a text has words, as a sentence does (the ciphertext keeps its spaces).
+vi.stubGlobal('useT', () => ({ t: (k: string) => k.replaceAll('.', ' ') }))
 vi.stubGlobal('cursorsEnabled', () => true)
 
 enableAutoUnmount(afterEach)
@@ -19,6 +20,7 @@ it('flips the notes to ciphertext of the same length and back (the server view, 
   expect(peek()).toBe('false')
   const note = w.get('.note')
   expect(note.get('.secret').text()).toHaveLength(note.get('.plain').text().length)
+  expect(note.get('.secret').text()).toContain(' ')
   expect(note.get('.secret').text()).not.toBe(note.get('.plain').text())
   await w.get('[data-testid="peek-server"]').trigger('click')
   expect(peek()).toBe('true')
