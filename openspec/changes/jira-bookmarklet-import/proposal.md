@@ -27,3 +27,7 @@ None.
 - `packages/integrations` or `apps/web/app/utils` (payload parser, pure), a bookmarklet source built into a `javascript:` URL by a script, the Jira import dialog (a "Get the bookmarklet" panel), i18n `jira.*` in fr and en, `docs/integrations.md`, the user guide.
 - A new ADR: "Jira tickets can come from a bookmarklet run on the Jira page" (amends ADR-0043, does not supersede it).
 - Board and estimation contexts unchanged; notes made from tickets are ordinary notes, so no new relay traffic beyond the existing batched import.
+
+## Priority (readiness review of 2026-12-24)
+
+P2 for production: the estimation feature is production ready without it (paste, CSV and keys already work with no token). Its only dependency from the review is the error vocabulary of `poker-input-and-wording-clarity`; the paste import must not stay silent on a bad payload, so the new payload reuses that list. It does not block lifting the Beta mark (`estimation-production-gate`).
