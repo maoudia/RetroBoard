@@ -91,7 +91,7 @@ describe('PokerBar', () => {
     layout.cls = 'phone'
     const w = mount(PokerBar, { props: { title: 'Round 1', status: 'Voting', ...every }, global: { stubs } })
     expect(w.get('[data-testid="poker-more"]').attributes('aria-label')).toContain('"n":3')
-    expect(w.get('[data-testid="poker-more"]').text()).toContain('3')
+    expect(w.get('[data-testid="poker-more"] .badge').attributes('data-n')).toBe('3')
     expect(w.find('.timer').exists()).toBe(false)
     expect(w.get('[data-testid="chat-unread"]').text()).toBe('2')
     expect(w.get('[data-testid="btn-chat"]').attributes('aria-label')).toContain('"n":2')
