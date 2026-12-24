@@ -6,6 +6,13 @@ export const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 export const participantLink = (page: Page) =>
   page.url().replace(/(#q=[A-Za-z0-9_-]{65})[A-Za-z0-9_-]+((?:&[a-z]=[A-Za-z0-9_-]+)*)$/, '$1$2')
 
+/** A tool of the room's bar. Under 1024 px (a phone or a tablet) the tools sit behind the More button, which this opens first. */
+export async function barTool(page: Page, testId: string) {
+  const more = page.getByTestId('poker-more')
+  if ((await more.isVisible()) && !(await page.getByTestId('poker-more-panel').isVisible())) await more.click()
+  return page.getByTestId(testId)
+}
+
 /** The first person creates the room (the Fibonacci deck, or `start` to prepare the start page first); the others join by the link. */
 export async function room(
   browser: Browser,

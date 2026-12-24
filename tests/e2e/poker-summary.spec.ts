@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { axe, settle } from './helpers'
+import { barTool } from './poker-room'
 
 /**
  * The summary and the library of a poker room (change scrum-poker, task 4.2): the summary sheet lists the items, their estimates, the total and the rounds
@@ -33,7 +34,7 @@ test('the summary lists the items and the total, and the room waits in the libra
   await page.getByTestId('poker-card-3').check({ force: true })
   await page.getByTestId('poker-reveal').click()
   await page.getByTestId('poker-use').click()
-  await page.getByTestId('poker-summary-open').click()
+  await (await barTool(page, 'poker-summary-open')).click()
   await expect(page.getByTestId('poker-summary-row')).toHaveCount(2)
   await expect(page.getByTestId('poker-summary-row').nth(0)).toContainText('Pay by card')
   await expect(page.getByTestId('poker-summary-row').nth(0).getByTestId('poker-summary-estimate')).toHaveText('3')
@@ -64,7 +65,7 @@ test('the summary lists the items and the total, and the room waits in the libra
   await page.getByTestId('poker-card-5').check({ force: true })
   await page.getByTestId('poker-reveal').click()
   await page.getByTestId('poker-use').click()
-  await page.getByTestId('poker-summary-open').click()
+  await (await barTool(page, 'poker-summary-open')).click()
   await expect(page.getByTestId('poker-summary-total')).toContainText('11')
   await page.keyboard.press('Escape')
   await page.goto('/boards')
