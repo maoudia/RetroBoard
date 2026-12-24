@@ -21,7 +21,8 @@ test('the facilitator edits a participant note; everyone sees the new text marke
   const editor = page.getByTestId(`draft-${await columnId(page, 0)}`)
   await expect(editor).toHaveValue('Typo hree')
   await editor.fill('Typo here')
-  await editor.press('Enter')
+  // The save button works on every device class: on a touch screen Enter adds a line instead of saving.
+  await page.getByTestId(`edit-save-${await columnId(page, 0)}`).click()
   await expect(noteByText(bob.page, 'Typo here')).toBeVisible()
   await expect(bob.page.getByTestId(`edited-${id}`)).toBeVisible()
   // Bob may not delete or edit Alice's notes.

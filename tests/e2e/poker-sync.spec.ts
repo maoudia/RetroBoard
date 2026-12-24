@@ -1,6 +1,6 @@
 import { type BrowserContext, type Page, expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { participantLink, wcag } from './poker-room'
+import { barTool, participantLink, wcag } from './poker-room'
 
 /**
  * A poker room in the vault (change scrum-poker, task 6.2): the room is a library entry of the person who made it and its sealed events are a board
@@ -158,7 +158,7 @@ test('the room has the sync shield of the product in its bar', async ({ page }) 
   await page.getByTestId('name-input').fill('Ann')
   await page.getByTestId('name-save').click()
   await expect(page.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
-  const shield = page.getByTestId('sync-shield')
+  const shield = await barTool(page, 'sync-shield')
   await expect(shield).toBeVisible()
   await expect(shield).toHaveAccessibleName(/./)
 })
