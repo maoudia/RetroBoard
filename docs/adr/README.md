@@ -65,3 +65,4 @@ old one `superseded by ADR-NNNN`. Small clarifications go in its "More Informati
 | [0052](0052-allow-localhost-in-connect-src-for-local-ai-providers.md) | Allow localhost in connect-src for local AI providers | accepted | 2026-12-11 |
 | [0053](0053-event-signature-profile-ed25519-plus-ml-dsa-65.md) | Event signature profile: Ed25519 plus ML-DSA-65 | accepted | 2026-12-17 |
 | [0054](0054-room-tools-are-shared-by-boards-and-poker-rooms.md) | Room tools are shared by boards and poker rooms | accepted | 2026-12-18 |
+| [0055](0055-select-segmented-choice-and-switch-are-native-elements.md) | Select, segmented choice and switch are native elements | proposed | 2026-12-25 |
