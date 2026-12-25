@@ -12,26 +12,39 @@
 
 - [x] 3.1 One size scale and a 44 px touch area in `IconButton`; `.mini-btn`, `.hit`, `.ico-btn`, `.sheet-btn` and the header icon buttons use it
 
-## 4. Button per area
+## 4. Button
 
-- [ ] 4.1 Dialogs: footer buttons use `Button`
-- [ ] 4.2 Toolbar and vote bar
-- [ ] 4.3 Columns, notes and the composer
-- [ ] 4.4 Poker
-- [ ] 4.5 Pages
+- [x] 4.1 Every `<button class="btn">` is `Button` (dialogs, toolbar and vote bar, columns, notes and composer, poker, pages); the `.btn` look moves to `controls.css`; verify `pnpm test`, the layout and poker e2e
+- [ ] 4.2 Link buttons (`NuxtLink class="btn"`, 23) and the labelled toolbar button `.icon-btn` (36) become forms of `Button`; the toolbar `fit()` follows
 
-## 5. Select, Menu and Popover
+## 5. Choices, selects, menus
 
-- [ ] 5.1 Native selects use `ui/Select`; `Dropdown` internals use `Menu` and `Popover`
+- [x] 5.1 `Segmented` replaces `.pick-seg` and `Select` the native `<select>` markup, both native elements (ADR-0055); `Toggle` is a native switch; verify `pnpm test`, the options and profile e2e
+- [ ] 5.2 One menu: `Dropdown` and the unused Reka `Menu` and `Popover` (decide, then delete the loser)
 
-## 6. Notice host
+## 6. Badges, chips, notices
 
-- [ ] 6.1 One queue for the five fixed popups and the toast
+- [x] 6.1 `Badge` replaces `.pill` and the count `.badge`, `Chip` the toggled filters; their CSS is deleted
+- [ ] 6.2 One `NoticeHost` queue for the five fixed popups and the toast
 
-## 7. Dialogs
+## 7. Tokens
 
-- [ ] 7.1 Profile and options dialog density
+- [x] 7.1 `--fw-semi`, `--fw-bold` and `--ring`; every literal pill radius, weight, transition duration and focus ring uses a token; guards for the literals and for the lines of custom CSS
 
-## 8. Landing
+## 8. Dialogs
 
-- [ ] 8.1 Landing follows `data-variant` and drops its marketing exemption
+- [ ] 8.1 The three hand-made dialogs use `BaseDialog`; profile and options dialog density
+
+## 9. Forms
+
+- [ ] 9.1 `Field` and `TextField` for the 82 inputs and 9 textareas; raw checkboxes use `CheckPill`
+
+## 10. Cards, lists, layout
+
+- [ ] 10.1 `Card` for the 17 card rules
+- [ ] 10.2 `Row` and `List` for the scoped `.row`, `.acts` and `.line`
+- [ ] 10.3 `Stack`, `Cluster` and text utilities for the scoped `.hint`, `.lead`, `.small` and `.muted`
+
+## 11. Landing
+
+- [ ] 11.1 The landing's own controls are shared components
