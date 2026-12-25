@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { chatInvite, emailInvite, mailtoHref } from '@retroboard/application'
 import { td } from '~/i18n'
@@ -135,9 +137,9 @@ onBeforeUnmount(() => host.stop())
         <li><Icon name="lucide:shield-check" /> {{ t('share.solo.e2e') }}</li>
         <li><Icon name="lucide:arrow-right-left" /> {{ t('share.solo.oneway') }}</li>
       </ul>
-      <button class="btn btn-primary" type="button" data-testid="make-shareable" @click="makeShareable">
+      <Button variant="primary" data-testid="make-shareable" @click="makeShareable">
         <Icon name="lucide:share-2" /> {{ t('share.solo.confirm') }}
-      </button>
+      </Button>
     </section>
     <template v-else>
       <p class="muted" data-testid="share-intro">{{ poker ? words?.intro : t('share.intro') }}</p>
@@ -164,21 +166,21 @@ onBeforeUnmount(() => host.stop())
           data-testid="share-url"
           @focus="($event.target as HTMLInputElement).select()"
         />
-        <button class="btn btn-primary" type="button" data-testid="copy-link" @click="copy">
+        <Button variant="primary" data-testid="copy-link" @click="copy">
           <Icon name="lucide:copy" /> {{ t('share.copy') }}
-        </button>
+        </Button>
       </div>
       <div class="acts">
-        <button v-if="canShare" class="btn" type="button" data-testid="share-native" @click="share">
+        <Button v-if="canShare" data-testid="share-native" @click="share">
           <Icon name="lucide:share-2" /> {{ t('share.share') }}
-        </button>
-        <button v-if="advanced" class="btn" type="button" data-testid="copy-chat" @click="copyChat">
+        </Button>
+        <Button v-if="advanced" data-testid="copy-chat" @click="copyChat">
           <Icon name="lucide:message-square" /> {{ t('share.copyChat') }}
-        </button>
+        </Button>
         <!-- A room's link is never in the page: its e-mail opens on a press, a board's is a plain link. -->
-        <button v-if="advanced && poker" class="btn" type="button" data-testid="share-email" @click="openMail">
+        <Button v-if="advanced && poker" data-testid="share-email" @click="openMail">
           <Icon name="lucide:mail" /> {{ t('share.email') }}
-        </button>
+        </Button>
         <a v-else-if="advanced" class="btn" :href="mailto" data-testid="share-email"
           ><Icon name="lucide:mail" /> {{ t('share.email') }}</a
         >
@@ -196,9 +198,9 @@ onBeforeUnmount(() => host.stop())
         <IconButton size="sm" :pressed="showCode" :label="t('share.showPasscode')" @click="showCode = !showCode">
           <Icon :name="showCode ? 'lucide:eye-off' : 'lucide:eye'" />
         </IconButton>
-        <button class="btn" type="button" data-testid="copy-passcode" @click="copyPasscode">
+        <Button data-testid="copy-passcode" @click="copyPasscode">
           <Icon name="lucide:key-round" /> {{ t('share.copyPasscode') }}
-        </button>
+        </Button>
       </div>
       <details v-if="!poker" class="fac" :open="showQr" @toggle="showQr = ($event.target as HTMLDetailsElement).open">
         <summary data-testid="share-qr-toggle"><Icon name="lucide:qr-code" /> {{ t('share.qr') }}</summary>
@@ -207,9 +209,9 @@ onBeforeUnmount(() => host.stop())
       </details>
       <div v-if="poker" class="qrpoker"><QrCode :value="url" :label="t('share.qr.alt')" :size="200" /></div>
       <section v-if="encrypted" class="jc" data-testid="join-code-block">
-        <button v-if="!host.code" class="btn" type="button" data-testid="join-code-show" @click="startCode">
+        <Button v-if="!host.code" data-testid="join-code-show" @click="startCode">
           <Icon name="lucide:hash" /> {{ t('join.show') }}
-        </button>
+        </Button>
         <template v-else>
           <p class="muted small">{{ t('join.hint') }}</p>
           <strong class="jc-code mono" data-testid="join-code-value">{{ host.code }}</strong>
@@ -225,18 +227,18 @@ onBeforeUnmount(() => host.stop())
               >
               <small class="muted">{{ t('join.check') }}</small>
               <span class="kb">
-                <button class="btn btn-sm btn-primary" type="button" data-testid="knock-admit" @click="host.admit(k)">
+                <Button size="sm" variant="primary" data-testid="knock-admit" @click="host.admit(k)">
                   <Icon name="lucide:user-check" /> {{ t('join.letIn') }}
-                </button>
-                <button class="btn btn-sm" type="button" data-testid="knock-refuse" @click="host.refuse(k)">
+                </Button>
+                <Button size="sm" data-testid="knock-refuse" @click="host.refuse(k)">
                   <Icon name="lucide:user-x" /> {{ t('join.refuse') }}
-                </button>
+                </Button>
               </span>
             </li>
           </ul>
-          <button class="btn btn-sm" type="button" data-testid="join-code-stop" @click="host.stop()">
+          <Button size="sm" data-testid="join-code-stop" @click="host.stop()">
             <Icon name="lucide:x" /> {{ t('join.stop') }}
-          </button>
+          </Button>
         </template>
       </section>
       <ul v-if="advanced" class="notes muted">
@@ -250,15 +252,13 @@ onBeforeUnmount(() => host.stop())
         <li><Icon name="lucide:lock" /> {{ t(encrypted ? 'share.note.memory' : 'share.note.erase') }}</li>
         <li v-if="!poker"><Icon name="lucide:eye-off" /> {{ t('share.note.drafts') }}</li>
       </ul>
-      <button
+      <Button
         v-if="!poker && encrypted && board.access.role !== 'participant'"
-        class="btn"
-        type="button"
         data-testid="share-agents"
         @click="ui.open('agents')"
       >
         <Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.open') }}
-      </button>
+      </Button>
       <section v-if="facilitatorUrl && oneFacilitator" class="fac card" data-testid="share-facilitator-card">
         <h3>{{ t('share.facilitator.card') }}</h3>
         <p class="muted small">
@@ -273,23 +273,23 @@ onBeforeUnmount(() => host.stop())
             data-testid="share-facilitator-url"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button class="btn" type="button" data-testid="share-facilitator-copy" @click="copyFacilitator">
+          <Button data-testid="share-facilitator-copy" @click="copyFacilitator">
             <Icon name="lucide:copy" /> {{ t('share.copy') }}
-          </button>
+          </Button>
         </div>
         <div v-if="board.access.canManageRoles" class="row">
-          <select
+          <Select
             v-model="handTo"
-            class="field"
-            :aria-label="t('share.handover.label')"
+            :label="t('share.handover.label')"
+            :options="[
+              { value: '', label: connected.length ? t('share.handover.pick') : t('share.handover.none') },
+              ...connected.map((p) => ({ value: p.key!, label: p.name ?? t('common.anonymous') })),
+            ]"
             data-testid="share-handover-select"
-          >
-            <option value="">{{ connected.length ? t('share.handover.pick') : t('share.handover.none') }}</option>
-            <option v-for="p in connected" :key="p.key" :value="p.key">{{ p.name ?? t('common.anonymous') }}</option>
-          </select>
-          <button class="btn" type="button" :disabled="!handTo" data-testid="share-handover" @click="handOver">
+          />
+          <Button :disabled="!handTo" data-testid="share-handover" @click="handOver">
             <Icon name="lucide:crown" /> {{ t('roles.handover.ok') }}
-          </button>
+          </Button>
         </div>
       </section>
       <details
@@ -313,9 +313,7 @@ onBeforeUnmount(() => host.stop())
             data-testid="share-facilitator-url"
             @focus="($event.target as HTMLInputElement).select()"
           />
-          <button class="btn" type="button" @click="copyFacilitator">
-            <Icon name="lucide:copy" /> {{ t('share.copy') }}
-          </button>
+          <Button @click="copyFacilitator"> <Icon name="lucide:copy" /> {{ t('share.copy') }} </Button>
         </div>
       </details>
     </template>
@@ -374,7 +372,7 @@ onBeforeUnmount(() => host.stop())
   align-items: center;
 }
 .code .lbl {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   white-space: nowrap;
 }
 .qrbox {
@@ -420,7 +418,7 @@ onBeforeUnmount(() => host.stop())
 }
 .notes .warn {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .fac {
   display: grid;
@@ -430,7 +428,7 @@ onBeforeUnmount(() => host.stop())
 }
 .fac summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .small {
   font-size: var(--fs-sm);
@@ -457,7 +455,7 @@ h3 {
   align-items: start;
   margin: 0;
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .knocks {
   display: grid;

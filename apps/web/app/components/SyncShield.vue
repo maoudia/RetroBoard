@@ -164,7 +164,7 @@ onBeforeUnmount(holdEnd)
   background: none;
   color: var(--accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   text-align: left;
   cursor: pointer;
 }

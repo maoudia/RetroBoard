@@ -29,7 +29,7 @@ const href = computed(
   align-items: center;
   gap: var(--sp-2);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   color: var(--accent);
   text-decoration: none;
 }

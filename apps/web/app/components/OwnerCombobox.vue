@@ -160,7 +160,7 @@ li:hover {
 li.sec {
   padding: 0.35rem 0.5rem 0.1rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);

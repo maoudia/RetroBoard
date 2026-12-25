@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { actionsFromCsv, actionsFromJson } from '@retroboard/application'
 import type { ImportedAction } from '@retroboard/domain'
 const { t } = useT()
@@ -113,14 +114,14 @@ async function fromLiveBoard() {
             data-testid="carry-live-url"
           />
         </label>
-        <button
-          class="btn btn-sm"
+        <Button
+          size="sm"
           :disabled="!liveUrl.trim() || loadingLive"
           data-testid="carry-live-fetch"
           @click="fromLiveBoard"
         >
           <Icon :name="loadingLive ? 'lucide:loader-2' : 'lucide:link'" /> {{ t('carry.fetch') }}
-        </button>
+        </Button>
       </div>
     </div>
     <small class="muted">{{ t('carry.fileHint') }}</small>
@@ -181,7 +182,7 @@ label {
   flex: 1;
   display: grid;
   gap: 0.25rem;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .live-url .field {
   padding: 0.4rem 0.5rem;

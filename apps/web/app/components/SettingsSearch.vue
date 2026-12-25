@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 /**
  * Search in the settings (change simple-mode-ux-pass, 3.2), advanced mode only. It filters the rows of the dialog
  * it sits in by label and hint, accents and case folded, keeps the headings of the groups that still have a row,
@@ -100,9 +101,9 @@ function onEscape(e: KeyboardEvent) {
     </p>
     <p v-if="searching && !count" class="sset-none muted" data-testid="settings-search-none">
       {{ t('search.none') }}
-      <button type="button" class="btn btn-sm" data-testid="settings-search-clear" @click="clear">
+      <Button size="sm" data-testid="settings-search-clear" @click="clear">
         <Icon name="lucide:x" /> {{ t('search.clear') }}
-      </button>
+      </Button>
     </p>
   </div>
 </template>

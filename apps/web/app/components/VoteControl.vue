@@ -196,11 +196,11 @@ onBeforeUnmount(() => clearTimeout(plusTimer))
   min-height: 32px;
   padding: 0.2rem 0.55rem;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .vote.voted {

@@ -138,7 +138,7 @@ h1 {
 }
 .beta {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   padding: 0 var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
@@ -172,7 +172,7 @@ details {
 }
 summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   min-height: 2.75rem;
   display: flex;
   align-items: center;

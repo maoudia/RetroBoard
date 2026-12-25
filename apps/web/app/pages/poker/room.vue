@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // Scrum Poker room (change scrum-poker, ADR-0042, beta; look and layout from change poker-design-v2): one tab creates it, others join by the link,
 // cards stay sealed until Reveal. A phone shows a bar, a middle region (the table, then the results) and a dock (the hand, or the next steps):
 // the page does not scroll, only the middle region may.
@@ -593,24 +594,24 @@ const action = computed<'invite' | 'reveal' | null>(() => {
             <template v-if="oval" #center>
               <p class="round">{{ title }}</p>
               <p class="muted">{{ status }}</p>
-              <button
+              <Button
+                variant="primary"
                 v-if="action === 'reveal'"
-                type="button"
-                class="btn btn-primary act"
+                class="act"
                 data-testid="poker-reveal"
                 @click="client?.reveal()"
               >
                 <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 v-else-if="action === 'invite'"
-                type="button"
-                class="btn btn-primary act"
+                class="act"
                 data-testid="poker-invite-cta"
                 @click="openInvite"
               >
                 <Icon name="lucide:user-plus" /> {{ pt('poker.invite.cta') }}
-              </button>
+              </Button>
             </template>
           </PokerTable>
           <p v-if="hint && dock !== 'revealed' && !beside" class="hint" data-testid="poker-hint">{{ hint }}</p>
@@ -640,46 +641,44 @@ const action = computed<'invite' | 'reveal' | null>(() => {
       <PokerDock v-if="dock !== 'none' && round">
         <template v-if="dock === 'hand'">
           <template v-if="!oval">
-            <button
+            <Button
+              variant="primary"
               v-if="action === 'reveal'"
-              type="button"
-              class="btn btn-primary act"
+              class="act"
               data-testid="poker-reveal"
               @click="client?.reveal()"
             >
               <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="primary"
               v-else-if="action === 'invite'"
-              type="button"
-              class="btn btn-primary act"
+              class="act"
               data-testid="poker-invite-cta"
               @click="openInvite"
             >
               <Icon name="lucide:user-plus" /> {{ pt('poker.invite.cta') }}
-            </button>
+            </Button>
           </template>
           <PokerHand :deck="round.deck" :mine="view.mine" :rise="rise" @pick="client?.vote($event)" />
         </template>
         <div v-else-if="view.moderator" class="acts" data-testid="poker-acts">
-          <button
-            type="button"
-            class="btn act"
-            :class="{ 'btn-primary': primary === 'revote' }"
+          <Button
+            class="act"
+            :variant="primary === 'revote' ? 'primary' : 'secondary'"
             data-testid="poker-revote"
             @click="client?.nextRound(true)"
           >
             <Icon name="lucide:rotate-ccw" /> {{ pt('poker.revote') }}
-          </button>
-          <button
-            type="button"
-            class="btn act"
-            :class="{ 'btn-primary': primary === 'next' }"
+          </Button>
+          <Button
+            class="act"
+            :variant="primary === 'next' ? 'primary' : 'secondary'"
             data-testid="poker-next"
             @click="hasNextStory ? client?.nextStory() : client?.nextRound()"
           >
             <Icon name="lucide:skip-forward" /> {{ pt(hasNextStory ? 'poker.nextStory' : 'poker.next') }}
-          </button>
+          </Button>
         </div>
         <p v-else-if="hint" class="hint" data-testid="poker-hint">{{ hint }}</p>
       </PokerDock>
@@ -830,7 +829,7 @@ h1 {
 .story {
   margin: 0;
   text-align: center;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   overflow-wrap: anywhere;
 }
 .story .key {
@@ -853,7 +852,7 @@ h1 {
   margin: 0;
   font-family: var(--f-display);
   font-size: calc(var(--fs-xl) * var(--type-scale, 1));
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: 1.1;
 }
 .muted {

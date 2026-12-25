@@ -23,7 +23,7 @@ const emit = defineEmits<{ choose: [] }>()
     <DeckFan :cards="choice.cards" :look="choice.look" size="tile" />
     <span class="name">{{ choice.name }}</span>
     <span class="count">{{ pt('poker.gallery.cards', { n: choice.cards.length }) }}</span>
-    <Icon v-if="chosen" class="badge" name="lucide:check" />
+    <Icon v-if="chosen" class="check" name="lucide:check" />
     <Icon v-if="choice.team" class="team" name="lucide:users" />
   </label>
 </template>
@@ -66,20 +66,20 @@ const emit = defineEmits<{ choose: [] }>()
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .count {
   font-size: var(--fs-xs);
   color: var(--muted);
 }
-.badge,
+.check,
 .team {
   position: absolute;
   inset-block-start: var(--sp-1);
   padding: 2px;
   border-radius: 50%;
 }
-.badge {
+.check {
   inset-inline-end: var(--sp-1);
   background: var(--accent);
   color: var(--accent-ink);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { wrapUpChecklist } from '@retroboard/application'
 const emit = defineEmits<{ close: [] }>()
 const { t } = useT()
@@ -12,7 +13,7 @@ const board = useBoardStore()
 const ui = useUiStore()
 const slot = usePopupSlot()
 const ID = 'wrap-up'
-const primary = ref<HTMLButtonElement | null>(null)
+const primary = ref<InstanceType<typeof Button> | null>(null)
 const items = computed(() => (board.snapshot ? wrapUpChecklist(board.snapshot) : []))
 
 onMounted(async () => {
@@ -20,7 +21,7 @@ onMounted(async () => {
   await nextTick()
   const el = document.activeElement as HTMLElement | null
   if (!(el && el.matches('input, textarea, select, [contenteditable="true"]')))
-    primary.value?.focus({ preventScroll: true })
+    primary.value?.$el.focus({ preventScroll: true })
 })
 onBeforeUnmount(() => slot.release(ID))
 function report() {
@@ -47,12 +48,12 @@ function report() {
       </li>
     </ul>
     <div class="row">
-      <button ref="primary" class="btn btn-sm btn-primary" type="button" data-testid="wrap-up-report" @click="report">
+      <Button ref="primary" size="sm" variant="primary" data-testid="wrap-up-report" @click="report">
         <Icon name="lucide:file-text" /> {{ t('wrapUp.report') }}
-      </button>
-      <button class="btn btn-sm" type="button" data-testid="wrap-up-later" @click="emit('close')">
+      </Button>
+      <Button size="sm" data-testid="wrap-up-later" @click="emit('close')">
         <Icon name="lucide:clock" /> {{ t('wrapUp.later') }}
-      </button>
+      </Button>
     </div>
   </aside>
 </template>
@@ -84,7 +85,7 @@ function report() {
 }
 .title {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .list {
   grid-column: 1 / -1;

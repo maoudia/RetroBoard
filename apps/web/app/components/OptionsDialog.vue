@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import type { SettingsPatch } from '@retroboard/application'
 import { DISPLAY_SCALES, LIMITS, NOTE_TEXT_MIN } from '@retroboard/domain'
@@ -96,9 +99,9 @@ const saveTitle = () => {
           />
           <p v-if="!advanced && customPlan" class="line muted" data-testid="opt-custom-plan">
             <span>{{ t('phases.customPlan') }}</span>
-            <button type="button" class="btn btn-sm" data-testid="opt-custom-plan-reset" @click="resetPlan">
+            <Button size="sm" data-testid="opt-custom-plan-reset" @click="resetPlan">
               <Icon name="lucide:rotate-ccw" /> {{ t('phases.resetAll') }}
-            </button>
+            </Button>
           </p>
         </section>
 
@@ -117,19 +120,18 @@ const saveTitle = () => {
               ><strong>{{ t('options.voteStyle') }}</strong
               ><small class="muted">{{ t('options.voteStyle.hint') }}</small></span
             >
-            <span class="pick-seg" role="group" :aria-label="t('options.voteStyle')">
-              <button
-                v-for="v in ['dots', 'updown'] as const"
-                :key="v"
-                type="button"
-                :class="{ on: voteStyle === v }"
-                :aria-pressed="voteStyle === v"
-                :data-testid="`opt-vote-style-${v}`"
-                @click="setStyle(v)"
-              >
-                {{ t(`options.voteStyle.${v}`) }}
-              </button>
-            </span>
+            <Segmented
+              :label="t('options.voteStyle')"
+              :model-value="voteStyle"
+              :options="
+                segOptions(
+                  ['dots', 'updown'] as const,
+                  (v) => t(`options.voteStyle.${v}`),
+                  (v) => `opt-vote-style-${v}`,
+                )
+              "
+              @update:model-value="setStyle($event)"
+            />
           </div>
           <div v-if="voteStyle === 'dots'" class="line">
             <span
@@ -207,19 +209,18 @@ const saveTitle = () => {
               ><strong>{{ t('options.votable') }}</strong
               ><small class="muted">{{ t('options.votable.hint') }}</small></span
             >
-            <span class="pick-seg" role="group" :aria-label="t('options.votable')">
-              <button
-                v-for="v in ['both', 'notes', 'clusters'] as const"
-                :key="v"
-                type="button"
-                :class="{ on: s.votable === v }"
-                :aria-pressed="s.votable === v"
-                :data-testid="`opt-votable-${v}`"
-                @click="set({ votable: v })"
-              >
-                {{ t(`options.votable.${v}`) }}
-              </button>
-            </span>
+            <Segmented
+              :label="t('options.votable')"
+              :model-value="s.votable"
+              :options="
+                segOptions(
+                  ['both', 'notes', 'clusters'] as const,
+                  (v) => t(`options.votable.${v}`),
+                  (v) => `opt-votable-${v}`,
+                )
+              "
+              @update:model-value="set({ votable: $event })"
+            />
           </div>
           <div v-if="advanced && board.columns.length" class="line cols" data-testid="opt-votable-columns">
             <span
@@ -316,20 +317,23 @@ const saveTitle = () => {
             <span
               ><strong>{{ t(`options.${k}` as never) }}</strong></span
             >
-            <span class="pick-seg" role="group" :aria-label="t(`options.${k}` as never)">
-              <button
-                v-for="z in DISPLAY_SCALES"
-                :key="z"
-                type="button"
-                :class="{ on: (s[k] ?? 'normal') === z }"
-                :aria-pressed="(s[k] ?? 'normal') === z"
-                :disabled="!board.access.canSteer"
-                :data-testid="`opt-${k}-${z}`"
-                @click="set({ [k]: z })"
-              >
-                <Icon :name="`lucide:${SCALE_ICON[z]}`" /> {{ t(`options.scale.${z}` as never) }}
-              </button>
-            </span>
+            <Segmented
+              :label="t(`options.${k}` as never)"
+              :model-value="s[k] ?? 'normal'"
+              :options="
+                segOptions(
+                  DISPLAY_SCALES,
+                  (z) => t(`options.scale.${z}` as never),
+                  (z) => `opt-${k}-${z}`,
+                )
+              "
+              :disabled="!board.access.canSteer"
+              @update:model-value="set({ [k]: $event })"
+            >
+              <template #default="{ option }">
+                <Icon :name="`lucide:${SCALE_ICON[option.value]}`" /> {{ option.label }}
+              </template>
+            </Segmented>
           </div>
           <div class="line">
             <span
@@ -368,18 +372,17 @@ const saveTitle = () => {
               ><small class="muted">{{ t('options.columns.hint') }}</small></span
             >
             <span class="btns">
-              <button class="btn btn-sm" type="button" data-testid="opt-add-column" @click="ui.editColumn(null)">
+              <Button size="sm" data-testid="opt-add-column" @click="ui.editColumn(null)">
                 <Icon name="lucide:plus" /> {{ t('options.column') }}
-              </button>
-              <button
-                class="btn btn-sm"
-                type="button"
+              </Button>
+              <Button
+                size="sm"
                 data-testid="opt-template"
                 :disabled="!board.access.canSteer"
                 @click="ui.open('template')"
               >
                 <Icon name="lucide:wand-sparkles" /> {{ t('options.changeFormat') }}
-              </button>
+              </Button>
             </span>
           </div>
         </section>
@@ -392,9 +395,9 @@ const saveTitle = () => {
               ><small class="muted">{{ t('options.estimate.hint') }}</small></span
             >
             <span class="btns">
-              <button class="btn btn-sm" type="button" data-testid="opt-estimate" @click="ui.open('estimate')">
+              <Button size="sm" data-testid="opt-estimate" @click="ui.open('estimate')">
                 <Icon name="lucide:layers" /> {{ t('options.estimate.go') }}
-              </button>
+              </Button>
             </span>
           </div>
         </section>
@@ -407,9 +410,9 @@ const saveTitle = () => {
               ><small class="muted">{{ t('options.tickets.hint') }}</small></span
             >
             <span class="btns">
-              <button class="btn btn-sm" type="button" data-testid="opt-tickets" @click="ui.open('tickets')">
+              <Button size="sm" data-testid="opt-tickets" @click="ui.open('tickets')">
                 <Icon name="lucide:ticket" /> {{ t('options.tickets.go') }}
-              </button>
+              </Button>
             </span>
           </div>
         </section>
@@ -421,19 +424,18 @@ const saveTitle = () => {
               ><strong>{{ t('actions.mode') }}</strong
               ><small class="muted">{{ t('actions.mode.hint') }}</small></span
             >
-            <span class="pick-seg" role="group" :aria-label="t('actions.mode')">
-              <button
-                v-for="m in ['checkbox', 'workflow'] as const"
-                :key="m"
-                type="button"
-                :class="{ on: s.actionMode === m }"
-                :aria-pressed="s.actionMode === m"
-                :data-testid="`opt-action-${m}`"
-                @click="set({ actionMode: m })"
-              >
-                {{ t(`actions.mode.${m}`) }}
-              </button>
-            </span>
+            <Segmented
+              :label="t('actions.mode')"
+              :model-value="s.actionMode"
+              :options="
+                segOptions(
+                  ['checkbox', 'workflow'] as const,
+                  (v) => t(`actions.mode.${v}`),
+                  (v) => `opt-action-${v}`,
+                )
+              "
+              @update:model-value="set({ actionMode: $event })"
+            />
           </div>
         </section>
 
@@ -444,38 +446,36 @@ const saveTitle = () => {
               ><strong>{{ t('talk.mode') }}</strong
               ><small class="muted">{{ t('talk.mode.hint') }}</small></span
             >
-            <span class="pick-seg" role="group" :aria-label="t('talk.mode')">
-              <button
-                v-for="m in ['off', 'ring', 'popup'] as const"
-                :key="m"
-                type="button"
-                :class="{ on: s.talkMode === m }"
-                :aria-pressed="s.talkMode === m"
-                :data-testid="`opt-talk-${m}`"
-                @click="set({ talkMode: m })"
-              >
-                {{ t(`talk.mode.${m}`) }}
-              </button>
-            </span>
+            <Segmented
+              :label="t('talk.mode')"
+              :model-value="s.talkMode"
+              :options="
+                segOptions(
+                  ['off', 'ring', 'popup'] as const,
+                  (v) => t(`talk.mode.${v}`),
+                  (v) => `opt-talk-${v}`,
+                )
+              "
+              @update:model-value="set({ talkMode: $event })"
+            />
           </div>
           <template v-if="s.talkMode !== 'off'">
             <div class="line">
               <span
                 ><strong>{{ t('talk.budget') }}</strong></span
               >
-              <span class="pick-seg" role="group" :aria-label="t('talk.budget')">
-                <button
-                  v-for="m in [1, 2, 3, 5]"
-                  :key="m"
-                  type="button"
-                  :class="{ on: s.talkBudgetMs === m * 60_000 }"
-                  :aria-pressed="s.talkBudgetMs === m * 60_000"
-                  :data-testid="`opt-talk-budget-${m}`"
-                  @click="set({ talkBudgetSec: m * 60 })"
-                >
-                  {{ m }} min
-                </button>
-              </span>
+              <Segmented
+                :label="t('talk.budget')"
+                :model-value="s.talkBudgetMs / 60_000"
+                :options="
+                  segOptions(
+                    [1, 2, 3, 5],
+                    (m) => `${m} min`,
+                    (m) => `opt-talk-budget-${m}`,
+                  )
+                "
+                @update:model-value="set({ talkBudgetSec: $event * 60 })"
+              />
             </div>
             <ToggleSwitch
               plain
@@ -502,51 +502,36 @@ const saveTitle = () => {
                   ><strong>{{ t('options.resetVotes') }}</strong
                   ><small class="muted">{{ t('options.resetVotes.hint') }}</small></span
                 >
-                <button
-                  class="btn btn-danger btn-sm"
-                  type="button"
-                  data-testid="opt-reset-votes"
-                  @click="resetVotesAsk = true"
-                >
+                <Button danger size="sm" data-testid="opt-reset-votes" @click="resetVotesAsk = true">
                   <Icon name="lucide:rotate-ccw" /> {{ t('options.resetBtn') }}
-                </button>
+                </Button>
               </div>
               <div class="line">
                 <span
                   ><strong>{{ t('options.resetClock') }}</strong
                   ><small class="muted">{{ t('options.resetClock.hint') }}</small></span
                 >
-                <button
-                  class="btn btn-danger btn-sm"
-                  type="button"
-                  data-testid="opt-reset-clock"
-                  @click="resetClockAsk = true"
-                >
+                <Button danger size="sm" data-testid="opt-reset-clock" @click="resetClockAsk = true">
                   <Icon name="lucide:timer-reset" /> {{ t('options.resetBtn') }}
-                </button>
+                </Button>
               </div>
               <div class="line">
                 <span
                   ><strong>{{ t('options.reset') }}</strong
                   ><small class="muted">{{ t('options.reset.hint') }}</small></span
                 >
-                <button class="btn btn-danger btn-sm" type="button" data-testid="opt-reset" @click="resetAsk = true">
+                <Button danger size="sm" data-testid="opt-reset" @click="resetAsk = true">
                   <Icon name="lucide:trash" /> {{ t('options.resetBtn') }}
-                </button>
+                </Button>
               </div>
               <div v-if="board.access.role !== 'participant'" class="line">
                 <span
                   ><strong>{{ t('options.destroy') }}</strong
                   ><small class="muted">{{ t('options.destroy.hint') }}</small></span
                 >
-                <button
-                  class="btn btn-danger btn-sm"
-                  type="button"
-                  data-testid="opt-destroy"
-                  @click="ui.open('destroy')"
-                >
+                <Button danger size="sm" data-testid="opt-destroy" @click="ui.open('destroy')">
                   <Icon name="lucide:flame" /> {{ t('options.destroyBtn') }}
-                </button>
+                </Button>
               </div>
             </div>
           </details>
@@ -603,7 +588,7 @@ const saveTitle = () => {
   padding: 0.6rem 0.8rem;
   border-radius: var(--r-control);
   background: var(--surface2);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .grp {
   display: grid;
@@ -618,16 +603,6 @@ h3 {
   letter-spacing: 0.06em;
   font-family: var(--f-body);
   font-weight: 800;
-}
-.pick-seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  white-space: nowrap;
-}
-.pick-seg button:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 .line > .btn {
   flex: none;
@@ -664,16 +639,6 @@ h3 {
     max-width: 100%;
   }
 }
-/* A segmented control wider than the dialog (three long labels) wraps its labels instead of widening the whole column. */
-@media (max-width: 600px) {
-  .pick-seg {
-    max-width: 100%;
-  }
-  .pick-seg button {
-    min-width: 0;
-    white-space: normal;
-  }
-}
 .line small {
   font-size: var(--fs-sm);
 }
@@ -683,7 +648,7 @@ h3 {
   gap: 0.3rem;
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface2);
 }
 .stepper output {

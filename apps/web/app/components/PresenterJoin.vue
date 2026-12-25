@@ -79,7 +79,7 @@ header strong {
   flex: 1;
 }
 .words {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-md);
 }
 .small {

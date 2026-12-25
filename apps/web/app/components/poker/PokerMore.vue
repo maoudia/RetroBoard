@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 // The overflow of the room's bar on a phone (change poker-in-retroboard, 5.5): the tools that do not fit 360 px, each row with its name.
 const { t } = useT()
 defineProps<{ unread: number }>()
@@ -18,7 +19,7 @@ defineProps<{ unread: number }>()
           @click="toggle"
         >
           <Icon name="lucide:ellipsis" class="ico" /><span>{{ t('toolbar.more') }}</span>
-          <span v-if="unread" class="badge" :data-n="unread" aria-hidden="true"></span>
+          <Badge tone="count" v-if="unread" class="dot" :data-n="unread" aria-hidden="true"></Badge>
         </button>
       </template>
       <template #default>
@@ -53,16 +54,16 @@ defineProps<{ unread: number }>()
 .more-menu :deep(.icon-btn .ico) {
   font-size: var(--fs-lg);
 }
-.badge::after {
+.dot::after {
   /* The count is drawn, not written: the button's name already says it, and a number in its text made it differ from the name. */
   content: attr(data-n);
 }
-.more-menu :deep(.icon-btn .badge) {
+.more-menu :deep(.icon-btn .ui-badge) {
   position: static;
   margin-left: auto;
 }
 /* The rows show their name: the bar's phone rule hides labels, the menu is not the bar. */
-.more-menu :deep(.icon-btn span:not(.badge)) {
+.more-menu :deep(.icon-btn span:not(.ui-badge)) {
   position: static;
   width: auto;
   height: auto;

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 // The queue of the estimation phase (change board-estimation-phase, task 2.1): the tickets still to estimate in their order, then the ones taken out.
 // Everyone reads it; the facilitator reorders, skips, picks, adds and puts back. Every move is announced politely.
 import { addable, queueRows } from '~/estimation/queue-rows'
@@ -64,18 +66,17 @@ function add() {
       />
     </ul>
     <form v-if="facilitator && options.length" class="add" @submit.prevent="add">
-      <select
+      <Select
         v-model="chosen"
         class="input"
-        :aria-label="t('estimate.queue.add')"
+        :label="t('estimate.queue.add')"
+        :placeholder="t('estimate.queue.add')"
+        :options="options.map((n) => ({ value: n.id, label: n.text.slice(0, 60) }))"
         data-testid="estimate-queue-add-pick"
-      >
-        <option value="" disabled>{{ t('estimate.queue.add') }}</option>
-        <option v-for="n in options" :key="n.id" :value="n.id">{{ n.text.slice(0, 60) }}</option>
-      </select>
-      <button type="submit" class="btn" :disabled="!chosen" data-testid="estimate-queue-add">
+      />
+      <Button type="submit" :disabled="!chosen" data-testid="estimate-queue-add">
         <Icon name="lucide:plus" /> {{ t('estimate.queue.addGo') }}
-      </button>
+      </Button>
     </form>
     <p class="sr-only" role="status" data-testid="estimate-queue-said">{{ said }}</p>
     <EstimationSummary />

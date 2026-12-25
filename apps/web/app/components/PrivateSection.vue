@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { similarIdeas } from '@retroboard/application'
 import { NOTE_COLOR_COUNT, type Column } from '@retroboard/domain'
@@ -220,17 +221,18 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
             ><span class="sr-only">{{ t('private.title') }}. {{ t('private.hint') }}</span></span
           >
           <GatedHint compact :availability="gate" what="gated.write" :testid="`gated-${column.id}`" />
-          <button
+          <Button
+            size="sm"
+            variant="primary"
             v-if="mine.length"
-            class="btn btn-sm btn-primary pub-count"
-            type="button"
+            class="pub-count"
             :disabled="board.locked || closed"
             :data-testid="`publish-${column.id}`"
             @click="publish(mine.map((d) => d.id))"
           >
             <Icon name="lucide:send" /><span class="sr-only">{{ t('private.publish') }}</span
             ><span aria-hidden="true">{{ mine.length }}</span>
-          </button>
+          </Button>
           <template v-if="!phone">
             <!-- Size in place: S M L right here, and a link that makes the choice apply to every column (change feedback-wave-4). -->
             <SizePicker
@@ -464,9 +466,9 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
                   <p class="help-text">{{ t('private.keys') }}</p>
                 </Dropdown>
                 <template v-if="editing">
-                  <button
-                    class="btn btn-sm act act-cancel"
-                    type="button"
+                  <Button
+                    size="sm"
+                    class="act act-cancel"
                     :title="t('note.edit.cancel')"
                     :data-testid="`edit-cancel-${column.id}`"
                     @pointerdown.prevent
@@ -474,10 +476,11 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
                     @click="cancelEdit"
                   >
                     <Icon name="lucide:x" /><span class="sr-only">{{ t('note.edit.cancel') }}</span>
-                  </button>
-                  <button
-                    class="btn btn-sm btn-primary act act-add"
-                    type="button"
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    class="act act-add"
                     :title="t('note.edit.save')"
                     :disabled="!!editRefusal || !editText.trim() || editUnchanged"
                     :data-testid="`edit-save-${column.id}`"
@@ -486,12 +489,12 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
                     @click="saveEdit"
                   >
                     <Icon name="lucide:check" /><span class="sr-only">{{ t('note.edit.save') }}</span>
-                  </button>
+                  </Button>
                 </template>
                 <template v-else>
-                  <button
-                    class="btn btn-sm act act-publish"
-                    type="button"
+                  <Button
+                    size="sm"
+                    class="act act-publish"
                     :title="t('private.publishNow')"
                     :disabled="board.locked || closed || (!text.trim() && !mine.length)"
                     :data-testid="`compose-publish-${column.id}`"
@@ -501,10 +504,11 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
                     @click="tapClick(publishNow)"
                   >
                     <Icon name="lucide:send" /><span class="sr-only">{{ t('private.publishNow') }}</span>
-                  </button>
-                  <button
-                    class="btn btn-sm btn-primary act act-add"
-                    type="button"
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    class="act act-add"
                     :title="t('private.add')"
                     :disabled="board.locked || closed || !text.trim()"
                     :data-testid="`compose-add-${column.id}`"
@@ -514,12 +518,12 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
                     @click="tapClick(add)"
                   >
                     <Icon name="lucide:plus" /><span class="sr-only">{{ t('private.add') }}</span>
-                  </button>
+                  </Button>
                 </template>
               </div>
               <p v-if="similar && !editing" class="similar" role="status" :data-testid="`similar-${column.id}`">
                 <Icon name="lucide:copy-check" /> {{ t('private.similar') }}
-                <button class="link" type="button" @click="showSimilar(similar.id)">« {{ similar.text }} »</button>
+                <button class="btn-link" type="button" @click="showSimilar(similar.id)">« {{ similar.text }} »</button>
               </p>
             </div>
           </div>
@@ -562,7 +566,7 @@ header > .title {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-xs);
   color: var(--muted);
   text-transform: uppercase;
@@ -577,17 +581,9 @@ header > .title {
   font-size: var(--fs-sm);
   color: var(--muted);
 }
-.similar .link {
+.similar .btn-link {
   overflow-wrap: anywhere;
   text-align: left;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
 }
 .priv-wrap {
   display: grid;
@@ -618,7 +614,7 @@ header > .title {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .priv-handle:hover {
@@ -660,7 +656,7 @@ header > .title {
   background: var(--accent);
   color: var(--accent-ink);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: 1.5;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -673,7 +669,7 @@ header > .title {
 @media (hover: hover) {
   .draft .acts {
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity var(--dur-fast);
   }
   .draft:hover .acts,
   .draft:focus-within .acts {
@@ -739,7 +735,7 @@ header > .title {
     color-mix(in oklab, var(--note-ink) 55%, transparent) 70% 80%,
     transparent 80%
   );
-  transition: opacity 0.15s;
+  transition: opacity var(--dur-fast);
   opacity: 0.7;
 }
 .grow-grip:hover::after,
@@ -790,7 +786,7 @@ header > .title {
 .sig-group {
   display: inline-flex;
   border: 1px solid var(--control, var(--border));
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   overflow: hidden;
 }
 .sig {
@@ -936,7 +932,7 @@ header > .title {
   color: var(--text);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .chip.on {
@@ -956,7 +952,7 @@ header > .title {
   background: var(--accent);
   color: var(--accent-ink);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .sheet-head .ui-ibtn {
   flex: none;
@@ -988,7 +984,7 @@ header > .title {
   align-items: center;
   gap: 0.35rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--accent);
@@ -1012,10 +1008,10 @@ header > .title {
   border-radius: var(--r-sm);
   color: var(--accent);
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   transition:
-    background 0.15s,
-    transform 0.15s;
+    background var(--dur-fast),
+    transform var(--dur-fast);
 }
 .stack-drop.over {
   background: var(--accent);
@@ -1026,7 +1022,7 @@ header > .title {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .act-cancel {
   border-color: var(--control, var(--border));

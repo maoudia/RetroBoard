@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 import {
   type Box,
   type Dir,
@@ -373,7 +374,9 @@ const menuEnd = computed(() =>
           @blur="onBlur"
         >
           <Icon name="lucide:message-circle" />
-          <span v-if="chat.unread" class="badge" data-testid="chat-bubble-unread">{{ chat.unread }}</span>
+          <Badge tone="count" v-if="chat.unread" class="unread" data-testid="chat-bubble-unread">{{
+            chat.unread
+          }}</Badge>
         </button>
         <button
           class="bubble-x"
@@ -470,11 +473,11 @@ const menuEnd = computed(() =>
     0 0 0 6px var(--accent),
     var(--shadow-2);
 }
-.bubble .badge {
+.bubble .unread {
   position: absolute;
   min-width: 20px;
   padding: 0 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--danger);
   color: var(--accent-ink);
   font-size: var(--fs-xs);
@@ -482,16 +485,16 @@ const menuEnd = computed(() =>
   text-align: center;
 }
 /* The badge sits on the inner corner (towards the centre of the screen), the close mark on the opposite one: neither is clipped. */
-.bubble-box[data-bv='top'] .badge {
+.bubble-box[data-bv='top'] .unread {
   top: -6px;
 }
-.bubble-box[data-bv='bottom'] .badge {
+.bubble-box[data-bv='bottom'] .unread {
   bottom: -6px;
 }
-.bubble-box[data-bh='left'] .badge {
+.bubble-box[data-bh='left'] .unread {
   left: -6px;
 }
-.bubble-box[data-bh='right'] .badge {
+.bubble-box[data-bh='right'] .unread {
   right: -6px;
 }
 .bubble-x {

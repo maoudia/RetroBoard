@@ -11,7 +11,7 @@ const MEASURE = () => {
     // Content = the icon and the label (not the key hint caps or badges that sit in a corner, nor a label clipped to 1 px when the toolbar shows icons only, nor the comment a v-if leaves behind).
     const parts = [...el.childNodes].filter(
       (n) =>
-        !(n instanceof HTMLElement && n.matches('kbd, .badge, .kbd, .dot, .sr-only')) &&
+        !(n instanceof HTMLElement && n.matches('kbd, .ui-badge, .kbd, .dot, .sr-only')) &&
         n.nodeType !== 8 &&
         !(n.nodeType === 3 && !n.textContent!.trim()) &&
         !(n instanceof HTMLElement && n.getBoundingClientRect().width <= 2),

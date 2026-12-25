@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { reviewState } from '@retroboard/application'
 import { type ActionStatus, agendaRunning, isOpenAction } from '@retroboard/domain'
 const { t } = useT()
@@ -84,41 +85,37 @@ const QUICK: ActionStatus[] = ['done', 'doing', 'blocked', 'dropped']
           ></span
         >
         <span class="quick" role="group" :aria-label="t('actions.statusOf', { text: a.text })">
-          <button
+          <Button
+            size="sm"
             v-for="s in QUICK"
             :key="s"
-            type="button"
-            class="btn btn-sm"
             :class="{ on: a.status === s }"
             :aria-pressed="a.status === s"
             :data-testid="`review-${s}`"
             @click="board.commands.setActionStatus(a.id, s)"
           >
             {{ t(`actions.status.${s}`) }}
-          </button>
+          </Button>
         </span>
       </li>
     </ul>
     <template #footer>
       <span v-if="!allDone" class="muted" data-testid="review-open">{{ t('review.open', { n: pending.length }) }}</span>
-      <button
+      <Button
+        variant="primary"
         v-if="allDone && inReview && board.access.canSteer"
-        class="btn btn-primary"
-        type="button"
         data-testid="review-start"
         @click="start"
       >
         <Icon name="lucide:pencil" /> {{ t('review.empty.start') }}
-      </button>
-      <button
-        class="btn"
-        :class="{ 'btn-primary': !(allDone && inReview && board.access.canSteer) }"
-        type="button"
+      </Button>
+      <Button
+        :variant="allDone && inReview && board.access.canSteer ? 'secondary' : 'primary'"
         data-testid="review-close"
         @click="dismiss"
       >
         <Icon name="lucide:x" /> {{ t('common.close') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -129,7 +126,7 @@ const QUICK: ActionStatus[] = ['done', 'doing', 'blocked', 'dropped']
   align-items: center;
   gap: var(--sp-2);
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--accent);
 }
 .list {

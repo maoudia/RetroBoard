@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // "Import a list" of the deck builder (change poker-deck-studio, S7): the one place where a text defines cards. It is parsed in memory, shown as cards with
 // their problems, and changes nothing until a button is pressed.
 import { parseCardList, SPECIAL_CARDS, specialsOf, validateDeck } from '@retroboard/application'
@@ -60,18 +61,12 @@ const take = (kind: 'replace' | 'add') => {
       <li v-for="s in sentences" :key="s" class="problem" data-testid="poker-deck-import-problem">{{ s }}</li>
     </ul>
     <template #footer>
-      <button type="button" class="btn" :disabled="!ready" data-testid="poker-deck-import-add" @click="take('add')">
+      <Button :disabled="!ready" data-testid="poker-deck-import-add" @click="take('add')">
         <Icon name="lucide:plus" /> {{ pt('poker.builder.import.add') }}
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        :disabled="!ready"
-        data-testid="poker-deck-import-replace"
-        @click="take('replace')"
-      >
+      </Button>
+      <Button variant="primary" :disabled="!ready" data-testid="poker-deck-import-replace" @click="take('replace')">
         <Icon name="lucide:replace" /> {{ pt('poker.builder.import.replace') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -98,7 +93,7 @@ const take = (kind: 'replace' | 'add') => {
   border: 2px solid var(--border);
   border-radius: var(--r-card);
   background: var(--surface);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .chip-card.bad {
   border-color: var(--danger);

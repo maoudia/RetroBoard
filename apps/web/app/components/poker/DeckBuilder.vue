@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The deck builder (change poker-deck-studio, S7): a copy of a deck edited card by card, in a dialog. Nothing changes until "Use this deck".
 // Reorder by mouse drag, long press, Alt+arrows or the Earlier and Later buttons; problems are said in words and drawn on the cards.
 import { type DeckLook, SPECIAL_CARDS } from '@retroboard/application'
@@ -153,12 +154,12 @@ function importCards(list: string[], replace: boolean) {
       <div class="preview" data-testid="poker-builder-preview">
         <PokerCard :variant="view" :value="current || ' '" :look="draft.look" :deck="cards" />
         <div class="face-back" role="group" :aria-label="pt('poker.builder.view')">
-          <button type="button" class="btn btn-sm" :aria-pressed="view === 'face'" @click="view = 'face'">
+          <Button size="sm" :aria-pressed="view === 'face'" @click="view = 'face'">
             <Icon name="lucide:eye" /> {{ pt('poker.builder.face') }}
-          </button>
-          <button type="button" class="btn btn-sm" :aria-pressed="view === 'back'" @click="view = 'back'">
+          </Button>
+          <Button size="sm" :aria-pressed="view === 'back'" @click="view = 'back'">
             <Icon name="lucide:layers" /> {{ pt('poker.builder.back') }}
-          </button>
+          </Button>
         </div>
       </div>
       <div class="tools">
@@ -175,33 +176,15 @@ function importCards(list: string[], replace: boolean) {
           @keydown="onLabelKey"
         />
         <div class="row">
-          <button
-            type="button"
-            class="btn btn-sm"
-            :disabled="at === 0"
-            data-testid="poker-builder-earlier"
-            @click="move(at - 1)"
-          >
+          <Button size="sm" :disabled="at === 0" data-testid="poker-builder-earlier" @click="move(at - 1)">
             <Icon name="lucide:arrow-left" /> {{ pt('poker.builder.earlier') }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm"
-            :disabled="at >= total - 1"
-            data-testid="poker-builder-later"
-            @click="move(at + 1)"
-          >
+          </Button>
+          <Button size="sm" :disabled="at >= total - 1" data-testid="poker-builder-later" @click="move(at + 1)">
             {{ pt('poker.builder.later') }} <Icon name="lucide:arrow-right" />
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm"
-            :aria-disabled="!canRemove(draft)"
-            data-testid="poker-builder-remove"
-            @click="remove"
-          >
+          </Button>
+          <Button size="sm" :aria-disabled="!canRemove(draft)" data-testid="poker-builder-remove" @click="remove">
             <Icon name="lucide:trash-2" /> {{ pt('poker.builder.remove') }}
-          </button>
+          </Button>
         </div>
         <p v-if="!canRemove(draft)" class="hint">{{ pt('poker.builder.removeMin') }}</p>
       </div>
@@ -222,9 +205,7 @@ function importCards(list: string[], replace: boolean) {
       />
       <p v-if="undo" class="undo" data-testid="poker-builder-undo">
         {{ pt('poker.builder.removed', { card: undo.card }) }}
-        <button type="button" class="btn btn-sm" @click="restore">
-          <Icon name="lucide:undo-2" /> {{ pt('poker.builder.undo') }}
-        </button>
+        <Button size="sm" @click="restore"> <Icon name="lucide:undo-2" /> {{ pt('poker.builder.undo') }} </Button>
       </p>
       <p class="hint">{{ pt('poker.builder.hint') }}</p>
     </div>
@@ -238,9 +219,9 @@ function importCards(list: string[], replace: boolean) {
     <template #footer>
       <div class="foot">
         <ToggleSwitch v-model="saveToTeam" plain :label="pt('poker.builder.team')" data-testid="poker-builder-team" />
-        <button type="button" class="btn btn-primary use" data-testid="poker-builder-use" @click="use">
+        <Button variant="primary" class="use" data-testid="poker-builder-use" @click="use">
           <Icon name="lucide:check" /> {{ pt('poker.builder.use') }}
-        </button>
+        </Button>
       </div>
     </template>
     <DeckImport v-model:open="importing" @replace="importCards($event, true)" @add="importCards($event, false)" />
@@ -268,7 +249,7 @@ function importCards(list: string[], replace: boolean) {
 .value {
   inline-size: 8ch;
   text-align: center;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .row,
 .face-back {

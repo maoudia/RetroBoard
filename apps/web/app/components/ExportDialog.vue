@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { buildReport, type PokerSession } from '@retroboard/application'
 import { MIN_PASSWORD_LENGTH } from '@retroboard/crypto'
 import {
@@ -320,9 +321,9 @@ async function postSlack() {
               aria-describedby="export-pass-hint"
               data-testid="export-passphrase"
             />
-            <button type="button" class="btn" data-testid="export-passphrase-generate" @click="generate">
+            <Button data-testid="export-passphrase-generate" @click="generate">
               <Icon name="lucide:key-round" /> {{ t('exportHub.passphrase.generate') }}
-            </button>
+            </Button>
             <p id="export-pass-hint" class="muted small">
               {{ t('exportHub.passphrase.hint', { n: MIN_PASSWORD_LENGTH }) }}
             </p>
@@ -464,7 +465,7 @@ async function postSlack() {
             <p class="muted small">{{ say('how', dest) }}</p>
             <!-- The board file moved: said for one release (change export-consolidation), then removed. -->
             <p v-if="advanced && dest === 'files' && !isPoker && board.canUseBoardFile()" class="muted small">
-              <button class="link" type="button" data-testid="export-moved-boardfile" @click="dest = 'backup'">
+              <button class="btn-link" type="button" data-testid="export-moved-boardfile" @click="dest = 'backup'">
                 {{ t('exportHub.moved') }}
               </button>
             </p>
@@ -508,18 +509,12 @@ async function postSlack() {
                 {{ t('exportHub.slack.webhook.invalid') }}
               </p>
               <span class="acts">
-                <button
-                  class="btn"
-                  type="button"
-                  :disabled="!webhookValid || posting"
-                  data-testid="slack-post"
-                  @click="postSlack"
-                >
+                <Button :disabled="!webhookValid || posting" data-testid="slack-post" @click="postSlack">
                   <Icon name="lucide:send" /> {{ t('exportHub.slack.post') }}
-                </button>
-                <button v-if="webhook" class="btn" type="button" data-testid="slack-forget" @click="webhook = ''">
+                </Button>
+                <Button v-if="webhook" data-testid="slack-forget" @click="webhook = ''">
                   <Icon name="lucide:eraser" /> {{ t('exportHub.slack.forget') }}
-                </button>
+                </Button>
               </span>
             </div>
           </template>
@@ -529,7 +524,7 @@ async function postSlack() {
             data-testid="export-after"
           >
             {{ t('destroy.afterExport') }}
-            <button class="link" type="button" data-testid="export-destroy" @click="ui.open('destroy')">
+            <button class="btn-link" type="button" data-testid="export-destroy" @click="ui.open('destroy')">
               {{ t('options.destroyBtn') }}
             </button>
           </p>
@@ -589,7 +584,7 @@ async function postSlack() {
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .acts {
   display: flex;
@@ -631,16 +626,6 @@ async function postSlack() {
   padding-top: 0.6rem;
   border-top: 1px solid var(--border);
 }
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-}
 .stack {
   display: grid;
   gap: var(--sp-3);
@@ -650,7 +635,7 @@ async function postSlack() {
   display: grid;
   gap: var(--sp-1);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .pass .small {
   font-weight: 400;

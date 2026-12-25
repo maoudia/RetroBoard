@@ -150,7 +150,7 @@ h3 {
   gap: var(--sp-1);
 }
 .scope {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .foot {
   margin-top: var(--sp-6);

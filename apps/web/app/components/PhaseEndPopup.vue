@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { PhaseEnded } from '~/composables/usePhaseEnd'
 const props = defineProps<{ ended: PhaseEnded }>()
 const emit = defineEmits<{ close: [] }>()
@@ -12,7 +13,7 @@ const { t } = useT()
 const board = useBoardStore()
 const slot = usePopupSlot()
 const ID = 'phase-end'
-const primary = ref<HTMLButtonElement | null>(null)
+const primary = ref<InstanceType<typeof Button> | null>(null)
 
 const name = (kind: string | null) => (kind ? t(`agenda.phase.${kind}` as never) : '')
 const title = computed(() =>
@@ -31,7 +32,7 @@ function typing(): boolean {
 onMounted(async () => {
   slot.take(ID)
   await nextTick()
-  if (!typing()) primary.value?.focus({ preventScroll: true })
+  if (!typing()) primary.value?.$el.focus({ preventScroll: true })
 })
 /** Hidden by itself after 20 s (change board-activity-feed), unless the pointer is on it (the primary button takes the focus at once, so focus cannot pause it). */
 const AUTO_HIDE_MS = 20_000
@@ -74,32 +75,31 @@ function more() {
       <p id="phase-end-next" class="sub">{{ following }}</p>
     </div>
     <div class="row">
-      <button
+      <Button
         v-if="steer && ended.next"
         ref="primary"
-        class="btn btn-sm btn-primary"
-        type="button"
+        size="sm"
+        variant="primary"
         data-testid="phase-end-next"
         @click="next"
       >
         <Icon name="lucide:skip-forward" /> {{ t('phaseEnd.nextPhase') }}
-      </button>
-      <button v-if="steer" class="btn btn-sm" type="button" data-testid="phase-end-more" @click="more">
+      </Button>
+      <Button size="sm" v-if="steer" data-testid="phase-end-more" @click="more">
         <Icon name="lucide:clock-plus" /> {{ t('phaseEnd.plus2') }}
-      </button>
-      <button
+      </Button>
+      <Button
+        size="sm"
         :ref="
           (el) => {
-            if (!(steer && ended.next)) primary = el as HTMLButtonElement
+            if (!(steer && ended.next)) primary = el as InstanceType<typeof Button>
           }
         "
-        class="btn btn-sm"
-        type="button"
         data-testid="phase-end-ok"
         @click="emit('close')"
       >
-        {{ t('phaseEnd.ok') }}
-      </button>
+        <Icon name="lucide:check" /> {{ t('phaseEnd.ok') }}
+      </Button>
     </div>
   </aside>
 </template>
@@ -132,7 +132,7 @@ function more() {
 }
 .title {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .sub {
   margin: 0;

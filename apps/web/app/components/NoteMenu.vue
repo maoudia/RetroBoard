@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import type { SnapshotNote } from '@retroboard/domain'
 const { t } = useT()
@@ -24,12 +25,12 @@ const targets = computed(() =>
   }),
 )
 const groupOpen = ref(false)
-const goBtn = ref<HTMLElement | null>(null)
+const goBtn = ref<InstanceType<typeof Button> | null>(null)
 /** Opening the list brings its button into view: the panel may scroll, and the button sits under the list. */
 watch(groupOpen, async (open) => {
   if (!open) return
   await nextTick()
-  const panel = goBtn.value?.closest<HTMLElement>('.dd-panel')
+  const panel = (goBtn.value?.$el as HTMLElement | undefined)?.closest<HTMLElement>('.dd-panel')
   if (panel) panel.scrollTop = panel.scrollHeight // to the very end: the bottom fade of the panel goes with it
 })
 const picks = ref(new Set<string>())
@@ -191,17 +192,18 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
               <span>{{ clip(g.label) }}</span>
             </button>
           </div>
-          <button
+          <Button
             ref="goBtn"
-            class="btn btn-sm btn-primary gw-go"
-            type="button"
+            size="sm"
+            variant="primary"
+            class="gw-go"
             role="menuitem"
             :disabled="!picks.size"
             data-testid="group-bulk-go"
             @click.stop="(groupPicked(), close())"
           >
             <Icon name="lucide:group" /> {{ t('note.groupN', { n: picks.size + 1 }) }}
-          </button>
+          </Button>
         </div>
       </template>
       <template v-if="others.length">
@@ -286,7 +288,7 @@ const others = computed(() => board.columns.filter((c) => c.id !== props.note.co
 }
 .lbl-sm {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   padding: 0.3rem 0.65rem 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;

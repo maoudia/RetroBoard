@@ -1,64 +1,33 @@
 <script setup lang="ts">
-/** The labelled button. One `primary` per view (docs/design-system.md); `danger` for destructive actions; `ghost` for quiet ones. */
+/** The labelled button. One `primary` per view (docs/design-system.md); `ghost` for quiet ones, `danger` for destructive actions. The look is `.btn` in controls.css. */
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+    variant?: 'primary' | 'secondary' | 'ghost'
+    /** A destructive action: the label and the border turn danger; combines with `ghost`. */
+    danger?: boolean
+    /** `sm` for a dense row, `touch` for a 44 px target. */
+    size?: 'md' | 'sm' | 'touch'
+    /** Fills the row, label at the start. */
+    block?: boolean
     type?: 'button' | 'submit'
     disabled?: boolean
   }>(),
-  { variant: 'secondary', type: 'button', disabled: false },
+  { variant: 'secondary', danger: false, size: 'md', block: false, type: 'button', disabled: false },
 )
 </script>
 
 <template>
-  <button class="ui-btn" :class="`ui-btn-${variant}`" :type="type" :disabled="disabled"><slot /></button>
+  <button
+    class="btn"
+    :class="[
+      variant !== 'secondary' && `btn-${variant}`,
+      danger && 'btn-danger',
+      size !== 'md' && `btn-${size}`,
+      block && 'btn-block',
+    ]"
+    :type="type"
+    :disabled="disabled"
+  >
+    <slot />
+  </button>
 </template>
-
-<style scoped>
-.ui-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  min-block-size: var(--ctl-h);
-  padding: 0 var(--ctl-pad-x);
-  border: 1px solid var(--ctl-border);
-  border-radius: var(--ctl-radius);
-  background: var(--ctl-bg);
-  color: var(--ctl-ink);
-  font: inherit;
-  font-size: var(--fs-md);
-  cursor: pointer;
-  transition:
-    background-color var(--dur-fast),
-    border-color var(--dur-fast);
-}
-.ui-btn:hover:not(:disabled) {
-  background: var(--ctl-hover);
-}
-.ui-btn:focus-visible {
-  outline: 2px solid var(--ctl-focus);
-  outline-offset: 2px;
-}
-.ui-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.ui-btn-primary {
-  background: var(--ctl-on);
-  border-color: var(--ctl-on);
-  color: var(--ctl-on-ink);
-}
-.ui-btn-primary:hover:not(:disabled) {
-  background: var(--ctl-on);
-  filter: brightness(1.06);
-}
-.ui-btn-ghost {
-  background: transparent;
-  border-color: transparent;
-}
-.ui-btn-danger {
-  color: var(--danger);
-  border-color: color-mix(in oklab, var(--danger) 50%, var(--border));
-}
-</style>

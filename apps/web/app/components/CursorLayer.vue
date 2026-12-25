@@ -123,7 +123,7 @@ const label = (c: LiveCursor) => c.name || t('common.anonymous')
   top: 14px;
   padding: 0.1rem 0.4rem;
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   white-space: nowrap;
   border-radius: var(--r-xs);
   background: var(--c);

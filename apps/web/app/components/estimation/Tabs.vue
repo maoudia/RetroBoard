@@ -51,7 +51,7 @@ const estimation = useEstimationStore()
 .tabs button.on {
   background: color-mix(in srgb, var(--accent) 18%, var(--surface));
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   border-color: var(--accent);
 }
 </style>

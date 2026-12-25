@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { talkClock } from '@retroboard/domain'
 import { peerHue } from '~/utils/avatar'
 const { t } = useT()
@@ -73,16 +74,15 @@ const end = () => (mine.value ? board.commands.giveBackFloor() : board.commands.
       ><strong>{{ t('talk.speaking', { name }) }}</strong
       ><small class="mono" data-testid="talk-time">{{ mmss(clock.remainingMs) }}</small></span
     >
-    <button
+    <Button
+      size="sm"
       v-if="canEnd"
-      class="btn btn-sm"
-      type="button"
       :aria-label="t(mine ? 'talk.done' : 'talk.end')"
       data-testid="talk-end"
       @click="end"
     >
       <Icon name="lucide:check" /> <span class="lbl">{{ t(mine ? 'talk.done' : 'talk.end') }}</span>
-    </button>
+    </Button>
   </div>
 </template>
 
@@ -98,7 +98,7 @@ const end = () => (mine.value ? board.commands.giveBackFloor() : board.commands.
   align-items: center;
   gap: 0.6rem;
   padding: 0.4rem 0.8rem 0.4rem 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-2);
 }
@@ -151,6 +151,6 @@ const end = () => (mine.value ? board.commands.giveBackFloor() : board.commands.
 }
 .over .who small {
   color: var(--danger);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 </style>

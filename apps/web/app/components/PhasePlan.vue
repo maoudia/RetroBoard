@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
+import Button from '@retroboard/ui/Button.vue'
 /**
  * Advanced options "Phases" (change phase-controls, group 3.1): one row per phase of the agenda with one switch per
  * capability, a reset per phase and for the whole board, and a sentence on what the running phase lets people do.
@@ -43,16 +45,15 @@ const resetAll = () => {
     <div v-for="p in phases" :key="p.id" class="ph" :data-testid="`phase-${p.id}`" :data-kind="p.kind">
       <div class="ph-head">
         <strong>{{ label(p) }}</strong>
-        <span v-if="p.policy" class="badge" data-testid="phase-custom">{{ t('phases.custom') }}</span>
-        <button
+        <Badge tone="soft" v-if="p.policy" data-testid="phase-custom">{{ t('phases.custom') }}</Badge>
+        <Button
+          size="sm"
           v-if="p.policy"
-          type="button"
-          class="btn btn-sm"
           :data-testid="`phase-reset-${p.id}`"
           @click="board.commands.resetPhasePolicy(p.id)"
         >
           <Icon name="lucide:rotate-ccw" /> {{ t('phases.reset') }}
-        </button>
+        </Button>
       </div>
       <ToggleSwitch
         v-for="c in PLAN_CAPABILITIES"
@@ -66,9 +67,9 @@ const resetAll = () => {
       />
     </div>
     <div v-if="custom" class="line-end">
-      <button type="button" class="btn btn-sm" data-testid="phases-reset-all" @click="resetAll">
+      <Button size="sm" data-testid="phases-reset-all" @click="resetAll">
         <Icon name="lucide:rotate-ccw" /> {{ t('phases.resetAll') }}
-      </button>
+      </Button>
     </div>
   </section>
 </template>
@@ -79,7 +80,7 @@ const resetAll = () => {
 }
 .sum {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .warn {
   display: flex;
@@ -105,12 +106,6 @@ const resetAll = () => {
 }
 .ph-head .btn {
   margin-inline-start: auto;
-}
-.badge {
-  font-size: var(--fs-sm);
-  padding: 0 0.5rem;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
 }
 .line-end {
   display: flex;

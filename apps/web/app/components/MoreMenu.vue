@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 /**
  * The secondary tools of the simple toolbar (change simple-mode-ux-pass, 6.2): redo, history, filter, writing areas,
  * activity, boards and light or dark, each with its name. Advanced mode keeps them all in view and has no More menu.
@@ -39,7 +40,7 @@ function filter(close: () => void) {
           @click="toggle"
         >
           <Icon name="lucide:ellipsis" class="ico" /><span>{{ t('toolbar.more') }}</span>
-          <span v-if="activity.unread" class="badge" data-testid="more-unread">{{ activity.unread }}</span>
+          <Badge tone="count" v-if="activity.unread" data-testid="more-unread">{{ activity.unread }}</Badge>
         </button>
       </template>
       <template #default="{ close }">
@@ -112,7 +113,7 @@ function filter(close: () => void) {
   color: var(--muted);
   cursor: default;
 }
-.more-menu :deep(.icon-btn .badge) {
+.more-menu :deep(.icon-btn .ui-badge) {
   position: static;
   margin-left: auto;
 }

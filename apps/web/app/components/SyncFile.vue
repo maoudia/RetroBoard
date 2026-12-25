@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { VAULT_FILE_MAX_BYTES } from '@retroboard/sync'
 import { lastOpenedLabel } from '~/utils/relative-time'
 
@@ -89,43 +90,32 @@ function cancel() {
         />
       </label>
       <div class="row">
-        <button
-          class="btn btn-primary btn-sm"
+        <Button
+          variant="primary"
+          size="sm"
           type="submit"
           :disabled="vault.busy || !secret.trim()"
           data-testid="sync-file-open"
         >
           <Icon name="lucide:lock-open" /> {{ t('sync.file.open.button') }}
-        </button>
-        <button
-          class="btn btn-ghost btn-sm"
-          type="button"
-          data-testid="sync-file-switch"
-          @click="((useKey = !useKey), (secret = ''))"
-        >
+        </Button>
+        <Button variant="ghost" size="sm" data-testid="sync-file-switch" @click="((useKey = !useKey), (secret = ''))">
           <Icon name="lucide:key-round" /> {{ useKey ? t('sync.unlock.password') : t('sync.unlock.recovery') }}
-        </button>
-        <button class="btn btn-ghost btn-sm" type="button" data-testid="sync-file-cancel" @click="cancel">
+        </Button>
+        <Button variant="ghost" size="sm" data-testid="sync-file-cancel" @click="cancel">
           <Icon name="lucide:x" /> {{ t('common.cancel') }}
-        </button>
+        </Button>
       </div>
     </form>
 
     <template v-else>
       <div class="row">
-        <button
-          v-if="vault.connected"
-          class="btn btn-sm"
-          type="button"
-          :disabled="vault.busy"
-          data-testid="sync-file-save"
-          @click="save"
-        >
+        <Button size="sm" v-if="vault.connected" :disabled="vault.busy" data-testid="sync-file-save" @click="save">
           <Icon name="lucide:file-down" /> {{ t('sync.file.save') }}
-        </button>
-        <button class="btn btn-sm" type="button" :disabled="vault.busy" data-testid="sync-file-pick" @click="pick">
+        </Button>
+        <Button size="sm" :disabled="vault.busy" data-testid="sync-file-pick" @click="pick">
           <Icon name="lucide:file-up" /> {{ t('sync.file.pick') }}
-        </button>
+        </Button>
       </div>
       <input
         ref="input"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { PokerSession } from '@retroboard/application'
 import { acceptablePassword } from '@retroboard/crypto'
 import { toEncryptedPokerReportHtml, toPokerReportHtml } from '@retroboard/exporters/poker'
@@ -50,9 +51,7 @@ async function print() {
       data-testid="report-download"
       @staged="emit('staged', $event)"
     />
-    <button class="btn" type="button" data-testid="report-print" @click="print">
-      <Icon name="lucide:printer" /> {{ t('report.print') }}
-    </button>
+    <Button data-testid="report-print" @click="print"> <Icon name="lucide:printer" /> {{ t('report.print') }} </Button>
   </div>
   <p class="muted small">{{ pt('poker.report.title') }}</p>
   <PokerReportView :session="session" />

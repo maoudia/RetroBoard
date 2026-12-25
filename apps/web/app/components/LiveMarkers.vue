@@ -42,7 +42,7 @@ const title = computed(() =>
   height: 20px;
   margin-left: -5px;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   border-radius: 50%;
   border: 2px solid var(--surface);
   background: var(--c);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 const { t } = useT()
 const props = defineProps<{ open: boolean; wrong: boolean }>()
 const emit = defineEmits<{ submit: [passcode: string] }>()
@@ -36,9 +37,9 @@ function submit() {
     </form>
     <template #footer>
       <NuxtLink to="/" class="btn btn-ghost"><Icon name="lucide:log-out" /> {{ t('passcode.leave') }}</NuxtLink>
-      <button class="btn btn-primary" type="submit" form="passcode-form" data-testid="passcode-submit">
+      <Button variant="primary" type="submit" form="passcode-form" data-testid="passcode-submit">
         {{ t('passcode.submit') }} <Icon name="lucide:lock-open" />
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -51,6 +52,6 @@ function submit() {
 .error {
   margin: 0;
   color: var(--danger, #b42318);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { FILE_KINDS, type FileKind } from '~/utils/file-kind'
 import type { Clip } from '~/utils/export-action'
 import type { StagedFile } from '~/utils/file-preview'
@@ -45,14 +46,13 @@ async function run() {
 </script>
 
 <template>
-  <button
-    class="btn"
-    :class="{ 'btn-primary': primary, 'btn-sm': small }"
-    type="button"
+  <Button
+    :variant="primary ? 'primary' : 'secondary'"
+    :size="small ? 'sm' : 'md'"
     :disabled="disabled || busy"
     :aria-busy="busy || undefined"
     @click="run"
   >
     <Icon :name="icon" /> {{ label }}
-  </button>
+  </Button>
 </template>

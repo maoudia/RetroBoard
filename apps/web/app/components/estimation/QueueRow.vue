@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // One ticket of the queue (change board-estimation-phase, task 2.1): the key and title, its state and the ways to move it that need no drag
 // (Earlier / Later buttons, Alt+Arrow, Alt+Home / Alt+End), besides the drag itself, by mouse and, after a long press, by touch.
 import type { QueueRow } from '~/estimation/queue-rows'
@@ -61,9 +62,9 @@ function key(e: KeyboardEvent) {
     </span>
     <span v-if="facilitator" class="acts">
       <template v-if="queued">
-        <button
-          type="button"
-          class="btn btn-ghost icon"
+        <Button
+          variant="ghost"
+          class="icon"
           :disabled="index === 0"
           :aria-label="t('estimate.queue.earlier')"
           :title="t('estimate.queue.earlier')"
@@ -71,10 +72,10 @@ function key(e: KeyboardEvent) {
           @click="emit('move', index - 1)"
         >
           <Icon name="lucide:arrow-up" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost icon"
+        </Button>
+        <Button
+          variant="ghost"
+          class="icon"
           :disabled="index === total - 1"
           :aria-label="t('estimate.queue.later')"
           :title="t('estimate.queue.later')"
@@ -82,32 +83,32 @@ function key(e: KeyboardEvent) {
           @click="emit('move', index + 1)"
         >
           <Icon name="lucide:arrow-down" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost icon"
+        </Button>
+        <Button
+          variant="ghost"
+          class="icon"
           :aria-label="t('estimate.queue.skip')"
           :title="t('estimate.queue.skip')"
           data-testid="estimate-queue-skip"
           @click="emit('skip')"
         >
           <Icon name="lucide:skip-forward" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           v-if="!row.current"
-          type="button"
-          class="btn btn-ghost icon"
+          class="icon"
           :aria-label="t('estimate.queue.pick')"
           :title="t('estimate.queue.pick')"
           data-testid="estimate-queue-pick"
           @click="emit('pick')"
         >
           <Icon name="lucide:crosshair" />
-        </button>
+        </Button>
       </template>
-      <button v-else type="button" class="btn btn-ghost" data-testid="estimate-queue-back" @click="emit('back')">
+      <Button variant="ghost" v-else data-testid="estimate-queue-back" @click="emit('back')">
         <Icon name="lucide:undo-2" /> {{ t('estimate.queue.back') }}
-      </button>
+      </Button>
     </span>
   </li>
 </template>

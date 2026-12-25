@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { CHAT_TEXT_MAX } from '@retroboard/domain'
 const { t } = useT()
@@ -123,25 +124,25 @@ const up = () => clearTimeout(press)
         @keydown="onEditKey"
       />
       <span class="acts">
-        <button class="btn btn-sm btn-ghost" type="button" :data-testid="`chat-edit-cancel-${id}`" @click="stopEdit">
+        <Button size="sm" variant="ghost" :data-testid="`chat-edit-cancel-${id}`" @click="stopEdit">
           <Icon name="lucide:x" /> {{ t('chat.msg.cancel') }}
-        </button>
-        <button
-          class="btn btn-sm btn-primary"
-          type="button"
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
           :disabled="!draft.trim()"
           :data-testid="`chat-edit-save-${id}`"
           @click="save"
         >
           <Icon name="lucide:check" /> {{ t('chat.msg.save') }}
-        </button>
+        </Button>
       </span>
     </div>
     <p v-else-if="pending" class="tomb muted" role="status" :data-testid="`chat-undo-${id}`">
       {{ t('chat.msg.removed') }}
-      <button class="btn btn-sm btn-ghost" type="button" :data-testid="`chat-undo-btn-${id}`" @click="undo">
+      <Button size="sm" variant="ghost" :data-testid="`chat-undo-btn-${id}`" @click="undo">
         <Icon name="lucide:undo-2" /> {{ t('chat.msg.undo') }}
-      </button>
+      </Button>
     </p>
     <template v-else>
       <p

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import {
   DEFAULT_PASSPHRASE,
@@ -125,19 +128,18 @@ watch(style, generate)
 
     <details class="gen" data-testid="passcode-generator">
       <summary>{{ t('setup.passcode.generator') }}</summary>
-      <div class="pick-seg" role="group" :aria-label="t('setup.passcode.style')">
-        <button
-          v-for="s in ['readable', 'random', 'passphrase'] as const"
-          :key="s"
-          type="button"
-          :class="{ on: style === s }"
-          :aria-pressed="style === s"
-          :data-testid="`passcode-style-${s}`"
-          @click="style = s"
-        >
-          {{ t(`setup.passcode.style.${s}`) }}
-        </button>
-      </div>
+      <Segmented
+        :label="t('setup.passcode.style')"
+        :model-value="style"
+        :options="
+          segOptions(
+            ['readable', 'random', 'passphrase'] as const,
+            (v) => t(`setup.passcode.style.${v}`),
+            (v) => `passcode-style-${v}`,
+          )
+        "
+        @update:model-value="style = $event"
+      />
       <div v-if="style === 'random'" class="opts">
         <label class="line"
           >{{ t('setup.passcode.length') }}
@@ -190,12 +192,17 @@ watch(style, generate)
         </label>
         <label class="line"
           >{{ t('setup.passcode.separator') }}
-          <select v-model="words.separator" class="field" data-testid="passcode-separator" @change="generate">
-            <option value="-">-</option>
-            <option value=".">.</option>
-            <option value="_">_</option>
-            <option value=" ">{{ t('setup.passcode.space') }}</option>
-          </select>
+          <Select
+            v-model="words.separator"
+            data-testid="passcode-separator"
+            :options="[
+              { value: '-', label: '-' },
+              { value: '.', label: '.' },
+              { value: '_', label: '_' },
+              { value: ' ', label: t('setup.passcode.space') },
+            ]"
+            @update:model-value="generate"
+          />
         </label>
         <ToggleSwitch
           v-model="words.capitalize"
@@ -240,7 +247,7 @@ watch(style, generate)
   flex: none;
   width: 7rem;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--border);
   overflow: hidden;
 }
@@ -268,7 +275,7 @@ watch(style, generate)
 } /* the closed content is a zero-height row: its gap would add blank space under the summary */
 .gen summary {
   cursor: pointer;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .opts {
   display: grid;

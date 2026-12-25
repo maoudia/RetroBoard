@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The estimation form of the creation page (`/new?kind=poker`, change poker-in-retroboard, S3; first the start page of change scrum-poker, look from
 // poker-design-v2, K10): the deck, the theme, the passcode, one button. No account, no name yet: the room asks for the name.
 import {
@@ -239,9 +240,9 @@ async function start() {
       <p class="private">{{ pt('poker.start.private') }}</p>
 
       <template #foot>
-        <button type="submit" class="btn btn-primary primary" data-testid="poker-start-action">
+        <Button variant="primary" type="submit" class="primary" data-testid="poker-start-action">
           <Icon name="lucide:play" /> {{ pt('poker.start.action') }}
-        </button>
+        </Button>
       </template>
     </PokerStep>
     <DeckBuilder v-model:open="building" :initial="draft" @use="useBuilt" />

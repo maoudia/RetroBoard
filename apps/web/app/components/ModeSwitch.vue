@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
 /**
  * Simple / Advanced (change simple-advanced-mode). One personal preference shared by the creation page,
  * the share dialog, the export dialog and the profile: it only decides which options are shown.
@@ -8,26 +10,24 @@ const settings = useSettingsStore()
 </script>
 
 <template>
-  <span class="pick-seg mode" role="group" :aria-label="t('mode.label')" data-testid="mode-switch">
-    <button
-      type="button"
-      :class="{ on: settings.s.uiMode === 'simple' }"
-      :aria-pressed="settings.s.uiMode === 'simple'"
-      data-testid="mode-simple"
-      @click="settings.patch({ uiMode: 'simple' })"
-    >
-      <Icon name="lucide:sparkles" /> {{ t('mode.simple') }}
-    </button>
-    <button
-      type="button"
-      :class="{ on: settings.s.uiMode === 'advanced' }"
-      :aria-pressed="settings.s.uiMode === 'advanced'"
-      data-testid="mode-advanced"
-      @click="settings.patch({ uiMode: 'advanced' })"
-    >
-      <Icon name="lucide:sliders-horizontal" /> {{ t('mode.advanced') }}
-    </button>
-  </span>
+  <Segmented
+    class="mode"
+    :label="t('mode.label')"
+    :model-value="settings.s.uiMode"
+    :options="
+      segOptions(
+        ['simple', 'advanced'] as const,
+        (m) => t(`mode.${m}`),
+        (m) => `mode-${m}`,
+      )
+    "
+    data-testid="mode-switch"
+    @update:model-value="settings.patch({ uiMode: $event })"
+  >
+    <template #default="{ option }">
+      <Icon :name="option.value === 'simple' ? 'lucide:sparkles' : 'lucide:sliders-horizontal'" /> {{ option.label }}
+    </template>
+  </Segmented>
 </template>
 
 <style scoped>
@@ -39,10 +39,5 @@ const settings = useSettingsStore()
   justify-self: center;
   margin-inline: auto;
   margin-block: var(--sp-2);
-}
-.mode button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
 }
 </style>

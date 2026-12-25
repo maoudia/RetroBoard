@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { upgradedRing } from '@retroboard/domain'
 import { randomId } from '~/utils/storage'
 
@@ -60,18 +61,12 @@ async function upgrade() {
       </p>
     </div>
     <template #footer>
-      <button class="btn btn-ghost" type="button" :disabled="busy" @click="open = false">
+      <Button variant="ghost" :disabled="busy" @click="open = false">
         <Icon name="lucide:x" /> {{ t('common.cancel') }}
-      </button>
-      <button
-        class="btn btn-primary"
-        type="button"
-        :disabled="busy || reach === null"
-        data-testid="upgrade-confirm"
-        @click="upgrade"
-      >
+      </Button>
+      <Button variant="primary" :disabled="busy || reach === null" data-testid="upgrade-confirm" @click="upgrade">
         <Icon :name="busy ? 'lucide:loader' : 'lucide:atom'" /> {{ busy ? t('remove.moving') : t('upgrade.confirm') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

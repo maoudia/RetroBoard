@@ -183,7 +183,7 @@ watch(
   color: var(--accent);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 </style>

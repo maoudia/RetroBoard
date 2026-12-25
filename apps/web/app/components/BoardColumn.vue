@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import type { Column } from '@retroboard/domain'
 import { filterItems, SORT_MODES, type SortMode } from '@retroboard/application'
@@ -242,16 +243,15 @@ const expanded = computed(() =>
         </template>
       </TransitionGroup>
       <section v-if="lanes.agent.length" class="agents-lane" :data-testid="`agents-lane-${column.id}`">
-        <button
-          class="btn btn-sm"
-          type="button"
+        <Button
+          size="sm"
           :aria-expanded="agentsOpen"
           :data-testid="`agents-toggle-${column.id}`"
           @click.stop="agentsOpen = !agentsOpen"
         >
           <Icon :name="agentsOpen ? 'lucide:chevron-down' : 'lucide:chevron-right'" aria-hidden="true" />
           <Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.lane', { n: lanes.agent.length }) }}
-        </button>
+        </Button>
         <TransitionGroup
           v-if="agentsOpen"
           name="note"
@@ -398,7 +398,7 @@ const expanded = computed(() =>
   border-radius: var(--r-pill);
   background: var(--border);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--dur-fast);
 }
 .col:hover .col-grip::after,
 .col-grip:focus-visible::after,
@@ -456,11 +456,11 @@ h2 {
 }
 .count {
   padding: 0.1rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface2);
   border: 1px solid var(--border);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .notes {
   position: relative;
@@ -526,6 +526,6 @@ h2 {
   background: var(--surface);
   color: var(--accent);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 </style>

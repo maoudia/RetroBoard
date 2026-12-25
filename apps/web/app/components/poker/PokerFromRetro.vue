@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 // "From a retro" (change poker-in-retroboard, task 7.1): the open actions and the notes of a board of the library become stories. The board is read once
 // through a temporary transport (its local copy first); nothing is written to it, and the titles reach the room as a pasted list.
 import { type BoardStoryGroup, storiesFromBoard } from '@retroboard/application'
@@ -63,16 +65,14 @@ function add() {
     <p v-if="!boards.length" class="muted" data-testid="poker-retro-none">{{ pt('poker.retro.none') }}</p>
     <template v-else>
       <label for="poker-retro-board">{{ pt('poker.retro.pick') }}</label>
-      <select
+      <Select
         id="poker-retro-board"
-        class="field"
-        :value="boardId"
+        :model-value="boardId"
+        placeholder="-"
+        :options="boards.map((b) => ({ value: b.boardId, label: b.title }))"
         data-testid="poker-retro-board"
-        @change="read(($event.target as HTMLSelectElement).value)"
-      >
-        <option value="" disabled>-</option>
-        <option v-for="b in boards" :key="b.boardId" :value="b.boardId">{{ b.title }}</option>
-      </select>
+        @update:model-value="read($event)"
+      />
       <p v-if="loading" class="muted" role="status" data-testid="poker-retro-loading">
         {{ pt('poker.retro.loading') }}
       </p>
@@ -92,15 +92,9 @@ function add() {
           <span>{{ i.title }}</span>
         </label>
       </fieldset>
-      <button
-        type="button"
-        class="btn btn-primary"
-        :disabled="!chosen.length"
-        data-testid="poker-retro-add"
-        @click="add"
-      >
+      <Button variant="primary" :disabled="!chosen.length" data-testid="poker-retro-add" @click="add">
         <Icon name="lucide:list-plus" /> {{ pt('poker.retro.add', { n: chosen.length }) }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -114,7 +108,7 @@ function add() {
   gap: var(--sp-1);
 }
 legend {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
   padding: 0;
 }

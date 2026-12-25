@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
+import Button from '@retroboard/ui/Button.vue'
 import { PAIRING_HASH } from '@retroboard/application'
 import type { SetupResult } from '~/components/BoardSetupForm.vue'
 import { LIMITS, phaseClock } from '@retroboard/domain'
@@ -748,26 +750,26 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <TurnBar v-if="board.ready && board.snapshot?.turn" />
       <RevealCountdown v-if="board.ready" />
       <BoardFilter v-if="board.ready && ui.filterOpen" />
-      <div v-if="board.roomFull" class="offline pill" role="status" data-testid="room-full">
+      <Badge tone="soft" v-if="board.roomFull" class="offline" role="status" data-testid="room-full">
         <Icon name="lucide:users" />
         {{
           t('board.full', {
             n: (invite?.kind === 'encrypted' ? invite.ring.maxParticipants : undefined) ?? LIMITS.maxConnections,
           })
         }}
-      </div>
-      <div v-else-if="offline && board.ready" class="offline pill" role="status" data-testid="offline">
+      </Badge>
+      <Badge tone="soft" v-else-if="offline && board.ready" class="offline" role="status" data-testid="offline">
         <Icon name="lucide:wifi-off" /> {{ t('board.reconnecting') }}
-      </div>
-      <div v-if="board.replicaFailing" class="offline pill warn" role="alert" data-testid="replica-failing">
+      </Badge>
+      <Badge tone="soft" v-if="board.replicaFailing" class="offline warn" role="alert" data-testid="replica-failing">
         <Icon name="lucide:hard-drive" /> {{ t('board.replicaFailing') }}
-      </div>
-      <div v-if="board.newerVersion" class="offline pill warn newer" role="status" data-testid="newer-version">
+      </Badge>
+      <Badge tone="soft" v-if="board.newerVersion" class="offline warn newer" role="status" data-testid="newer-version">
         <Icon name="lucide:refresh-cw" /> {{ t('board.newerVersion') }}
-        <button type="button" class="btn btn-primary" data-testid="newer-version-reload" @click="reloadPage">
+        <Button variant="primary" data-testid="newer-version-reload" @click="reloadPage">
           <Icon name="lucide:rotate-cw" /> {{ t('board.newerVersion.reload') }}
-        </button>
-      </div>
+        </Button>
+      </Badge>
 
       <HiddenColumns v-if="board.ready && board.hiddenColumns.length" />
       <WaitingForBoard v-if="board.status === 'waiting' && !board.ready" :can-start="canSteer" @retry="enter" />
@@ -1073,7 +1075,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
     color: var(--muted);
     font: inherit;
     font-size: var(--fs-xs);
-    font-weight: 600;
+    font-weight: var(--fw-semi);
     cursor: pointer;
   }
   .tab::before {
@@ -1127,7 +1129,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
     background: var(--accent);
     color: var(--accent-ink);
     font: inherit;
-    font-weight: 700;
+    font-weight: var(--fw-bold);
     box-shadow: var(--shadow-2);
     cursor: pointer;
   }
@@ -1147,7 +1149,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
   border-radius: var(--r-card);
   background: transparent;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
   transition:
     border-color 0.2s,

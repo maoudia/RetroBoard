@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { gravatarHash } from '~/utils/gravatar'
 
 /** The Gravatar opt-in (change profile-avatars-and-team-space, 1.4): off until an email is given; only its hash is kept. */
@@ -31,17 +32,17 @@ async function use() {
         data-testid="gravatar-email"
         @keydown.enter.prevent="use"
       />
-      <button type="button" class="btn btn-sm" data-testid="gravatar-on" @click="use">
+      <Button size="sm" data-testid="gravatar-on" @click="use">
         <Icon name="lucide:image" />{{ t('profile.gravatar.on') }}
-      </button>
+      </Button>
     </div>
     <div v-else class="row">
       <span data-testid="gravatar-state">{{
         missing ? t('profile.gravatar.missing') : t('profile.gravatar.active')
       }}</span>
-      <button type="button" class="btn btn-sm" data-testid="gravatar-off" @click="settings.patch({ gravatar: '' })">
+      <Button size="sm" data-testid="gravatar-off" @click="settings.patch({ gravatar: '' })">
         <Icon name="lucide:image-off" />{{ t('profile.gravatar.off') }}
-      </button>
+      </Button>
     </div>
     <small v-if="invalid" class="muted" role="alert">{{ t('profile.gravatar.invalid') }}</small>
   </div>

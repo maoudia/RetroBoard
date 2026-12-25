@@ -228,7 +228,7 @@ function onDrop() {
   touch-action: manipulation;
   transition:
     box-shadow 0.2s,
-    transform 0.25s var(--ease),
+    transform var(--dur-base) var(--ease),
     outline-color 0.2s;
   outline: 2px solid transparent;
   min-width: 0;
@@ -293,7 +293,7 @@ function onDrop() {
   color: inherit;
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -330,13 +330,13 @@ footer > * {
   align-items: center;
   gap: 0.25rem;
   padding: 0.12rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1.5px solid color-mix(in oklab, var(--note-ink) 35%, transparent);
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .abadge:hover {
@@ -358,17 +358,17 @@ footer > * {
   align-items: center;
   gap: 0.3rem;
   padding: 0.22rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   cursor: pointer;
   border: 1.5px solid color-mix(in oklab, var(--note-ink) 35%, transparent);
   background: transparent;
   color: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
   transition:
-    background 0.15s,
-    color 0.15s,
-    transform 0.15s;
+    background var(--dur-fast),
+    color var(--dur-fast),
+    transform var(--dur-fast);
 }
 .vote:hover {
   background: color-mix(in oklab, var(--note-ink) 12%, transparent);
@@ -404,9 +404,9 @@ footer > * {
   align-items: center;
   gap: 0.2rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   padding: 0.05rem 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1.5px dashed color-mix(in oklab, var(--note-ink) 45%, transparent);
 }
 .note.frozen {
@@ -426,9 +426,9 @@ footer > * {
   align-items: center;
   gap: 0.25rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: rgb(255 255 255 / 0.55);
   color: var(--note-ink);
 }

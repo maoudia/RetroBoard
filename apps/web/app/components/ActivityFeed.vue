@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 import { menuItem } from '~/utils/menu-items'
 import type { ActivityEntry } from '@retroboard/application'
 const { t, locale } = useT()
@@ -31,7 +32,7 @@ const label = (e: ActivityEntry) =>
         @click="toggle"
       >
         <Icon :name="menuItem('activity').icon" class="ico" /><span>{{ t(menuItem('activity').labelKey) }}</span>
-        {{ ' ' }}<span v-if="activity.unread" class="badge" data-testid="activity-unread">{{ activity.unread }}</span>
+        {{ ' ' }}<Badge tone="count" v-if="activity.unread" data-testid="activity-unread">{{ activity.unread }}</Badge>
       </button>
     </template>
     <template #default>

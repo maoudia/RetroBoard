@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The deck decision of the start page (change poker-deck-studio, S6): the hero fan of the chosen deck, one tile a deck, the plus tile that opens the
 // builder, and the four special cards as toggles. Choosing is one tap; creating the room is the button of the page.
 import { SPECIAL_CARDS } from '@retroboard/application'
@@ -20,9 +21,9 @@ const ICON = { info: 'circle-help', pass: 'skip-forward', split: 'split', known:
       <h2 class="deck-name" data-testid="poker-deck-name">{{ chosen.name }}</h2>
       <p class="purpose">{{ chosen.purpose }}</p>
       <p class="facts">{{ factsOf(cards) }}</p>
-      <button type="button" class="btn btn-sm" data-testid="poker-deck-all" @click="emit('all')">
+      <Button size="sm" data-testid="poker-deck-all" @click="emit('all')">
         <Icon name="lucide:layout-grid" /> {{ pt('poker.gallery.seeCards') }}
-      </button>
+      </Button>
       <ul class="sr-only" :aria-label="pt('poker.deck.cards')" data-testid="poker-deck-cards">
         <li v-for="card in cards" :key="card">{{ card }}</li>
       </ul>
@@ -39,23 +40,22 @@ const ICON = { info: 'circle-help', pass: 'skip-forward', split: 'split', known:
           @choose="emit('choose', c)"
         />
       </fieldset>
-      <button type="button" class="btn plus" data-testid="poker-deck-make" @click="emit('make')">
+      <Button class="plus" data-testid="poker-deck-make" @click="emit('make')">
         <Icon name="lucide:plus" /> {{ pt('poker.builder.make') }}
-      </button>
+      </Button>
       <details class="specials">
         <summary>{{ pt('poker.gallery.specials') }}</summary>
         <div class="toggles">
-          <button
+          <Button
+            size="sm"
             v-for="s in SPECIAL_CARDS"
             :key="s.id"
-            type="button"
-            class="btn btn-sm"
             :aria-pressed="cards.includes(s.token)"
             :data-testid="`poker-gallery-special-${s.id}`"
             @click="emit('toggle', s.token)"
           >
             <Icon :name="`lucide:${ICON[s.id]}`" /> {{ pt(`poker.special.${s.id}`) }}
-          </button>
+          </Button>
         </div>
       </details>
     </div>

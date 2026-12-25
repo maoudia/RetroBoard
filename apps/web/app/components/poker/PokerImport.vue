@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 // Import from Jira into a poker room (change jira-estimation-import, ADR-0043): paste what was copied in Jira, or open (or drop) the exported CSV, read the preview
 // (what is new, what updates a story the list holds, which rows failed), map the estimate column once, and import. Everything happens in this page: nothing is sent to Jira.
 import { decodeUtf8, IMPORT_MAX_INPUT, type ImportedStory, parseJiraInput, parseJiraSite } from '@retroboard/exporters'
@@ -202,16 +204,16 @@ const label = (s: ImportedStory) => s.title || s.key!
 
         <template v-if="result.columns.length">
           <label class="field-group" for="poker-import-column">{{ pt('poker.import.column.label') }}</label>
-          <select
+          <Select
             id="poker-import-column"
-            class="field"
-            :value="result.estimateColumn ?? ''"
+            :model-value="result.estimateColumn ?? ''"
+            :options="[
+              ...(result.estimateColumn === null ? [{ value: '', label: pt('poker.import.column.none') }] : []),
+              ...result.columns.filter((c) => c).map((name) => ({ value: name, label: name })),
+            ]"
             data-testid="poker-import-column"
-            @change="column = ($event.target as HTMLSelectElement).value"
-          >
-            <option v-if="result.estimateColumn === null" value="">{{ pt('poker.import.column.none') }}</option>
-            <option v-for="name in result.columns.filter((c) => c)" :key="name" :value="name">{{ name }}</option>
-          </select>
+            @update:model-value="column = $event"
+          />
           <p class="hint">{{ pt('poker.import.column.hint') }}</p>
         </template>
 
@@ -266,21 +268,15 @@ const label = (s: ImportedStory) => s.title || s.key!
       </template>
 
       <div class="row">
-        <button
-          type="button"
-          class="btn btn-primary"
-          :disabled="!canImport"
-          data-testid="poker-import-go"
-          @click="submit"
-        >
+        <Button variant="primary" :disabled="!canImport" data-testid="poker-import-go" @click="submit">
           <Icon name="lucide:download" /> {{ pt('poker.import.go') }}
-        </button>
-        <button v-if="text" type="button" class="btn" data-testid="poker-import-clear" @click="reset">
+        </Button>
+        <Button v-if="text" data-testid="poker-import-clear" @click="reset">
           <Icon name="lucide:eraser" /> {{ pt('poker.import.clear') }}
-        </button>
-        <button type="button" class="btn" data-testid="poker-import-cancel" @click="emit('update:open', false)">
+        </Button>
+        <Button data-testid="poker-import-cancel" @click="emit('update:open', false)">
           <Icon name="lucide:x" /> {{ pt('poker.import.cancel') }}
-        </button>
+        </Button>
       </div>
     </div>
   </BaseDialog>
@@ -297,7 +293,7 @@ const label = (s: ImportedStory) => s.title || s.key!
 }
 .field-group {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   margin-block-start: var(--sp-1);
 }
 h3 {
@@ -314,7 +310,7 @@ h3 {
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .rows {
   list-style: none;
@@ -338,7 +334,7 @@ h3 {
   opacity: 0.6;
 }
 .key {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
 }
 .name {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 // "Send estimates to the retro" (change poker-in-retroboard, task 7.3): the estimates the moderator kept go to a board of the library through a sealed
 // hand-off on this device; the board page writes them into its estimates when it opens (or at once if it is open). Nothing goes through a server.
 import type { RoomEstimate } from '@retroboard/application'
@@ -52,30 +54,22 @@ function back() {
     <p v-if="!boards.length" class="muted" data-testid="poker-back-none">{{ pt('poker.back.none') }}</p>
     <template v-else>
       <label for="poker-back-board">{{ pt('poker.retro.pick') }}</label>
-      <select
+      <Select
         id="poker-back-board"
         v-model="boardId"
-        class="field"
+        placeholder="-"
+        :options="boards.map((b) => ({ value: b.boardId, label: b.title }))"
         data-testid="poker-back-board"
-        @change="sent = false"
-      >
-        <option value="" disabled>-</option>
-        <option v-for="b in boards" :key="b.boardId" :value="b.boardId">{{ b.title }}</option>
-      </select>
+        @update:model-value="sent = false"
+      />
       <p v-if="sent" class="muted" role="status" data-testid="poker-back-sent">{{ pt('poker.back.sent') }}</p>
       <div class="row">
-        <button
-          type="button"
-          class="btn btn-primary"
-          :disabled="!entry || sent"
-          data-testid="poker-back-send"
-          @click="send"
-        >
+        <Button variant="primary" :disabled="!entry || sent" data-testid="poker-back-send" @click="send">
           <Icon name="lucide:send" /> {{ pt('poker.back.send') }}
-        </button>
-        <button type="button" class="btn" :disabled="!entry" data-testid="poker-back-open" @click="back">
+        </Button>
+        <Button :disabled="!entry" data-testid="poker-back-open" @click="back">
           <Icon name="lucide:external-link" /> {{ pt('poker.back.open') }}
-        </button>
+        </Button>
       </div>
     </template>
   </BaseDialog>

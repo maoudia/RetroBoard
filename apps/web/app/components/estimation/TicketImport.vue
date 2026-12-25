@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // Import tickets onto the board (change board-estimation-phase, S4): the paste, the file and the preview with row errors of the Jira import, with a board
 // as the target. Everything happens in this page: nothing is sent to Jira, and what is imported is content, never logged.
 import { decodeUtf8, IMPORT_MAX_INPUT, parseJiraInput } from '@retroboard/exporters'
@@ -233,15 +234,15 @@ async function run() {
       </p>
     </div>
     <template #footer>
-      <button class="btn btn-ghost" type="button" data-testid="tickets-cancel" @click="ui.close()">
+      <Button variant="ghost" data-testid="tickets-cancel" @click="ui.close()">
         <Icon name="lucide:x" /> {{ t('common.close') }}
-      </button>
-      <button v-if="text" class="btn" type="button" data-testid="tickets-clear" @click="reset">
+      </Button>
+      <Button v-if="text" data-testid="tickets-clear" @click="reset">
         <Icon name="lucide:eraser" /> {{ t('tickets.clear') }}
-      </button>
-      <button class="btn btn-primary" type="button" :disabled="!canImport" data-testid="tickets-go" @click="run">
+      </Button>
+      <Button variant="primary" :disabled="!canImport" data-testid="tickets-go" @click="run">
         <Icon name="lucide:download" /> {{ t('tickets.go') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -259,7 +260,7 @@ async function run() {
 .field-group,
 .error {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .field-group {
   margin-block-start: var(--sp-1);

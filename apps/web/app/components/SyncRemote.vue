@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { RemoteConnection } from '~/adapters/sync/remote/protocol'
 import { signInReturnTo } from '~/utils/sync-status'
 
@@ -95,37 +96,34 @@ function pick(next: Form) {
     <template v-if="open">
       <p class="muted small">{{ t('sync.remote.lead') }}</p>
       <div class="row">
-        <button
+        <Button
+          size="sm"
           v-if="vault.remote.dropbox"
-          class="btn btn-sm"
-          type="button"
           :disabled="vault.busy"
           data-testid="sync-remote-dropbox"
           @click="vault.signInRemote(vault.remote.dropbox, signInReturnTo(route.path))"
         >
           <Icon name="lucide:log-in" /> {{ t('sync.remote.dropbox') }}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
           v-if="vault.remote.gdrive"
-          class="btn btn-sm"
-          type="button"
           :disabled="vault.busy"
           data-testid="sync-remote-gdrive"
           @click="vault.signInRemote(vault.remote.gdrive, signInReturnTo(route.path))"
         >
           <Icon name="lucide:log-in" /> {{ t('sync.remote.gdrive') }}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
           v-for="f in FORMS"
           :key="f.id"
-          class="btn btn-sm"
-          type="button"
           :aria-pressed="form === f.id"
           :data-testid="`sync-remote-${f.id}`"
           @click="pick(f.id)"
         >
           <Icon :name="f.icon" /> {{ t(`sync.remote.${f.id}` as never) }}
-        </button>
+        </Button>
       </div>
       <form v-if="form" class="fields" :data-testid="`sync-form-${form}`" @submit.prevent="connect">
         <p class="muted small">{{ t(`sync.remote.${form}.hint` as never) }}</p>
@@ -142,14 +140,9 @@ function pick(next: Form) {
           />
         </label>
         <div>
-          <button
-            class="btn btn-primary"
-            type="submit"
-            :disabled="!complete || vault.busy"
-            data-testid="sync-remote-connect"
-          >
+          <Button variant="primary" type="submit" :disabled="!complete || vault.busy" data-testid="sync-remote-connect">
             <Icon name="lucide:plug" /> {{ t('sync.remote.connect') }}
-          </button>
+          </Button>
         </div>
       </form>
     </template>
@@ -172,7 +165,7 @@ function pick(next: Form) {
   color: var(--accent);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .row {

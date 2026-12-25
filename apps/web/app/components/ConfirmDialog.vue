@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 const { t } = useT()
 withDefaults(
   defineProps<{
@@ -22,19 +23,18 @@ const emit = defineEmits<{ 'update:open': [value: boolean]; confirm: [] }>()
   <BaseDialog :open="open" :title="title" width="440px" @update:open="emit('update:open', $event)">
     <p class="muted">{{ message }}</p>
     <template #footer>
-      <button class="btn btn-ghost" type="button" @click="emit('update:open', false)">
+      <Button variant="ghost" @click="emit('update:open', false)">
         <Icon name="lucide:x" /> {{ t('common.cancel') }}
-      </button>
-      <button
-        class="btn"
-        :class="danger ? 'btn-danger' : 'btn-primary'"
-        type="button"
+      </Button>
+      <Button
+        :danger="danger"
+        :variant="danger ? 'secondary' : 'primary'"
         data-testid="confirm"
         @click="(emit('confirm'), emit('update:open', false))"
       >
         <Icon :name="confirmIcon ?? (danger ? 'lucide:trash' : 'lucide:check')" />
         {{ confirmLabel ?? t('common.confirm') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

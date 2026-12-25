@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { Report } from '@retroboard/application'
 import { toEncryptedReportHtml, toReportHtml } from '@retroboard/exporters'
 import { acceptablePassword } from '@retroboard/crypto'
@@ -59,9 +60,7 @@ async function print() {
       data-testid="report-download"
       @staged="emit('staged', $event)"
     />
-    <button class="btn" type="button" data-testid="report-print" @click="print">
-      <Icon name="lucide:printer" /> {{ t('report.print') }}
-    </button>
+    <Button data-testid="report-print" @click="print"> <Icon name="lucide:printer" /> {{ t('report.print') }} </Button>
   </div>
   <RotiVote v-if="!actionsOnly" />
   <ReportView :report="report" :actions-only="actionsOnly" />

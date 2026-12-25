@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { LIMITS } from '@retroboard/domain'
 import { hasChosen, showNameAfterTyping } from '~/utils/show-name'
 const { t } = useT()
@@ -50,9 +51,9 @@ function save() {
       <CheckPill v-model="show" :label="t('name.show')" data-testid="name-show" @change="touched = true" />
     </form>
     <template #footer>
-      <button class="btn btn-primary" type="submit" form="name-form" data-testid="name-save">
+      <Button variant="primary" type="submit" form="name-form" data-testid="name-save">
         {{ t('name.enter') }} <Icon name="lucide:arrow-right" />
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

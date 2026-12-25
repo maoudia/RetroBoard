@@ -103,7 +103,7 @@ h4 small {
 }
 .theme.on {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring);
 }
 .preview {
   position: relative;
@@ -170,9 +170,9 @@ h4 small {
   top: 10px;
   left: 10px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   background: var(--accent);
   color: var(--accent-ink);
 }

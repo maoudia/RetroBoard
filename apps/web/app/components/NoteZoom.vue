@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 const props = withDefaults(defineProps<{ mode?: 'presenter' | 'zoom' }>(), { mode: 'presenter' })
 const { t } = useT()
 const { push } = useToasts()
@@ -164,35 +165,26 @@ onBeforeUnmount(() => {
       <span v-if="heading" class="chip-col">{{ heading }}</span>
       <p class="text" :data-size="size" :data-testid="zoom ? 'zoom-text' : 'spotlight-text'">{{ note.text }}</p>
       <footer>
-        <button
-          class="btn"
-          type="button"
+        <Button
           :disabled="index <= 0"
           :aria-label="t('presenter.spotlight.prev')"
           :data-testid="zoom ? 'zoom-prev' : 'spotlight-prev'"
           @click="step(-1)"
         >
           <Icon name="lucide:chevron-left" />
-        </button>
+        </Button>
         <span class="muted" role="status">{{ t('presenter.walk.pos', { i: index + 1, n: siblings.length }) }}</span>
-        <button
-          class="btn"
-          type="button"
+        <Button
           :disabled="index >= siblings.length - 1"
           :aria-label="t('presenter.spotlight.next')"
           :data-testid="zoom ? 'zoom-next' : 'spotlight-next'"
           @click="step(1)"
         >
           <Icon name="lucide:chevron-right" />
-        </button>
-        <button
-          class="btn btn-ghost"
-          type="button"
-          :data-testid="zoom ? 'zoom-close' : 'spotlight-close'"
-          @click="close"
-        >
+        </Button>
+        <Button variant="ghost" :data-testid="zoom ? 'zoom-close' : 'spotlight-close'" @click="close">
           <Icon name="lucide:x" /> {{ t('presenter.spotlight.close') }}
-        </button>
+        </Button>
       </footer>
       <span v-if="zoom" class="sr-only" aria-live="polite" data-testid="zoom-live">{{ announce }}</span>
     </article>
@@ -230,16 +222,16 @@ div.spot.spot {
 .chip-col {
   justify-self: start;
   padding: 0.15rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: color-mix(in oklab, var(--note-ink) 14%, transparent);
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   letter-spacing: 0.02em;
 }
 .text {
   margin: 0;
   line-height: 1.25;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   overflow-wrap: break-word;
   white-space: pre-wrap;
   text-wrap: pretty;

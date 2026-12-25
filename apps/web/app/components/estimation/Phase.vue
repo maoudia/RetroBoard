@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The estimation phase of a board (change board-estimation-phase, task 1.3): the ticket on the table as its note, the poker table, the hand and the
 // results of the poker room, used as they are. The facilitator opens the vote of a ticket, reveals and keeps a card; everyone else plays a card.
 import PokerHand from '~/components/poker/PokerHand.vue'
@@ -48,24 +49,24 @@ const canReveal = computed(
           <template #center>
             <p class="muted">{{ status }}</p>
             <template v-if="wide">
-              <button
+              <Button
+                variant="primary"
                 v-if="canOpen"
-                type="button"
-                class="btn btn-primary act"
+                class="act"
                 data-testid="estimate-open"
                 @click="estimation.startRound(view.item!)"
               >
                 <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 v-else-if="canReveal"
-                type="button"
-                class="btn btn-primary act"
+                class="act"
                 data-testid="poker-reveal"
                 @click="estimation.reveal()"
               >
                 <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
-              </button>
+              </Button>
             </template>
           </template>
         </PokerTable>
@@ -89,24 +90,18 @@ const canReveal = computed(
       </div>
     </div>
     <div v-if="!wide && (canOpen || canReveal)" class="bar" data-testid="estimate-bar">
-      <button
+      <Button
+        variant="primary"
         v-if="canOpen"
-        type="button"
-        class="btn btn-primary act"
+        class="act"
         data-testid="estimate-open"
         @click="estimation.startRound(view.item!)"
       >
         <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
-      </button>
-      <button
-        v-if="canReveal"
-        type="button"
-        class="btn btn-primary act"
-        data-testid="poker-reveal"
-        @click="estimation.reveal()"
-      >
+      </Button>
+      <Button variant="primary" v-if="canReveal" class="act" data-testid="poker-reveal" @click="estimation.reveal()">
         <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
-      </button>
+      </Button>
     </div>
     <PokerDock v-if="dock !== 'none' && round && view.onTable">
       <PokerHand v-if="dock === 'hand'" :deck="round.deck" :mine="view.mine" @pick="estimation.vote($event)" />

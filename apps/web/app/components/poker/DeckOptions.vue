@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The special cards and the looks of the deck builder (change poker-deck-studio, S7): four toggles after the scale, eight looks as radios.
 import { DECK_LOOKS, SPECIAL_CARDS } from '@retroboard/application'
 import PokerCard from '~/components/poker/PokerCard.vue'
@@ -15,17 +16,16 @@ const ICON = { info: 'circle-help', pass: 'skip-forward', split: 'split', known:
 <template>
   <fieldset class="group">
     <legend>{{ pt('poker.builder.specials') }}</legend>
-    <button
+    <Button
+      size="sm"
       v-for="s in SPECIAL_CARDS"
       :key="s.id"
-      type="button"
-      class="btn btn-sm"
       :aria-pressed="draft.specials.includes(s.token)"
       :data-testid="`poker-builder-special-${s.id}`"
       @click="draft = toggleSpecial(draft, s.token)"
     >
       <Icon :name="`lucide:${ICON[s.id]}`" /> {{ pt(`poker.special.${s.id}`) }}
-    </button>
+    </Button>
   </fieldset>
   <fieldset class="group">
     <legend>{{ pt('poker.builder.looks') }}</legend>

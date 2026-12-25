@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { buildInsights, buildRanking, type Insight, podium, type RankedItem, voteStats } from '@retroboard/application'
 import { errorLabel } from '~/utils/labels'
 import { trendsFor } from '~/utils/trends'
@@ -173,10 +174,9 @@ function toAction(item: RankedItem) {
             :data-testid="`rank-score-${it.id}`"
             >{{ it.votes }}</span
           >
-          <button
+          <Button
+            size="sm"
             v-if="board.access.canSteer"
-            class="btn btn-sm"
-            type="button"
             :disabled="done.has(it.id)"
             :aria-label="`${t(done.has(it.id) ? 'ranking.toAction.done' : 'ranking.toAction')} - ${it.title}`"
             :data-testid="`to-action-${it.id}`"
@@ -184,7 +184,7 @@ function toAction(item: RankedItem) {
           >
             <Icon :name="done.has(it.id) ? 'lucide:check' : 'lucide:list-plus'" />
             {{ t(done.has(it.id) ? 'ranking.toAction.done' : 'ranking.toAction') }}
-          </button>
+          </Button>
         </li>
       </ol>
     </template>

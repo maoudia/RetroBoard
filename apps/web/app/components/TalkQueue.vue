@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 const { t } = useT()
 const board = useBoardStore()
 
@@ -18,26 +19,19 @@ const toggle = () => (raised.value ? board.commands.lowerHand() : board.commands
       </li>
     </ol>
     <div class="row">
-      <button
+      <Button
         v-if="!speaking"
-        class="btn raise"
-        :class="{ 'btn-primary': !raised }"
-        type="button"
+        class="raise"
+        :variant="raised ? 'secondary' : 'primary'"
         :aria-pressed="raised"
         data-testid="talk-raise"
         @click="toggle"
       >
         <Icon name="lucide:arrow-up" /> {{ t('talk.raise') }}
-      </button>
-      <button
-        v-if="board.access.canSteer && queue.length"
-        class="btn"
-        type="button"
-        data-testid="talk-pass"
-        @click="board.commands.passMic()"
-      >
+      </Button>
+      <Button v-if="board.access.canSteer && queue.length" data-testid="talk-pass" @click="board.commands.passMic()">
         <Icon name="lucide:mic" /> {{ t('talk.pass') }}
-      </button>
+      </Button>
     </div>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The summary of the phase (change board-estimation-phase, task 5.1): what was estimated, parked and split, the total of the numeric estimates,
 // the rounds taken and the longest to agree. Computed from the board on this device; its Export button opens the dialog on the estimates, estimates only.
 import { boardEstimation } from '~/estimation/report'
@@ -32,15 +33,14 @@ const testid = computed(() => (props.closing ? 'estimate-summary-end' : 'estimat
         <dd :data-testid="`${testid}-${l.id}`">{{ l.value }}</dd>
       </div>
     </dl>
-    <button
+    <Button
       v-if="estimation.facilitator || closing"
-      type="button"
-      class="btn exp"
+      class="exp"
       :data-testid="`${testid}-export`"
       @click="ui.openExport('estimates')"
     >
       <Icon name="lucide:download" /> {{ t('estimate.summary.export') }}
-    </button>
+    </Button>
   </section>
 </template>
 
@@ -74,7 +74,7 @@ dt {
 }
 dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .exp {
   min-block-size: var(--tap);

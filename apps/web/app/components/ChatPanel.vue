@@ -402,10 +402,10 @@ h2 {
   align-items: center;
   gap: 0.35rem;
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent-soft);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .tools {
   margin-inline-start: auto;
@@ -445,7 +445,7 @@ h2 {
   max-width: 100%;
   padding: 0.15rem 0.5rem 0.15rem 0.25rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface2);
   color: inherit;
   cursor: pointer;
@@ -467,7 +467,7 @@ h2 {
 }
 .more {
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .chev {
   color: var(--muted);
@@ -483,11 +483,11 @@ h2 {
   gap: 0.4rem;
   flex: none;
   padding: 0.2rem 0.6rem 0.2rem 0.25rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface2);
   border: 1px solid var(--border);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .who.typing {
   border-color: var(--accent);
@@ -629,7 +629,7 @@ h2 {
 }
 .compose:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring);
 }
 .compose textarea {
   flex: 1;
@@ -660,8 +660,8 @@ h2 {
   font-size: var(--fs-lg);
   cursor: pointer;
   transition:
-    transform 0.15s var(--ease),
-    opacity 0.15s;
+    transform var(--dur-fast) var(--ease),
+    opacity var(--dur-fast);
 }
 .send:hover:not(:disabled) {
   transform: scale(1.08);
@@ -708,7 +708,7 @@ h2 {
 .chat-leave-active {
   transition:
     transform 0.38s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)),
-    opacity 0.25s;
+    opacity var(--dur-base);
 }
 .chat[data-side='right'].chat-enter-from,
 .chat[data-side='right'].chat-leave-to {

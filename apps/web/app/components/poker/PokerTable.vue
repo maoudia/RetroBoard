@@ -142,7 +142,7 @@ const layout = computed(() => seatLayout(places.value, phone.value))
   background: transparent;
   color: var(--muted);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .ghost:hover {

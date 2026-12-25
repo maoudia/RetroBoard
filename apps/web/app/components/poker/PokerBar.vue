@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 import { menuItem } from '~/utils/menu-items'
 // The bar of every Scrum Poker page (change poker-design-v2): the application's own bar (`AppBar`, the one of a board) with the poker tools in the place
 // the board puts its equivalent: Invite is the first tool, as Share is on a board. A room shows the round with one status line; the start page and the
@@ -124,7 +125,7 @@ const emit = defineEmits<{
         @click="chatStore.toggle()"
       >
         <Icon :name="menuItem('chat').icon" class="ico" /><span class="label">{{ t(menuItem('chat').labelKey) }}</span>
-        {{ ' ' }}<span v-if="chatStore.unread" class="badge" data-testid="chat-unread">{{ chatStore.unread }}</span>
+        {{ ' ' }}<Badge tone="count" v-if="chatStore.unread" data-testid="chat-unread">{{ chatStore.unread }}</Badge>
       </button>
       <button
         v-if="deck"
@@ -178,7 +179,7 @@ h1 {
 .name {
   margin: 0;
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;

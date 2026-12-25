@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 import { NUDGE_KEY } from '~/utils/sync-nudge'
 import { type ImportedAction, MIN, presetPhases } from '@retroboard/domain'
 import type { AgendaDraft } from '~/components/AgendaEditor.vue'
@@ -277,9 +279,9 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
         </button>
       </nav>
       <div v-if="hasProfile" class="quick" data-testid="new-quick">
-        <button type="button" class="btn" data-testid="quick-start" @click="setupForm?.quick()">
+        <Button data-testid="quick-start" @click="setupForm?.quick()">
           <Icon name="lucide:zap" /> {{ t('new.quick') }}
-        </button>
+        </Button>
         <span class="muted small">{{ t('new.quick.hint', { team: quickTeam!.name }) }}</span>
       </div>
       <section v-if="advanced" v-show="show('team')" class="card panel team" data-testid="team-card">
@@ -288,10 +290,14 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
         <div class="team-row">
           <label class="team-f">
             <span>{{ t('team.team') }}</span>
-            <select v-model="teamChoice" class="field" data-testid="team-select">
-              <option v-for="x in team.teams" :key="x.id" :value="x.id">{{ x.emoji }} {{ x.name }}</option>
-              <option :value="NEW_TEAM">{{ t('team.new') }}</option>
-            </select>
+            <Select
+              v-model="teamChoice"
+              :options="[
+                ...team.teams.map((x) => ({ value: x.id, label: `${x.emoji} ${x.name}` })),
+                { value: NEW_TEAM, label: t('team.new') },
+              ]"
+              data-testid="team-select"
+            />
           </label>
           <label v-if="teamChoice === NEW_TEAM" class="team-f">
             <span>{{ t('team.name') }}</span>
@@ -398,21 +404,15 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
       </section>
       <!-- One bar, always in view: Back, then Next or (last step) Create. It submits the form by id (change create-actions-visible). -->
       <div v-if="advanced" class="stepnav" data-testid="step-nav">
-        <button type="button" class="btn" :disabled="stepIndex === 0" data-testid="step-back" @click="go(-1)">
+        <Button :disabled="stepIndex === 0" data-testid="step-back" @click="go(-1)">
           <Icon name="lucide:arrow-left" /> {{ t('new.step.back') }}
-        </button>
-        <button
-          v-if="stepIndex < STEPS.length - 1"
-          type="button"
-          class="btn btn-primary"
-          data-testid="step-next"
-          @click="go(1)"
-        >
+        </Button>
+        <Button variant="primary" v-if="stepIndex < STEPS.length - 1" data-testid="step-next" @click="go(1)">
           {{ t('new.step.next') }} <Icon name="lucide:arrow-right" />
-        </button>
-        <button v-else type="submit" form="board-setup-form" class="btn btn-primary" data-testid="setup-submit">
+        </Button>
+        <Button variant="primary" v-else type="submit" form="board-setup-form" data-testid="setup-submit">
           <Icon name="lucide:rocket" /> {{ t('new.submit') }}
-        </button>
+        </Button>
       </div>
       <ModeEscape surface="creation" />
       <p class="foot muted">
@@ -457,7 +457,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
   align-items: center;
   gap: 0.5rem;
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-decoration: none;
 }
 .wrap {
@@ -497,7 +497,7 @@ h1 {
   display: grid;
   gap: 0.25rem;
   flex: 1 1 14rem;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .steps {
   display: flex;
@@ -515,7 +515,7 @@ h1 {
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .step.on {
@@ -645,6 +645,6 @@ h1 {
   color: var(--accent);
   text-decoration: underline;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 </style>

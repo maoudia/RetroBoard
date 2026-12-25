@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { connectionState, nameKey, parseAppearance, seenAs } from '@retroboard/application'
 import { talkClock, talkShares, type Peer } from '@retroboard/domain'
@@ -119,7 +120,7 @@ function role(
         @click="toggle"
       >
         <Icon name="lucide:users" class="ico" /><span>{{ t('toolbar.participants') }}</span>
-        <span class="badge" data-testid="peer-count">{{ board.peers.length }}</span>
+        <Badge tone="count" data-testid="peer-count">{{ board.peers.length }}</Badge>
       </button>
     </template>
     <div class="people" role="region" :aria-label="t('toolbar.participants')" data-testid="participants-panel">
@@ -158,28 +159,31 @@ function role(
               t(`presence.${stateOf(p)}`)
             }}</small></span
           >
-          <span
+          <Badge
+            tone="soft"
             v-if="p.role === 'facilitator' && !board.settings?.openFacilitation"
-            class="pill role"
+            class="role"
             data-testid="badge-facilitator"
-            ><Icon name="lucide:crown" /> {{ t('roles.facilitator') }}</span
+            ><Icon name="lucide:crown" /> {{ t('roles.facilitator') }}</Badge
           >
-          <span
+          <Badge
+            tone="soft"
             v-else-if="p.role === 'co-facilitator' && !board.settings?.openFacilitation"
-            class="pill role"
+            class="role"
             data-testid="badge-co"
-            ><Icon name="lucide:shield" /> {{ t('roles.co') }}</span
+            ><Icon name="lucide:shield" /> {{ t('roles.co') }}</Badge
           >
-          <span v-if="p.kind === 'agent'" class="pill" :title="t('agent.badge')" data-testid="badge-agent"
-            ><Icon name="lucide:bot" /> {{ t('agent.label') }}</span
+          <Badge tone="soft" v-if="p.kind === 'agent'" :title="t('agent.badge')" data-testid="badge-agent"
+            ><Icon name="lucide:bot" /> {{ t('agent.label') }}</Badge
           >
-          <span v-if="p.hidden" class="pill muted" data-testid="badge-hidden">{{ t('roles.hidden') }}</span>
-          <span v-if="p.me" class="pill">{{ t('common.you') }}</span>
-          <span
+          <Badge tone="soft" v-if="p.hidden" class="muted" data-testid="badge-hidden">{{ t('roles.hidden') }}</Badge>
+          <Badge tone="soft" v-if="p.me">{{ t('common.you') }}</Badge>
+          <Badge
+            tone="soft"
             v-if="talkOn && p.key && board.snapshot?.talk.active?.speaker === p.key"
-            class="pill talking"
+            class="talking"
             data-testid="badge-speaking"
-            ><Icon name="lucide:mic" /> {{ t('talk.now') }}</span
+            ><Icon name="lucide:mic" /> {{ t('talk.now') }}</Badge
           >
           <IconButton
             size="sm"
@@ -322,7 +326,7 @@ function role(
 <style scoped>
 .head {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 0.3rem 0.5rem;
@@ -411,7 +415,7 @@ li {
 .mode.on {
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .balance {
   margin-top: 0.4rem;

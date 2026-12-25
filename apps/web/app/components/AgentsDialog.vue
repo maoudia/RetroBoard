@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { AGENT_MAX_IDEAS_LIMIT, AGENT_SCOPES, type AgentScope, LIMITS } from '@retroboard/domain'
 /** Facilitators invite AI agents, follow their sessions and end or extend them (change retro-mcp-and-agent-sessions). */
 const { t } = useT()
@@ -100,9 +101,9 @@ const sessions = computed(() =>
         ><span>{{ t('agents.minutes') }}</span
         ><input v-model.number="minutes" class="field" type="number" min="1" max="480" data-testid="agent-minutes"
       /></label>
-      <button class="btn btn-primary" type="submit" :disabled="!valid" data-testid="agent-create">
+      <Button variant="primary" type="submit" :disabled="!valid" data-testid="agent-create">
         <Icon name="lucide:bot" aria-hidden="true" /> {{ t('agents.create') }}
-      </button>
+      </Button>
     </form>
     <section v-if="link" class="form" data-testid="agent-result">
       <p class="warn small"><Icon name="lucide:triangle-alert" aria-hidden="true" /> {{ t('agents.warn') }}</p>
@@ -115,9 +116,7 @@ const sessions = computed(() =>
           data-testid="agent-link"
           @focus="($event.target as HTMLInputElement).select()"
         />
-        <button class="btn" type="button" data-testid="agent-copy" @click="copy">
-          <Icon name="lucide:copy" /> {{ t('share.copy') }}
-        </button>
+        <Button data-testid="agent-copy" @click="copy"> <Icon name="lucide:copy" /> {{ t('share.copy') }} </Button>
       </div>
       <p class="muted small">{{ t('agents.use') }}</p>
     </section>
@@ -130,9 +129,8 @@ const sessions = computed(() =>
             <small class="muted">{{ t('agents.used', { used: a.used, max: a.maxIdeas }) }} · {{ a.state }}</small></span
           >
           <span v-if="!a.revoked" class="row">
-            <button
-              class="btn btn-sm"
-              type="button"
+            <Button
+              size="sm"
               data-testid="agent-extend"
               @click="
                 board.changeAgent(a.key, {
@@ -142,15 +140,10 @@ const sessions = computed(() =>
               "
             >
               <Icon name="lucide:timer" aria-hidden="true" /> {{ t('agents.extend') }}
-            </button>
-            <button
-              class="btn btn-sm"
-              type="button"
-              data-testid="agent-stop"
-              @click="board.changeAgent(a.key, { t: 'stop' })"
-            >
+            </Button>
+            <Button size="sm" data-testid="agent-stop" @click="board.changeAgent(a.key, { t: 'stop' })">
               <Icon name="lucide:square" aria-hidden="true" /> {{ t('agents.stop') }}
-            </button>
+            </Button>
           </span>
         </li>
       </ul>
@@ -199,7 +192,7 @@ fieldset {
 }
 .warn {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .small {
   font-size: var(--fs-sm);

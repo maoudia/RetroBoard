@@ -52,7 +52,7 @@ onMounted(() => {
         <Button variant="primary">Primary</Button>
         <Button>Secondary</Button>
         <Button variant="ghost">Ghost</Button>
-        <Button variant="danger">Danger</Button>
+        <Button danger>Danger</Button>
         <Button disabled>Disabled</Button>
         <IconButton label="Like" :pressed="pressed" @click="pressed = !pressed"
           ><Icon name="lucide:thumbs-up"

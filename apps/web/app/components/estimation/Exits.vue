@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // What the facilitator may do after a reveal (change board-estimation-phase, task 2.2): vote again, keep the suggested card anyway, park the ticket or
 // mark it to split. A majority of special cards says which one is the main action. Nothing here creates a ticket: it only moves this one.
 import { primaryOf } from '~/poker/room-view'
@@ -21,45 +22,43 @@ const flag = (f: 'parked' | 'split') => item.value && estimation.command({ t: 'i
     <p v-if="special === 'split'" class="said" data-testid="estimate-most">{{ t('estimate.exit.mostSplit') }}</p>
     <p v-else-if="special === 'known'" class="said" data-testid="estimate-most">{{ t('estimate.exit.mostKnown') }}</p>
     <div class="acts">
-      <button
+      <Button
+        variant="primary"
         v-if="special === 'split'"
-        type="button"
-        class="btn btn-primary act"
+        class="act"
         data-testid="estimate-split"
         @click="flag('split')"
       >
         <Icon name="lucide:split" /> {{ t('estimate.exit.split') }}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="primary"
         v-else-if="special === 'known'"
-        type="button"
-        class="btn btn-primary act"
+        class="act"
         data-testid="estimate-close"
         @click="flag('parked')"
       >
         <Icon name="lucide:check" /> {{ t('estimate.exit.close') }}
-      </button>
-      <button
-        type="button"
-        class="btn act"
-        :class="{ 'btn-primary': primary === 'revote' && special !== 'split' }"
+      </Button>
+      <Button
+        class="act"
+        :variant="primary === 'revote' && special !== 'split' ? 'primary' : 'secondary'"
         data-testid="estimate-revote"
         @click="estimation.startRound(item, true)"
       >
         <Icon name="lucide:rotate-ccw" /> {{ t('estimate.ticket.revote') }}
-      </button>
+      </Button>
       <Dropdown menu>
         <template #trigger="{ toggle, open }">
-          <button
-            type="button"
-            class="btn act"
+          <Button
+            class="act"
             aria-haspopup="menu"
             :aria-expanded="open"
             data-testid="estimate-exit-menu"
             @click="toggle"
           >
             <Icon name="lucide:list-x" /> {{ t('estimate.exit.menu') }}
-          </button>
+          </Button>
         </template>
         <template #default="{ close }">
           <button

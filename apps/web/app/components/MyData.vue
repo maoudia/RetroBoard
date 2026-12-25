@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { acceptablePassword, MIN_PASSWORD_LENGTH } from '@retroboard/crypto'
 import { DEFAULTS } from '~/stores/settings'
 import { fileName } from '~/utils/file-kind'
@@ -99,9 +100,9 @@ async function openProtected(e: Event) {
           :passphrase="passphrase"
           data-testid="settings-export"
         />
-        <button class="btn btn-sm" type="button" data-testid="settings-import" @click="settingsInput?.click()">
+        <Button size="sm" data-testid="settings-import" @click="settingsInput?.click()">
           <Icon name="lucide:upload" /> {{ t('profile.settingsFile.import') }}
-        </button>
+        </Button>
         <input
           ref="settingsInput"
           class="sr-only"
@@ -123,15 +124,14 @@ async function openProtected(e: Event) {
     <div class="block" data-testid="my-data-library">
       <h4>{{ t('library.list') }}</h4>
       <span class="acts">
-        <button
-          class="btn btn-sm"
-          type="button"
+        <Button
+          size="sm"
           :aria-expanded="libraryOpen"
           data-testid="my-data-library-toggle"
           @click="libraryOpen = !libraryOpen"
         >
           <Icon name="lucide:library" /> {{ t(libraryOpen ? 'myData.library.hide' : 'myData.library.show') }}
-        </button>
+        </Button>
       </span>
       <LazyLibraryList v-if="libraryOpen" />
     </div>
@@ -147,15 +147,14 @@ async function openProtected(e: Event) {
       <h4>{{ t('myData.protected') }}</h4>
       <p class="muted small">{{ t('myData.protected.hint') }}</p>
       <span class="acts">
-        <button
-          class="btn btn-sm"
-          type="button"
+        <Button
+          size="sm"
           :disabled="!acceptablePassword(passphrase)"
           data-testid="my-data-protected"
           @click="protectedInput?.click()"
         >
           <Icon name="lucide:file-key" /> {{ t('myData.protected.open') }}
-        </button>
+        </Button>
         <input
           ref="protectedInput"
           class="sr-only"
@@ -190,7 +189,7 @@ h4 {
   display: grid;
   gap: var(--sp-1);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .pass p {
   font-weight: 400;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { type PairingCode, formatPairingCode, newPairingCode, pairingHash } from '@retroboard/application'
 import { randomBytes } from '@retroboard/crypto'
 import { pairingChannelOpener } from '~/adapters/pairing/pairing-channel'
@@ -62,9 +63,9 @@ onBeforeUnmount(stop)
   <section class="pair" data-testid="pair-host">
     <h4>{{ t('sync.pair.title') }}</h4>
     <div v-if="!code">
-      <button class="btn btn-sm" type="button" data-testid="pair-add" @click="start">
+      <Button size="sm" data-testid="pair-add" @click="start">
         <Icon name="lucide:smartphone" /> {{ t('sync.pair.add') }}
-      </button>
+      </Button>
     </div>
     <template v-else>
       <template v-if="progress?.stage === 'waiting'">
@@ -77,12 +78,12 @@ onBeforeUnmount(stop)
         {{ state }}
       </p>
       <div class="row">
-        <button v-if="over" class="btn btn-sm" type="button" data-testid="pair-again" @click="start">
+        <Button size="sm" v-if="over" data-testid="pair-again" @click="start">
           <Icon name="lucide:refresh-cw" /> {{ t('sync.pair.again') }}
-        </button>
-        <button class="btn btn-ghost btn-sm" type="button" data-testid="pair-cancel" @click="cancel">
+        </Button>
+        <Button variant="ghost" size="sm" data-testid="pair-cancel" @click="cancel">
           <Icon name="lucide:x" /> {{ t(over ? 'common.close' : 'common.cancel') }}
-        </button>
+        </Button>
       </div>
     </template>
   </section>
@@ -105,12 +106,12 @@ h4 {
   margin: 0;
   font-family: var(--f-mono);
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   user-select: all;
 }
 .state {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .row {
   display: flex;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { suggestRoutes } from '@retroboard/application'
 import type { NuxtError } from '#app'
 
@@ -30,14 +31,14 @@ const go = (path: string) => clearError({ redirect: path })
     <p v-if="suggestions.length" class="mean" data-testid="service-suggestions">
       {{ t('service.notFound.didYouMean') }}
       <template v-for="(s, i) in suggestions" :key="s"
-        ><button class="link" type="button" @click="go(s)">{{ s }}</button
+        ><button class="btn-link" type="button" @click="go(s)">{{ s }}</button
         ><span v-if="i < suggestions.length - 1">, </span></template
       >
     </p>
     <template #actions>
-      <button class="btn btn-primary" type="button" data-testid="service-home" @click="home">
+      <Button variant="primary" data-testid="service-home" @click="home">
         <Icon name="lucide:arrow-left" /> {{ t('service.home') }}
-      </button>
+      </Button>
     </template>
   </ServicePage>
   <ServicePage
@@ -52,9 +53,9 @@ const go = (path: string) => clearError({ redirect: path })
       {{ t('service.error.id') }} <code class="mono" data-testid="service-error-id">{{ errorId }}</code>
     </p>
     <template #actions>
-      <button class="btn btn-primary" type="button" data-testid="service-reload" @click="home">
+      <Button variant="primary" data-testid="service-reload" @click="home">
         <Icon name="lucide:rotate-ccw" /> {{ t('service.reload') }}
-      </button>
+      </Button>
     </template>
   </ServicePage>
 </template>
@@ -62,15 +63,5 @@ const go = (path: string) => clearError({ redirect: path })
 <style scoped>
 .mean {
   margin: 0;
-}
-.link {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
 }
 </style>

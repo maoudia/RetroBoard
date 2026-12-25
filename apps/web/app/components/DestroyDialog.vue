@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 /** Destroying a board is irreversible (no server copy exists): the title must be typed to confirm. */
 import { pt } from '~/poker/strings'
 const { t } = useT()
@@ -39,18 +40,10 @@ function destroy() {
       </label>
     </form>
     <template #footer>
-      <button class="btn btn-ghost" type="button" @click="ui.close()">
-        <Icon name="lucide:x" /> {{ t('common.cancel') }}
-      </button>
-      <button
-        class="btn btn-danger"
-        type="submit"
-        form="destroy-form"
-        :disabled="!matches"
-        data-testid="destroy-confirm"
-      >
+      <Button variant="ghost" @click="ui.close()"> <Icon name="lucide:x" /> {{ t('common.cancel') }} </Button>
+      <Button danger type="submit" form="destroy-form" :disabled="!matches" data-testid="destroy-confirm">
         <Icon name="lucide:trash" /> {{ words('confirm') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

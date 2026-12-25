@@ -128,6 +128,7 @@ export default defineNuxtConfig({
   modules: ['@pinia/nuxt', '@nuxt/icon', '@nuxt/eslint'],
   css: [
     '@retroboard/ui/tokens.css',
+    '@retroboard/ui/controls.css',
     '~/assets/css/base.css',
     '~/assets/css/motion.css',
     '~/assets/css/celebration.css',

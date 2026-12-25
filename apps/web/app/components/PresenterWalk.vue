@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { buildRanking } from '@retroboard/application'
 const { t } = useT()
 
@@ -65,17 +66,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button
+  <Button
+    size="sm"
+    variant="primary"
     v-if="voted.length && ui.walkIndex === null"
-    class="start btn btn-sm btn-primary"
-    type="button"
+    class="start"
     :aria-label="t('presenter.walk.start')"
     :title="t('presenter.walk.start')"
     data-testid="walk-start"
     @click="step(1)"
   >
     <Icon name="lucide:trophy" /> <span class="lbl">{{ t('presenter.walk.start') }}</span>
-  </button>
+  </Button>
   <div
     v-if="at"
     class="walk"
@@ -94,9 +96,7 @@ onBeforeUnmount(() => {
       </header>
       <p class="text" data-testid="walk-text">{{ at.title }}</p>
       <footer>
-        <button
-          class="btn"
-          type="button"
+        <Button
           :disabled="ui.walkIndex === 0"
           :aria-label="t('presenter.walk.top')"
           :title="t('presenter.walk.top')"
@@ -104,33 +104,29 @@ onBeforeUnmount(() => {
           @click="ui.walkIndex = 0"
         >
           <Icon name="lucide:chevrons-up" />
-        </button>
-        <button
-          class="btn"
-          type="button"
+        </Button>
+        <Button
           :disabled="ui.walkIndex === 0"
           :aria-label="t('presenter.walk.prev')"
           data-testid="walk-prev"
           @click="step(-1)"
         >
           <Icon name="lucide:chevron-left" />
-        </button>
+        </Button>
         <span class="muted" role="status">{{
           t('presenter.walk.pos', { i: ui.walkIndex! + 1, n: voted.length })
         }}</span>
-        <button
-          class="btn"
-          type="button"
+        <Button
           :disabled="ui.walkIndex! >= voted.length - 1"
           :aria-label="t('presenter.walk.next')"
           data-testid="walk-next"
           @click="step(1)"
         >
           <Icon name="lucide:chevron-right" />
-        </button>
-        <button class="btn btn-primary" type="button" data-testid="walk-stop" @click="stop">
+        </Button>
+        <Button variant="primary" data-testid="walk-stop" @click="stop">
           <Icon name="lucide:check" /> {{ t('presenter.walk.stop') }}
-        </button>
+        </Button>
       </footer>
     </article>
   </div>
@@ -178,16 +174,16 @@ header {
   gap: 0.35rem;
   align-items: center;
   padding: 0.2rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent-soft);
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .text {
   margin: 0;
   font-size: clamp(1.1rem, 1.6vw, 1.6rem);
   line-height: 1.3;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 3;

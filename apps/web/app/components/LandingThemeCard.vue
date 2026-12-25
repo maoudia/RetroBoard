@@ -72,7 +72,7 @@ if (import.meta.server || !document.querySelector('style[data-hid="landing-swatc
   margin-left: auto;
   width: 26px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ac);
   opacity: 0.85;
 }

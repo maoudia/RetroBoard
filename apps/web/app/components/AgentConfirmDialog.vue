@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 const { t } = useT()
 const agent = useAgentStore()
 const open = computed({
@@ -19,12 +20,12 @@ const open = computed({
       <p class="muted small">{{ t('agent.confirm.hint') }}</p>
     </template>
     <template #footer>
-      <button class="btn btn-ghost" type="button" data-testid="agent-decline" @click="agent.answer(false)">
+      <Button variant="ghost" data-testid="agent-decline" @click="agent.answer(false)">
         <Icon name="lucide:x" /> {{ t('agent.confirm.decline') }}
-      </button>
-      <button class="btn btn-primary" type="button" data-testid="agent-approve" @click="agent.answer(true)">
+      </Button>
+      <Button variant="primary" data-testid="agent-approve" @click="agent.answer(true)">
         <Icon name="lucide:check" /> {{ t('agent.confirm.approve') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -34,7 +35,7 @@ const open = computed({
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .items {
   margin: 0.75rem 0;
