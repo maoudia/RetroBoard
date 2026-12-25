@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { COLUMN_ICONS, DEFAULT_COLUMN_ICON, LIMITS, NOTE_COLOR_COUNT } from '@retroboard/domain'
 const { t } = useT()
 
@@ -115,10 +116,10 @@ function save() {
       </fieldset>
     </form>
     <template #footer>
-      <button class="btn btn-ghost" type="button" @click="ui.close()">{{ t('common.cancel') }}</button>
-      <button class="btn btn-primary" type="submit" form="col-form" data-testid="col-save">
+      <Button variant="ghost" @click="ui.close()"><Icon name="lucide:x" /> {{ t('common.cancel') }}</Button>
+      <Button variant="primary" type="submit" form="col-form" data-testid="col-save">
         <Icon name="lucide:check" /> {{ t('common.save') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>
@@ -160,7 +161,7 @@ fieldset {
   border-radius: var(--r-control);
   background: var(--surface2);
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .ico:hover {
   transform: scale(1.1);

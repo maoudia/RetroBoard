@@ -320,13 +320,13 @@ const touch = useTouchDrag(stackEl, {
   align-items: center;
   gap: 0.25rem;
   padding: 0.12rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1.5px solid color-mix(in oklab, var(--note-ink) 35%, transparent);
   background: color-mix(in oklab, var(--c, var(--surface)) 85%, transparent);
   color: var(--note-ink);
   font: inherit;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .gvote {
@@ -345,7 +345,7 @@ const touch = useTouchDrag(stackEl, {
   text-align: left;
   min-height: 112px;
   color: var(--note-ink);
-  transition: transform 0.25s var(--ease);
+  transition: transform var(--dur-base) var(--ease);
   min-width: 0;
 }
 .stack:hover {
@@ -394,7 +394,7 @@ const touch = useTouchDrag(stackEl, {
 }
 .text {
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 4;
@@ -418,7 +418,7 @@ const touch = useTouchDrag(stackEl, {
   align-items: center;
   gap: 0.3rem;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: color-mix(in oklab, var(--note-ink) 12%, transparent);
 }
 .pin {

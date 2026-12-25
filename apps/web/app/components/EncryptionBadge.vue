@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { inviteFromHash } from '~/utils/invite'
@@ -72,14 +73,9 @@ const long = computed(
       }}</a>
     </p>
     <p v-if="upgradable" class="expl upgrade">
-      <span>{{ t('upgrade.hint') }}</span><button
-        class="btn btn-sm"
-        type="button"
-        data-testid="encryption-upgrade"
-        @click="upgrading = true"
-      >
+      <span>{{ t('upgrade.hint') }}</span><Button size="sm" data-testid="encryption-upgrade" @click="upgrading = true">
         <Icon name="lucide:atom" /> {{ t('upgrade.button') }}
-      </button>
+      </Button>
     </p>
   </Dropdown>
   <LazyUpgradeDialog v-if="upgrading" v-model:open="upgrading" />

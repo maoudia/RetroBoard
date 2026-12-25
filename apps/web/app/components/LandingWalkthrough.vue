@@ -197,18 +197,18 @@ figcaption {
   margin-top: var(--sp-3);
   color: var(--ink);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   letter-spacing: -0.01em;
   text-align: center;
 }
 .btn {
   display: inline-block;
   padding: 0.4rem 1rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--blue);
   color: var(--accent-ink);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .note {
   display: block;
@@ -239,10 +239,10 @@ figcaption {
 }
 .chips i {
   padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   font-style: normal;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .chips i.pick {
   border-color: var(--blue);
@@ -273,10 +273,10 @@ figcaption {
 }
 .link {
   padding: 0.3rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   border: 1px solid var(--border);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .qr {
   display: grid;
@@ -367,10 +367,10 @@ figcaption {
   left: 0;
   top: 0;
   padding: 0.2rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: var(--accent-ink);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .grp .note {
   position: absolute;
@@ -409,7 +409,7 @@ figcaption {
   border-radius: 50%;
   background: var(--bg);
   font-style: normal;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .groups {
   display: grid;
@@ -431,7 +431,7 @@ figcaption {
 }
 .g b {
   padding: 0 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: var(--accent-ink);
 }

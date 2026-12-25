@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
+import Button from '@retroboard/ui/Button.vue'
 import {
   capParticipants,
   DEFAULT_VOTE_LIMIT,
@@ -305,19 +308,18 @@ function onSubmit() {
             <span
               ><strong>{{ t('setup.voteStyle') }}</strong></span
             >
-            <span class="pick-seg" role="group" :aria-label="t('setup.voteStyle')">
-              <button
-                v-for="v in ['dots', 'updown'] as const"
-                :key="v"
-                type="button"
-                :class="{ on: voteStyle === v }"
-                :aria-pressed="voteStyle === v"
-                :data-testid="`setup-vote-style-${v}`"
-                @click="voteStyle = v"
-              >
-                {{ t(`options.voteStyle.${v}`) }}
-              </button>
-            </span>
+            <Segmented
+              :label="t('setup.voteStyle')"
+              :model-value="voteStyle"
+              :options="
+                segOptions(
+                  ['dots', 'updown'] as const,
+                  (v) => t(`options.voteStyle.${v}`),
+                  (v) => `setup-vote-style-${v}`,
+                )
+              "
+              @update:model-value="voteStyle = $event"
+            />
           </div>
           <label v-if="voteStyle === 'dots'" class="opt votes-per">
             <input
@@ -433,9 +435,9 @@ function onSubmit() {
       @confirm="emit('submit', result())"
     />
     <!-- In the advanced stepper the page owns the one action bar (Back, Next, Create), linked to this form by id. -->
-    <button v-if="!step" class="btn btn-primary go" type="submit" data-testid="setup-submit">
+    <Button variant="primary" v-if="!step" class="go" type="submit" data-testid="setup-submit">
       <Icon name="lucide:rocket" /> {{ submitLabel }}
-    </button>
+    </Button>
   </form>
 </template>
 
@@ -500,7 +502,7 @@ h3 {
 }
 .review dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .pass {
   display: grid;

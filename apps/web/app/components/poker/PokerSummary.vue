@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The summary of the session (change scrum-poker, task 4.2): what the room estimated, item by item, with the total and the rounds each item took to agree.
 // Everyone reads it; it is made of the rounds the room already holds, nothing is sent.
 import type { SessionSummary } from '@retroboard/application'
@@ -129,9 +130,9 @@ const asText = () => ({ text: pokerToText(input(), words()), done: pt('poker.sum
           data-testid="poker-summary-json"
         />
         <ExportAction kind="copy" :label="pt('poker.summary.copy')" :build="asText" data-testid="poker-summary-copy" />
-        <button type="button" class="btn" data-testid="poker-summary-export-open" @click="emit('export')">
+        <Button data-testid="poker-summary-export-open" @click="emit('export')">
           <Icon name="lucide:download" /> {{ pt('poker.export.open') }}
-        </button>
+        </Button>
       </div>
     </template>
   </BaseDialog>
@@ -152,10 +153,10 @@ const asText = () => ({ text: pokerToText(input(), words()), done: pt('poker.sum
 .grid thead th {
   font-size: var(--fs-sm);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .story {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   overflow-wrap: anywhere;
 }
 .num {
@@ -164,7 +165,7 @@ const asText = () => ({ text: pokerToText(input(), words()), done: pt('poker.sum
 }
 .total {
   margin: var(--sp-3) 0 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .count {
   margin: var(--sp-1) 0 0;

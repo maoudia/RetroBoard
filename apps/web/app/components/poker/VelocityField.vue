@@ -50,7 +50,7 @@ function rate(e: Event) {
   align-items: center;
   gap: var(--sp-2);
   min-block-size: var(--tap);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .every .input {
   margin-inline-start: auto;

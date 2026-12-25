@@ -88,7 +88,7 @@ div.pfocus.glass {
   gap: 0.35rem;
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   box-shadow: var(--shadow-2);
 }
 .cur {
@@ -99,7 +99,7 @@ div.pfocus.glass {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: center;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .sep {
   width: 1px;

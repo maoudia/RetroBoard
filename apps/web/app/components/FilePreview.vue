@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { FILE_KINDS, kindOf } from '~/utils/file-kind'
 import {
   fileSize,
@@ -119,12 +120,12 @@ const json = computed(() => {
       >{{ text }}</pre>
 
     <div class="acts">
-      <button class="btn" type="button" data-testid="file-preview-back" @click="emit('back')">
+      <Button data-testid="file-preview-back" @click="emit('back')">
         <Icon name="lucide:arrow-left" /> {{ t('exportHub.preview.back') }}
-      </button>
-      <button class="btn btn-primary" type="button" data-testid="file-preview-save" @click="emit('save')">
+      </Button>
+      <Button variant="primary" data-testid="file-preview-save" @click="emit('save')">
         <Icon name="lucide:save" /> {{ t('exportHub.preview.save') }}
-      </button>
+      </Button>
     </div>
   </section>
 </template>

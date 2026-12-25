@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
 import { TEMPLATES, type Goal, type Reason, suggestTemplates } from '@retroboard/domain'
 import { GOAL_DEFS, MOOD_VALUES, goalHint, goalLabel, moodLabel, reasonLabel } from '~/utils/labels'
 const { t } = useT()
@@ -61,36 +63,25 @@ const reasonText = (list: Reason[]) => list.map((x) => reasonLabel(x))
       <div class="row">
         <fieldset>
           <legend>{{ t('tp.mood') }}</legend>
-          <div class="pick-seg">
-            <button
-              v-for="m in MOOD_VALUES"
-              :key="m"
-              type="button"
-              :class="{ on: mood === m }"
-              :aria-pressed="mood === m"
-              :title="moodLabel(m)"
-              @click="mood = m"
-            >
-              {{ m }}
-            </button>
-          </div>
+          <Segmented
+            v-model="mood"
+            :options="MOOD_VALUES.map((m) => ({ value: m, label: String(m), title: moodLabel(m) }))"
+          />
           <small class="muted">{{ moodLabel(mood) }}</small>
         </fieldset>
         <fieldset>
           <legend>{{ t('tp.time') }}</legend>
-          <div class="pick-seg">
-            <button
-              v-for="tm in TIMES"
-              :key="tm"
-              type="button"
-              :class="{ on: minutes === tm }"
-              :aria-pressed="minutes === tm"
-              :data-testid="`tp-time-${tm}`"
-              @click="((minutes = tm), emit('update:minutes', tm))"
-            >
-              {{ t('timer.minutes', { n: tm }) }}
-            </button>
-          </div>
+          <Segmented
+            :model-value="minutes"
+            :options="
+              segOptions(
+                TIMES,
+                (v) => t('timer.minutes', { n: v }),
+                (v) => `tp-time-${v}`,
+              )
+            "
+            @update:model-value="((minutes = $event), emit('update:minutes', $event))"
+          />
         </fieldset>
       </div>
       <ul class="results" data-testid="suggestions">
@@ -123,7 +114,7 @@ const reasonText = (list: Reason[]) => list.map((x) => reasonLabel(x))
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface2);
   border: 1px solid var(--border);
   justify-self: start;
@@ -134,10 +125,10 @@ const reasonText = (list: Reason[]) => list.map((x) => reasonLabel(x))
   gap: 0.4rem;
   padding: 0.4rem 0.9rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   color: var(--muted);
 }
 .tabs button[aria-selected='true'] {
@@ -166,7 +157,7 @@ fieldset .pick-seg {
   align-items: flex-start;
 }
 legend {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
   color: var(--muted);
   padding: 0;

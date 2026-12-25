@@ -14,7 +14,7 @@ const { t } = useT()
   border: 1px solid currentColor;
   border-radius: var(--r-pill);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: 1.5;
   letter-spacing: 0.02em;
   text-transform: uppercase;

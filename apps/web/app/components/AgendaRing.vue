@@ -367,7 +367,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
   color: var(--accent-ink);
   font-size: var(--fs-md);
   cursor: pointer;
-  transition: transform 0.15s var(--ease);
+  transition: transform var(--dur-fast) var(--ease);
 }
 .go:hover {
   transform: scale(1.08);
@@ -478,7 +478,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
 }
 .phases li.now {
   background: var(--accent-soft);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .phases li.past .nm {
   color: var(--muted);
@@ -515,7 +515,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
   color: var(--accent-ink);
   font-size: var(--fs-2xl);
   box-shadow: var(--shadow-1);
-  transition: transform 0.15s var(--ease);
+  transition: transform var(--dur-fast) var(--ease);
 }
 .tb.play:hover:not(:disabled) {
   background: var(--accent);
@@ -544,12 +544,12 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
   min-width: 42px;
   height: 42px;
   padding: 0 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: var(--surface2);
   color: var(--text);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .tb:hover:not(:disabled) {
@@ -587,7 +587,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
   border-radius: var(--r-sm);
   background: color-mix(in oklab, var(--danger) 14%, transparent);
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .visually-hidden {
   position: absolute;

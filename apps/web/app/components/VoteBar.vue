@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { votingState } from '@retroboard/application'
 const { t } = useT()
@@ -62,8 +63,8 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
         >
       </template>
     </div>
-    <span v-if="board.locked" class="pill lock" :title="t('votebar.locked')"
-      ><Icon name="lucide:lock" /><span class="sr-only">{{ t('votebar.locked') }}</span></span
+    <Badge tone="soft" v-if="board.locked" class="lock" :title="t('votebar.locked')"
+      ><Icon name="lucide:lock" /><span class="sr-only">{{ t('votebar.locked') }}</span></Badge
     >
     <div class="right">
       <button
@@ -193,13 +194,13 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
   gap: 0.4rem;
   min-height: 36px;
   padding: 0 0.9rem 0 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid color-mix(in oklab, var(--tone) 55%, var(--border));
   background: color-mix(in oklab, var(--tone) 14%, transparent);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .state:disabled {

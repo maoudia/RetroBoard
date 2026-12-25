@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { safeStorage } from '~/utils/storage'
 import {
   NUDGE_KEY,
@@ -81,12 +82,12 @@ function go() {
   <aside v-if="shown" class="sync-nudge" role="region" :aria-label="t('sync.nudge.label')" data-testid="sync-nudge">
     <p><Icon name="lucide:shield" aria-hidden="true" /> {{ t('sync.nudge.text') }}</p>
     <div class="row">
-      <button class="btn btn-sm btn-primary" type="button" data-testid="sync-nudge-go" @click="go">
+      <Button size="sm" variant="primary" data-testid="sync-nudge-go" @click="go">
         <Icon name="lucide:shield-check" /> {{ t('sync.nudge.go') }}
-      </button>
-      <button class="btn btn-sm" type="button" data-testid="sync-nudge-later" @click="later">
+      </Button>
+      <Button size="sm" data-testid="sync-nudge-later" @click="later">
         <Icon name="lucide:x" /> {{ t('sync.nudge.later') }}
-      </button>
+      </Button>
     </div>
   </aside>
 </template>
@@ -109,7 +110,7 @@ p {
   display: flex;
   gap: var(--sp-2);
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .row {
   display: flex;

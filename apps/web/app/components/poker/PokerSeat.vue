@@ -112,7 +112,7 @@ const word = computed(() => (kind.value === 'card' ? cardLabel(props.seat.card!)
   border-radius: 50%;
   color: var(--note-ink);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: 1;
 }
 /* "You": a ring of the accent around the avatar, with a gap, plus the hidden word. */

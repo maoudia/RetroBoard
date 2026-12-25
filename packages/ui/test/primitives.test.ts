@@ -16,12 +16,14 @@ describe('packages/ui', () => {
     expect(sources.map((x) => x.n).sort()).toEqual([
       'Badge.vue',
       'Button.vue',
+      'Chip.vue',
       'IconButton.vue',
       'Menu.vue',
       'Popover.vue',
       'Segmented.vue',
       'Select.vue',
       'Toggle.vue',
+      'controls.css',
       'tokens.css',
     ])
   })
@@ -38,11 +40,13 @@ describe('packages/ui', () => {
     }
   })
 
-  it('shows the current value and a chevron on the select, and never uses the Select of Reka (its viewport injects a style element)', () => {
-    const select = sources.find((x) => x.n === 'Select.vue')!.s
-    expect(select).toMatch(/class="ui-chev"/)
-    expect(select).toMatch(/\{\{ current \}\}/)
-    expect(select).not.toMatch(/\bSelectViewport\b|\bSelectRoot\b/)
+  it('draws the select and the segmented choice with native elements (Reka costs 34 and 12 kB gzip of the bundle budget)', () => {
+    const get = (n: string) => sources.find((x) => x.n === n)!.s
+    expect(get('Select.vue')).toMatch(/<select class="field"/)
+    expect(get('Select.vue')).not.toMatch(/reka-ui/)
+    expect(get('controls.css')).toMatch(/select\.field \{/)
+    expect(get('Segmented.vue')).not.toMatch(/reka-ui/)
+    expect(get('Segmented.vue')).toMatch(/:aria-pressed=/)
   })
 
   it('has no inline style attribute and no runtime style injection (strict CSP)', () => {
@@ -65,7 +69,10 @@ describe('packages/ui', () => {
     const icon = sources.find((x) => x.n === 'IconButton.vue')!.s
     expect(icon).toMatch(/label: string/)
     expect(icon).toMatch(/:aria-label="label"/)
-    for (const { n, s } of sources.filter((x) => x.n.endsWith('.vue') && x.n !== 'Badge.vue' && x.n !== 'Menu.vue'))
+    // A primitive without a style block (Button, Select, Segmented) takes its ring from the shared classes of controls.css and the global :focus-visible.
+    for (const { n, s } of sources.filter(
+      (x) => x.n.endsWith('.vue') && x.s.includes('<style') && x.n !== 'Badge.vue' && x.n !== 'Menu.vue',
+    ))
       expect(s, n).toMatch(/:focus-visible/)
   })
 

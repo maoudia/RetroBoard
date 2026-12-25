@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The results of a revealed round (change poker-design-v2, K7): the average and the median as two large numbers, the consensus meter with its
 // words, the distribution, the outliers as lines with an icon and words, and the suggested card, an action for the moderator ("Use 5").
 // Every figure is a word and a number: nothing is told by colour alone, and no number appears twice.
@@ -159,9 +160,9 @@ const far = computed(
         <Icon name="lucide:check" /> {{ pt('poker.results.estimate', { card: decided }) }}
       </p>
       <template v-else-if="suggested">
-        <button v-if="moderator" type="button" class="btn use" data-testid="poker-use" @click="emit('use', suggested)">
+        <Button v-if="moderator" class="use" data-testid="poker-use" @click="emit('use', suggested)">
           <Icon name="lucide:check" /> {{ pt('poker.results.use', { card: suggested }) }}
-        </button>
+        </Button>
         <p v-else class="muted" data-testid="poker-suggestion">
           {{ pt('poker.results.suggested', { card: suggested }) }}
         </p>
@@ -207,7 +208,7 @@ dd {
   margin: 0;
   font-family: var(--f-display);
   font-size: var(--fluid-3xl);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -241,7 +242,7 @@ dd {
   margin: 0;
   min-block-size: var(--tap);
   font-size: calc(var(--fs-md) * var(--scale));
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .use {
   justify-self: center;
@@ -276,7 +277,7 @@ dd {
 }
 .caption {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .distribution :deep(.bars) {
   grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--scale)), 1fr));

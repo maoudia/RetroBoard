@@ -61,6 +61,10 @@
   /* Touch: the hit area of a control on a coarse pointer (WCAG 2.5.5), and the floor of any target (WCAG 2.5.8). */
   --tap: 44px;
   --tap-min: 24px;
+  /* Weights and the focus ring: the two weights of the UI, and the halo of a focused or open control. */
+  --fw-semi: 600;
+  --fw-bold: 700;
+  --ring: 0 0 0 3px var(--accent-soft);
   --dur-fast: 0.15s;
   --dur-base: 0.25s;
   --dur-slow: 0.4s;
@@ -99,15 +103,15 @@ body {
     linear-gradient(180deg, var(--bg), var(--bg2));
   background-attachment: fixed;
   transition:
-    background-color 0.4s,
-    color 0.4s;
+    background-color var(--dur-slow),
+    color var(--dur-slow);
 }
 h1,
 h2,
 h3,
 h4 {
   font-family: var(--f-display);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   margin: 0;
   line-height: 1.1;
   text-wrap: balance;
@@ -148,27 +152,6 @@ textarea {
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
 }
-
-/* Buttons */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  padding: 0.55rem 1rem;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--text);
-  font-weight: 600;
-  line-height: 1.1;
-  transition:
-    transform 0.15s,
-    background 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
 /* Read by screen readers only: the live regions and text-only labels never show on screen (the phase and vote history lives in the activity feed). */
 .visually-hidden {
   position: absolute;
@@ -180,48 +163,6 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-/* An icon never shrinks away inside a tight flex row (#273: the Copy icon collapsed to 0 and pushed the label off-centre). */
-.btn > svg,
-.btn > .iconify {
-  flex: none;
-}
-.btn:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--accent) 60%, var(--border));
-  transform: translateY(-1px);
-}
-.btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
-}
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 6px 22px -6px var(--accent);
-}
-.btn-primary:hover:not(:disabled) {
-  border-color: var(--accent);
-  filter: brightness(1.06);
-}
-.btn-danger {
-  color: var(--danger);
-  border-color: color-mix(in oklab, var(--danger) 50%, var(--border));
-}
-.btn-ghost {
-  background: transparent;
-  border-color: transparent;
-}
-.btn-ghost:hover:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: transparent;
-}
-.btn-sm {
-  padding: 0.35rem 0.7rem;
-  font-size: var(--fs-sm);
 }
 
 .icon-btn {
@@ -237,10 +178,10 @@ textarea {
   color: var(--text);
   cursor: pointer;
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   transition:
-    background 0.15s,
-    transform 0.15s;
+    background var(--dur-fast),
+    transform var(--dur-fast);
 }
 .icon-btn:hover {
   background: var(--accent-soft);
@@ -258,21 +199,6 @@ textarea {
   color: var(--text);
   box-shadow: inset 0 -3px 0 var(--accent);
 }
-.badge {
-  position: absolute;
-  top: 2px;
-  right: 8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  background: var(--accent2);
-  color: var(--accent-ink);
-}
 /* Windows High Contrast and other forced palettes replace backgrounds and shadows: boundaries and states must come from borders and outlines. */
 @media (forced-colors: active) {
   article.note {
@@ -282,9 +208,6 @@ textarea {
   .icon-btn[aria-expanded='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
-  }
-  .btn-primary {
-    border: 2px solid ButtonText;
   }
 }
 .panel-list {
@@ -352,17 +275,6 @@ textarea {
 button.row-pick {
   cursor: pointer;
 }
-/* Button sizes the dialogs use: a full-width left-aligned row, a 44 px target, a button that stays at the start of its grid. */
-.btn-block {
-  inline-size: 100%;
-  justify-content: flex-start;
-}
-.btn-touch {
-  min-block-size: var(--tap);
-}
-.btn-start {
-  justify-self: start;
-}
 .panel-empty {
   margin: 0;
   font-size: var(--fs-sm);
@@ -392,88 +304,10 @@ textarea.field {
   resize: vertical;
   min-height: 4.5rem;
 }
-/* Select lists share the button language (change toast-notifications-v2): a pill, bold label, a drawn chevron, an accent ring when open. */
-select.field {
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: 40px;
-  padding: 0.45rem 2.4rem 0.45rem 1rem;
-  border-radius: 999px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--control, var(--border));
-  background-color: var(--surface2);
-  color: var(--text);
-  text-overflow: ellipsis;
-  background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position:
-    calc(100% - 1.15rem) 52%,
-    calc(100% - 0.8rem) 52%;
-  background-size: 0.35rem 0.35rem;
-  background-repeat: no-repeat;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s,
-    box-shadow 0.15s;
-}
-select.field:hover {
-  border-color: var(--accent);
-  background-color: var(--accent-soft);
-}
-select.field:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-select.field option {
-  font-weight: 500;
-  background: var(--surface);
-  color: var(--text);
-}
-/* Toggle chip: a check in a pill, the input stays a real checkbox laid over it. */
-.chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--control, var(--border));
-  background: var(--surface2);
-  font-weight: 600;
-  font-size: var(--fs-sm);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-.chip input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.chip:hover {
-  border-color: var(--accent);
-}
-.chip:has(input:checked) {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.chip:has(input:focus-visible) {
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  border-color: var(--accent);
-}
 label.lbl {
   display: grid;
   gap: 0.35rem;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   font-size: var(--fs-sm);
   color: var(--muted);
 }
@@ -497,17 +331,6 @@ label.lbl {
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: color-mix(in oklab, var(--accent) 80%, var(--text));
-  font-weight: 700;
-  font-size: var(--fs-xs);
-}
 /* The pill text leans towards --text: accent on accent-soft fell under 4.5:1 on the phone sheets. */
 .muted {
   color: var(--muted);
@@ -528,9 +351,9 @@ label.lbl {
 }
 /* Menu rows: the same round, icon-led look as the buttons; the checked row is a lit pill. */
 .dd-item {
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 0.5rem 0.85rem;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   transition:
     background-color 0.12s,
     color 0.12s;
@@ -758,7 +581,7 @@ dialog.dlg::backdrop {
 :root[data-focus='accordion'] .board > .col[data-focused] > :not(header) {
   animation: acc-in 0.55s 0.18s var(--spring, cubic-bezier(0.22, 1, 0.36, 1)) both;
   transition:
-    opacity 0.3s 0.15s,
+    opacity 0.3s var(--dur-fast),
     visibility 0s;
 }
 :root[data-focus='accordion'] .board > .col:not([data-focused]) header > :not(.badge-ico):not(.titles) {
@@ -930,7 +753,6 @@ html {
   scroll-padding-top: calc(var(--toolbar-actual, var(--toolbar-h, 64px)) + 1rem);
   scroll-padding-bottom: 6rem;
 }
-.btn,
 .icon-btn,
 .dd-item,
 summary {
@@ -963,104 +785,9 @@ main:focus {
   animation: none;
 }
 
-/* Segmented choice (one shared style; change ui-coherence-pass removes the per-component copies). */
-.pick-seg {
-  display: inline-flex;
-  flex: none;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  overflow: hidden;
-}
-.pick-seg button {
-  padding: 0.4rem 0.75rem;
-  border: 0;
-  border-right: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--text);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: var(--fs-sm);
-}
-.pick-seg button:last-child {
-  border-right: 0;
-}
-/* A longer language never pushes the choices past their container: the buttons share the width and wrap their label. */
-.pick-seg {
-  max-width: 100%;
-}
-.pick-seg button {
-  min-width: 24px;
-  flex: 1 1 auto;
-  white-space: normal;
-  text-align: center;
-}
-@media (max-width: 600px) {
-  .pick-seg button {
-    padding-inline: 0.45rem;
-  }
-}
-.pick-seg button.on {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-/* Icon-only size controls (change feedback-wave-7): outlined rectangles, the selected one is filled with the accent on a tinted button.
-   Same look for the writing size and the column width, readable in every theme (no ink-on-accent mix, no shadow). */
-.seg-rects button {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  width: 38px;
-  min-height: 32px;
-  background: var(--surface);
-  color: var(--muted);
-}
-.seg-rects button:hover:not(.on) {
-  color: var(--text);
-  background: var(--surface2);
-}
-.seg-rects button.on {
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  color: var(--accent);
-}
-.rect {
-  display: block;
-  width: var(--rw, 14px);
-  height: var(--rh, 10px);
-  border: 1.75px solid currentColor;
-  border-radius: 3px;
-  box-sizing: border-box;
-}
-.seg-rects button.on .rect {
-  background: currentColor;
-}
-.rect.small {
-  --rw: 10px;
-  --rh: 7px;
-}
-.rect.normal {
-  --rw: 15px;
-  --rh: 10px;
-}
-.rect.large {
-  --rw: 21px;
-  --rh: 14px;
-}
-.rect.narrow {
-  --rw: 9px;
-  --rh: 13px;
-}
-.rect.wide {
-  --rw: 19px;
-  --rh: 13px;
-}
-.rect.full {
-  --rw: 27px;
-  --rh: 13px;
-}
-
 /* Phones: every toolbar label is visually hidden, also inside child menus (Participants, Export, Activity). */
 @media (max-width: 600px) {
-  .tools .icon-btn:not(.more-menu *) > span:not(.badge) {
+  .tools .icon-btn:not(.more-menu *) > span:not(.ui-badge) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1081,9 +808,6 @@ main:focus {
   .votebar .btn,
   .state {
     position: relative;
-  }
-  .pick-seg button {
-    min-block-size: var(--tap);
   }
   .icon-btn::after,
   .tools .avatar::after,

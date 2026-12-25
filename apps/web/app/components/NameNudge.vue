@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { shouldNudgeName } from '@retroboard/application'
 import { isSolo } from '~/utils/solo'
 const { t } = useT()
@@ -78,12 +79,12 @@ function never() {
   <aside v-if="shown" class="nudge" role="status" aria-live="polite" data-testid="name-nudge">
     <p><Icon name="lucide:user-round-pen" aria-hidden="true" /> {{ t('nudge.name.title') }}</p>
     <div class="row">
-      <button class="btn btn-sm btn-primary" type="button" data-testid="nudge-choose" @click="choose">
+      <Button size="sm" variant="primary" data-testid="nudge-choose" @click="choose">
         <Icon name="lucide:pencil" /> {{ t('nudge.name.choose') }}
-      </button>
-      <button class="btn btn-sm" type="button" data-testid="nudge-later" @click="later">
+      </Button>
+      <Button size="sm" data-testid="nudge-later" @click="later">
         <Icon name="lucide:clock" /> {{ t('nudge.name.later') }}
-      </button>
+      </Button>
       <button class="link" type="button" data-testid="nudge-never" @click="never">{{ t('nudge.name.never') }}</button>
     </div>
   </aside>
@@ -110,7 +111,7 @@ p {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .row {
   display: flex;

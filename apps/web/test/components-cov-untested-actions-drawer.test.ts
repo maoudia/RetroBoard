@@ -217,7 +217,7 @@ it('lists the voted ideas, sorts them, shows more and starts an action from one'
   expect(w.findAll('.idea')).toHaveLength(8)
   expect(w.get('[data-testid="idea-i0"]').text()).toContain('Zoe')
   expect(w.get('[data-testid="idea-i1"]').text()).not.toContain(' - null')
-  expect(w.get('[data-testid="idea-i0"] .pill').exists()).toBe(true)
+  expect(w.get('[data-testid="idea-i0"] .ui-badge').exists()).toBe(true)
   board.columns = []
   await w.get('[data-testid="voted-more"]').trigger('click')
   expect(w.findAll('.idea')).toHaveLength(10)
@@ -262,7 +262,7 @@ it('sorts previous actions apart from this retro and ticks them or sets their st
   expect(w.findAll('[data-testid="actions"] li')).toHaveLength(2)
   expect(w.get('[data-testid="action-a"]').text()).toContain('actions.from')
   expect(w.get('[data-testid="action-b"]').text()).toContain('actions.carried')
-  expect(w.get('[data-testid="action-a"] .pill').text()).toBe('Bob')
+  expect(w.get('[data-testid="action-a"] .ui-badge').text()).toBe('Bob')
   expect(w.get('[data-testid="agent-c"]').exists()).toBe(true)
   expect(w.get('[data-testid="action-c"]').classes()).toContain('done')
   expect(w.get('[data-testid="action-d"]').text()).toContain('actions.fromGone')

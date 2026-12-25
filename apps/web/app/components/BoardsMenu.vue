@@ -100,7 +100,7 @@ async function saveToLibrary() {
   display: block;
   padding: 0.3rem 0.5rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -117,7 +117,7 @@ async function saveToLibrary() {
   background: none;
   color: var(--accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   text-align: left;
   text-decoration: none;
   cursor: pointer;

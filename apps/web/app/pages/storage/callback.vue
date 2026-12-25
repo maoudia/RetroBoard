@@ -38,6 +38,6 @@ onMounted(async () => {
 .fail {
   margin: 0;
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 </style>

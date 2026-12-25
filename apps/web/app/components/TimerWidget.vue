@@ -116,12 +116,12 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
   gap: 0.35rem;
   padding: 0.2rem 0.35rem 0.2rem 0.9rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   overflow: hidden;
 }
 .clock {
   font-size: var(--fs-2xl);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   min-width: 3.4ch;
   text-align: center;
   letter-spacing: 0.02em;
@@ -169,14 +169,14 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
 .arc {
   stroke: var(--accent);
   stroke-dasharray: calc(var(--p) * 119.38px) 119.38px;
-  transition: stroke-dasharray 0.25s linear;
+  transition: stroke-dasharray var(--dur-base) linear;
 }
 .low .arc {
   stroke: var(--danger);
 }
 .lbl-sm {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   padding: 0.2rem 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;

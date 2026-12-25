@@ -97,12 +97,12 @@ watch(group, (el) => el?.querySelector<HTMLElement>('[aria-checked="true"]')?.fo
   margin: 0.5rem auto 0;
   padding: 0 1rem;
   min-height: var(--tap);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .more:hover {

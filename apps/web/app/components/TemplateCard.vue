@@ -52,13 +52,13 @@ defineEmits<{ pick: [] }>()
 }
 .tc.on {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring);
   background: color-mix(in oklab, var(--accent) 8%, var(--surface2));
 }
 .name {
   font-family: var(--f-display);
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .desc {
   color: var(--muted);
@@ -74,9 +74,9 @@ defineEmits<{ pick: [] }>()
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   background: var(--c);
   color: var(--note-ink);
 }
@@ -86,7 +86,7 @@ defineEmits<{ pick: [] }>()
   gap: 0.4rem;
   color: color-mix(in oklab, var(--success) 65%, var(--text));
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .best {
   position: absolute;
@@ -96,7 +96,7 @@ defineEmits<{ pick: [] }>()
   gap: 0.3rem;
   align-items: center;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-xs);
   font-weight: 800;
   background: var(--accent2);

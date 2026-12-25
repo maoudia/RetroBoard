@@ -77,7 +77,7 @@ const lanes = computed(() => {
 .recent .lane {
   padding: 0.5rem 0.35rem 0.15rem;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
@@ -101,7 +101,7 @@ const lanes = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .recent small {
   flex: none;

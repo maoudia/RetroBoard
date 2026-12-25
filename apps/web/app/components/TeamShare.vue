@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 import { joinTeam, teamShareOf } from '@retroboard/application'
 import { fileName, slugOf } from '~/utils/file-kind'
 import type { StagedFile } from '~/utils/file-preview'
@@ -68,18 +70,17 @@ async function importFile(e: Event) {
       </li>
     </ul>
     <div v-if="team.teams.length" class="row">
-      <select
+      <Select
         v-if="team.teams.length > 1"
         v-model="picked"
-        class="field sel"
-        :aria-label="t('team.team')"
+        class="sel"
+        :label="t('team.team')"
+        :options="team.teams.map((x) => ({ value: x.id, label: `${x.emoji} ${x.name}` }))"
         data-testid="team-share-select"
-      >
-        <option v-for="x in team.teams" :key="x.id" :value="x.id">{{ x.emoji }} {{ x.name }}</option>
-      </select>
-      <button class="btn btn-sm" type="button" data-testid="team-link-make" @click="makeLink">
+      />
+      <Button size="sm" data-testid="team-link-make" @click="makeLink">
         <Icon name="lucide:link" /> {{ t('team.share.link') }}
-      </button>
+      </Button>
       <ExportAction
         kind="retroteam"
         small
@@ -99,14 +100,14 @@ async function importFile(e: Event) {
         data-testid="team-link"
         @focus="($event.target as HTMLInputElement).select()"
       />
-      <button class="btn btn-sm" type="button" data-testid="team-link-copy" @click="copy">
+      <Button size="sm" data-testid="team-link-copy" @click="copy">
         <Icon name="lucide:copy" /> {{ t('team.share.copy') }}
-      </button>
+      </Button>
     </div>
     <div class="row">
-      <button class="btn btn-sm" type="button" data-testid="team-file-import" @click="fileInput?.click()">
+      <Button size="sm" data-testid="team-file-import" @click="fileInput?.click()">
         <Icon name="lucide:upload" /> {{ t('team.share.import') }}
-      </button>
+      </Button>
       <input
         ref="fileInput"
         class="sr-only"
@@ -133,7 +134,7 @@ async function importFile(e: Event) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.9rem;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .row {
   display: flex;

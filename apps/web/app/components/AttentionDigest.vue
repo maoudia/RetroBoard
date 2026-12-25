@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { categoryInfo } from '@retroboard/application'
 
 /** The away digest popup: a polite status with what waited while the tab was hidden; it goes away by itself after 8 s unless it is hovered or focused. */
@@ -41,9 +42,9 @@ const label = (c: Parameters<typeof categoryInfo>[0]) => t(categoryInfo(c).label
         {{ t('attention.digest.line', { label: label(l.category), count: l.count }) }}
       </li>
     </ul>
-    <button class="btn btn-sm btn-primary" type="button" data-testid="digest-read" @click="digest.dismiss">
+    <Button size="sm" variant="primary" data-testid="digest-read" @click="digest.dismiss">
       <Icon name="lucide:check-check" /> {{ t('attention.digest.markRead') }}
-    </button>
+    </Button>
   </div>
 </template>
 
@@ -68,7 +69,7 @@ p {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 ul {
   margin: 0;

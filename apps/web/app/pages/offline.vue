@@ -69,7 +69,7 @@ li a {
 }
 .back {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   color: var(--accent);
 }
 .none {

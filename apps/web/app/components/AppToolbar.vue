@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { menuItem } from '~/utils/menu-items'
 const { t } = useT()
@@ -57,7 +58,7 @@ function fit() {
   for (const b of tools.querySelectorAll<HTMLElement>('.icon-btn')) {
     if (b.closest('.more-menu')) continue // rows of the More menu always show their name
     if (compact && !b.title) {
-      b.title = b.querySelector(':scope > span:not(.badge)')?.textContent?.trim() ?? ''
+      b.title = b.querySelector(':scope > span:not(.ui-badge)')?.textContent?.trim() ?? ''
       b.dataset.fitTitle = ''
     } else if (!compact && 'fitTitle' in b.dataset) {
       b.removeAttribute('title')
@@ -171,7 +172,7 @@ onBeforeUnmount(() => {
       <HistoryPanel v-if="advanced && board.access.canSteer" />
       <button class="icon-btn" type="button" data-testid="btn-actions" @click="ui.open('actions')">
         <Icon name="lucide:list-checks" class="ico" /><span>{{ t('toolbar.actions') }}</span>
-        <span v-if="board.openActions" class="badge" data-testid="actions-count">{{ board.openActions }}</span>
+        <Badge tone="count" v-if="board.openActions" data-testid="actions-count">{{ board.openActions }}</Badge>
       </button>
       <button
         class="icon-btn"
@@ -182,7 +183,7 @@ onBeforeUnmount(() => {
         @click="chat.toggle()"
       >
         <Icon :name="menuItem('chat').icon" class="ico" /><span>{{ t(menuItem('chat').labelKey) }}</span>
-        <span v-if="chat.unread" class="badge" data-testid="chat-unread">{{ chat.unread }}</span>
+        <Badge tone="count" v-if="chat.unread" data-testid="chat-unread">{{ chat.unread }}</Badge>
       </button>
       <button
         v-if="advanced"
@@ -235,7 +236,7 @@ onBeforeUnmount(() => {
           class="ico"
         /><!-- The trailing space keeps the visible text ("Tout publier 3") inside the accessible name (WCAG 2.5.3, axe label-content-name-mismatch): Vue drops the whitespace between the two spans. --><span
           >{{ t('toolbar.publishAll') + ' ' }}</span
-        ><span class="badge" data-testid="draft-count">{{ drafts.count }}</span>
+        ><Badge tone="count" data-testid="draft-count">{{ drafts.count }}</Badge>
       </button>
       <ExportMenu />
       <ActivityFeed v-if="advanced" />
@@ -366,7 +367,7 @@ onBeforeUnmount(() => {
 }
 /* Labels stay in the accessibility tree on phones: visually hidden, not display:none (axe button-name). */
 @media (max-width: 600px) {
-  .icon-btn span:not(.badge) {
+  .icon-btn span:not(.ui-badge) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -384,7 +385,7 @@ onBeforeUnmount(() => {
   }
 }
 /* Icon-only when the labels do not fit (measured in fit()): same visually hidden labels; the shortcut hints stay (they take no room) and tuck into the corner. */
-.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) > span:not(.badge)) {
+.toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) > span:not(.ui-badge)) {
   position: absolute;
   width: 1px;
   height: 1px;

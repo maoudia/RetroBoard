@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { movedRing, type Peer } from '@retroboard/domain'
 import { randomId } from '~/utils/storage'
 const { t } = useT()
@@ -63,22 +64,15 @@ async function removeAndMove() {
       </p>
     </div>
     <template #footer>
-      <button class="btn btn-ghost" type="button" :disabled="busy" @click="emit('close')">
+      <Button variant="ghost" :disabled="busy" @click="emit('close')">
         <Icon name="lucide:x" /> {{ t('common.cancel') }}
-      </button>
-      <button class="btn" type="button" :disabled="busy" data-testid="remove-only" @click="removeOnly">
+      </Button>
+      <Button :disabled="busy" data-testid="remove-only" @click="removeOnly">
         <Icon name="lucide:user-x" /> {{ t('remove.only') }}
-      </button>
-      <button
-        v-if="!inRoom"
-        class="btn btn-primary"
-        type="button"
-        :disabled="busy"
-        data-testid="remove-move"
-        @click="removeAndMove"
-      >
+      </Button>
+      <Button variant="primary" v-if="!inRoom" :disabled="busy" data-testid="remove-move" @click="removeAndMove">
         <Icon :name="busy ? 'lucide:loader' : 'lucide:route'" /> {{ busy ? t('remove.moving') : t('remove.move') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

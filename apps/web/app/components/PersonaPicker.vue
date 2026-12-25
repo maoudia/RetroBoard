@@ -49,7 +49,7 @@ const { t } = useT()
   min-height: var(--tap);
   display: flex;
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .grid {
   display: grid;
@@ -75,7 +75,7 @@ const { t } = useT()
 .auto {
   grid-column: span 2;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .auto.on {
   color: var(--text);

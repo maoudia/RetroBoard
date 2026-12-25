@@ -33,9 +33,9 @@ const level = computed(() =>
 /* Ink-based so it reads on every paper colour in light and dark; warning tokens only when it matters. */
 .counter {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   padding: 0 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: color-mix(in oklab, var(--note-ink) 78%, transparent);
 }
 .counter.ok {

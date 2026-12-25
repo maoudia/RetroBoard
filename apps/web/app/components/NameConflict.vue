@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { nameConflict, nameKey } from '@retroboard/application'
 const { t } = useT()
 
@@ -75,12 +76,12 @@ function keep() {
   <aside v-if="shown" class="conflict conflict" role="status" aria-live="polite" data-testid="name-conflict">
     <p><Icon name="lucide:users-round" aria-hidden="true" /> {{ t('conflict.name.title', { name: clash! }) }}</p>
     <div class="row">
-      <button class="btn btn-sm btn-primary" type="button" data-testid="conflict-choose" @click="choose">
+      <Button size="sm" variant="primary" data-testid="conflict-choose" @click="choose">
         <Icon name="lucide:check" /> {{ t('conflict.name.choose') }}
-      </button>
-      <button class="btn btn-sm" type="button" data-testid="conflict-keep" @click="keep">
+      </Button>
+      <Button size="sm" data-testid="conflict-keep" @click="keep">
         <Icon name="lucide:user" /> {{ t('conflict.name.keep') }}
-      </button>
+      </Button>
     </div>
   </aside>
 </template>
@@ -106,7 +107,7 @@ p {
   display: flex;
   gap: 0.5rem;
   align-items: flex-start;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .row {
   display: flex;

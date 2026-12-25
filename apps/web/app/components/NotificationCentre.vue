@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
 import {
   ATTENTION_CATEGORIES,
   type AttentionPrivacy,
@@ -93,19 +96,18 @@ const surfaces = computed(() =>
         ><strong>{{ t('attention.dnd') }}</strong
         ><small class="muted">{{ dndOn ? t('attention.dnd.on') : t('attention.dnd.hint') }}</small></span
       >
-      <span class="pick-seg" role="group" :aria-label="t('attention.dnd')">
-        <button
-          v-for="c in DND_CHOICES"
-          :key="c"
-          type="button"
-          :class="{ on: c === 'off' ? !dndOn : c === 'forever' ? settings.s.attnDndUntil === DND_FOREVER : false }"
-          :aria-pressed="c === 'off' ? !dndOn : c === 'forever' && settings.s.attnDndUntil === DND_FOREVER"
-          :data-testid="`attn-dnd-${c}`"
-          @click="setDnd(c)"
-        >
-          {{ t(`attention.dnd.${c}` as never) }}
-        </button>
-      </span>
+      <Segmented
+        :label="t('attention.dnd')"
+        :model-value="!dndOn ? 'off' : settings.s.attnDndUntil === DND_FOREVER ? 'forever' : null"
+        :options="
+          segOptions(
+            DND_CHOICES,
+            (v) => t(`attention.dnd.${v}` as never),
+            (v) => `attn-dnd-${v}`,
+          )
+        "
+        @update:model-value="setDnd($event)"
+      />
     </div>
 
     <ToggleSwitch
@@ -124,19 +126,18 @@ const surfaces = computed(() =>
           t(`attention.privacy.${settings.s.attnPrivacy}.hint` as never)
         }}</small></span
       >
-      <span class="pick-seg" role="group" :aria-label="t('attention.privacy')">
-        <button
-          v-for="p in PRIVACY"
-          :key="p"
-          type="button"
-          :class="{ on: settings.s.attnPrivacy === p }"
-          :aria-pressed="settings.s.attnPrivacy === p"
-          :data-testid="`attn-privacy-${p}`"
-          @click="set({ attnPrivacy: p })"
-        >
-          {{ t(`attention.privacy.${p}` as never) }}
-        </button>
-      </span>
+      <Segmented
+        :label="t('attention.privacy')"
+        :model-value="settings.s.attnPrivacy"
+        :options="
+          segOptions(
+            PRIVACY,
+            (v) => t(`attention.privacy.${v}` as never),
+            (v) => `attn-privacy-${v}`,
+          )
+        "
+        @update:model-value="set({ attnPrivacy: $event })"
+      />
     </div>
 
     <div v-if="boardId" class="board-box" data-testid="attn-board">
@@ -152,15 +153,14 @@ const surfaces = computed(() =>
         <summary>{{ t('attention.board.change') }}</summary>
         <div v-for="c in ATTENTION_CATEGORIES" :key="c.id" class="line">
           <label :for="`attn-board-${c.id}`">{{ t(c.labelKey as never) }}</label>
-          <select
+          <Select
             :id="`attn-board-${c.id}`"
-            :value="choiceOf(c.id)"
+            :model-value="choiceOf(c.id)"
+            :options="CHOICES.map((ch) => ({ value: ch, label: t(`attention.board.${ch}` as never) }))"
             :disabled="!!mine?.muted"
             :data-testid="`attn-board-${c.id}`"
-            @change="pickChoice(c.id, ($event.target as HTMLSelectElement).value as Choice)"
-          >
-            <option v-for="ch in CHOICES" :key="ch" :value="ch">{{ t(`attention.board.${ch}` as never) }}</option>
-          </select>
+            @update:model-value="pickChoice(c.id, $event)"
+          />
         </div>
       </details>
     </div>
@@ -206,7 +206,7 @@ const surfaces = computed(() =>
 }
 .board-box summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .board-box .line {
   margin-top: 0.4rem;

@@ -156,7 +156,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
 @media (hover: hover) and (pointer: fine) {
   .gmenu {
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity var(--dur-fast);
   }
   .cluster:hover .gmenu,
   .gmenu:focus-within {
@@ -165,7 +165,7 @@ const clip = (s: string) => (s.length > 48 ? `${s.slice(0, 48)}...` : s)
 }
 .lbl-sm {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   padding: 0.3rem 0.65rem 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;

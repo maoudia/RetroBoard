@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import {
   MAX_ICS_CHARS,
   parseIcs,
@@ -117,15 +118,9 @@ function apply() {
       >{{ t('calendar.paste') }}
       <textarea v-model="paste" class="field" rows="4" :maxlength="MAX_ICS_CHARS" data-testid="calendar-paste" />
     </label>
-    <button
-      class="btn btn-sm"
-      type="button"
-      :disabled="!paste.trim()"
-      data-testid="calendar-read"
-      @click="readText(paste)"
-    >
+    <Button size="sm" :disabled="!paste.trim()" data-testid="calendar-read" @click="readText(paste)">
       <Icon name="lucide:scan-text" /> {{ t('calendar.read') }}
-    </button>
+    </Button>
     <p v-if="error" class="err" role="alert" data-testid="calendar-error">
       {{ t(`calendar.error.${error}` as never) }}
     </p>
@@ -157,9 +152,9 @@ function apply() {
         <strong>{{ t('calendar.f.repeat') }}</strong> {{ repeatText }}
         <small v-if="unsure('recurrence')" class="check">{{ t('calendar.check') }}</small>
       </p>
-      <button class="btn btn-primary btn-sm" type="button" data-testid="calendar-apply" @click="apply">
+      <Button variant="primary" size="sm" data-testid="calendar-apply" @click="apply">
         <Icon name="lucide:check" /> {{ t('calendar.use') }}
-      </button>
+      </Button>
     </section>
   </details>
 </template>
@@ -236,13 +231,13 @@ summary {
 .check {
   padding: 0 var(--sp-2);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-xs);
   color: var(--muted);
 }
 .err {
   margin: 0;
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 </style>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Badge from '@retroboard/ui/Badge.vue'
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import {
   retroStatsOf,
@@ -183,15 +186,9 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
         </IconButton>
       </p>
       <div v-if="llm.port.value" class="smart" data-testid="smart">
-        <button
-          class="btn btn-sm"
-          type="button"
-          :disabled="smartBusy || !text.trim()"
-          data-testid="smart-ask"
-          @click="askSmart"
-        >
+        <Button size="sm" :disabled="smartBusy || !text.trim()" data-testid="smart-ask" @click="askSmart">
           <Icon name="lucide:sparkles" /> {{ t(smartBusy ? 'ai.working' : 'ai.smart') }}
-        </button>
+        </Button>
         <p v-if="smartFailed" class="muted small" role="status" data-testid="smart-failed">{{ t('ai.failed') }}</p>
         <div v-if="smart" class="smart-card" data-testid="smart-result">
           <p class="smart-text">{{ smart.text }}</p>
@@ -199,15 +196,15 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
           <p v-if="smart.owner || smart.due" class="muted small">
             {{ [smart.owner, smart.due].filter(Boolean).join(' - ') }}
           </p>
-          <button class="btn btn-sm btn-primary" type="button" data-testid="smart-use" @click="useSmart">
+          <Button size="sm" variant="primary" data-testid="smart-use" @click="useSmart">
             <Icon name="lucide:check" /> {{ t('ai.use') }}
-          </button>
+          </Button>
         </div>
       </div>
       <GatedHint :availability="gate" what="gated.actions" testid="gated-actions" />
-      <button class="btn btn-primary" type="submit" :disabled="!gate.allowed" data-testid="action-add">
+      <Button variant="primary" type="submit" :disabled="!gate.allowed" data-testid="action-add">
         <Icon name="lucide:plus" /> {{ t('actions.add') }}
-      </button>
+      </Button>
     </form>
 
     <section v-if="ideas && ideas.length" class="sec ideas" data-testid="voted-ideas">
@@ -215,14 +212,12 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
         <h3 class="sec-h"><Icon name="lucide:thumbs-up" aria-hidden="true" /> {{ t('votedIdeas.title') }}</h3>
         <label class="sortl">
           <span class="muted small">{{ t('votedIdeas.sort') }}</span>
-          <select
-            class="field"
-            :value="settings.s.votedSort"
+          <Select
+            :model-value="settings.s.votedSort"
+            :options="VOTED_SORTS.map((m) => ({ value: m, label: t(SORT_LABEL[m] as never) }))"
             data-testid="voted-sort"
-            @change="settings.patch({ votedSort: ($event.target as HTMLSelectElement).value as VotedSort })"
-          >
-            <option v-for="m in VOTED_SORTS" :key="m" :value="m">{{ t(SORT_LABEL[m] as never) }}</option>
-          </select>
+            @update:model-value="settings.patch({ votedSort: $event })"
+          />
         </label>
       </div>
       <ul class="list">
@@ -235,30 +230,31 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
               {{ t('votedIdeas.votes', { n: i.votes }) }}</small
             >
           </span>
-          <span v-if="board.actionsBySource.get(i.id)?.length" class="pill">{{
+          <Badge tone="soft" v-if="board.actionsBySource.get(i.id)?.length">{{
             t('actions.count', { n: board.actionsBySource.get(i.id)!.length })
-          }}</span>
-          <button
-            class="btn btn-sm"
-            type="button"
+          }}</Badge>
+          <Button
+            size="sm"
             :disabled="!gate.allowed"
             :aria-label="t('votedIdeas.createFor', { text: clip(i.title) })"
             :data-testid="`idea-create-${i.id}`"
             @click="fromIdea(i)"
           >
             <Icon name="lucide:list-checks" aria-hidden="true" /> {{ t('votedIdeas.create') }}
-          </button>
+          </Button>
         </li>
       </ul>
-      <button
+      <Button
+        size="sm"
+        variant="ghost"
         v-if="ideas.length > TOP"
-        class="btn btn-sm btn-ghost more"
-        type="button"
+        class="more"
         data-testid="voted-more"
         @click="showAll = !showAll"
       >
+        <Icon :name="showAll ? 'lucide:chevron-up' : 'lucide:chevron-down'" />
         {{ showAll ? t('votedIdeas.less') : t('votedIdeas.more', { n: ideas.length }) }}
-      </button>
+      </Button>
     </section>
 
     <p v-if="!board.actions.length" class="muted empty">{{ t('actions.empty') }}</p>
@@ -296,16 +292,15 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
               :aria-label="t('actions.done', { text: a.text })"
               @change="toggle(a, ($event.target as HTMLInputElement).checked)"
             />
-            <select
+            <Select
               v-else
-              class="field status"
-              :value="a.status"
-              :aria-label="t('actions.statusOf', { text: a.text })"
+              class="status"
+              :model-value="a.status"
+              :label="t('actions.statusOf', { text: a.text })"
+              :options="STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))"
               data-testid="action-status"
-              @change="setStatus(a, ($event.target as HTMLSelectElement).value as ActionStatus)"
-            >
-              <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s) }}</option>
-            </select>
+              @update:model-value="setStatus(a, $event)"
+            />
             <span class="txt">
               {{ a.text }}
               <small v-if="a.agent" class="muted from" :title="t('agent.badge')" :data-testid="`agent-${a.id}`"
@@ -327,8 +322,8 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
               }}</small>
             </span>
             <span class="meta">
-              <span v-if="a.owner" class="pill">{{ a.owner }}</span>
-              <span v-if="a.due" class="pill due-pill"><Icon name="lucide:calendar" /> {{ a.due }}</span>
+              <Badge tone="soft" v-if="a.owner">{{ a.owner }}</Badge>
+              <Badge tone="soft" v-if="a.due" class="due-pill"><Icon name="lucide:calendar" /> {{ a.due }}</Badge>
             </span>
             <IconButton
               size="sm"
@@ -356,16 +351,14 @@ const statusLabel = (s: ActionStatus) => t(`actions.status.${s}`)
     </template>
 
     <template #footer>
-      <button
+      <Button
         v-if="board.actions.length && board.access.canSteer"
-        class="btn"
-        type="button"
         data-testid="actions-save-team"
         :title="t('actions.saveHint')"
         @click="saveForNextTime"
       >
         <Icon name="lucide:archive" /> {{ t('actions.save') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

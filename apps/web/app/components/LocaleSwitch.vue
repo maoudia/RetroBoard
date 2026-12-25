@@ -32,19 +32,19 @@ function pick(id: 'fr' | 'en') {
 .loc {
   display: inline-flex;
   padding: 2px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .loc button {
   min-block-size: var(--tap-min, 24px);
   padding: 0.22rem 0.6rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--loc-ink, var(--muted));
   font: inherit;
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   letter-spacing: 0.02em;
   cursor: pointer;
   transition:

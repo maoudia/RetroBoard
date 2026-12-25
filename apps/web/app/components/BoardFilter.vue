@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { isFilterActive, matchesFilter } from '@retroboard/application'
 import { NOTE_COLOR_COUNT } from '@retroboard/domain'
@@ -53,17 +54,15 @@ onMounted(() => input.value?.focus())
         @click="toggleColor(c - 1)"
       />
     </span>
-    <select
+    <Select
       v-if="authors.length"
-      class="field sel"
-      :value="ui.filter.author ?? ''"
-      :aria-label="t('filter.author')"
+      class="sel"
+      :model-value="ui.filter.author ?? ''"
+      :label="t('filter.author')"
+      :options="[{ value: '', label: t('filter.anyAuthor') }, ...authors.map((a) => ({ value: a, label: a }))]"
       data-testid="filter-author"
-      @change="ui.filter = { ...ui.filter, author: ($event.target as HTMLSelectElement).value || null }"
-    >
-      <option value="">{{ t('filter.anyAuthor') }}</option>
-      <option v-for="a in authors" :key="a" :value="a">{{ a }}</option>
-    </select>
+      @update:model-value="ui.filter = { ...ui.filter, author: $event || null }"
+    />
     <ToggleSwitch
       :model-value="ui.filter.voted"
       icon="lucide:thumbs-up"
@@ -94,7 +93,7 @@ onMounted(() => input.value?.focus())
 .field {
   min-width: 0;
   flex: 1 1 12rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   min-height: 40px;
 }
 .sel {

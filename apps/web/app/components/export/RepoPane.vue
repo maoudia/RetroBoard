@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
 import { acceptablePassword } from '@retroboard/crypto'
 import { toRepoSnippet } from '@retroboard/exporters'
 import { FILE_KINDS, fileName } from '~/utils/file-kind'
@@ -24,19 +26,18 @@ const file = (): StagedFile => ({ name: name.value, content: content.value, mime
 </script>
 
 <template>
-  <div class="pick-seg" role="group" :aria-label="t('exportHub.repo.format')">
-    <button
-      v-for="f in ['md', 'json'] as const"
-      :key="f"
-      type="button"
-      :class="{ on: format === f }"
-      :aria-pressed="format === f"
-      :data-testid="`repo-format-${f}`"
-      @click="format = f"
-    >
-      {{ f === 'md' ? 'Markdown' : 'JSON' }}
-    </button>
-  </div>
+  <Segmented
+    :label="t('exportHub.repo.format')"
+    :model-value="format"
+    :options="
+      segOptions(
+        ['md', 'json'] as const,
+        (v) => (v === 'md' ? 'Markdown' : 'JSON'),
+        (v) => `repo-format-${v}`,
+      )
+    "
+    @update:model-value="format = $event"
+  />
   <div class="acts">
     <ExportAction
       :kind="format"

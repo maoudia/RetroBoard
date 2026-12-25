@@ -60,10 +60,12 @@ describe('design tokens', () => {
     const exempt =
       /^(\+\d+|\{\{ n \}\}|\{\{ t\(`actions\.status\.\$\{s\}`\) \}\}|\{\{ t\('agenda\.preset', \{ n \}\) \}\}|\{\{ emoji \}\})$/
     const bad = all
-      .filter(({ f }) => f.endsWith('.vue'))
+      .filter(({ f }) => f.endsWith('.vue') && !f.includes('/dev/'))
       .flatMap(({ f, s }) =>
-        [...s.matchAll(/<(button|NuxtLink|a)\b([^>]*?)>([\s\S]*?)<\/\1>/g)]
-          .filter((m) => /class="[^"]*\bbtn\b/.test(m[2]!) && !/<Icon|<svg/.test(m[3]!))
+        [...s.matchAll(/<(button|NuxtLink|a|Button)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/\1>/g)]
+          .filter(
+            (m) => (m[1] === 'Button' || /class="[^"]*(?<![\w-])btn(?![\w-])/.test(m[2]!)) && !/<Icon|<svg/.test(m[3]!),
+          )
           .map((m) => ({ f: f.replace(`${root}/`, ''), txt: m[3]!.replace(/\s+/g, ' ').trim() }))
           .filter(({ txt }) => txt && !exempt.test(txt)),
       )
@@ -201,6 +203,27 @@ describe('adoption of the shared components and tokens only grows', () => {
       [...style(s).matchAll(/@media([^{]*)\{/g)]
         .flatMap((m) => [...m[1]!.matchAll(/(?:min|max)-width: *(\d+)px/g)])
         .filter((m) => !PIXELS.has(Number(m[1]))).length,
+    // The hand-written twin of a shared component: a `.btn` button (Button), a `.pick-seg` row (Segmented), a `<select>` (Select), a `.pill` or `.badge` span (Badge).
+    handMade: (f, s) =>
+      f.endsWith('.vue')
+        ? (
+            template(s).match(
+              /<button\b[^>]*\bclass="[^"]*(?<![\w-])btn(?![\w-])|\bclass="[^"]*(?<![\w-])pick-seg(?![\w-])|<select\b|<span\b[^>]*\bclass="[^"]*(?<![\w-])(pill|badge)(?![\w-])/g,
+            ) ?? []
+          ).length
+        : 0,
+    // A literal that has a token: the pill radius, the two font weights, the three transition durations (--r-pill, --fw-*, --dur-*).
+    tokenLiterals: (_f, s) =>
+      (
+        style(s).match(
+          /border-radius: *999px\b|font-weight: *(600|700)\b|transition:[^;}]*(?<![\w.-])0\.(15|25|4)s\b/g,
+        ) ?? []
+      ).length,
+    // Custom CSS: the lines of every style block and of the global stylesheets (the shared look lives in packages/ui and does not count).
+    styleLines: (_f, s) =>
+      style(s)
+        .split('\n')
+        .filter((l) => l.trim() && !/^<\/?style/.test(l.trim())).length,
     // A scoped rule that restyles a shared button or badge class: change the primitive instead.
     localOverrides: (f, s) =>
       f === 'assets/css/base.css'
@@ -239,6 +262,10 @@ describe('adoption of the shared components and tokens only grows', () => {
     rawControls: 'use Button, IconButton, Select, Toggle or CheckPill from @retroboard/ui instead of a raw control',
     zIndex: 'use a --z-* layer token (base.css) instead of a number',
     breakpoints: 'use 600, 1024, 1600 or 2400 px (docs/design-system.md, screens)',
+    handMade: 'use Button, Segmented, Select, Badge or Chip from @retroboard/ui instead of the hand-written twin',
+    tokenLiterals:
+      'use var(--r-pill), var(--fw-semi), var(--fw-bold) and var(--dur-fast|base|slow) instead of the literal',
+    styleLines: 'custom CSS only shrinks: reuse a shared component or class instead of a new rule',
     localOverrides:
       'do not restyle .btn, .icon-btn, .mini-btn, .chip or .badge in a component: change the shared class or primitive',
   }

@@ -142,10 +142,10 @@ td {
   border-bottom: 1px solid var(--line, currentColor);
 }
 thead th {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 tbody th {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .foot {
   margin-top: var(--sp-6);

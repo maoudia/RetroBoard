@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { type PairingCode, formatPairingCode, parsePairingCode, PAIRING_HASH } from '@retroboard/application'
 import { pairingChannelOpener } from '~/adapters/pairing/pairing-channel'
 import {
@@ -98,9 +99,9 @@ onBeforeUnmount(() => handle?.close())
     </label>
     <p v-if="invalid" class="warn small" role="alert" data-testid="pair-invalid">{{ t('sync.pair.invalid') }}</p>
     <div class="row">
-      <button class="btn btn-primary" type="submit" :disabled="busy || !text.trim()" data-testid="pair-connect">
+      <Button variant="primary" type="submit" :disabled="busy || !text.trim()" data-testid="pair-connect">
         <Icon name="lucide:link" /> {{ t('sync.pair.connect') }}
-      </button>
+      </Button>
       <JoinScanner
         button-class="btn"
         :parse="fromScan"
@@ -148,7 +149,7 @@ onBeforeUnmount(() => handle?.close())
 }
 .state {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .state:empty {
   display: none;

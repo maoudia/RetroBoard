@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { CompanionMessage } from '~/composables/useCompanion'
 const props = defineProps<{ message: CompanionMessage }>()
 const emit = defineEmits<{ close: []; share: [] }>()
@@ -38,18 +39,12 @@ onBeforeUnmount(() => clearTimeout(timer))
       <p class="line" data-testid="companion-line">{{ props.message.text }}</p>
     </div>
     <div class="row">
-      <button
-        v-if="board.access.canSteer"
-        class="btn btn-sm"
-        type="button"
-        data-testid="companion-share"
-        @click="emit('share')"
-      >
+      <Button size="sm" v-if="board.access.canSteer" data-testid="companion-share" @click="emit('share')">
         <Icon name="lucide:share-2" /> {{ t('companion.share') }}
-      </button>
-      <button class="btn btn-sm" type="button" data-testid="companion-close" @click="emit('close')">
+      </Button>
+      <Button size="sm" data-testid="companion-close" @click="emit('close')">
         <Icon name="lucide:x" /> {{ t('companion.close') }}
-      </button>
+      </Button>
     </div>
   </aside>
 </template>

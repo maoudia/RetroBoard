@@ -91,7 +91,7 @@ const vars = computed(() => ({
   background: color-mix(in oklab, var(--accent) var(--card-tint, 0%), var(--surface));
   color: var(--text);
   font-family: var(--f-display);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   user-select: none;
@@ -114,7 +114,7 @@ const vars = computed(() => ({
 .corner {
   position: absolute;
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   letter-spacing: -0.04em;
 }
 .tl {

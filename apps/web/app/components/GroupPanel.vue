@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Chip from '@retroboard/ui/Chip.vue'
+import Badge from '@retroboard/ui/Badge.vue'
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { LIMITS } from '@retroboard/domain'
 import { type ColumnItem, suggestClusterTitles, suggestTitlesWithAi } from '@retroboard/application'
@@ -142,7 +145,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
           @blur="saveTitle"
           @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
         />
-        <span v-if="!board.countsHidden" class="pill mono"><Icon name="lucide:thumbs-up" /> {{ item.votes }}</span>
+        <Badge tone="soft" v-if="!board.countsHidden" class="mono"
+          ><Icon name="lucide:thumbs-up" /> {{ item.votes }}</Badge
+        >
         <IconButton size="sm" :label="t('group.closeLabel')" data-testid="group-close" @click="close">
           <Icon name="lucide:x" />
         </IconButton>
@@ -155,31 +160,17 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         data-testid="cluster-suggestions"
       >
         <span class="muted small">{{ t('cluster.suggestions') }}</span>
-        <button
-          v-for="s in suggestions"
-          :key="s"
-          type="button"
-          class="chip"
-          data-testid="cluster-suggestion"
-          @click="useSuggestion(s)"
-        >
-          {{ s }}
-        </button>
+        <Chip v-for="s in suggestions" :key="s" data-testid="cluster-suggestion" @click="useSuggestion(s)">{{
+          s
+        }}</Chip>
       </div>
       <div v-if="llm.port.value" class="sugg" data-testid="cluster-ai">
-        <button type="button" class="chip" :disabled="aiBusy" data-testid="cluster-ai-ask" @click="askAi">
+        <Chip :disabled="aiBusy" data-testid="cluster-ai-ask" @click="askAi">
           <Icon name="lucide:sparkles" /> {{ t(aiBusy ? 'ai.working' : 'ai.titles') }}
-        </button>
-        <button
-          v-for="s in aiTitles"
-          :key="s"
-          type="button"
-          class="chip"
-          data-testid="cluster-ai-suggestion"
-          @click="useSuggestion(s)"
-        >
-          {{ s }}
-        </button>
+        </Chip>
+        <Chip v-for="s in aiTitles" :key="s" data-testid="cluster-ai-suggestion" @click="useSuggestion(s)">{{
+          s
+        }}</Chip>
       </div>
       <TransitionGroup name="note" tag="div" class="grid">
         <NoteCard v-for="n in item.notes" :key="n.id" :note="n" in-group />
@@ -231,47 +222,41 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
             @more="acts.morePalette()"
           />
         </details>
-        <button
+        <Button
+          size="sm"
+          variant="ghost"
           v-if="acts.has('toAction')"
-          class="btn btn-sm btn-ghost"
-          type="button"
           :disabled="!!acts.actionTitle.value"
           data-testid="group-create-action"
           @click="acts.toAction"
         >
           <Icon name="lucide:list-checks" /> {{ t('note.toAction') }}
-        </button>
-        <button
-          v-if="acts.has('pin')"
-          class="btn btn-sm btn-ghost"
-          type="button"
-          data-testid="group-pin"
-          @click="acts.togglePin"
-        >
+        </Button>
+        <Button size="sm" variant="ghost" v-if="acts.has('pin')" data-testid="group-pin" @click="acts.togglePin">
           <Icon :name="item.group.pinned ? 'lucide:pin-off' : 'lucide:pin'" />
           {{ item.group.pinned ? t('note.unpin') : t('note.pin') }}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
           v-if="acts.has('freeze')"
-          class="btn btn-sm btn-ghost"
-          type="button"
           data-testid="group-freeze"
           @click="acts.toggleFreeze"
         >
           <Icon :name="item.group.frozen ? 'lucide:flame' : 'lucide:snowflake'" />
           {{ item.group.frozen ? t('note.unfreeze') : t('note.freeze') }}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
           v-if="acts.has('dissolve')"
-          class="btn btn-sm btn-ghost"
-          type="button"
           :disabled="item.group.frozen"
           :title="item.group.frozen ? t('error.frozen') : undefined"
           data-testid="group-dissolve"
           @click="acts.dissolve"
         >
           <Icon name="lucide:ungroup" /> {{ t('group.dissolve') }}
-        </button>
+        </Button>
       </footer>
       <ConfirmDialog
         v-model:open="acts.dissolveAsk.value"
@@ -338,7 +323,7 @@ header {
   background: transparent;
   font-family: var(--f-display);
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   color: var(--text);
   text-overflow: ellipsis;
 }
@@ -401,18 +386,5 @@ footer :deep(.btn) {
   display: grid;
   gap: 2px;
   margin-top: 0.35rem;
-}
-.chip {
-  padding: 0.2rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface2);
-  color: var(--text);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--fs-sm);
-}
-.chip:hover {
-  border-color: var(--accent);
 }
 </style>

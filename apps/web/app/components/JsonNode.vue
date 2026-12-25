@@ -37,7 +37,7 @@ const scalar = computed(() => JSON.stringify(props.value))
   padding-left: var(--sp-2);
 }
 .k {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 summary {
   cursor: pointer;

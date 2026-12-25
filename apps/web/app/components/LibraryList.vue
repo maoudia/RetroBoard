@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { LibraryEntry } from '@retroboard/application'
 import { getTheme } from '@retroboard/themes'
 import { lastOpenedLabel } from '~/utils/relative-time'
@@ -118,25 +119,26 @@ function forget() {
             @click="open(e)"
             ><Icon name="lucide:arrow-right" /> <span class="lbl">{{ t('library.open') }}</span></NuxtLink
           >
-          <button
-            class="btn btn-sm btn-ghost"
-            type="button"
+          <Button
+            size="sm"
+            variant="ghost"
             :aria-label="t(e.archived ? 'library.unarchive.aria' : 'library.archive.aria', { title: e.title })"
             :data-testid="`library-archive-${e.boardId}`"
             @click="archive(e)"
           >
             <Icon :name="e.archived ? 'lucide:archive-restore' : 'lucide:archive'" />
             <span class="lbl">{{ t(e.archived ? 'library.unarchive' : 'library.archive') }}</span>
-          </button>
-          <button
-            class="btn btn-sm btn-ghost btn-danger"
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            danger
             :aria-label="t('library.forget.aria', { title: e.title })"
             :data-testid="`library-forget-${e.boardId}`"
             @click="toForget = e"
           >
             <Icon name="lucide:trash" /> <span class="lbl">{{ t('library.forget') }}</span>
-          </button>
+          </Button>
         </div>
       </li>
     </ul>
@@ -161,7 +163,7 @@ function forget() {
   display: inline-flex;
   width: fit-content;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   overflow: hidden;
 }
 .seg button {
@@ -170,7 +172,7 @@ function forget() {
   border: 0;
   background: var(--surface);
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   font-size: var(--fs-sm);
   cursor: pointer;
 }
@@ -230,7 +232,7 @@ function forget() {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-lg);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   color: inherit;
   text-decoration: none;
 }
@@ -251,9 +253,9 @@ function forget() {
   padding: 0 var(--sp-2);
   min-height: 24px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   background: var(--surface2);
 }
 .when {

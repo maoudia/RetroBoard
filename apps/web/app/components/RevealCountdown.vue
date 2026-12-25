@@ -94,7 +94,7 @@ watch([now, endsAt], () => {
   gap: 0.25rem;
 }
 .ttl {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .check {
   display: flex;

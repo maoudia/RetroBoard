@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { reviewState } from '@retroboard/application'
 import { agendaRunning, phaseClock } from '@retroboard/domain'
@@ -118,9 +119,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
       }}</small>
       <small v-else-if="!canSteer" class="muted" data-testid="review-nudge-wait">{{ t('review.empty.wait') }}</small>
     </div>
-    <button v-if="canSteer" class="btn btn-primary" type="button" data-testid="review-nudge-start" @click="start">
+    <Button variant="primary" v-if="canSteer" data-testid="review-nudge-start" @click="start">
       <Icon name="lucide:pencil" /> {{ t('review.empty.start') }}
-    </button>
+    </Button>
     <IconButton size="sm" :label="t('review.empty.dismiss')" data-testid="review-nudge-dismiss" @click="dismiss">
       <Icon name="lucide:x" />
     </IconButton>

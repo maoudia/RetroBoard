@@ -535,7 +535,7 @@ it('PrivateSection colours, signature and similar', async () => {
   target.dataset.anchor = 'n1'
   target.scrollIntoView = vi.fn()
   document.body.append(target)
-  await w.find('.similar .link').trigger('click')
+  await w.find('.similar .btn-link').trigger('click')
   expect(target.scrollIntoView).toHaveBeenCalled()
   expect(target.classList.contains('flash')).toBe(true)
   similarIdeas.mockReturnValue([])
@@ -543,7 +543,7 @@ it('PrivateSection colours, signature and similar', async () => {
   expect(w.find('.similar').exists()).toBe(false)
   similarIdeas.mockReturnValue([{ id: 'zz', text: 'q' }])
   await w.find('textarea').setValue('abcdef')
-  await w.find('.similar .link').trigger('click')
+  await w.find('.similar .btn-link').trigger('click')
   state.board.snapshot = null
   await w.find('textarea').setValue('abcdefg')
 })

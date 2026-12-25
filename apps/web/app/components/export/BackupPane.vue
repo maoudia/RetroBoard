@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { toJson } from '@retroboard/exporters'
 import { fileName } from '~/utils/file-kind'
 import type { StagedFile } from '~/utils/file-preview'
@@ -59,9 +60,9 @@ const jsonCopy = (): StagedFile | null =>
         data-testid="export-retro"
         @staged="emit('staged', $event)"
       />
-      <button class="btn" type="button" data-testid="import-retro" @click="fileInput?.click()">
+      <Button data-testid="import-retro" @click="fileInput?.click()">
         <Icon name="lucide:file-up" /> {{ t('boardFile.import') }}
-      </button>
+      </Button>
     </span>
     <input
       ref="fileInput"

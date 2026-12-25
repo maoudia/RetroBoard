@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // The story list of a poker room (change scrum-poker, task 4.1): everyone reads it, the moderator adds a story or pastes a list (one per line, tracker
 // keys recognised), picks the story to estimate, edits, removes and reorders. A story shows its estimate once the moderator kept one.
 import { MAX_STORIES, STORY_KEY_RE } from '@retroboard/domain'
@@ -111,17 +112,15 @@ const jiraFile = () => ({
               data-testid="poker-story-edit-key"
           /></label>
           <div class="row">
-            <button
+            <Button
+              variant="primary"
               type="submit"
-              class="btn btn-primary"
               :disabled="!draft.title.trim() || !keyOk"
               data-testid="poker-story-save"
             >
               <Icon name="lucide:check" /> {{ pt('poker.stories.save') }}
-            </button>
-            <button type="button" class="btn" @click="editing = null">
-              <Icon name="lucide:x" /> {{ pt('poker.stories.cancel') }}
-            </button>
+            </Button>
+            <Button @click="editing = null"> <Icon name="lucide:x" /> {{ pt('poker.stories.cancel') }} </Button>
           </div>
         </form>
         <template v-else>
@@ -227,33 +226,27 @@ const jiraFile = () => ({
               maxlength="120"
               data-testid="poker-story-title"
             />
-            <button type="submit" class="btn btn-primary" :disabled="!title.trim()" data-testid="poker-story-add">
+            <Button variant="primary" type="submit" :disabled="!title.trim()" data-testid="poker-story-add">
               <Icon name="lucide:plus" /> {{ pt('poker.stories.add') }}
-            </button>
+            </Button>
           </div>
         </form>
-        <button type="button" class="btn" data-testid="poker-import-open" @click="emit('importJira')">
+        <Button data-testid="poker-import-open" @click="emit('importJira')">
           <Icon name="lucide:download" /> {{ pt('poker.stories.import') }}
-        </button>
-        <button type="button" class="btn" data-testid="poker-retro-open" @click="emit('fromRetro')">
+        </Button>
+        <Button data-testid="poker-retro-open" @click="emit('fromRetro')">
           <Icon name="lucide:history" /> {{ pt('poker.retro.open') }}
-        </button>
-        <button
-          v-if="stories.some((x) => x.estimate !== null)"
-          type="button"
-          class="btn"
-          data-testid="poker-back-menu"
-          @click="emit('toRetro')"
-        >
+        </Button>
+        <Button v-if="stories.some((x) => x.estimate !== null)" data-testid="poker-back-menu" @click="emit('toRetro')">
           <Icon name="lucide:send" /> {{ pt('poker.back.title') }}
-        </button>
+        </Button>
         <form class="add" @submit.prevent="paste">
           <label for="poker-story-paste">{{ pt('poker.stories.paste.label') }}</label>
           <textarea id="poker-story-paste" v-model="pasted" class="field" rows="4" data-testid="poker-story-paste" />
           <p class="hint">{{ pt('poker.stories.paste.hint') }}</p>
-          <button type="submit" class="btn" :disabled="!pasted.trim()" data-testid="poker-story-paste-add">
+          <Button type="submit" :disabled="!pasted.trim()" data-testid="poker-story-paste-add">
             <Icon name="lucide:list-plus" /> {{ pt('poker.stories.paste') }}
-          </button>
+          </Button>
         </form>
       </template>
     </template>
@@ -281,7 +274,7 @@ const jiraFile = () => ({
   border-color: var(--accent);
 }
 .key {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--fs-sm);
 }
 a.key {
@@ -319,7 +312,7 @@ a.key {
   display: grid;
   gap: var(--sp-1);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .add {
   display: grid;

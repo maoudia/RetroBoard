@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Button from '@retroboard/ui/Button.vue'
 // The roles sheet of a poker room (change scrum-poker, task 2.2): the moderator passes the role on, or lets everyone moderate. Only the moderator sees its button.
 import type { SeatView } from '~/poker/client'
 import { COUNTDOWN_CHOICES } from '@retroboard/application'
@@ -59,16 +61,18 @@ const renaming = ref<Record<string, string>>({})
       <p class="hint">{{ pt('poker.rhythm.autoRevealHint') }}</p>
       <label class="every">
         {{ pt('poker.rhythm.countdown') }}
-        <select
-          :value="countdown"
+        <Select
           class="input"
+          :model-value="countdown"
+          :options="
+            COUNTDOWN_CHOICES.map((n) => ({
+              value: n,
+              label: n === 0 ? pt('poker.rhythm.off') : pt('poker.rhythm.seconds', { n }),
+            }))
+          "
           data-testid="poker-countdown"
-          @change="emit('rhythm', { countdown: Number(($event.target as HTMLSelectElement).value) })"
-        >
-          <option v-for="n in COUNTDOWN_CHOICES" :key="n" :value="n">
-            {{ n === 0 ? pt('poker.rhythm.off') : pt('poker.rhythm.seconds', { n }) }}
-          </option>
-        </select>
+          @update:model-value="emit('rhythm', { countdown: $event })"
+        />
       </label>
       <p class="hint">{{ pt('poker.rhythm.countdownHint') }}</p>
       <ToggleSwitch
@@ -83,15 +87,15 @@ const renaming = ref<Record<string, string>>({})
     <VelocityField :model-value="velocity" :numeric="numeric" @update:model-value="emit('velocity', $event)" />
     <ul v-if="seats.length" class="pass" data-testid="poker-pass-list">
       <li v-for="seat in seats" :key="seat.key">
-        <button
-          type="button"
-          class="btn btn-block btn-touch"
+        <Button
+          block
+          size="touch"
           data-testid="poker-pass"
           :data-name="seat.name"
           @click="(emit('transfer', seat.key), emit('update:open', false))"
         >
           <Icon name="lucide:crown" /> {{ pt('poker.roles.pass', { name: seat.name }) }}
-        </button>
+        </Button>
         <form
           class="rename"
           @submit.prevent="
@@ -107,21 +111,21 @@ const renaming = ref<Record<string, string>>({})
             data-testid="poker-rename-input"
             :data-name="seat.name"
           />
-          <button type="submit" class="btn btn-touch" data-testid="poker-rename" :data-name="seat.name">
+          <Button size="touch" type="submit" data-testid="poker-rename" :data-name="seat.name">
             <Icon name="lucide:pencil" /> {{ pt('poker.roles.renameSave') }}
-          </button>
+          </Button>
         </form>
       </li>
     </ul>
     <p v-else class="hint">{{ pt('poker.roles.none') }}</p>
     <p class="hint">{{ pt('poker.roles.passHint') }}</p>
     <!-- The bar has no room for the Deck tool on a 360 px phone: the moderator reaches it here. -->
-    <button type="button" class="btn deck-open" data-testid="poker-roles-deck" @click="emit('deck')">
+    <Button class="deck-open" data-testid="poker-roles-deck" @click="emit('deck')">
       <Icon name="lucide:layers" /> {{ pt('poker.deck.open') }}
-    </button>
-    <button type="button" class="btn btn-danger" data-testid="poker-close-room" @click="emit('close')">
+    </Button>
+    <Button danger data-testid="poker-close-room" @click="emit('close')">
       <Icon name="lucide:trash" /> {{ pt('poker.close.open') }}
-    </button>
+    </Button>
   </BaseDialog>
 </template>
 
@@ -131,7 +135,7 @@ const renaming = ref<Record<string, string>>({})
   align-items: center;
   gap: var(--sp-2);
   min-block-size: var(--tap);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .rhythm {
   border: 0;
@@ -142,7 +146,7 @@ const renaming = ref<Record<string, string>>({})
 }
 .rhythm legend {
   padding: 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   margin-block-end: var(--sp-1);
 }
 .every select {
@@ -159,7 +163,7 @@ const renaming = ref<Record<string, string>>({})
 .lbl {
   display: grid;
   gap: var(--sp-2);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .rename {
   display: flex;

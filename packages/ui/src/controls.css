@@ -1,0 +1,288 @@
+/* The look of the shared controls (change ui-component-adoption): one definition for the button, the chip, the pill, the count badge and
+   the segmented choice. The components of this package and the few elements that cannot be a component (a link that looks like a
+   button) use these classes; nothing else restyles them. Colours, radii and sizes come from the theme tokens. */
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.55rem 1rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: var(--fw-semi);
+  line-height: 1.1;
+  transition:
+    transform var(--dur-fast),
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+/* An icon never shrinks away inside a tight flex row (issue 273: the Copy icon collapsed to 0 and pushed the label off-centre). */
+.btn > svg,
+.btn > .iconify {
+  flex: none;
+}
+.btn:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--accent) 60%, var(--border));
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 22px -6px var(--accent);
+}
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent);
+  filter: brightness(1.06);
+}
+.btn-danger {
+  color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 50%, var(--border));
+}
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: var(--fs-sm);
+}
+/* Button sizes the dialogs use: a full-width left-aligned row, a 44 px target, a button that stays at the start of its grid. */
+.btn-block {
+  inline-size: 100%;
+  justify-content: flex-start;
+}
+.btn-touch {
+  min-block-size: var(--tap);
+}
+.btn-start {
+  justify-self: start;
+}
+/* Toggle chip: a check in a pill, the input stays a real checkbox laid over it. */
+/* A button that reads as an inline text link. */
+.btn-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--fw-semi);
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--control, var(--border));
+  background: var(--surface2);
+  font-weight: var(--fw-semi);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
+}
+.chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.chip:hover {
+  border-color: var(--accent);
+}
+.chip.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.chip:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip:has(input:focus-visible) {
+  box-shadow: var(--ring);
+  border-color: var(--accent);
+}
+
+/* Segmented choice (one shared style; change ui-coherence-pass removes the per-component copies). */
+.pick-seg {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.pick-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: var(--fw-semi);
+  font-size: var(--fs-sm);
+}
+.pick-seg button:last-child {
+  border-right: 0;
+}
+/* A longer language never pushes the choices past their container: the buttons share the width and wrap their label. */
+.pick-seg {
+  max-width: 100%;
+}
+.pick-seg button {
+  min-width: 24px;
+  flex: 1 1 auto;
+  white-space: normal;
+  text-align: center;
+}
+.pick-seg button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pick-seg button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+/* Icon-only size controls (change feedback-wave-7): outlined rectangles, the selected one is filled with the accent on a tinted button.
+   Same look for the writing size and the column width, readable in every theme (no ink-on-accent mix, no shadow). */
+.seg-rects button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 38px;
+  min-height: 32px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.seg-rects button:hover:not(.on) {
+  color: var(--text);
+  background: var(--surface2);
+}
+.seg-rects button.on {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+}
+.rect {
+  display: block;
+  width: var(--rw, 14px);
+  height: var(--rh, 10px);
+  border: 1.75px solid currentColor;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+.seg-rects button.on .rect {
+  background: currentColor;
+}
+.rect.small {
+  --rw: 10px;
+  --rh: 7px;
+}
+.rect.normal {
+  --rw: 15px;
+  --rh: 10px;
+}
+.rect.large {
+  --rw: 21px;
+  --rh: 14px;
+}
+.rect.narrow {
+  --rw: 9px;
+  --rh: 13px;
+}
+.rect.wide {
+  --rw: 19px;
+  --rh: 13px;
+}
+.rect.full {
+  --rw: 27px;
+  --rh: 13px;
+}
+@media (max-width: 600px) {
+  .pick-seg button {
+    padding-inline: 0.45rem;
+  }
+}
+/* WCAG 2.5.8: a button is at least 24 px; 2.5.5: on a touch screen the pick-seg buttons are 44 px. */
+.btn {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+@media (pointer: coarse) {
+  .pick-seg button {
+    min-block-size: var(--tap);
+  }
+}
+@media (forced-colors: active) {
+  .btn-primary {
+    border: 2px solid ButtonText;
+  }
+}
+/* Select lists share the button language (change toast-notifications-v2): a pill, bold label, a drawn chevron, an accent ring when open. */
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  padding: 0.45rem 2.4rem 0.45rem 1rem;
+  border-radius: var(--r-pill);
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+  border: 1px solid var(--control, var(--border));
+  background-color: var(--surface2);
+  color: var(--text);
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) 52%,
+    calc(100% - 0.8rem) 52%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+select.field:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+select.field:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+select.field option {
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--text);
+}

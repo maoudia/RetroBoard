@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // Start the estimation of a board (change board-estimation-phase, task 1.3): which columns, which deck, then the queue is written and the first ticket opens.
 // What is chosen here only becomes a queue and a deck of the board; nothing leaves the room unencrypted.
 import {
@@ -162,9 +163,9 @@ function go() {
     </p>
     <p v-if="!plan.items.length" class="hint" data-testid="estimate-none">{{ t('estimate.start.none') }}</p>
     <div class="actions">
-      <button class="btn btn-primary" type="button" :disabled="!ready" data-testid="estimate-go" @click="go">
+      <Button variant="primary" :disabled="!ready" data-testid="estimate-go" @click="go">
         <Icon name="lucide:layers" /> {{ t('estimate.start.go') }}
-      </button>
+      </Button>
     </div>
   </BaseDialog>
 </template>

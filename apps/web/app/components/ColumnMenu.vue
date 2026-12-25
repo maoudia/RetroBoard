@@ -234,7 +234,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
 .dd-label {
   margin: 0.35rem 0.6rem 0;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -251,7 +251,7 @@ const move = (to: number) => board.commands.moveColumn(props.column.id, to)
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .sw:hover {
   transform: scale(1.2);

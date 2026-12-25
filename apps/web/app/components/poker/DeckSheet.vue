@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // "All decks" and the sheet of a deck (change poker-deck-studio, S6 and S8): every deck as a tile (the team's first), every card of the one in view at full size and
 // the meaning of its special cards. A person who may choose gets "Use this deck"; a voter only reads.
 import { SPECIAL_CARDS, scaleOf, specialsOf } from '@retroboard/application'
@@ -80,16 +81,16 @@ function use(startNew = false) {
       <p v-else class="muted">{{ pt('poker.gallery.noSpecial') }}</p>
     </div>
     <template v-if="canChoose || saveable" #footer>
-      <button v-if="saveable" type="button" class="btn" data-testid="poker-sheet-save" @click="emit('save', view)">
+      <Button v-if="saveable" data-testid="poker-sheet-save" @click="emit('save', view)">
         <Icon name="lucide:users" /> {{ pt('poker.builder.team') }}
-      </button>
+      </Button>
       <template v-if="canChoose">
-        <button v-if="applies === 'empty'" type="button" class="btn" data-testid="poker-sheet-new" @click="use(true)">
+        <Button v-if="applies === 'empty'" data-testid="poker-sheet-new" @click="use(true)">
           <Icon name="lucide:rotate-cw" /> {{ pt('poker.gallery.startNew') }}
-        </button>
-        <button type="button" class="btn btn-primary" data-testid="poker-sheet-use" @click="use(false)">
+        </Button>
+        <Button variant="primary" data-testid="poker-sheet-use" @click="use(false)">
           <Icon name="lucide:check" /> {{ applies === 'next' ? pt('poker.gallery.next') : pt('poker.gallery.use') }}
-        </button>
+        </Button>
       </template>
     </template>
   </BaseDialog>

@@ -60,7 +60,7 @@ defineProps<{ toolsLabel: string }>()
     min-height: var(--tap);
     padding-inline: 0.25rem;
   }
-  .tools :deep(.icon-btn span:not(.badge)) {
+  .tools :deep(.icon-btn span:not(.ui-badge)) {
     position: absolute;
     width: 1px;
     height: 1px;

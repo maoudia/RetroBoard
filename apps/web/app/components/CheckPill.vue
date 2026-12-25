@@ -34,7 +34,7 @@ function onChange(e: Event) {
   background: var(--surface);
   color: var(--text);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   transition:
     background-color 0.12s,
     border-color 0.12s;

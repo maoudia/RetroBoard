@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
 import { isLocalUrl, LOCAL_URL_DEFAULT } from '@retroboard/application'
 
 /**
@@ -30,19 +32,18 @@ function pick(id: (typeof IDS)[number]) {
         ><strong>{{ t('profile.ai') }}</strong
         ><small class="muted">{{ t('profile.ai.hint') }}</small></span
       >
-      <span class="pick-seg" role="group" :aria-label="t('profile.ai')">
-        <button
-          v-for="id in IDS"
-          :key="id"
-          type="button"
-          :class="{ on: settings.s.aiProvider === id }"
-          :aria-pressed="settings.s.aiProvider === id"
-          :data-testid="`ai-${id || 'off'}`"
-          @click="pick(id)"
-        >
-          {{ t(`profile.ai.${id || 'off'}` as never) }}
-        </button>
-      </span>
+      <Segmented
+        :label="t('profile.ai')"
+        :model-value="settings.s.aiProvider"
+        :options="
+          segOptions(
+            IDS,
+            (v) => t(`profile.ai.${v || 'off'}` as never),
+            (v) => `ai-${v || 'off'}`,
+          )
+        "
+        @update:model-value="pick($event as (typeof IDS)[number])"
+      />
     </div>
     <label v-if="settings.s.aiProvider === 'local'" class="line url">
       <span

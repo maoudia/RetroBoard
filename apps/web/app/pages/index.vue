@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
+import Button from '@retroboard/ui/Button.vue'
 import '@fontsource-variable/inter/index.css'
 import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { THEMES } from '@retroboard/themes'
@@ -218,26 +221,24 @@ onMounted(() => {
             </li>
           </ul>
           <div class="actions" data-reveal data-d="3">
-            <span class="pick-seg kind" role="group" :aria-label="t('landing.kind.label')" data-testid="landing-kind">
-              <button
-                type="button"
-                :class="{ on: kind === 'retro' }"
-                :aria-pressed="kind === 'retro'"
-                data-testid="kind-retro"
-                @click="pickKind('retro')"
-              >
-                {{ t('landing.kind.retro') }}
-              </button>
-              <button
-                type="button"
-                :class="{ on: kind === 'poker' }"
-                :aria-pressed="kind === 'poker'"
-                data-testid="kind-poker"
-                @click="pickKind('poker')"
-              >
-                {{ t('landing.kind.poker') }} <BetaTag v-if="kind === 'poker'" />
-              </button>
-            </span>
+            <Segmented
+              class="kind"
+              :label="t('landing.kind.label')"
+              :model-value="kind"
+              :options="
+                segOptions(
+                  ['retro', 'poker'] as const,
+                  (k) => t(`landing.kind.${k}`),
+                  (k) => `kind-${k}`,
+                )
+              "
+              data-testid="landing-kind"
+              @update:model-value="pickKind($event)"
+            >
+              <template #default="{ option }">
+                {{ option.label }} <BetaTag v-if="option.value === 'poker' && kind === 'poker'" />
+              </template>
+            </Segmented>
             <NuxtLink
               :to="kind === 'poker' ? { path: '/new', query: { kind: 'poker' } } : '/new'"
               class="btn btn-primary cta big"
@@ -245,9 +246,9 @@ onMounted(() => {
               ><Icon name="lucide:plus" />
               {{ t(kind === 'poker' ? 'landing.createPoker' : 'landing.create') }}</NuxtLink
             >
-            <button v-if="kind === 'retro'" class="btn btn-ghost cta" type="button" data-testid="solo" @click="solo">
+            <Button variant="ghost" v-if="kind === 'retro'" class="cta" data-testid="solo" @click="solo">
               <Icon name="lucide:user-round" /> {{ t('landing.trySolo') }}
-            </button>
+            </Button>
           </div>
           <form class="join" data-reveal data-d="4" data-testid="join-form" @submit.prevent="join">
             <label class="lead-in" for="join-input">{{ t('landing.join.lead') }}</label>
@@ -265,9 +266,9 @@ onMounted(() => {
                 data-testid="join-input"
                 @input="joinError = false"
               />
-              <button type="submit" class="btn" data-testid="join-go">
+              <Button type="submit" data-testid="join-go">
                 <Icon name="lucide:log-in" /> {{ t('landing.join.go') }}
-              </button>
+              </Button>
               <JoinScanner button-class="btn" @found="openScanned" />
             </div>
             <p
@@ -580,7 +581,7 @@ body:has(.lp) {
   min-block-size: var(--tap-min, 24px);
   color: var(--text);
   font-size: var(--fs-md);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -653,7 +654,7 @@ body:has(.lp) {
   gap: var(--sp-2);
   color: var(--muted);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .hero h1 {
   margin: 0;
@@ -678,7 +679,7 @@ body:has(.lp) {
   padding: 0;
   list-style: none;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .facts li,
 .pq-badge {
@@ -704,7 +705,7 @@ body:has(.lp) {
   width: 100%;
   margin-top: var(--sp-2);
 }
-.kind button {
+.kind :deep(button) {
   min-block-size: var(--tap, 44px);
 }
 .pick-seg.kind {
@@ -720,7 +721,7 @@ body:has(.lp) {
 .lead-in {
   color: var(--muted);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .row {
   display: flex;
@@ -881,7 +882,7 @@ body:has(.lp) {
   min-block-size: var(--tap-min, 24px);
   color: var(--accent);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 
 /* Themes. */
@@ -903,7 +904,7 @@ body:has(.lp) {
   color: var(--muted);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   cursor: pointer;
 }
 .tabs button[aria-selected='true'] {
@@ -955,7 +956,7 @@ body:has(.lp) {
   border-radius: 50%;
   background: var(--text);
   color: var(--bg);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .steps h3 {
   margin: 0 0 var(--sp-1);

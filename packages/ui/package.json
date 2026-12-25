@@ -7,7 +7,8 @@
   "description": "Component primitives (Reka UI behaviour, our tokens). Pages import these, never reka-ui (ADR-0047).",
   "exports": {
     "./*.vue": "./src/*.vue",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./controls.css": "./src/controls.css"
   },
   "dependencies": {
     "reka-ui": "^2.12.0"

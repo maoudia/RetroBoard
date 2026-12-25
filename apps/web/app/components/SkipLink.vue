@@ -25,7 +25,7 @@ function skip(e: Event) {
   border-radius: var(--r-sm);
   background: var(--accent, #0066cc);
   color: var(--accent-ink, #fff);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   transform: translateY(-200%);
 }
 .skip-link:focus {

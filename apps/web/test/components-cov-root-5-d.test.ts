@@ -147,7 +147,7 @@ describe('AgendaEditor', () => {
     expect(toggled.length).toBeGreaterThan(0)
     await w.get(`[data-testid="${toggled[0]}"]`).trigger('click')
     expect(draftOf(w).phases[0]!.policy).toBeDefined()
-    expect(w.get('[data-testid="agenda-policy-0"] .badge').exists()).toBe(true)
+    expect(w.get('[data-testid="agenda-policy-0"] .ui-badge').exists()).toBe(true)
     await w.get('[data-testid="agenda-policy-reset-0"]').trigger('click')
     expect('policy' in draftOf(w).phases[0]!).toBe(false)
     expect(w.find('[data-testid="agenda-policy-reset-0"]').exists()).toBe(false)

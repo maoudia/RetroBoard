@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { acceptablePassword, passwordStrength } from '@retroboard/crypto'
 import { detectFeatures, noFolderText } from '~/adapters/sync/sync-paths'
 import { MICROSOFT_APP_ACCESS_URL } from '~/adapters/sync/onedrive-config'
@@ -140,15 +141,9 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <Icon name="lucide:monitor-x" /> {{ t(noFolderText({ onedrive: false })) }}
       </p>
       <div>
-        <button
-          v-if="ui.dialog !== 'sync'"
-          class="btn btn-sm"
-          type="button"
-          data-testid="sync-open-sheet"
-          @click="ui.open('sync')"
-        >
+        <Button size="sm" v-if="ui.dialog !== 'sync'" data-testid="sync-open-sheet" @click="ui.open('sync')">
           <Icon name="lucide:shield" /> {{ t('sync.sheet.open') }}
-        </button>
+        </Button>
       </div>
     </div>
 
@@ -168,15 +163,9 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <p class="muted small">{{ t(onedrive ? 'sync.onedrive.again.hint' : 'sync.remote.again.hint') }}</p>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
         <div>
-          <button
-            class="btn btn-primary"
-            type="button"
-            :disabled="vault.busy"
-            data-testid="sync-signin-again"
-            @click="signInAgain"
-          >
+          <Button variant="primary" :disabled="vault.busy" data-testid="sync-signin-again" @click="signInAgain">
             <Icon name="lucide:log-in" /> {{ t('sync.onedrive.again') }}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -186,24 +175,17 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           <h4>{{ t('sync.choice.other.title') }}</h4>
           <p class="muted">{{ t('sync.choice.other.lead', { folder: vault.choice.folder }) }}</p>
           <div class="row">
-            <button
-              class="btn btn-primary"
-              type="button"
+            <Button
+              variant="primary"
               :disabled="vault.busy"
               data-testid="sync-choice-use"
               @click="vault.useFolderVault()"
             >
               <Icon name="lucide:folder-check" /> {{ t('sync.choice.other.use') }}
-            </button>
-            <button
-              class="btn"
-              type="button"
-              :disabled="vault.busy"
-              data-testid="sync-choice-new"
-              @click="vault.createVaultHere()"
-            >
+            </Button>
+            <Button :disabled="vault.busy" data-testid="sync-choice-new" @click="vault.createVaultHere()">
               <Icon name="lucide:folder-plus" /> {{ t('sync.choice.other.new') }}
-            </button>
+            </Button>
           </div>
           <p class="muted small">{{ t('sync.choice.other.use.hint') }} {{ t('sync.choice.other.new.hint') }}</p>
         </template>
@@ -211,27 +193,21 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           <h4>{{ t('sync.choice.empty.title') }}</h4>
           <p class="muted">{{ t('sync.choice.empty.lead', { folder: vault.choice.folder }) }}</p>
           <div class="row">
-            <button
-              class="btn btn-primary"
-              type="button"
+            <Button
+              variant="primary"
               :disabled="vault.busy"
               data-testid="sync-choice-copy"
               @click="vault.copyVaultHere()"
             >
               <Icon name="lucide:copy" /> {{ t('sync.choice.empty.copy') }}
-            </button>
+            </Button>
           </div>
         </template>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
         <div>
-          <button
-            class="btn btn-ghost btn-sm"
-            type="button"
-            data-testid="sync-choice-cancel"
-            @click="vault.cancelChoice()"
-          >
+          <Button variant="ghost" size="sm" data-testid="sync-choice-cancel" @click="vault.cancelChoice()">
             <Icon name="lucide:x" /> {{ t('common.cancel') }}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -240,44 +216,31 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <template v-if="vault.folderSupported">
           <h4>{{ t('sync.folder.title') }}</h4>
           <p class="muted">{{ t('sync.folder.lead') }}</p>
-          <button
-            class="btn btn-primary"
-            type="button"
-            :disabled="vault.busy"
-            data-testid="sync-choose"
-            @click="vault.chooseFolder()"
-          >
+          <Button variant="primary" :disabled="vault.busy" data-testid="sync-choose" @click="vault.chooseFolder()">
             <Icon name="lucide:folder-open" /> {{ t('sync.folder.choose') }}
-          </button>
+          </Button>
         </template>
         <p v-else-if="vault.onedrive" class="muted" data-testid="sync-folder-unsupported">
           {{ t(noFolderText({ onedrive: true })) }}
         </p>
         <div>
-          <button
-            v-if="ui.dialog !== 'sync'"
-            class="btn btn-sm"
-            type="button"
-            data-testid="sync-open-sheet"
-            @click="ui.open('sync')"
-          >
+          <Button size="sm" v-if="ui.dialog !== 'sync'" data-testid="sync-open-sheet" @click="ui.open('sync')">
             <Icon name="lucide:shield" /> {{ t('sync.sheet.open') }}
-          </button>
+          </Button>
         </div>
         <section v-if="vault.onedrive" class="stack" data-testid="sync-onedrive">
           <h4>{{ t('sync.onedrive.title') }}</h4>
           <p class="muted">{{ t('sync.onedrive.lead') }}</p>
           <p class="muted small">{{ t('sync.onedrive.personal') }}</p>
           <div>
-            <button
-              class="btn btn-primary"
-              type="button"
+            <Button
+              variant="primary"
               :disabled="vault.busy"
               data-testid="sync-onedrive-signin"
               @click="vault.connectOnedrive(returnTo())"
             >
               <Icon name="lucide:log-in" /> {{ t('sync.onedrive.signin') }}
-            </button>
+            </Button>
           </div>
         </section>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
@@ -325,12 +288,12 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <p v-if="mismatch" class="small warn" role="alert">{{ t('sync.password.mismatch') }}</p>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
         <div class="row">
-          <button class="btn btn-primary" type="submit" :disabled="!canCreate" data-testid="sync-create">
+          <Button variant="primary" type="submit" :disabled="!canCreate" data-testid="sync-create">
             <Icon name="lucide:lock" /> {{ t('sync.create.button') }}
-          </button>
-          <button class="btn btn-ghost" type="button" @click="vault.cancelSetup()">
+          </Button>
+          <Button variant="ghost" @click="vault.cancelSetup()">
             <Icon name="lucide:x" /> {{ t('common.cancel') }}
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -357,35 +320,24 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         </label>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
         <div class="row">
-          <button
-            class="btn btn-primary"
-            type="submit"
-            :disabled="vault.busy || !secret.trim()"
-            data-testid="sync-unlock"
-          >
+          <Button variant="primary" type="submit" :disabled="vault.busy || !secret.trim()" data-testid="sync-unlock">
             <Icon name="lucide:lock-open" /> {{ t('sync.unlock.button') }}
-          </button>
-          <button
-            class="btn btn-ghost"
-            type="button"
-            data-testid="sync-unlock-switch"
-            @click="((useKey = !useKey), (secret = ''))"
-          >
+          </Button>
+          <Button variant="ghost" data-testid="sync-unlock-switch" @click="((useKey = !useKey), (secret = ''))">
             <Icon name="lucide:key-round" /> {{ useKey ? t('sync.unlock.password') : t('sync.unlock.recovery') }}
-          </button>
-          <button v-if="!vault.connected" class="btn btn-ghost" type="button" @click="vault.cancelSetup()">
+          </Button>
+          <Button variant="ghost" v-if="!vault.connected" @click="vault.cancelSetup()">
             <Icon name="lucide:x" /> {{ t('common.cancel') }}
-          </button>
+          </Button>
         </div>
-        <button
+        <Button
+          size="sm"
           v-if="vault.status === 'folder-not-found'"
-          class="btn btn-sm"
-          type="button"
           data-testid="sync-rechoose"
           @click="vault.chooseFolder()"
         >
           <Icon name="lucide:folder-open" /> {{ t('sync.folder.again') }}
-        </button>
+        </Button>
       </form>
 
       <!-- The recovery key, the plain warning, and the two boxes the first sync waits for. -->
@@ -398,15 +350,15 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           <QrCode :value="vault.recoveryKey.qr" :label="t('sync.recovery.qr')" :size="140" />
         </div>
         <div class="row">
-          <button class="btn btn-sm" type="button" data-testid="sync-recovery-print" @click="print">
+          <Button size="sm" data-testid="sync-recovery-print" @click="print">
             <Icon name="lucide:printer" /> {{ t('sync.recovery.print') }}
-          </button>
-          <button class="btn btn-sm" type="button" data-testid="sync-recovery-save" @click="save">
+          </Button>
+          <Button size="sm" data-testid="sync-recovery-save" @click="save">
             <Icon name="lucide:download" /> {{ t('sync.recovery.save') }}
-          </button>
-          <button class="btn btn-sm" type="button" data-testid="sync-recovery-copy" @click="copy">
+          </Button>
+          <Button size="sm" data-testid="sync-recovery-copy" @click="copy">
             <Icon name="lucide:copy" /> {{ t('sync.recovery.copy') }}
-          </button>
+          </Button>
         </div>
         <p class="warning" role="note" data-testid="sync-warning">
           <Icon name="lucide:triangle-alert" /> {{ t('sync.warn') }}
@@ -418,15 +370,9 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           ><input v-model="understood" type="checkbox" data-testid="sync-ack-understand" />
           {{ t('sync.ack.understand') }}</label
         >
-        <button
-          class="btn btn-primary"
-          type="button"
-          :disabled="!stored || !understood"
-          data-testid="sync-start"
-          @click="start"
-        >
+        <Button variant="primary" :disabled="!stored || !understood" data-testid="sync-start" @click="start">
           <Icon name="lucide:check" /> {{ t(vault.recoveryMode === 'first' ? 'sync.ack.start' : 'common.close') }}
-        </button>
+        </Button>
       </div>
 
       <!-- Connected and unlocked. -->
@@ -438,43 +384,41 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <p v-if="reasonText" class="small warn">{{ reasonText }}</p>
         <p class="muted small" data-testid="sync-last">{{ lastSync }}</p>
         <div class="row">
-          <button
-            class="btn btn-sm"
-            type="button"
+          <Button
+            size="sm"
             data-testid="sync-now"
             :disabled="vault.status === 'syncing' || !vault.unlocked"
             @click="vault.syncNow()"
           >
             <Icon name="lucide:refresh-cw" /> {{ t('sync.now') }}
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
             v-if="vault.status === 'allow-folder'"
-            class="btn btn-sm btn-primary"
-            type="button"
             data-testid="sync-allow"
             @click="vault.requestAccess()"
           >
             <Icon name="lucide:folder" /> {{ t('sync.allow') }}
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
             v-if="vault.status === 'folder-not-found'"
-            class="btn btn-sm btn-primary"
-            type="button"
             data-testid="sync-rechoose"
             @click="vault.chooseFolder()"
           >
             <Icon name="lucide:folder-open" /> {{ t('sync.folder.again') }}
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
             v-else-if="!onedrive && vault.folderSupported"
-            class="btn btn-sm"
-            type="button"
             :disabled="vault.busy"
             data-testid="sync-move"
             @click="vault.chooseFolder()"
           >
             <Icon name="lucide:folder-open" /> {{ t('sync.folder.another') }}
-          </button>
+          </Button>
         </div>
         <p v-if="vault.status === 'allow-folder'" class="muted small">{{ t('sync.allow.hint') }}</p>
         <p v-if="errorText" class="small warn" role="alert" data-testid="sync-error">{{ errorText }}</p>
@@ -525,14 +469,9 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           />
         </label>
         <div>
-          <button
-            class="btn btn-sm"
-            type="submit"
-            :disabled="!reissuePassword || vault.busy"
-            data-testid="sync-reissue"
-          >
+          <Button size="sm" type="submit" :disabled="!reissuePassword || vault.busy" data-testid="sync-reissue">
             <Icon name="lucide:key-round" /> {{ t('sync.recovery.again.button') }}
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -540,15 +479,9 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
         <h4>{{ t('sync.upgrade.button') }}</h4>
         <p class="muted small">{{ t('sync.upgrade.lead') }}</p>
         <div>
-          <button
-            class="btn btn-sm"
-            type="button"
-            :disabled="vault.busy"
-            data-testid="sync-upgrade-button"
-            @click="vault.upgradeVault()"
-          >
+          <Button size="sm" :disabled="vault.busy" data-testid="sync-upgrade-button" @click="vault.upgradeVault()">
             <Icon name="lucide:shield-check" /> {{ t('sync.upgrade.button') }}
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -581,15 +514,15 @@ const canDisconnect = computed(() => !vault.busy && (!deleteFiles.value || delet
           </p>
         </div>
         <div>
-          <button
-            class="btn btn-danger btn-sm"
-            type="button"
+          <Button
+            danger
+            size="sm"
             :disabled="!canDisconnect"
             data-testid="sync-disconnect"
             @click="confirmDisconnect = true"
           >
             <Icon name="lucide:unplug" /> {{ t('sync.disconnect') }}
-          </button>
+          </Button>
         </div>
         <ConfirmDialog
           v-model:open="confirmDisconnect"
@@ -642,7 +575,7 @@ h4 {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .status[data-status='synced'] {
   color: var(--success);
@@ -681,7 +614,7 @@ h4 {
   border: 1px solid var(--warn);
   border-radius: var(--r-control);
   background: var(--surface2);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .chk {
   display: flex;

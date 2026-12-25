@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Badge from '@retroboard/ui/Badge.vue'
+import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import {
   AGENDA_PRESETS,
@@ -87,17 +89,16 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
         @update:model-value="(on: boolean) => patch({ progressBar: on })"
       />
       <div class="presets" role="group" :aria-label="t('agenda.title')">
-        <button
+        <Button
+          size="sm"
           v-for="n in PRESETS"
           :key="n"
-          type="button"
-          class="btn btn-sm"
           :class="{ on: total === n && model.phases.length === 8 }"
           :data-testid="`agenda-preset-${n}`"
           @click="usePreset(n)"
         >
           {{ t('agenda.preset', { n }) }}
-        </button>
+        </Button>
       </div>
       <ol class="list">
         <li v-for="(p, i) in model.phases" :key="`${p.kind}-${i}`" :data-testid="`agenda-row-${i}`">
@@ -139,7 +140,7 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
           <details v-if="advanced" class="pol" :data-testid="`agenda-policy-${i}`">
             <summary>
               {{ t('agenda.policy.summary', { phase: phaseName(p.kind) })
-              }}<span v-if="p.policy" class="badge">{{ t('phases.custom') }}</span>
+              }}<Badge tone="soft" v-if="p.policy" class="custom">{{ t('phases.custom') }}</Badge>
             </summary>
             <ToggleSwitch
               v-for="c in PLAN_CAPABILITIES"
@@ -151,27 +152,20 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
               :data-testid="`agenda-policy-${i}-${c}`"
               @update:model-value="(on: boolean) => setCapability(i, c, on)"
             />
-            <button
-              v-if="p.policy"
-              type="button"
-              class="btn btn-sm"
-              :data-testid="`agenda-policy-reset-${i}`"
-              @click="resetPolicy(i)"
-            >
+            <Button size="sm" v-if="p.policy" :data-testid="`agenda-policy-reset-${i}`" @click="resetPolicy(i)">
               <Icon name="lucide:rotate-ccw" /> {{ t('phases.reset') }}
-            </button>
+            </Button>
           </details>
         </li>
       </ol>
-      <button
+      <Button
+        size="sm"
         v-if="!model.phases.some((p) => p.kind === 'estimate')"
-        type="button"
-        class="btn btn-sm"
         data-testid="agenda-add-estimate"
         @click="patch({ phases: [...model.phases, { kind: 'estimate', minutes: 40 }] })"
       >
         <Icon name="lucide:plus" /> {{ t('agenda.addEstimate') }}
-      </button>
+      </Button>
       <p class="muted" data-testid="agenda-total">{{ t('agenda.totalPlanned', { n: total }) }}</p>
       <CheckPill
         :model-value="model.rules"
@@ -226,7 +220,7 @@ const remove = (i: number) => patch({ phases: model.value.phases.filter((_, k) =
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 } /* accent on its own tint is under 4.5:1 in some themes */
 .list {
   margin: 0;
@@ -262,12 +256,8 @@ li {
 .pol .btn {
   justify-self: start;
 }
-.badge {
+.custom {
   margin-inline-start: 0.5rem;
-  font-size: var(--fs-sm);
-  padding: 0 0.5rem;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
 }
 .opt {
   display: flex;

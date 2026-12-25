@@ -87,6 +87,6 @@ em {
   opacity: 0.8;
 }
 .verdict {
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 </style>

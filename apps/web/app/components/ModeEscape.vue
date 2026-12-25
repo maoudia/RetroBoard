@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 /**
  * The escape hatch between simple and advanced (change simple-mode-ux-pass, 5.1): one button at the end of a
  * surface. "Show all options" in simple, "Back to simple" in advanced. The switch happens in place: the dialog
@@ -42,19 +43,12 @@ async function toggle() {
 
 <template>
   <div ref="host" class="mesc" data-testid="mode-escape">
-    <button
-      v-if="!advanced"
-      type="button"
-      class="btn btn-sm"
-      aria-describedby="mode-escape-hint"
-      data-testid="mode-advanced"
-      @click="toggle"
-    >
+    <Button size="sm" v-if="!advanced" aria-describedby="mode-escape-hint" data-testid="mode-advanced" @click="toggle">
       <Icon name="lucide:sliders-horizontal" /> {{ t('mode.escape.show') }}
-    </button>
-    <button v-else type="button" class="btn btn-sm" data-testid="mode-simple" @click="toggle">
+    </Button>
+    <Button size="sm" v-else data-testid="mode-simple" @click="toggle">
       <Icon name="lucide:sparkles" /> {{ t('mode.escape.back') }}
-    </button>
+    </Button>
     <small v-if="!advanced" id="mode-escape-hint" class="muted">{{ t('mode.moreOptions') }}</small>
     <p class="sr-only" role="status" aria-live="polite" data-testid="mode-escape-live">{{ said }}</p>
   </div>

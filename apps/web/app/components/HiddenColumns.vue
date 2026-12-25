@@ -63,7 +63,7 @@ const n = computed(() => board.hiddenColumns.length)
   cursor: pointer;
   font: inherit;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .dd-note {
   margin: 0;

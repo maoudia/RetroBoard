@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import type { HistoryEntry } from '@retroboard/application'
 const { t, locale } = useT()
 const board = useBoardStore()
@@ -59,16 +60,16 @@ function restore() {
           <li v-for="e in shown" :key="e.id" class="panel-row" data-testid="history-entry">
             <span class="meta">{{ time(e.at) }}</span>
             <span class="body">{{ label(e) }}</span>
-            <button
+            <Button
+              size="sm"
               v-if="board.access.canSteer"
-              class="btn btn-sm act restore"
-              type="button"
+              class="act restore"
               :aria-label="t('history.restore.label', { action: label(e) })"
               data-testid="history-restore"
               @click="ask(e)"
             >
               <Icon name="lucide:rotate-ccw" /> {{ t('history.restore') }}
-            </button>
+            </Button>
           </li>
         </ul>
       </div>

@@ -69,6 +69,7 @@ function set(next: boolean) {
     <figcaption class="cap">
       <span class="view" role="group" :aria-label="t('landing.peek.label')">
         <Button
+          size="touch"
           :variant="peek ? 'secondary' : 'primary'"
           :aria-pressed="!peek"
           data-testid="peek-team"
@@ -77,6 +78,7 @@ function set(next: boolean) {
           <Icon name="lucide:users" /> {{ t('landing.peek.team') }}
         </Button>
         <Button
+          size="touch"
           :variant="peek ? 'primary' : 'secondary'"
           :aria-pressed="peek"
           data-testid="peek-server"
@@ -130,7 +132,7 @@ function set(next: boolean) {
   background: var(--surface2);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .ring {
   width: 12px;
@@ -152,7 +154,7 @@ function set(next: boolean) {
   background: hsl(var(--h) 70% 76%);
   color: var(--note-ink);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .who b:nth-child(1) {
   --h: 210;
@@ -296,9 +298,6 @@ function set(next: boolean) {
 .view {
   display: inline-flex;
   gap: var(--sp-2);
-}
-.view :deep(.ui-btn) {
-  min-block-size: var(--tap, 44px);
 }
 .hint {
   flex: 1 1 16rem;

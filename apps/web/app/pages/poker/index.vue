@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 // Scrum Poker, the public page and the one-press shortcut (change poker-in-retroboard, S3): "Create the room" opens a room with the default deck and this device's
 // theme, no form. The deck, the theme, the passcode and the rest are chosen on the creation page (`/new?kind=poker`) or later in the room's Options.
 import PokerStep from '~/components/poker/PokerStep.vue'
@@ -26,9 +27,9 @@ function start() {
         ><Icon name="lucide:sliders-horizontal" /> {{ pt('poker.start.options') }}</NuxtLink
       >
       <template #foot>
-        <button type="submit" class="btn btn-primary primary" data-testid="poker-start-action">
+        <Button variant="primary" type="submit" class="primary" data-testid="poker-start-action">
           <Icon name="lucide:play" /> {{ pt('poker.start.action') }}
-        </button>
+        </Button>
       </template>
     </PokerStep>
   </main>

@@ -171,7 +171,7 @@ nav.stepper.stepper {
   transform: scaleY(1.7);
 }
 .bar {
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .info {
   display: grid;
@@ -181,7 +181,7 @@ nav.stepper.stepper {
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: none;
   color: var(--muted);
   cursor: pointer;
@@ -213,7 +213,7 @@ nav.stepper.stepper {
 }
 .all li.cur {
   background: var(--accent-soft);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .all .dot {
   width: 8px;
@@ -233,7 +233,7 @@ nav.stepper.stepper {
 .bar {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--border);
   overflow: hidden;
 }
@@ -295,7 +295,7 @@ nav.stepper.stepper {
   min-width: 0;
 }
 .now {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .modebtn {
   display: inline-flex;
@@ -306,7 +306,7 @@ nav.stepper.stepper {
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
   text-decoration: underline dotted;
   text-underline-offset: 3px;

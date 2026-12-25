@@ -111,7 +111,7 @@ function dropOn(i: number) {
   border-radius: var(--r-card);
   background: none;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .plus:focus-visible {

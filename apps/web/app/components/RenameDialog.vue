@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { LIMITS } from '@retroboard/domain'
 const { t } = useT()
 
@@ -35,12 +36,12 @@ const who = computed(() => props.name ?? t('common.anonymous'))
       />
     </form>
     <template #footer>
-      <button class="btn btn-ghost" type="button" @click="emit('update:open', false)">
+      <Button variant="ghost" @click="emit('update:open', false)">
         <Icon name="lucide:x" /> {{ t('common.cancel') }}
-      </button>
-      <button class="btn btn-primary" type="submit" form="rename-form" data-testid="rename-save">
+      </Button>
+      <Button variant="primary" type="submit" form="rename-form" data-testid="rename-save">
         <Icon name="lucide:save" /> {{ t('roles.rename.save') }}
-      </button>
+      </Button>
     </template>
   </BaseDialog>
 </template>

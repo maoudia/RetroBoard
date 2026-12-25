@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from '@retroboard/ui/Button.vue'
 import { errorLabel } from '~/utils/labels'
 /**
  * ROTI vote (change retro-report): five buttons, one score per person, anonymous. Shown at the top
@@ -18,19 +19,17 @@ function rate(n: number) {
   <section class="roti" data-testid="roti-vote">
     <p class="ask">{{ t('roti.ask') }}</p>
     <div class="scores" role="group" :aria-label="t('roti.ask')">
-      <button
+      <Button
         v-for="n in 5"
         :key="n"
-        type="button"
-        class="btn"
-        :class="{ 'btn-primary': mine === n }"
+        :variant="mine === n ? 'primary' : 'secondary'"
         :aria-pressed="mine === n"
         :aria-label="t('roti.score', { n })"
         :data-testid="`roti-${n}`"
         @click="rate(n)"
       >
         {{ n }}
-      </button>
+      </Button>
     </div>
     <p v-if="mine" class="muted small" role="status" data-testid="roti-mine">{{ t('roti.mine', { n: mine }) }}</p>
   </section>
@@ -47,7 +46,7 @@ function rate(n: number) {
 }
 .ask {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--fw-semi);
 }
 .scores {
   display: flex;

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import Select from '@retroboard/ui/Select.vue'
+import Segmented from '@retroboard/ui/Segmented.vue'
+import { segOptions } from '~/utils/segments'
+import Button from '@retroboard/ui/Button.vue'
 import { LIMITS } from '@retroboard/domain'
 import { APPEARANCES, type Appearance, COMPANION_CHOICES, seenAs } from '@retroboard/application'
 import { hasChosen, showNameAfterTyping } from '~/utils/show-name'
@@ -239,20 +243,20 @@ async function wipe() {
       <div class="seen" data-testid="profile-seen">
         <strong id="seen-label">{{ t('profile.seen') }}</strong>
         <small class="muted">{{ t('profile.seen.hint') }}</small>
-        <div class="pick-seg touch-seg" role="radiogroup" aria-labelledby="seen-label">
-          <button
-            v-for="a in APPEARANCES"
-            :key="a"
-            type="button"
-            role="radio"
-            :aria-checked="identity.look === a"
-            :class="{ on: identity.look === a }"
-            :data-testid="`look-${a}`"
-            @click="pickLook(a)"
-          >
-            {{ t(`profile.seen.${a}` as never) }}
-          </button>
-        </div>
+        <Segmented
+          class="touch-seg"
+          item-role="radio"
+          aria-labelledby="seen-label"
+          :model-value="identity.look"
+          :options="
+            segOptions(
+              APPEARANCES,
+              (a) => t(`profile.seen.${a}` as never),
+              (a) => `look-${a}`,
+            )
+          "
+          @update:model-value="pickLook($event)"
+        />
         <div class="preview" data-testid="look-preview" role="status">
           <span class="muted">{{ t('profile.seen.preview') }}</span>
           <AvatarBadge
@@ -275,60 +279,47 @@ async function wipe() {
           ><strong>{{ t('profile.language') }}</strong
           ><small class="muted">{{ t('profile.language.hint') }}</small></span
         >
-        <span class="pick-seg">
-          <button
-            v-for="l in LOCALES"
-            :key="l.id"
-            type="button"
-            :class="{ on: settings.s.locale === l.id }"
-            :lang="l.id"
-            :data-testid="`pref-lang-${l.id}`"
-            @click="set({ locale: l.id })"
-          >
-            {{ l.label }}
-          </button>
-          <button
-            type="button"
-            :class="{ on: settings.s.locale === 'auto' }"
-            data-testid="lang-auto"
-            @click="set({ locale: 'auto' })"
-          >
-            {{ t('profile.language.auto') }}
-          </button>
-        </span>
+        <Segmented
+          :model-value="settings.s.locale"
+          :options="[
+            ...LOCALES.map((l) => ({ value: l.id, label: l.label, lang: l.id, testid: `pref-lang-${l.id}` })),
+            { value: 'auto', label: t('profile.language.auto'), testid: 'lang-auto' },
+          ]"
+          @update:model-value="set({ locale: $event })"
+        />
       </div>
       <div class="line">
         <span
           ><strong>{{ t('profile.variant') }}</strong
           ><small class="muted">{{ t('profile.variant.hint') }}</small></span
         >
-        <span class="pick-seg" role="group" :aria-label="t('profile.variant')">
-          <button
-            v-for="v in ['theme', 'light', 'dark', 'system'] as const"
-            :key="v"
-            type="button"
-            :class="{ on: settings.s.variant === v }"
-            :aria-pressed="settings.s.variant === v"
-            :data-testid="`variant-${v}`"
-            @click="set({ variant: v })"
-          >
-            {{ t(`profile.variant.${v}`) }}
-          </button>
-        </span>
+        <Segmented
+          :label="t('profile.variant')"
+          :model-value="settings.s.variant"
+          :options="
+            segOptions(
+              ['theme', 'light', 'dark', 'system'] as const,
+              (v) => t(`profile.variant.${v}`),
+              (v) => `variant-${v}`,
+            )
+          "
+          @update:model-value="set({ variant: $event })"
+        />
       </div>
       <div v-if="advanced" class="line">
         <span
           ><strong>{{ t('profile.defaultTheme') }}</strong></span
         >
-        <select
-          class="field sel"
-          :value="settings.s.defaultTheme ?? ''"
-          :aria-label="t('profile.defaultTheme.aria')"
-          @change="set({ defaultTheme: ($event.target as HTMLSelectElement).value || null })"
-        >
-          <option value="">{{ t('profile.defaultTheme.season') }}</option>
-          <option v-for="th in THEMES" :key="th.id" :value="th.id">{{ th.name }}</option>
-        </select>
+        <Select
+          class="sel"
+          :model-value="settings.s.defaultTheme ?? ''"
+          :label="t('profile.defaultTheme.aria')"
+          :options="[
+            { value: '', label: t('profile.defaultTheme.season') },
+            ...THEMES.map((th) => ({ value: th.id, label: th.name })),
+          ]"
+          @update:model-value="set({ defaultTheme: $event || null })"
+        />
       </div>
       <ToggleSwitch
         v-if="advanced"
@@ -372,82 +363,68 @@ async function wipe() {
           ><strong>{{ t('profile.motion') }}</strong
           ><small class="muted">{{ t('profile.motion.hint') }}</small></span
         >
-        <span class="pick-seg">
-          <button type="button" :class="{ on: settings.s.motion === 'auto' }" @click="set({ motion: 'auto' })">
-            {{ t('profile.motion.normal') }}
-          </button>
-          <button
-            type="button"
-            :class="{ on: settings.s.motion === 'reduced' }"
-            data-testid="motion-reduced"
-            @click="set({ motion: 'reduced' })"
-          >
-            {{ t('profile.motion.reduced') }}
-          </button>
-        </span>
+        <Segmented
+          :model-value="settings.s.motion"
+          :options="[
+            { value: 'auto', label: t('profile.motion.normal') },
+            { value: 'reduced', label: t('profile.motion.reduced'), testid: 'motion-reduced' },
+          ]"
+          @update:model-value="set({ motion: $event })"
+        />
       </div>
       <div v-if="advanced" class="line">
         <span
           ><strong>{{ t('profile.density') }}</strong></span
         >
-        <span class="pick-seg">
-          <button type="button" :class="{ on: density === 'comfortable' }" @click="setDensity('comfortable')">
-            {{ t('profile.density.comfortable') }}
-          </button>
-          <button
-            type="button"
-            :class="{ on: density === 'compact' }"
-            data-testid="density-compact"
-            @click="setDensity('compact')"
-          >
-            {{ t('profile.density.compact') }}
-          </button>
-          <button
-            type="button"
-            :class="{ on: density === 'dense' }"
-            data-testid="density-dense"
-            @click="setDensity('dense')"
-          >
-            {{ t('profile.density.dense') }}
-          </button>
-        </span>
+        <Segmented
+          :model-value="density"
+          :options="[
+            { value: 'comfortable', label: t('profile.density.comfortable') },
+            { value: 'compact', label: t('profile.density.compact'), testid: 'density-compact' },
+            { value: 'dense', label: t('profile.density.dense'), testid: 'density-dense' },
+          ]"
+          @update:model-value="setDensity($event)"
+        />
       </div>
       <div v-if="advanced" class="line">
         <span
           ><strong>{{ t('profile.zoom') }}</strong></span
         >
-        <span class="pick-seg">
-          <button
-            type="button"
-            :aria-label="t('profile.zoom.out')"
-            :title="t('profile.zoom.out')"
-            :disabled="layout.zoom <= ZOOM_STEPS[0]!"
-            data-testid="zoom-out"
-            @click="setZoom(stepZoom(layout.zoom, -1))"
-          >
-            <Icon name="lucide:minus" />
-          </button>
-          <button
-            type="button"
-            class="mono"
-            :aria-label="t('profile.zoom.reset')"
-            :title="t('profile.zoom.reset')"
-            data-testid="zoom-reset"
-            @click="setZoom(DEFAULT_ZOOM)"
-          >
-            {{ layout.zoom }}%
-          </button>
-          <button
-            type="button"
-            :aria-label="t('profile.zoom.in')"
-            :title="t('profile.zoom.in')"
-            :disabled="layout.zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]!"
-            data-testid="zoom-in"
-            @click="setZoom(stepZoom(layout.zoom, 1))"
-          >
-            <Icon name="lucide:plus" />
-          </button>
-        </span>
+        <Segmented
+          :options="[
+            {
+              value: 'out',
+              name: t('profile.zoom.out'),
+              title: t('profile.zoom.out'),
+              disabled: layout.zoom <= ZOOM_STEPS[0]!,
+              testid: 'zoom-out',
+            },
+            {
+              value: 'reset',
+              label: `${layout.zoom}%`,
+              name: t('profile.zoom.reset'),
+              title: t('profile.zoom.reset'),
+              testid: 'zoom-reset',
+              class: 'mono',
+            },
+            {
+              value: 'in',
+              name: t('profile.zoom.in'),
+              title: t('profile.zoom.in'),
+              disabled: layout.zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]!,
+              testid: 'zoom-in',
+            },
+          ]"
+          @update:model-value="
+            setZoom($event === 'reset' ? DEFAULT_ZOOM : stepZoom(layout.zoom, $event === 'in' ? 1 : -1))
+          "
+        >
+          <template #default="{ option }">
+            <Icon v-if="option.value === 'out'" name="lucide:minus" />
+            <Icon v-else-if="option.value === 'in'" name="lucide:plus" />
+            <template v-else>{{ option.label }}</template>
+          </template>
+        </Segmented>
       </div>
       <ToggleSwitch
         v-if="advanced"
@@ -493,55 +470,49 @@ async function wipe() {
         <span
           ><strong>{{ t('profile.notifyPos') }}</strong></span
         >
-        <span class="pick-seg">
-          <button
-            v-for="p in ['left', 'center', 'right'] as const"
-            :key="p"
-            type="button"
-            :class="{ on: settings.s.notifyPos === p }"
-            :aria-pressed="settings.s.notifyPos === p"
-            :data-testid="`notify-${p}`"
-            @click="set({ notifyPos: p })"
-          >
-            {{ t(`profile.notifyPos.${p}` as never) }}
-          </button>
-        </span>
+        <Segmented
+          :model-value="settings.s.notifyPos"
+          :options="
+            segOptions(
+              ['left', 'center', 'right'] as const,
+              (v) => t(`profile.notifyPos.${v}` as never),
+              (v) => `notify-${v}`,
+            )
+          "
+          @update:model-value="set({ notifyPos: $event })"
+        />
       </div>
       <div v-if="advanced" class="line">
         <span
           ><strong>{{ t('profile.stepperTime') }}</strong></span
         >
-        <span class="pick-seg">
-          <button
-            v-for="m in ['elapsed', 'remaining'] as const"
-            :key="m"
-            type="button"
-            :class="{ on: settings.s.stepperTime === m }"
-            :aria-pressed="settings.s.stepperTime === m"
-            :data-testid="`stepper-time-${m}`"
-            @click="set({ stepperTime: m })"
-          >
-            {{ t(`profile.time.${m}` as never) }}
-          </button>
-        </span>
+        <Segmented
+          :model-value="settings.s.stepperTime"
+          :options="
+            segOptions(
+              ['elapsed', 'remaining'] as const,
+              (v) => t(`profile.time.${v}` as never),
+              (v) => `stepper-time-${v}`,
+            )
+          "
+          @update:model-value="set({ stepperTime: $event })"
+        />
       </div>
       <div v-if="advanced" class="line">
         <span
           ><strong>{{ t('profile.ringTime') }}</strong></span
         >
-        <span class="pick-seg">
-          <button
-            v-for="m in ['elapsed', 'remaining'] as const"
-            :key="m"
-            type="button"
-            :class="{ on: settings.s.ringTime === m }"
-            :aria-pressed="settings.s.ringTime === m"
-            :data-testid="`ring-time-${m}`"
-            @click="set({ ringTime: m })"
-          >
-            {{ t(`profile.time.${m}` as never) }}
-          </button>
-        </span>
+        <Segmented
+          :model-value="settings.s.ringTime"
+          :options="
+            segOptions(
+              ['elapsed', 'remaining'] as const,
+              (v) => t(`profile.time.${v}` as never),
+              (v) => `ring-time-${v}`,
+            )
+          "
+          @update:model-value="set({ ringTime: $event })"
+        />
       </div>
       <ToggleSwitch
         v-if="advanced"
@@ -557,23 +528,21 @@ async function wipe() {
           ><strong>{{ t('profile.companion') }}</strong
           ><small class="muted">{{ t('profile.companion.hint') }}</small></span
         >
-        <span class="pick-seg" role="group" :aria-label="t('profile.companion')">
-          <button
-            v-for="c in COMPANION_CHOICES"
-            :key="c"
-            type="button"
-            :class="{ on: settings.s.companion === c }"
-            :aria-pressed="settings.s.companion === c"
-            :data-testid="`companion-${c || 'off'}`"
-            @click="set({ companion: c })"
-          >
-            {{
-              c === '' || c === 'auto'
-                ? t(`profile.companion.${c || 'off'}` as never)
-                : t(`companion.${c}.name` as never)
-            }}
-          </button>
-        </span>
+        <Segmented
+          :label="t('profile.companion')"
+          :model-value="settings.s.companion"
+          :options="
+            segOptions(
+              COMPANION_CHOICES,
+              (v) =>
+                v === '' || v === 'auto'
+                  ? t(`profile.companion.${v || 'off'}` as never)
+                  : t(`companion.${v}.name` as never),
+              (v) => `companion-${v || 'off'}`,
+            )
+          "
+          @update:model-value="set({ companion: $event })"
+        />
       </div>
       <ToggleSwitch
         v-if="advanced"
@@ -608,19 +577,19 @@ async function wipe() {
           ><strong>{{ t('profile.chatButton') }}</strong
           ><small class="muted">{{ t('profile.chatButton.hint') }}</small></span
         >
-        <span class="pick-seg touch-seg" role="group" :aria-label="t('profile.chatButton')">
-          <button
-            v-for="m in ['snap', 'free'] as const"
-            :key="m"
-            type="button"
-            :class="{ on: settings.s.chatDock === m }"
-            :aria-pressed="settings.s.chatDock === m"
-            :data-testid="`chat-dock-${m}`"
-            @click="setDock(m)"
-          >
-            {{ t(`profile.chatButton.${m}` as never) }}
-          </button>
-        </span>
+        <Segmented
+          class="touch-seg"
+          :label="t('profile.chatButton')"
+          :model-value="settings.s.chatDock"
+          :options="
+            segOptions(
+              ['snap', 'free'] as const,
+              (v) => t(`profile.chatButton.${v}` as never),
+              (v) => `chat-dock-${v}`,
+            )
+          "
+          @update:model-value="setDock($event)"
+        />
       </div>
       <div v-if="advanced" class="line chat-places" data-testid="chat-places">
         <div class="place-grid" role="radiogroup" :aria-label="t('profile.chatButton.places')">
@@ -641,9 +610,9 @@ async function wipe() {
             </button>
           </template>
         </div>
-        <button class="btn btn-sm" type="button" data-testid="chat-place-reset" @click="settings.resetChatPlace()">
+        <Button size="sm" data-testid="chat-place-reset" @click="settings.resetChatPlace()">
           <Icon name="lucide:rotate-ccw" /> {{ t('profile.chatButton.reset') }}
-        </button>
+        </Button>
       </div>
     </section>
 
@@ -657,15 +626,9 @@ async function wipe() {
         >
         <span class="ret"
           ><span data-testid="retention-current">{{ retentionLabel }}</span>
-          <button
-            type="button"
-            class="btn btn-sm"
-            aria-expanded="false"
-            data-testid="retention-change"
-            @click="retentionOpen = true"
-          >
+          <Button size="sm" aria-expanded="false" data-testid="retention-change" @click="retentionOpen = true">
             <Icon name="lucide:pencil" /> {{ t('profile.retention.change') }}
-          </button></span
+          </Button></span
         >
       </div>
       <div v-else class="line">
@@ -673,19 +636,18 @@ async function wipe() {
           ><strong>{{ t('profile.retention') }}</strong
           ><small class="muted">{{ t('profile.retention.hint') }}</small></span
         >
-        <span class="pick-seg" role="group" :aria-label="t('profile.retention')">
-          <button
-            v-for="d in [1, 7, 30, -1] as const"
-            :key="d"
-            type="button"
-            :class="{ on: settings.s.retentionDays === d }"
-            :aria-pressed="settings.s.retentionDays === d"
-            :data-testid="`retention-${d}`"
-            @click="set({ retentionDays: d })"
-          >
-            {{ d === -1 ? t('profile.retention.forever') : t('profile.retention.days', { n: d }) }}
-          </button>
-        </span>
+        <Segmented
+          :label="t('profile.retention')"
+          :model-value="settings.s.retentionDays"
+          :options="
+            segOptions(
+              [1, 7, 30, -1] as const,
+              (v) => (v === -1 ? t('profile.retention.forever') : t('profile.retention.days', { n: v })),
+              (v) => `retention-${v}`,
+            )
+          "
+          @update:model-value="set({ retentionDays: $event })"
+        />
       </div>
       <div v-if="advanced && persistence.persisted !== null" class="line" data-testid="durability">
         <span>
@@ -694,15 +656,14 @@ async function wipe() {
             persistence.persisted ? t('profile.durability.protected') : t('profile.durability.volatile')
           }}</small>
         </span>
-        <button
+        <Button
+          size="sm"
           v-if="!persistence.persisted && (inRoom || board.canUseBoardFile())"
-          type="button"
-          class="btn btn-sm"
           data-testid="durability-save"
           @click="saveFile"
         >
           <Icon name="lucide:file-lock" /> {{ t('profile.durability.save') }}
-        </button>
+        </Button>
       </div>
       <ToggleSwitch
         v-if="advanced && cursorsEnabled()"
@@ -736,19 +697,18 @@ async function wipe() {
       <h3>{{ t('profile.layout') }}</h3>
       <p class="muted small">{{ t('profile.layout.hint', { screen: t(`screen.${layout.cls}` as never) }) }}</p>
       <div class="line">
-        <button type="button" class="btn btn-sm" data-testid="layout-reset" @click="resetLayout">
+        <Button size="sm" data-testid="layout-reset" @click="resetLayout">
           <Icon name="lucide:rotate-ccw" /> {{ t('profile.layout.reset') }}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="sm"
           v-for="c in layout.copyable"
           :key="c"
-          type="button"
-          class="btn btn-sm"
           :data-testid="`layout-copy-${c}`"
           @click="copyLayout(c)"
         >
           <Icon name="lucide:copy" /> {{ t('profile.layout.copy', { screen: t(`screen.${c}` as never) }) }}
-        </button>
+        </Button>
       </div>
     </section>
 
@@ -781,9 +741,9 @@ async function wipe() {
           ><strong>{{ t('profile.wipe') }}</strong
           ><small class="muted">{{ t('profile.wipe.hint') }}</small></span
         >
-        <button class="btn btn-danger btn-sm" type="button" data-testid="wipe-local" @click="wipeAsk = true">
+        <Button danger size="sm" data-testid="wipe-local" @click="wipeAsk = true">
           <Icon name="lucide:eraser" /> {{ t('profile.wipeBtn') }}
-        </button>
+        </Button>
       </div>
     </section>
 
@@ -806,7 +766,7 @@ async function wipe() {
 </template>
 
 <style scoped>
-.touch-seg button {
+.touch-seg :deep(button) {
   min-height: var(--tap);
 }
 .chat-places {
@@ -918,7 +878,7 @@ h3 .n {
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .hue:hover {
   transform: scale(1.15);
@@ -970,25 +930,6 @@ h3 .n {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.chip {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--border);
-  background: var(--surface);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: var(--fs-sm);
-}
-.chip.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 .recents strong {
   overflow: hidden;

@@ -2,10 +2,10 @@
 /**
  * The one on/off control (owner, 2026-11-01): a rounded switch with its label, an optional hint and an optional leading icon (slot).
  * Attributes (data-testid, id, aria-*) land on the switch itself, so tests and assistive technologies talk to it.
+ * A native button with `role="switch"`, not Reka's Switch: the platform gives Space, Enter and the label click, and Reka's cost 5 kB gzip of the bundle budget.
  * `plain`: in a settings list the row layout is the list's (no padding, no hover). `rowClass` and `rowTestid` address the row.
  */
 import { ref, watch } from 'vue'
-import { SwitchRoot, SwitchThumb } from 'reka-ui'
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   modelValue?: boolean
@@ -38,9 +38,18 @@ function flip(v: boolean) {
       ><strong>{{ label }}</strong
       ><small v-if="hint">{{ hint }}</small></span
     >
-    <SwitchRoot v-bind="$attrs" :model-value="on" class="ui-sw" :disabled="disabled" @update:model-value="flip"
-      ><SwitchThumb class="ui-sw-thumb"
-    /></SwitchRoot>
+    <button
+      v-bind="$attrs"
+      type="button"
+      role="switch"
+      class="ui-sw"
+      :aria-checked="on"
+      :data-state="on ? 'checked' : 'unchecked'"
+      :disabled="disabled"
+      @click="flip(!on)"
+    >
+      <span class="ui-sw-thumb" />
+    </button>
   </label>
 </template>
 
@@ -104,7 +113,7 @@ function flip(v: boolean) {
   block-size: var(--switch-h);
   padding: 0;
   border: 1px solid var(--ctl-border);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--border);
   cursor: inherit;
   transition:

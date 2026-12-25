@@ -65,7 +65,7 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
   padding: 0.7rem 0.5rem 0.8rem 0.85rem;
   border-radius: var(--r-card, 14px);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: var(--fw-semi);
   line-height: 1.35;
   color: var(--text, inherit);
   background: color-mix(in oklab, var(--surface2) 94%, transparent);
@@ -98,11 +98,11 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
 }
 .act {
   padding: 0 0.9rem;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--tone);
   background: transparent;
   color: var(--tone);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .act:hover {
   background: color-mix(in oklab, var(--tone) 14%, transparent);
@@ -112,7 +112,7 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
   border: 0;
   background: transparent;
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 .x:hover {
   color: var(--text, inherit);

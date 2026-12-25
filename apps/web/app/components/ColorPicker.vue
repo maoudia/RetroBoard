@@ -55,7 +55,7 @@ const emit = defineEmits<{ pick: [color: number]; more: [] }>()
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .sw:hover {
   transform: scale(1.2);
