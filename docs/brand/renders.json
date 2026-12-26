@@ -1,11 +1,11 @@
 {
   "sources": {
-    "docs/brand/mark.svg": "2cdbc045e1859959",
-    "docs/brand/favicon.svg": "f5a7fb3c596969ff",
-    "docs/brand/og-template.svg": "767f1f5ef913ba22",
-    "docs/brand/lockup.svg": "8ae74c60881556d9",
-    "docs/brand/mark-mono.svg": "c4816059893c9503",
-    "docs/brand/lockup-mono.svg": "4fd8f47c61611756",
+    "docs/brand/mark.svg": "66dabc706d0b3e0f",
+    "docs/brand/favicon.svg": "6c98693dcaad0c20",
+    "docs/brand/og-template.svg": "2c8a41140186e9e4",
+    "docs/brand/lockup.svg": "2c701546a2489754",
+    "docs/brand/mark-mono.svg": "6f8996def74e20ab",
+    "docs/brand/lockup-mono.svg": "0fad535ff66d95c1",
     "packages/themes/src/studio.ts": "27c40447145fc46a",
     "packages/i18n/src/en/common.ts": "695d4318c73fcc5b",
     "text:share": "5e578346f1022d5c"

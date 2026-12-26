@@ -5,7 +5,7 @@ const { t } = useT()
 
 <template>
   <NuxtLink to="/" class="logo" :aria-label="t('toolbar.home')" data-testid="app-home"
-    ><BrandMark :size="24"
+    ><BrandMark :size="40" tile
   /></NuxtLink>
 </template>
 
@@ -16,12 +16,7 @@ const { t } = useT()
   width: 40px;
   height: 40px;
   flex: none;
-  font-size: var(--fs-xl);
-  border-radius: var(--r-card);
-  background: var(--accent);
-  color: var(--accent-ink);
   text-decoration: none;
-  box-shadow: 0 6px 20px -6px var(--accent);
   transition: transform 0.2s var(--ease);
 }
 .logo:hover {
@@ -31,6 +26,10 @@ const { t } = useT()
   .logo {
     width: 34px;
     height: 34px;
+  }
+  .logo svg {
+    width: 100%;
+    height: 100%;
   }
 }
 </style>
