@@ -23,7 +23,7 @@ function skip(e: Event) {
   left: 0.5rem;
   padding: 0.6rem 1rem;
   border-radius: var(--r-sm);
-  background: var(--accent, #0066cc);
+  background: var(--accent, #0f766e);
   color: var(--accent-ink, #fff);
   font-weight: var(--fw-bold);
   transform: translateY(-200%);
