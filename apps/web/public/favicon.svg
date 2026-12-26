@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RetroBoard">
-  <style>
-    .tile { fill: #0066cc; }
-    .ink { stroke: #0066cc; }
-    @media (prefers-color-scheme: dark) {
-      .tile { fill: #4da3ff; }
-      .ink { stroke: #06111f; }
-    }
-  </style>
-  <rect class="tile" width="64" height="64" rx="14"/>
-  <g transform="translate(11 11) scale(1.75)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="#fff4c2" stroke="#fff4c2"/>
-    <path class="ink" d="M15 3v4h4"/>
-    <path class="ink" d="M16 14.5a4 4 0 1 1-1.17-2.83"/>
-    <path class="ink" d="M14.8 9v2.7h-2.7"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-label="RetroBoard"><style>.tile{fill:#0B1F1D}.b1{fill:#2DD4BF}.b2{fill:#5EEAD4}.b3{fill:#FF8A78}@media (prefers-color-scheme: dark){.tile{fill:#F4F4F6}.b1{fill:#0F766E}.b2{fill:#14B8A6}.b3{fill:#FF6B57}}</style><rect class="tile" width="72" height="72" rx="18"/><rect class="b1" x="16" y="33" width="11" height="24" rx="4"/><rect class="b2" x="30.5" y="15" width="11" height="42" rx="4"/><rect class="b3" x="45" y="25" width="11" height="32" rx="4"/></svg>

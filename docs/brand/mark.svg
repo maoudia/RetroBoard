@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="RetroBoard">
-  <path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="#fff4c2" stroke="#1d1d1f"/>
-  <path d="M15 3v4h4" stroke="#1d1d1f"/>
-  <path d="M16 14.5a4 4 0 1 1-1.17-2.83" stroke="#0066cc"/>
-  <path d="M14.8 9v2.7h-2.7" stroke="#0066cc"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="96" height="96" role="img" aria-label="RetroBoard"><rect x="12" y="30" width="14" height="30" rx="5" fill="#0F766E"/><rect x="29" y="12" width="14" height="48" rx="5" fill="#14B8A6"/><rect x="46" y="22" width="14" height="38" rx="5" fill="#FF6B57"/></svg>

@@ -1,8 +1,8 @@
 # Brand charter
 
-The visual identity of RetroBoard, written down once. Change: `brand-identity` (epic #450). The charter is the Studio theme (`packages/themes/src/studio.ts`) described in words: it adds no colour of its own, and `scripts/brand/test/charter.test.ts` fails when a value below differs from the theme or a text pair falls under 4.5:1.
+The visual identity of RetroBoard, written down once. Change: `brand-identity` (epic #450), mark redrawn as "Columns" (proposal B). The interface colours below are the Studio theme (`packages/themes/src/studio.ts`) described in words, and `scripts/brand/test/charter.test.ts` fails when a value of that table differs from the theme or a text pair falls under 4.5:1. The brand palette (next section) is the identity itself: it is used by the mark, the icons and the share images, never by a theme.
 
-Status: the mark and the signature were drafted by the agent and accepted as the owner's choice (2026-12-18); the owner can still replace them: the mark is one SVG input and `pnpm brand:render` regenerates everything. The name is a working name until the trademark check (`docs/owner-checks.md`, R1).
+Status: the mark and the signature were accepted as the owner's choice (2026-12-18, mark redrawn 2026-12-26); the owner can still replace them: the mark is one SVG input and `pnpm brand:render` regenerates everything. The name is a working name until the trademark check (`docs/owner-checks.md`, R1).
 
 ## Signature
 
@@ -13,7 +13,21 @@ Status: the mark and the signature were drafted by the agent and accepted as the
 
 Proposed in #451, to confirm or replace. The product name is written `RetroBoard` (one word, capital R and B), never "Retro Board" or "RETROBOARD".
 
-## Colours
+## Brand palette
+
+Three colours carry the identity, one per bar of the mark; Deep and Mist are the grounds. The dark variant is for dark grounds. The chart palette is the same three colours, in this order: teal, aqua, coral.
+
+| Role | Name | Light | Dark |
+|---|---|---|---|
+| Bar 1, chart 1 | Teal | #0F766E | #2DD4BF |
+| Bar 2, chart 2 | Aqua | #14B8A6 | #5EEAD4 |
+| Bar 3, chart 3 | Coral | #FF6B57 | #FF8A78 |
+| Ground, ink | Deep | #0B1F1D | #0B1F1D |
+| Light ground | Mist | #F4F4F6 | #F4F4F6 |
+
+In the app the mark is drawn by `BrandMark.vue` with these values, switching on the light or dark variant of the page; the app bar uses the app icon (Deep tile, dark bars) in both variants. Coral is a graphic colour: never set text in it on a light ground (2.8:1).
+
+## Colours (interface)
 
 Values are the Studio theme tokens, light variant and dark variant (each participant picks one; the board theme stays the same). `Token` is the key of `ThemeTokens`; the CSS variable is the same name in kebab-case (`accentInk` is `--accent-ink`). The contrast column is the ratio of the text pair, light then dark; every pair is at least 4.5:1 (WCAG AA).
 
@@ -35,7 +49,8 @@ Values are the Studio theme tokens, light variant and dark variant (each partici
 
 | Role | Typeface | Use |
 |---|---|---|
-| Body and interface | Inter Variable | Everything the product says; the wordmark (weight 650). |
+| Wordmark | Plus Jakarta Sans 700 | The lowercase `retroboard` of the lockup, converted to outlines in the SVG: no font dependency, never retyped. |
+| Body and interface | Inter Variable | Everything the product says. |
 | Accent | Fraunces italic | A word or a short phrase in a headline, never a paragraph. Marketing pages only. |
 | Code and keys | JetBrains Mono | Keys, links, shortcuts, code. |
 
@@ -52,31 +67,33 @@ Every font is bundled with the site: no remote font, no CDN (CSP, `AGENTS.md`). 
 
 ## The mark
 
-"Note-loop": a sticky note whose folded corner is at the top right, with a circular arrow inside, the retro that loops into actions. Drawn on the 24 px grid with a 2 px stroke, round caps and joins (the Lucide grid). Sources in `docs/brand/`:
+"Columns": three rounded bars of different heights, the three retro columns (went well, to improve, actions). Read together they sketch an R and a progress bar chart. Drawn on a 72 px grid: bar 1 `x12 y30 w14 h30`, bar 2 `x29 y12 w14 h48`, bar 3 `x46 y22 w14 h38`, all `rx5`. Bars in teal, aqua and coral. The wordmark is lowercase `retro` in Deep (white on dark grounds) and `board` in teal (aqua on dark grounds); in the text of the product the name stays `RetroBoard`. Sources in `docs/brand/`:
 
 | File | Use |
 |---|---|
-| [`mark.svg`](brand/mark.svg) | The mark alone, in colour: yellow note, ink outline, blue loop. |
+| [`mark.svg`](brand/mark.svg) | The mark alone, in colour (light variant). |
 | [`lockup.svg`](brand/lockup.svg) | The mark and the wordmark, in colour: README, press, share images. |
-| [`mark-mono.svg`](brand/mark-mono.svg) | One colour (ink), for stamps, fax, embossing, single-colour print. |
+| [`mark-mono.svg`](brand/mark-mono.svg) | One colour (Deep), for stamps, fax, embossing, single-colour print. |
 | [`lockup-mono.svg`](brand/lockup-mono.svg) | The lockup in one colour. |
+| [`favicon.svg`](brand/favicon.svg) | The app icon: a Deep tile (corner radius 18 of 72) with the dark-variant bars. |
 
-The app draws the mark inline with `currentColor` (`apps/web/app/components/BrandMark.vue`, in the application bar, the landing nav and the setup page); the sources above are for everything else.
+The app draws the mark inline (`apps/web/app/components/BrandMark.vue`, in the application bar, the landing nav and the setup page); the sources above are for everything else.
 
 ### Rules of use
 
-- **Clear space**: keep at least a quarter of the mark's height free on every side (6 px on the 24 px grid).
+- **Clear space**: keep at least a quarter of the mark's height free on every side (12 px on the 48 px of the bars).
 - **Minimum size**: the mark alone 16 px; the lockup 96 px wide. Below that, use the mark alone.
-- **Monochrome**: on a photo, a busy ground or a one-colour medium, use the `-mono` files in ink on light grounds and in white on dark grounds (change the stroke only).
-- **Grounds**: the colour mark sits on `bg` or `surface` in light and dark; its yellow note is the same in both.
-- **Do not**: stretch or rotate the mark, recolour the note or the loop, add a shadow or a gradient, outline the wordmark, set the wordmark in another typeface, redraw the loop, put the mark on a ground that cuts its contrast under 3:1.
+- **Monochrome**: on a photo, a busy ground or a one-colour medium, use the `-mono` files in Deep on light grounds and in white on dark grounds (change the fill only).
+- **Grounds**: the light mark sits on Mist, white or a light surface; the dark variant sits on Deep or a dark surface. On any other ground use the app icon tile.
+- **App icon**: Deep tile with the dark-variant bars. The favicon follows `prefers-color-scheme`: on a dark tab the tile is Mist with the light bars.
+- **Do not**: stretch or rotate the mark, reorder or recolour the bars, add a shadow or a gradient, outline the wordmark, set the wordmark in another typeface or capitalise it, put the mark on a ground where its darkest bar (teal on light, aqua on dark) falls under 3:1.
 
 ## Renaming
 
 The product name lives in three places, so a rename is one pull request:
 
 1. the i18n key `brand.name` (fr and en);
-2. `docs/brand/lockup.svg` and `lockup-mono.svg` (the wordmark text);
+2. `docs/brand/lockup.svg` and `lockup-mono.svg` (the wordmark is outlines: regenerate the paths from Plus Jakarta Sans 700);
 3. `apps/web/public/manifest.webmanifest` (`name`, `short_name`).
 
 The name "RetroBoard" is a working name until the trademark search (INPI, EUIPO) is done, which is the owner's task (`docs/roadmap.md`, R1).
@@ -91,7 +108,7 @@ Sources are SVG files in `docs/brand/`; `pnpm brand:render` (`scripts/brand/rend
 
 | File | What |
 |---|---|
-| `docs/brand/favicon.svg` | Source of the favicon: the mark on an accent tile, with a dark variant through `prefers-color-scheme`. Copied to `apps/web/public/favicon.svg`. |
+| `docs/brand/favicon.svg` | Source of the favicon: the app icon (Deep tile, bars), with a Mist tile on dark tabs through `prefers-color-scheme`. Copied to `apps/web/public/favicon.svg`. |
 | `apps/web/public/favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | The icon kit (the maskable icon keeps the mark inside the 80 percent safe zone). |
 | `apps/web/public/manifest.webmanifest` | Name from `brand.name`, `theme_color` from the accent token (written by the render). |
 | `docs/brand/og-template.svg` | Share template with `{title}`, `{signature}` and `{privacy}` placeholders, filled per language. |
@@ -112,4 +129,4 @@ Everything a journalist or a partner needs, all in `docs/brand/`:
 | Colours and signature | the tables above |
 | Screenshots (the guide pictures of the real app, English, light and dark) | `screenshots/create-form`, `screenshots/invite-share`, `screenshots/actions-drawer`, each `-light.webp` and `-dark.webp` |
 
-The `dark` files are for dark grounds (ink turned light, the loop in the dark accent). The screenshots are copied from `apps/web/public/guide/img/` by `pnpm brand:render`; retake them with `pnpm docs:tour`.
+The `dark` files are for dark grounds (the dark-variant bars, the wordmark in white and aqua). The screenshots are copied from `apps/web/public/guide/img/` by `pnpm brand:render`; retake them with `pnpm docs:tour`.

@@ -30,7 +30,7 @@ test('the feature grid draws its pictograms with no request leaving the origin',
   expect(outside).toEqual([])
 })
 
-// Change brand-identity, task 1.2: the note-loop mark is in the landing nav, the setup page and the board bar, in both variants; the axe audit of those pages is a11y.spec.ts.
+// Change brand-identity, task 1.2: the columns mark is in the landing nav, the setup page and the board bar, in both variants; the axe audit of those pages is a11y.spec.ts.
 for (const scheme of ['light', 'dark'] as const) {
   test(`the mark shows on /, /new and a board in ${scheme} (axe: a11y.spec.ts audits the same pages)`, async ({
     page,

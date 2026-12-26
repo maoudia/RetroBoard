@@ -18,8 +18,10 @@ const font = readFileSync(
 const FACE = `@font-face{font-family:'Inter Variable';font-weight:100 900;src:url(data:font/woff2;base64,${font}) format('woff2')}`
 const escapeXml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
-/** Marks recoloured for a dark ground: the ink goes light, the accent goes to its dark-variant value; the note stays yellow. */
-const onDark = (svg) => svg.replaceAll('#1d1d1f', '#f2f2f4').replaceAll('#0066cc', '#4da3ff')
+/** Marks recoloured for a dark ground (docs/brand.md): the bars take their dark-variant values, the ink of the wordmark turns white. */
+const DARK = { '#0F766E': '#2DD4BF', '#14B8A6': '#5EEAD4', '#FF6B57': '#FF8A78', '#0B1F1D': '#FFFFFF' }
+const onDark = (svg) => Object.entries(DARK).reduce((out, [from, to]) => out.replaceAll(`"${from}"`, `"${to}"`), svg)
+const DEEP = '#0B1F1D'
 
 /** The signature on two balanced lines, as `tspan`s of the template. */
 function signatureLines(text) {
@@ -54,11 +56,9 @@ async function shot(browser, svg, [width, height], { ground = 'transparent', sch
   return png
 }
 
-/** The tile of the installed icon: full bleed ground, the mark at `scale` of the tile (80 percent safe zone for the maskable one). */
-const tile = (scale, ground) => {
-  const at = (64 - 64 * scale) / 2
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${ground}"/><g transform="translate(${at} ${at}) scale(${(scale * 64) / 24})" fill="none" stroke="${ground}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="#fff4c2" stroke="#fff4c2"/><path d="M15 3v4h4"/><path d="M16 14.5a4 4 0 1 1-1.17-2.83"/><path d="M14.8 9v2.7h-2.7"/></g></svg>`
-}
+/** The tile of the installed icon: full bleed Deep ground, the three bars of the app icon at `scale` (the maskable one keeps them inside the 80 percent safe zone). */
+const tile = (scale) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><rect width="72" height="72" fill="${DEEP}"/><g transform="translate(36 36) scale(${scale}) translate(-36 -36)"><rect x="16" y="33" width="11" height="24" rx="4" fill="#2DD4BF"/><rect x="30.5" y="15" width="11" height="42" rx="4" fill="#5EEAD4"/><rect x="45" y="25" width="11" height="32" rx="4" fill="#FF8A78"/></g></svg>`
 
 /** A one-image ICO holding a PNG (supported since Windows Vista and by every browser). */
 function ico(png, size) {
@@ -82,18 +82,18 @@ try {
   write('apps/web/public/favicon.ico', ico(await roundedPng(32), 32))
   write('apps/web/public/icon-192.png', await roundedPng(192))
   write('apps/web/public/icon-512.png', await roundedPng(512))
-  write('apps/web/public/apple-touch-icon.png', await shot(browser, tile(0.72, accent()), [180, 180]))
-  write('apps/web/public/icon-maskable-512.png', await shot(browser, tile(0.56, accent()), [512, 512]))
+  write('apps/web/public/apple-touch-icon.png', await shot(browser, tile(1.15), [180, 180]))
+  write('apps/web/public/icon-maskable-512.png', await shot(browser, tile(0.95), [512, 512]))
 
   for (const lang of ['fr', 'en'])
-    write(`apps/web/public/og/${lang}.png`, await shot(browser, shareSvg(lang), [1200, 630], { ground: '#f5f5f7' }))
+    write(`apps/web/public/og/${lang}.png`, await shot(browser, shareSvg(lang), [1200, 630], { ground: '#f4f4f6' }))
   // The GitHub banner is the English share image centred on a 1280 x 640 ground.
-  const banner = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640"><rect width="1280" height="640" fill="#f5f5f7"/><g transform="translate(40 5)">${shareSvg(
+  const banner = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640"><rect width="1280" height="640" fill="#f4f4f6"/><g transform="translate(40 5)">${shareSvg(
     'en',
   )
     .replace(/^<svg[^>]*>/, '')
     .replace('</svg>', '')}</g></svg>`
-  write('docs/brand/social-banner.png', await shot(browser, banner, [1280, 640], { ground: '#f5f5f7' }))
+  write('docs/brand/social-banner.png', await shot(browser, banner, [1280, 640], { ground: '#f4f4f6' }))
 
   const mark = read('docs/brand/mark.svg')
   const lockup = read('docs/brand/lockup.svg')

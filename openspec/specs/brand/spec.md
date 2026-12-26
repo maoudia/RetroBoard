@@ -18,7 +18,7 @@ The project SHALL publish a brand charter (`docs/brand.md`) that fixes the signa
 - **THEN** the unit test of the charter fails and names the colour
 
 ### Requirement: One mark everywhere
-The product SHALL show one mark (the "note-loop" logo) in the app header, on the landing, as the favicon, as the installed-app icons and in the README, from SVG sources kept in the repository as a lockup (mark and wordmark), a mark alone and a monochrome version; the product name shown in the interface and in the wordmark SHALL come from one i18n key and one SVG file so that a rename changes those two files and the web manifest only.
+The product SHALL show one mark (the "columns" logo) in the app header, on the landing, as the favicon, as the installed-app icons and in the README, from SVG sources kept in the repository as a lockup (mark and wordmark), a mark alone and a monochrome version; the product name shown in the interface and in the wordmark SHALL come from one i18n key and one SVG file so that a rename changes those two files and the web manifest only.
 
 #### Scenario: Dark interface
 - **WHEN** the interface is in its dark variant or the browser tab strip is dark
