@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.1](https://github.com/maoudia/RetroBoard/compare/v1.108.0...v1.108.1) (2026-12-26)
+
+
+### Refactoring
+
+* **web:** migrate buttons, segmented controls, selects, badges and chips to the shared components ([9444932](https://github.com/maoudia/RetroBoard/commit/9444932a9d22cd74bfc2372d686edd6bf6df3f2e))
+
 ## [1.108.0](https://github.com/maoudia/RetroBoard/compare/v1.107.0...v1.108.0) (2026-12-24)
 
 
