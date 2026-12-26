@@ -9,7 +9,7 @@
 # of docker/*. Dependabot moves the digests (docker) and the lockfiles (npm).
 # Node only runs in stages on $BUILDPLATFORM: under QEMU it crashes ("Illegal instruction", release 1.91.1). What they
 # produce is platform independent, except the Wrangler packages, which npm fetches for the target platform.
-FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 ENV CI=1
 WORKDIR /src
 # Node 25 and later no longer ship corepack: install it from its lockfile, it then fetches the pnpm of package.json.
@@ -30,13 +30,13 @@ RUN pnpm exec wrangler deploy --dry-run --outdir /out/worker \
  && cp deploy/selfhost/wrangler.jsonc /out/wrangler.jsonc
 
 # `ws` of the default image: plain JavaScript.
-FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS relay-deps
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS relay-deps
 WORKDIR /app
 COPY docker/relay/package.json docker/relay/package-lock.json /app/
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # Wrangler of the fallback image: workerd and esbuild are native binaries, picked by --os, --cpu and --libc.
-FROM --platform=$BUILDPLATFORM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS workerd-deps
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS workerd-deps
 ARG TARGETARCH
 WORKDIR /app
 COPY docker/runtime/package.json docker/runtime/package-lock.json /app/
@@ -44,7 +44,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund --os=linux --libc=gl
       --cpu="$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH")"
 
 # Runtime stage of the fallback image: only Wrangler (which ships workerd) and the built files.
-FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS workerd
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS workerd
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="RetroBoard" \
@@ -79,7 +79,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
 CMD ["node_modules/.bin/wrangler", "dev", "--local", "--ip", "0.0.0.0", "--port", "8787", "--persist-to", "/tmp/state"]
 
 # Runtime stage (default): the site, the bundled adapter and `ws`, nothing else.
-FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="RetroBoard" \
