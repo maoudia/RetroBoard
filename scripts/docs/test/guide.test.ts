@@ -87,7 +87,7 @@ describe('guide pages', () => {
 
   it('ships a stylesheet from the design tokens (light, dark and system) and a script that remembers the variant', () => {
     const style = css() as string
-    expect(style).toContain('--accent: #0066cc')
+    expect(style).toContain('--accent: #0f766e')
     expect(style).toContain('prefers-color-scheme: dark')
     expect(style).toContain(':root[data-variant="dark"]')
     expect(style).toContain('--fs-md: 1rem')

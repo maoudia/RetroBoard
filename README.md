@@ -8,7 +8,7 @@
 
 <p align="center">
   <b>Read and run it</b><br>
-  <a href="https://retroboard.maoudia.com/guide/en/"><img alt="User guide: illustrated, English and French, generated from the real app" src="https://img.shields.io/badge/User%20guide-illustrated%20%C2%B7%20EN%20%7C%20FR-0066cc?labelColor=1d1d1f&style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="https://retroboard.maoudia.com/guide/en/"><img alt="User guide: illustrated, English and French, generated from the real app" src="https://img.shields.io/badge/User%20guide-illustrated%20%C2%B7%20EN%20%7C%20FR-0f766e?labelColor=1d1d1f&style=for-the-badge&logo=gitbook&logoColor=white"></a>
   <a href="https://maoudia.github.io/RetroBoard/"><img alt="Quality reports" src="https://img.shields.io/badge/Quality%20reports-tests%20%C2%B7%20coverage%20%C2%B7%20mutation-8A4FFF?labelColor=1d1d1f&style=for-the-badge&logo=qameta&logoColor=white"></a>
   <a href="https://github.com/maoudia/RetroBoard/blob/main/docs/self-hosting.md"><img alt="Self-hosting" src="https://img.shields.io/badge/Self--hosting-signed%20image%20%C2%B7%20SBOM-2496ED?labelColor=1d1d1f&style=for-the-badge&logo=docker&logoColor=white"></a>
 </p>
@@ -39,7 +39,7 @@
 
 <p align="center">
   <b>Project</b><br>
-  <a href="https://retroboard.maoudia.com/guide/en/"><img alt="User guide" src="https://img.shields.io/badge/user%20guide-EN%20%7C%20FR-0066cc?labelColor=1d1d1f&style=flat-square&logo=gitbook&logoColor=white"></a>
+  <a href="https://retroboard.maoudia.com/guide/en/"><img alt="User guide" src="https://img.shields.io/badge/user%20guide-EN%20%7C%20FR-0f766e?labelColor=1d1d1f&style=flat-square&logo=gitbook&logoColor=white"></a>
   <a href="https://github.com/maoudia/RetroBoard/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/maoudia/RetroBoard?display_name=tag&labelColor=1d1d1f&style=flat-square&logo=github"></a>
   <a href="https://github.com/maoudia/RetroBoard/pkgs/container/retroboard"><img alt="Container image" src="https://img.shields.io/badge/ghcr.io-maoudia%2Fretroboard-2496ED?labelColor=1d1d1f&style=flat-square&logo=docker&logoColor=white"></a>
   <a href="https://github.com/maoudia/RetroBoard/blob/main/LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue?labelColor=1d1d1f&style=flat-square"></a>

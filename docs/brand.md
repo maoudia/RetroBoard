@@ -37,8 +37,8 @@ Values are the Studio theme tokens, light variant and dark variant (each partici
 | Surface | `surface` | `#ffffff` | `#1c1c1f` | `text` on `surface` | 16.83 / 15.21 |
 | Ink | `text` | `#1d1d1f` | `#f2f2f4` | `text` on `bg` | 15.46 / 16.87 |
 | Secondary text | `muted` | `#636366` | `#a1a1a8` | `muted` on `surface` | 5.99 / 6.62 |
-| Accent | `accent` | `#0066cc` | `#4da3ff` | `accent` on `surface` | 5.57 / 6.48 |
-| Accent ink | `accentInk` | `#ffffff` | `#06111f` | `accentInk` on `accent` | 5.57 / 7.22 |
+| Accent | `accent` | `#0f766e` | `#2dd4bf` | `accent` on `surface` | 5.47 / 9.13 |
+| Accent ink | `accentInk` | `#ffffff` | `#06111f` | `accentInk` on `accent` | 5.47 / 10.18 |
 | Danger | `danger` | `#c9251d` | `#ff6961` | `danger` on `surface` | 5.58 / 6.03 |
 | Success | `success` | `#1d7a3a` | `#4cd07a` | `success` on `surface` | 5.39 / 8.59 |
 | Sticky note | `note-1` | `#fff4c2` | `#fff4c2` | `noteInk` on `note-1` | 15.20 / 15.20 |
