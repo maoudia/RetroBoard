@@ -2,7 +2,7 @@
 import type { FormatLang } from '@retroboard/protocol'
 import { SECURITY, type SecurityKey } from '@retroboard/i18n'
 import { translate } from '~/i18n'
-import site from '../../site.json'
+import { publicPageHead } from '~/utils/public-head'
 
 /**
  * The security page (change post-quantum-encryption): what is protected against a future quantum computer, with which algorithm, and what is
@@ -14,34 +14,16 @@ const props = defineProps<{ lang: FormatLang }>()
 const tr = (key: string) => (key in SECURITY.fr ? SECURITY[props.lang][key as SecurityKey] : translate(props.lang, key))
 const paths: Record<FormatLang, string> = { fr: '/security', en: '/en/security' }
 const other: Record<FormatLang, FormatLang> = { fr: 'en', en: 'fr' }
-const origin = site.origin
 const title = tr('security.title')
 const description = tr('security.desc')
 const rows = ['content', 'handoff', 'sealed', 'authority', 'sign', 'vault', 'transport'] as const
 
-useHead({
-  title,
-  htmlAttrs: { lang: props.lang },
-  meta: [
-    { name: 'description', content: description },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: title },
-    { property: 'og:description', content: description },
-    { property: 'og:url', content: origin + paths[props.lang] },
-    { property: 'og:locale', content: props.lang === 'en' ? 'en_US' : 'fr_FR' },
-    { name: 'twitter:card', content: 'summary' },
-  ],
-  link: [
-    { rel: 'canonical', href: origin + paths[props.lang] },
-    { rel: 'alternate', hreflang: props.lang, href: origin + paths[props.lang] },
-    { rel: 'alternate', hreflang: other[props.lang], href: origin + paths[other[props.lang]] },
-    { rel: 'alternate', hreflang: 'x-default', href: origin + paths.fr },
-  ],
-})
+publicPageHead(props.lang, paths, title, description)
 </script>
 
 <template>
-  <main id="main" class="security" data-testid="security-page">
+  <main id="main" class="security brand-doc pane" data-testid="security-page">
+    <BrandSky />
     <nav class="top" :aria-label="tr('security.nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ tr('formats.page.home') }}</NuxtLink>
       <a

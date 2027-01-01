@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { studio } from '../../../packages/themes/src/studio.ts'
 // @ts-expect-error plain ESM script without types
 import { chapterPage, css, guideInfo, imageSize, indexPage, inline, LOCALES, markdown, script, sections } from '../guide.mjs'
 // @ts-expect-error TypeScript source shared with the tour
@@ -87,7 +88,7 @@ describe('guide pages', () => {
 
   it('ships a stylesheet from the design tokens (light, dark and system) and a script that remembers the variant', () => {
     const style = css() as string
-    expect(style).toContain('--accent: #0f766e')
+    expect(style).toContain(`--accent: ${studio.tokens.accent}`)
     expect(style).toContain('prefers-color-scheme: dark')
     expect(style).toContain(':root[data-variant="dark"]')
     expect(style).toContain('--fs-md: 1rem')

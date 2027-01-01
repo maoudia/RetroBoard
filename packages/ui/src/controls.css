@@ -15,6 +15,7 @@
   color: var(--text);
   font-weight: var(--fw-semi);
   line-height: 1.1;
+  text-decoration: none;
   transition:
     transform var(--dur-fast),
     background var(--dur-fast),
@@ -41,7 +42,11 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 6px 22px -6px var(--accent);
+  /* A key of coloured glass: a rim of light, a brighter top edge, its own colour under it. */
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.26),
+    inset 0 1px 1px rgb(255 255 255 / 0.45),
+    0 0.6rem 1.1rem -0.6rem var(--accent);
 }
 .btn-primary:hover:not(:disabled) {
   border-color: var(--accent);
@@ -130,48 +135,52 @@
   border-color: var(--accent);
 }
 
-/* Segmented choice (one shared style; change ui-coherence-pass removes the per-component copies). */
+/* Segmented choice (one shared style; change ui-coherence-pass removes the per-component copies): a hollow, and the chosen one raised in it.
+   A longer language never pushes the choices past their container: the buttons share the width and wrap their label. */
 .pick-seg {
   display: inline-flex;
   flex: none;
-  border: 1px solid var(--border);
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
   border-radius: var(--r-pill);
-  overflow: hidden;
+  background: color-mix(in oklab, var(--text) 7%, var(--surface2));
+  box-shadow: inset 0 1px 3px color-mix(in oklab, var(--text) 16%, transparent);
 }
 .pick-seg button {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  padding: 0.4rem 0.75rem;
+  min-width: 24px;
+  padding: 0.3rem 0.75rem;
   border: 0;
-  border-right: 1px solid var(--border);
-  background: var(--surface2);
+  border-radius: var(--r-pill);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
   font-weight: var(--fw-semi);
   font-size: var(--fs-sm);
-}
-.pick-seg button:last-child {
-  border-right: 0;
-}
-/* A longer language never pushes the choices past their container: the buttons share the width and wrap their label. */
-.pick-seg {
-  max-width: 100%;
-}
-.pick-seg button {
-  min-width: 24px;
-  flex: 1 1 auto;
-  white-space: normal;
   text-align: center;
+  white-space: normal;
+  transition: background-color var(--dur-fast);
+}
+.pick-seg button:hover:not(.on, :disabled) {
+  background: color-mix(in oklab, var(--text) 7%, transparent);
 }
 .pick-seg button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 .pick-seg button.on {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--text) 12%, transparent),
+    0 2px 6px -1px rgb(0 0 0 / 0.28);
+}
+html[data-variant='dark'] .pick-seg button.on {
+  background: color-mix(in oklab, var(--text) 24%, var(--surface2));
 }
 /* Icon-only size controls (change feedback-wave-7): outlined rectangles, the selected one is filled with the accent on a tinted button.
    Same look for the writing size and the column width, readable in every theme (no ink-on-accent mix, no shadow). */

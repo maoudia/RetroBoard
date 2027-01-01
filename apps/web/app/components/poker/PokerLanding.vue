@@ -65,7 +65,8 @@ useHead({
 </script>
 
 <template>
-  <main id="main" class="about" data-testid="poker-landing">
+  <main id="main" class="about brand-doc pane" data-testid="poker-landing">
+    <BrandSky />
     <nav class="top" :aria-label="tr('nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ shared('formats.page.home') }}</NuxtLink>
       <a

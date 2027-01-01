@@ -2,12 +2,12 @@ import { expect, test } from '@playwright/test'
 import { collectProblems, createBoard, join } from './helpers'
 
 test.describe('landing', () => {
-  test('presents the product in a light, theme-independent design', async ({ page }) => {
+  test('presents the product on the light ground of the brand, whatever the board theme', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByTestId('hero-title')).toContainText('Des rétros qui')
     await expect
       .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-      .toBe('rgb(251, 251, 253)')
+      .toBe('rgb(233, 240, 249)')
     await expect(page.getByRole('heading', { name: /Tout ce qu'il faut/ })).toBeVisible()
   })
 

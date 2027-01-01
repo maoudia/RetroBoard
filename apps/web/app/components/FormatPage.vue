@@ -57,7 +57,8 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
 </script>
 
 <template>
-  <main id="main" class="format" :data-testid="format ? `format-${format.id}` : 'formats-index'">
+  <main id="main" class="format brand-doc pane" :data-testid="format ? `format-${format.id}` : 'formats-index'">
+    <BrandSky />
     <nav class="top" :aria-label="tr('formats.page.nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ tr('formats.page.home') }}</NuxtLink>
       <a

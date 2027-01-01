@@ -20,6 +20,8 @@ export const APP_ROUTES: ReadonlySet<string> = new Set([
   '/en/whats-new',
   '/security',
   '/en/security',
+  '/brand',
+  '/en/brand',
   '/poker',
   '/poker/room',
   '/scrum-poker',

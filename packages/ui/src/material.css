@@ -1,0 +1,203 @@
+/* The brand material (change maoudia-brand-family), shared with maoudia.com: a sky of three soft lights, plates of pale glass lit from above,
+   and one dark plate for a moment of night. Only the pages of the brand use it (`.brand-sky` somewhere in the page): a board keeps the
+   material of its theme. No `light-dark()`: the CSS build compiles it against `color-scheme`, which misses a variant the visitor chose. */
+html:has(.brand-sky) {
+  --lit: rgb(255 255 255 / 0.95);
+  --shade: rgb(68 92 138);
+  --plate: rgb(253 254 255 / 0.66);
+  --hollow: rgb(196 210 230 / 0.42);
+  --sky-a: oklch(0.83 0.095 240);
+  --sky-b: oklch(0.88 0.08 62);
+  --sky-c: oklch(0.87 0.07 205);
+  --fs-hero: clamp(2.75rem, 1rem + 7vw, 6.75rem);
+  --fs-display: clamp(2rem, 1.2rem + 2.9vw, 3.5rem);
+  --person: oklch(0.7 0.2 46);
+  --agent: oklch(0.62 0.2 260);
+}
+html[data-variant='dark']:has(.brand-sky) {
+  --lit: rgb(255 255 255 / 0.16);
+  --shade: rgb(0 0 0);
+  --plate: rgb(31 38 66 / 0.72);
+  --hollow: rgb(0 0 0 / 0.26);
+  --sky-a: oklch(0.36 0.13 268);
+  --sky-b: oklch(0.32 0.09 42);
+  --sky-c: oklch(0.3 0.08 220);
+}
+/* The prerendered page before any script: Studio (packages/themes) stands in for the theme in the variant of the device, so the first paint
+   is neither the dark fallback nor a flash. */
+html:has(.brand-sky):not([data-theme]) {
+  color-scheme: light dark;
+  --bg: rgb(233 240 249);
+  --bg2: rgb(244 240 238);
+  --surface: rgb(253 254 255);
+  --surface2: rgb(240 244 250);
+  --border: rgb(208 217 230);
+  --text: rgb(10 16 34);
+  --muted: rgb(74 86 110);
+  --accent: rgb(36 80 184);
+  --accent-ink: rgb(255 255 255);
+  --f-body: 'Mona Sans Variable', system-ui, sans-serif;
+  --f-display: var(--f-body);
+}
+@media (prefers-color-scheme: dark) {
+  html:has(.brand-sky):not([data-theme]) {
+    --bg: rgb(13 18 34);
+    --bg2: rgb(23 26 48);
+    --surface: rgb(26 32 54);
+    --surface2: rgb(36 43 69);
+    --border: rgb(53 62 92);
+    --text: rgb(243 246 253);
+    --muted: rgb(174 185 208);
+    --accent: rgb(133 176 255);
+    --accent-ink: rgb(10 16 34);
+    --lit: rgb(255 255 255 / 0.16);
+    --shade: rgb(0 0 0);
+    --plate: rgb(31 38 66 / 0.72);
+    --hollow: rgb(0 0 0 / 0.26);
+    --sky-a: oklch(0.36 0.13 268);
+    --sky-b: oklch(0.32 0.09 42);
+    --sky-c: oklch(0.3 0.08 220);
+  }
+}
+body:has(.brand-sky) {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(70vmax 70vmax at 24% -8%, var(--sky-a), transparent 60%),
+    radial-gradient(64vmax 64vmax at 104% 48%, var(--sky-b), transparent 60%),
+    radial-gradient(62vmax 62vmax at -6% 104%, var(--sky-c), transparent 60%);
+  background-attachment: fixed;
+}
+/* A plate: a rim of light all around, a deeper edge at the foot, a long soft shadow. No blur: there is only the sky behind it. */
+.pane {
+  border: 0;
+  border-radius: var(--r-pane, 1.5rem);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--plate) 82%, var(--lit)), var(--plate) 60%);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--lit) 80%, transparent),
+    inset 0 0 1.4rem color-mix(in oklab, var(--lit) 42%, transparent),
+    0 1.4rem 2.2rem -1.2rem color-mix(in oklab, var(--shade) 46%, transparent),
+    0 1px 2px color-mix(in oklab, var(--shade) 14%, transparent);
+}
+/* What floats over the page blurs it. */
+.pane-float {
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.75);
+  backdrop-filter: blur(20px) saturate(1.75);
+}
+/* Night: an ink plate with the two lights of the brand at its edges. It is dark in both variants, so it carries its own inks. */
+.pane-night {
+  --text: rgb(255 255 255);
+  --muted: rgb(199 209 230);
+  --accent: rgb(140 184 255);
+  --accent-ink: rgb(4 8 26);
+  --accent-soft: rgb(140 184 255 / 0.16);
+  --border: rgb(255 255 255 / 0.16);
+  border-radius: var(--r-pane, 1.5rem);
+  color: var(--text);
+  background:
+    radial-gradient(60% 90% at 100% 110%, oklch(0.62 0.19 46 / 0.55), transparent 70%),
+    radial-gradient(70% 110% at 0% -20%, oklch(0.5 0.2 262 / 0.8), transparent 70%), rgb(4 8 26);
+  box-shadow: 0 2rem 3rem -1.6rem rgb(4 8 26 / 0.6);
+}
+/* The big voice of the brand: Mona Sans, wide, heavy and tight. */
+.display {
+  margin: 0;
+  color: var(--text);
+  font-weight: 740;
+  letter-spacing: -0.032em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.display-xl {
+  font-size: var(--fs-hero);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+}
+.display-lg {
+  font-size: var(--fs-display);
+}
+/* A page of text of the brand (security, legal, release notes): one sheet, so that long text never depends on what is behind it. */
+main.brand-doc.pane {
+  width: calc(100% - 1.5rem);
+  margin-block: var(--sp-3) var(--sp-6);
+  padding: clamp(1.25rem, 4vw, 3.25rem);
+}
+main.brand-doc h1 {
+  margin-bottom: var(--sp-4);
+  font-size: var(--fs-display);
+  font-weight: 740;
+  letter-spacing: -0.032em;
+  line-height: 1.04;
+}
+.brand-doc h1 > * {
+  letter-spacing: normal;
+}
+main.brand-doc h2 {
+  font-size: var(--fs-xl);
+  font-weight: 680;
+  letter-spacing: -0.015em;
+}
+/* The brand kit (BrandPage.vue). */
+main.kit.brand-doc.pane {
+  max-width: 62rem;
+  margin-inline: auto;
+}
+.kit-top,
+.kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.kit-actions {
+  justify-content: flex-start;
+}
+.kit-top a {
+  color: inherit;
+  min-height: 2.75rem;
+}
+main.kit.brand-doc h2 {
+  margin-top: var(--sp-6);
+}
+.kit p {
+  margin-block: var(--sp-2);
+}
+.kit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: var(--sp-4);
+  padding: 0;
+  list-style: none;
+}
+.kit-card {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  justify-items: start;
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.kit-sheet {
+  width: 100%;
+}
+.kit-mono {
+  font-family: var(--f-mono);
+}
+.kit-night {
+  padding: var(--sp-6);
+  border-radius: var(--r-card);
+}
+.kit-no {
+  color: var(--muted);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .pane,
+  .pane-float {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+}

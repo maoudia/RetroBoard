@@ -51,6 +51,7 @@ const stubs = {
   },
   LegalPage: { props: ['doc', 'sections'], template: '<i class="legal" :data-doc="doc" />' },
   FormatPage: { props: ['id', 'lang'], template: '<i class="format" :data-id="id" :data-lang="lang" />' },
+  BrandPage: { props: ['lang'], template: '<i class="kit" :data-lang="lang" />' },
   SecurityPage: { props: ['lang'], template: '<i class="security" :data-lang="lang" />' },
   LegalLinks: true,
   BetaTag: true,
@@ -308,4 +309,11 @@ describe('the catalogue of the design system', () => {
     expect(w.text()).toContain('edit')
     expect(document.body.textContent).toContain('A short explanation')
   })
+})
+
+it.each([
+  ['brand', 'fr'],
+  ['en/brand', 'en'],
+])('%s is the brand kit', async (path, lang) => {
+  expect((await show(path)).find('.kit').attributes('data-lang')).toBe(lang)
 })

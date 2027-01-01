@@ -50,7 +50,8 @@ const sectionTitle = (title: string) => {
 </script>
 
 <template>
-  <main id="main" class="notes" data-testid="whats-new">
+  <main id="main" class="notes brand-doc pane" data-testid="whats-new">
+    <BrandSky />
     <nav class="top" :aria-label="tr('whatsnew.nav')">
       <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ tr('formats.page.home') }}</NuxtLink>
       <a

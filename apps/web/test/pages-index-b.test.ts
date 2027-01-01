@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 enableAutoUnmount(afterEach)
 
-vi.mock('@fontsource-variable/inter/index.css', () => ({}))
+vi.mock('@fontsource-variable/mona-sans/index.css', () => ({}))
 
 const globals: Record<string, unknown> = {
   computed,

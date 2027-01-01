@@ -104,6 +104,9 @@ const dynamicIcons = [
   'message-circle',
   'link-2-off',
   'log-in',
+  'download',
+  'copy',
+  'external-link',
 ].map((n) => `lucide:${n}`)
 
 export default defineNuxtConfig({
@@ -121,6 +124,8 @@ export default defineNuxtConfig({
     '/en/whats-new': { ssr: true },
     '/security': { ssr: true },
     '/en/security': { ssr: true },
+    '/brand': { ssr: true },
+    '/en/brand': { ssr: true },
     '/scrum-poker': { ssr: true },
     '/en/scrum-poker': { ssr: true },
   },
@@ -130,6 +135,7 @@ export default defineNuxtConfig({
     '@retroboard/ui/tokens.css',
     '@retroboard/ui/controls.css',
     '~/assets/css/base.css',
+    '@retroboard/ui/material.css',
     '~/assets/css/motion.css',
     '~/assets/css/celebration.css',
     '~/assets/css/textures.css',

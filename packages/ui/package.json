@@ -8,7 +8,8 @@
   "exports": {
     "./*.vue": "./src/*.vue",
     "./tokens.css": "./src/tokens.css",
-    "./controls.css": "./src/controls.css"
+    "./controls.css": "./src/controls.css",
+    "./material.css": "./src/material.css"
   },
   "dependencies": {
     "reka-ui": "^2.12.0"

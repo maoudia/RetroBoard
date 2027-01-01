@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from '@retroboard/ui/Button.vue'
+import Segmented from '@retroboard/ui/Segmented.vue'
 const { t } = useT()
 /**
  * The hero of the landing (change landing-redesign): the real board drawn from the product's own tokens (sticky notes,
@@ -31,62 +31,55 @@ const rows = cols.map((c) => ({
 }))
 
 const peek = ref(false)
-function set(next: boolean) {
-  peek.value = next
-}
 </script>
 
 <template>
   <figure class="mock" :data-peek="peek" data-testid="hero-board">
-    <div class="win" aria-hidden="true">
-      <div class="bar">
-        <strong class="title">
-          <span class="plain">{{ t('landing.mock.sprint') }}</span>
-          <span class="secret mono">{{ cipher(t('landing.mock.sprint'), 7) }}</span>
-        </strong>
-        <span class="timer"><i class="ring" />04:12</span>
-        <span class="who"><b>A</b><b>B</b><b>C</b></span>
+    <div class="tile">
+      <div class="win" aria-hidden="true">
+        <div class="bar">
+          <strong class="title">
+            <span class="plain">{{ t('landing.mock.sprint') }}</span>
+            <span class="secret mono">{{ cipher(t('landing.mock.sprint'), 7) }}</span>
+          </strong>
+          <span class="timer"><i class="ring" />04:12</span>
+          <span class="who"><b>A</b><b>B</b><b>C</b></span>
+        </div>
+        <div class="board">
+          <section v-for="c in rows" :key="c.title" class="col" :class="`t${c.tone}`">
+            <span class="h">{{ c.title }}</span>
+            <article v-for="(it, i) in c.items" :key="it.key" class="note" :data-n="it.n">
+              <span class="txt">
+                <span class="plain">{{ t(it.key) }}</span>
+                <span class="secret mono">{{ it.secret(t(it.key)) }}</span>
+              </span>
+              <span v-if="i === 0" class="vote"><Icon name="lucide:thumbs-up" />1</span>
+            </article>
+          </section>
+        </div>
+        <template v-if="cursorsEnabled()">
+          <span v-for="c in ['a', 'b']" :key="c" class="cursor" :class="c"
+            ><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1l11 6-5 1.5L6 14z" /></svg
+            ><em>{{ c === 'a' ? 'Alice' : 'Bob' }}</em></span
+          >
+        </template>
       </div>
-      <div class="board">
-        <section v-for="c in rows" :key="c.title" class="col" :class="`t${c.tone}`">
-          <span class="h">{{ c.title }}</span>
-          <article v-for="(it, i) in c.items" :key="it.key" class="note" :data-n="it.n">
-            <span class="txt">
-              <span class="plain">{{ t(it.key) }}</span>
-              <span class="secret mono">{{ it.secret(t(it.key)) }}</span>
-            </span>
-            <span v-if="i === 0" class="vote"><Icon name="lucide:thumbs-up" />1</span>
-          </article>
-        </section>
-      </div>
-      <template v-if="cursorsEnabled()">
-        <span v-for="c in ['a', 'b']" :key="c" class="cursor" :class="c"
-          ><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1l11 6-5 1.5L6 14z" /></svg
-          ><em>{{ c === 'a' ? 'Alice' : 'Bob' }}</em></span
-        >
-      </template>
     </div>
     <figcaption class="cap">
-      <span class="view" role="group" :aria-label="t('landing.peek.label')">
-        <Button
-          size="touch"
-          :variant="peek ? 'secondary' : 'primary'"
-          :aria-pressed="!peek"
-          data-testid="peek-team"
-          @click="set(false)"
-        >
-          <Icon name="lucide:users" /> {{ t('landing.peek.team') }}
-        </Button>
-        <Button
-          size="touch"
-          :variant="peek ? 'primary' : 'secondary'"
-          :aria-pressed="peek"
-          data-testid="peek-server"
-          @click="set(true)"
-        >
-          <Icon name="lucide:server" /> {{ t('landing.peek.server') }}
-        </Button>
-      </span>
+      <Segmented
+        class="view"
+        :label="t('landing.peek.label')"
+        :model-value="peek ? 'server' : 'team'"
+        :options="[
+          { value: 'team', label: t('landing.peek.team'), testid: 'peek-team' },
+          { value: 'server', label: t('landing.peek.server'), testid: 'peek-server' },
+        ]"
+        @update:model-value="peek = $event === 'server'"
+      >
+        <template #default="{ option }">
+          <Icon :name="option.value === 'team' ? 'lucide:users' : 'lucide:server'" /> {{ option.label }}
+        </template>
+      </Segmented>
       <span class="hint">{{ t('landing.peek.hint') }}</span>
     </figcaption>
   </figure>
@@ -99,12 +92,22 @@ function set(next: boolean) {
   margin: 0;
   min-width: 0;
 }
+/* The tile of the brand: orange for the people, a blue plate for the board, and the board stands out of it. */
+.tile {
+  margin-top: var(--sp-5);
+  padding: 0 clamp(0.75rem, 3vw, 2rem) clamp(0.75rem, 3vw, 2rem);
+  border-radius: var(--r-pane, 1.5rem);
+  background:
+    linear-gradient(104deg, transparent 57%, oklch(0.66 0.17 256) 57.2%, oklch(0.5 0.21 263)),
+    radial-gradient(70% 120% at 18% 90%, oklch(0.84 0.1 62), transparent 62%), oklch(0.74 0.17 50);
+  box-shadow: 0 1.6rem 2.6rem -1.4rem color-mix(in oklab, var(--person) 60%, var(--shade));
+}
 .win {
   position: relative;
-  border: 1px solid var(--border);
+  top: calc(var(--sp-5) * -1);
   border-radius: var(--r-card);
   background: var(--surface);
-  box-shadow: var(--shadow-2);
+  box-shadow: 0 1.4rem 2.4rem -0.9rem rgb(4 8 26 / 0.5);
   overflow: hidden;
   text-align: left;
   color: var(--text);
@@ -115,7 +118,6 @@ function set(next: boolean) {
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
 }
 .title {
   flex: 1;
@@ -195,6 +197,9 @@ function set(next: boolean) {
   font-size: var(--fs-sm);
   line-height: 1.35;
   box-shadow: var(--shadow-1);
+  transition:
+    background-color var(--dur-base),
+    color var(--dur-base);
 }
 .t2 .note {
   background: var(--note-2);
@@ -235,11 +240,6 @@ function set(next: boolean) {
 [data-peek='true'] .note {
   background: var(--surface2);
   color: var(--muted);
-}
-.note {
-  transition:
-    background-color var(--dur-base),
-    color var(--dur-base);
 }
 .vote {
   position: absolute;
@@ -295,9 +295,8 @@ function set(next: boolean) {
   align-items: center;
   gap: var(--sp-3) var(--sp-4);
 }
-.view {
-  display: inline-flex;
-  gap: var(--sp-2);
+.view :deep(button) {
+  min-block-size: var(--tap, 44px);
 }
 .hint {
   flex: 1 1 16rem;
@@ -334,12 +333,6 @@ function set(next: boolean) {
   }
   .note[data-n='4'] {
     --i: 4;
-  }
-  .note[data-n='5'] {
-    --i: 5;
-  }
-  .note[data-n='6'] {
-    --i: 6;
   }
   .cursor.a {
     animation: drift-a 9s ease-in-out infinite alternate;

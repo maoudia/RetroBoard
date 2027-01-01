@@ -52,16 +52,32 @@ export const RENDERS = {
   'docs/brand/mark-light.png': [512, 512],
   'docs/brand/mark-dark.png': [512, 512],
   'docs/brand/mark-mono.png': [512, 512],
-  'docs/brand/lockup-light.png': [736, 160],
-  'docs/brand/lockup-dark.png': [736, 160],
-  'docs/brand/lockup-mono.png': [736, 160],
+  'docs/brand/lockup-light.png': [696, 160],
+  'docs/brand/lockup-dark.png': [696, 160],
+  'docs/brand/lockup-mono.png': [696, 160],
 }
 /** Guide pictures copied into the press kit (`docs/brand/screenshots/<name>-<variant>.webp`, English). */
 export const SCREENSHOTS = ['create-form', 'invite-share', 'actions-drawer']
 export const VARIANTS = ['light', 'dark']
 
+/** The files of docs/brand/ the brand kit page (/brand) offers, copied under apps/web/public/brand/. */
+export const PUBLISHED = [
+  'mark.svg',
+  'mark-mono.svg',
+  'lockup.svg',
+  'lockup-mono.svg',
+  'favicon.svg',
+  'mark-light.png',
+  'mark-mono.png',
+  'lockup-light.png',
+  'lockup-mono.png',
+  'social-banner.png',
+]
+
 /** Written by the script too, but not PNGs of a fixed size. */
 export const OTHER_OUTPUTS = [
+  ...PUBLISHED.map((f) => `apps/web/public/brand/${f}`),
+  'apps/web/public/brand/icon-512.png',
   'apps/web/public/favicon.svg',
   'apps/web/public/favicon.ico',
   'apps/web/public/manifest.webmanifest',

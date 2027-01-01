@@ -246,7 +246,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
     <AmbientLayer />
     <header class="top">
       <NuxtLink to="/" class="back"
-        ><Icon name="lucide:arrow-left" /><BrandMark :size="20" /> {{ t('brand.name') }}</NuxtLink
+        ><Icon name="lucide:arrow-left" /><BrandMark :size="28" tile /> {{ t('brand.name') }}</NuxtLink
       >
       <ProfileButton />
     </header>
