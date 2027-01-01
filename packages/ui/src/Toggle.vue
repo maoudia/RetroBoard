@@ -112,9 +112,10 @@ function flip(v: boolean) {
   inline-size: var(--switch-w);
   block-size: var(--switch-h);
   padding: 0;
-  border: 1px solid var(--ctl-border);
+  border: 1px solid transparent;
   border-radius: var(--r-pill);
-  background: var(--border);
+  background: var(--control, var(--muted));
+  box-shadow: var(--hollow-in, none);
   cursor: inherit;
   transition:
     background-color var(--dur-fast),
@@ -134,7 +135,8 @@ function flip(v: boolean) {
   block-size: calc(var(--switch-h) - 8px);
   margin-inline-start: 3px;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   transition: transform var(--dur-fast);
 }
 .ui-sw[data-state='checked'] .ui-sw-thumb {

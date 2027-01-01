@@ -53,7 +53,7 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
 <template>
   <div
     ref="el"
-    class="timer glass float"
+    class="timer hollow"
     role="group"
     :aria-label="t('timer.label')"
     :class="{ low, running }"
@@ -115,7 +115,6 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
   align-items: center;
   gap: 0.35rem;
   padding: 0.2rem 0.35rem 0.2rem 0.9rem;
-  border: 1px solid var(--border);
   border-radius: var(--r-pill);
   overflow: hidden;
 }

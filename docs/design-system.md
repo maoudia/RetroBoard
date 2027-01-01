@@ -25,9 +25,23 @@ One page of rules so every screen feels like the same product. Themes change the
 | Layers | `--z-raised 1, --z-lifted 2, --z-float 3` (inside a component), `--z-panel 20, --z-bar 30, --z-cursor 40, --z-live 45, --z-sheet 50, --z-popover 60, --z-popup 70, --z-toast 80, --z-skip 100, --z-drag 200` | A `z-index` is a token or `calc(var(--z-x) +- n)`, never a number; a menu stays under a popup and a toast over both. |
 | Touch | `--tap 44px, --tap-min 24px`, `--ibtn`, `--ibtn-sm` | A control keeps its look and answers to a `--tap` square on a coarse pointer (WCAG 2.5.5); `min-height: var(--tap)` for a control that is itself that tall. |
 | Elevation | `--shadow-1` (resting), `--shadow-2` (floating: menus, popups) | Two levels only. |
+| Material | `--plate`, `--rim`, `--hollow`, `--hollow-in`, `--chip-bg`, `--chip-shadow`, `--lit`, `--shade` | See 3a. Derived from the colours of the theme, in light and dark: a theme never sets them. |
 | Weight and ring | `--fw-semi 600, --fw-bold 700`, `--ring` (the 3 px accent halo of a focused or open control) | The two weights of the UI; no literal 600 or 700, no literal pill radius (`--r-pill`), no literal transition time (`--dur-*`): `design-tokens.test.ts` counts them. |
 
 Type roles: body `--fs-md`; secondary text and hints `--fs-sm` in `--muted`; badges and counters `--fs-xs`; dialog titles `--fs-lg` or `--fs-xl`; page titles `--fs-2xl`. Line length under 70 characters in running text.
+
+## 3a. Material of the controls (change component-material)
+
+Every control is made of four things, the same as on maoudia.com, and nothing else draws a surface:
+
+- **Plate** (`--plate` with `--rim` and a shadow): a surface that holds content. Columns, cards, menus, dialogs and the floating bars. Lit at its top edge, its shadow tinted by the theme (`--shade`), never grey.
+- **Hollow** (`--hollow` with `--hollow-in`): a place to choose or to type in. Segmented controls, step lists, the list of a hub.
+- **Chip** (`--chip-bg` with `--chip-shadow`): the chosen one, raised in its hollow. Also an icon button that is on. Never an underline, never a tint, never the accent as a fill.
+- **Key** (`.btn-primary`): the one action of the view, the only surface filled with the accent.
+
+Shared classes: `.plate` (and `.card`), `.glass.bar`, `.hollow` (its chosen `button` becomes the chip), `Segmented` for two to four words. They live in `packages/ui/src/controls.css`.
+
+Bars float: they are plates with a margin, not strips with a border, and no full-width band sits behind an action.
 
 ## 3. Components and states
 

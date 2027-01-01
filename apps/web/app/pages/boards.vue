@@ -825,7 +825,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <nav
         v-if="board.ready && visibleCols.length > 1"
         ref="tabsEl"
-        class="col-tabs"
+        class="col-tabs glass"
         :aria-label="t('board.dots')"
         data-reserve-bottom="tabs"
         data-testid="col-tabs"
@@ -1053,15 +1053,15 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--border);
-    background: var(--surface);
+    padding: 0 var(--sp-1) env(safe-area-inset-bottom);
+    box-shadow: var(--rim), var(--shadow-2);
   }
   .col-tabs::-webkit-scrollbar {
     display: none;
   }
   .tab {
     position: relative;
+    isolation: isolate;
     flex: 1 0 4rem;
     min-width: 0;
     min-height: 56px;
@@ -1078,20 +1078,20 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
     font-weight: var(--fw-semi);
     cursor: pointer;
   }
+  /* The open column is the raised chip of the bar. */
   .tab::before {
     content: '';
     position: absolute;
-    inset: 0 var(--sp-3) auto;
-    height: 3px;
-    border-radius: 0 0 var(--r-pill) var(--r-pill);
-    background: transparent;
-    transition: background 0.2s;
+    inset: 4px 2px;
+    z-index: calc(var(--z-raised) * -1);
+    border-radius: var(--r-card);
   }
   .tab.on {
     color: var(--accent);
   }
   .tab.on::before {
-    background: var(--accent);
+    background: var(--chip-bg);
+    box-shadow: var(--chip-shadow);
   }
   .tab-ico {
     font-size: var(--fs-xl);
@@ -1130,7 +1130,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
     color: var(--accent-ink);
     font: inherit;
     font-weight: var(--fw-bold);
-    box-shadow: var(--shadow-2);
+    box-shadow: var(--key-rim), var(--shadow-2);
     cursor: pointer;
   }
   .page > .compose-fab.above-tabs {

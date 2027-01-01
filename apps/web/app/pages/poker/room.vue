@@ -813,7 +813,7 @@ h1 {
 .region {
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sp-2) max(var(--sp-3), calc((100% - 44rem) / 2));
+  padding: calc(var(--sp-1) / 2) max(var(--sp-3), calc((100% - 44rem) / 2)) var(--sp-2);
   display: grid;
   gap: var(--sp-2);
   align-content: start;

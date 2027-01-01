@@ -77,7 +77,7 @@ onMounted(() => {
   if (!el.value || typeof ResizeObserver === 'undefined') return
   const root = document.documentElement
   observer = new ResizeObserver(() => {
-    root.style.setProperty('--toolbar-actual', `${Math.ceil(el.value?.getBoundingClientRect().height ?? 0)}px`)
+    root.style.setProperty('--toolbar-actual', `${Math.ceil(el.value?.getBoundingClientRect().bottom ?? 0)}px`)
     fitSoon()
   })
   observer.observe(el.value)
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header ref="toolbarEl" class="toolbar glass" data-avoid-chat :data-folded="ui.chromeHidden ? '' : undefined">
+  <header ref="toolbarEl" class="toolbar glass bar" data-avoid-chat :data-folded="ui.chromeHidden ? '' : undefined">
     <div class="brand">
       <BrandLogo />
       <button
@@ -277,8 +277,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 1rem;
   min-height: var(--toolbar-h);
-  padding: 0.35rem 1rem;
-  border-bottom: 1px solid var(--border);
 }
 .brand {
   display: flex;
@@ -380,7 +378,6 @@ onBeforeUnmount(() => {
     min-width: var(--tap);
   }
   .toolbar {
-    padding-inline: 1rem;
     row-gap: 0.15rem;
   }
 }

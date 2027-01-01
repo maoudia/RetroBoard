@@ -68,10 +68,10 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
   font-weight: var(--fw-semi);
   line-height: 1.35;
   color: var(--text, inherit);
-  background: color-mix(in oklab, var(--surface2) 94%, transparent);
-  border: 1px solid color-mix(in oklab, var(--tone) 40%, var(--border));
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(10px);
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tone) 26%, transparent);
+  box-shadow: var(--rim), var(--shadow-2);
+  backdrop-filter: blur(18px) saturate(1.6);
 }
 .toast[data-tone='ok'] {
   --tone: var(--success);

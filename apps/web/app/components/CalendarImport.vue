@@ -161,8 +161,6 @@ function apply() {
 
 <style scoped>
 .cal {
-  display: grid;
-  gap: var(--sp-2);
   min-width: 0;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
@@ -172,7 +170,7 @@ function apply() {
 .cal > :not(summary) {
   margin: var(--sp-2) 0 0;
 }
-summary {
+.cal > summary.lbl {
   cursor: pointer;
   display: flex;
   align-items: center;

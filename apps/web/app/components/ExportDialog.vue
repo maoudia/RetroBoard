@@ -272,7 +272,7 @@ async function postSlack() {
   <BaseDialog v-model:open="open" :title="t('exportHub.title')" width="900px">
     <ModeSwitch />
     <div class="hub">
-      <nav class="dests" :aria-label="t('exportHub.destinations')">
+      <nav class="dests hollow" :aria-label="t('exportHub.destinations')">
         <button
           v-for="d in dests"
           :key="d.id"
@@ -321,7 +321,7 @@ async function postSlack() {
               aria-describedby="export-pass-hint"
               data-testid="export-passphrase"
             />
-            <Button data-testid="export-passphrase-generate" @click="generate">
+            <Button class="btn-start" data-testid="export-passphrase-generate" @click="generate">
               <Icon name="lucide:key-round" /> {{ t('exportHub.passphrase.generate') }}
             </Button>
             <p id="export-pass-hint" class="muted small">
@@ -548,8 +548,9 @@ async function postSlack() {
 }
 .dests {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.2rem;
   align-content: start;
+  align-self: start;
 }
 .dest {
   display: flex;
@@ -557,9 +558,7 @@ async function postSlack() {
   align-items: flex-start;
   padding: 0.55rem 0.65rem;
   text-align: left;
-  border: 1px solid var(--border);
   border-radius: var(--r-control);
-  background: var(--surface);
   color: inherit;
   cursor: pointer;
   font: inherit;
@@ -570,15 +569,15 @@ async function postSlack() {
 .dest small {
   font-size: var(--fs-xs);
 }
-.dest[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.dest[aria-pressed='true'] small {
+  color: var(--text);
 }
 .pane {
   display: grid;
   gap: 0.7rem;
   align-content: start;
   min-width: 0;
+  padding-inline-end: 2px; /* room for the rims at the edge of the scroll box */
 }
 .only {
   display: inline-flex;

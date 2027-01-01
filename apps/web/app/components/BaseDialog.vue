@@ -79,13 +79,15 @@ function onBackdrop(e: MouseEvent) {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.1rem 1.25rem 0.6rem;
+  padding: 1.5rem clamp(1.1rem, 5vw, 1.75rem) 0.6rem;
 }
 .dlg-head h2 {
   font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.025em;
 }
 .dlg-body {
-  padding: 0.5rem 1.25rem 1.1rem;
+  padding: 0.5rem clamp(1.1rem, 5vw, 1.75rem) 1.5rem;
   overflow: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -95,8 +97,6 @@ function onBackdrop(e: MouseEvent) {
   display: flex;
   justify-content: flex-end;
   gap: 0.6rem;
-  padding: 0.9rem 1.25rem;
-  border-top: 1px solid var(--border);
-  background: color-mix(in oklab, var(--bg) 40%, var(--surface));
+  padding: 0.9rem clamp(1.1rem, 5vw, 1.75rem) 1.25rem;
 }
 </style>

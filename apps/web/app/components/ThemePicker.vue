@@ -89,9 +89,9 @@ h4 small {
   padding: 0.5rem 0.5rem 0.75rem;
   text-align: left;
   cursor: pointer;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid color-mix(in oklab, var(--border) 60%, transparent);
   border-radius: var(--r-card);
-  background: var(--surface2);
+  background: linear-gradient(180deg, var(--surface), color-mix(in oklab, var(--surface) 50%, var(--surface2)));
   color: var(--text);
   transition:
     transform 0.2s var(--ease),

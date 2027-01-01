@@ -264,7 +264,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
         <h2>{{ t('new.resume.title') }}</h2>
         <RecentBoards :limit="3" testid="new-resume-list" />
       </section>
-      <nav v-if="advanced" class="steps" :aria-label="t('new.step.nav')" data-testid="new-steps">
+      <nav v-if="advanced" class="steps hollow" :aria-label="t('new.step.nav')" data-testid="new-steps">
         <button
           v-for="(id, i) in STEPS"
           :key="id"
@@ -403,7 +403,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
         <CarryOverPicker v-model="carry" :team-id="teamChoice" :project="projectName" />
       </section>
       <!-- One bar, always in view: Back, then Next or (last step) Create. It submits the form by id (change create-actions-visible). -->
-      <div v-if="advanced" class="stepnav" data-testid="step-nav">
+      <div v-if="advanced" class="stepnav glass float bar" data-testid="step-nav">
         <Button :disabled="stepIndex === 0" data-testid="step-back" @click="go(-1)">
           <Icon name="lucide:arrow-left" /> {{ t('new.step.back') }}
         </Button>
@@ -499,10 +499,12 @@ h1 {
   flex: 1 1 14rem;
   font-weight: var(--fw-semi);
 }
+/* The steps of the form are one segmented choice: a hollow, the open step raised in it. */
 .steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  align-self: start;
+  gap: 2px;
 }
 .step {
   display: inline-flex;
@@ -510,17 +512,11 @@ h1 {
   gap: 0.4rem;
   min-height: 2.5rem;
   padding: 0.3rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--r-pill);
   color: var(--text);
   font-size: var(--fs-sm);
   font-weight: var(--fw-semi);
   cursor: pointer;
-}
-.step.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
 }
 /* Phones: six round numbers on one line, only the current step keeps its name. */
 @media (max-width: 600px) {
@@ -545,10 +541,13 @@ h1 {
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--hollow);
   font-size: var(--fs-xs);
   font-weight: 800;
+}
+.step.on .n {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .quick {
   display: flex;
@@ -558,15 +557,12 @@ h1 {
 }
 .stepnav {
   position: sticky;
-  bottom: 0;
+  bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
   z-index: 5;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin-inline: calc(-1 * var(--sp-4));
-  padding: var(--sp-3) var(--sp-4) max(var(--sp-3), env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border);
-  background: var(--bg);
+  margin: 0;
 }
 .stepnav .btn {
   min-height: 3rem;
