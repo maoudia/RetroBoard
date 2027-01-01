@@ -11,8 +11,6 @@ docker run --rm -p 8787:8787 ghcr.io/maoudia/retroboard:latest
 
 The image runs the **Node adapter** (`node dist/node.mjs`, [ADR-0036](adr/0036-cloudflare-is-one-deploy-target-relay-core-runtime-neutral.md)): the same relay core and the same HTTP rules (security headers, CSP, asset layer behaviour, maintenance and busy pages) as the hosted service, on plain Node with one dependency (`ws`). It holds the static site, the bundle and `ws` and nothing else: no Wrangler, no workerd (about 290 MB, tens of MB of memory, measurements in [capacity.md](capacity.md)). The adapter bounds what one client can cost it: a payload limit equal to the frame limit, a ping and idle timeout, a send-buffer guard, a per-address connection cap and connect rate, and a graceful stop (`SIGTERM` closes every socket with 1001).
 
-The previous image, which ran the Worker under the local workerd runtime started by Wrangler, stays one more release as the `:workerd` tag (`ghcr.io/maoudia/retroboard:workerd`, or `docker build --target workerd .`) for an operator who needs to roll back. The two images take the same port and the same proxy configuration, but the `:workerd` image is configured through `deploy/selfhost/wrangler.jsonc`, not the environment variables below.
-
 ### One instance per room
 
 The Node adapter keeps every room in the memory of its process. **One instance serves all the sockets of a room**; a second instance behind a round-robin balancer would split a board in two. One instance carries the 30 participants of a board with room to spare. If you run several instances (more boards than one process takes, or a rolling restart), route by the `room` query parameter of `/ws2` (recipes below). A restart drops the rooms; participants reconnect and re-seed each other, nothing is lost since the boards are in the browsers.
@@ -189,5 +187,4 @@ gh attestation verify "retroboard-$v-static.tar.gz" --repo maoudia/RetroBoard   
 
 ```bash
 docker build -t retroboard --build-arg VERSION=dev .
-docker build --target workerd -t retroboard:workerd .   # the previous workerd image
 ```

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { axe, createBoard, join, noteByText, publishNote } from './helpers'
+import { SCREENS } from './screens'
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -123,10 +124,7 @@ for (const scheme of ['light', 'dark'] as const) {
       name: 'Alice',
       title: 'A rather long retrospective title that must not push the actions off the screen',
     })
-    for (const size of [
-      { width: 360, height: 740 },
-      { width: 2560, height: 1440 },
-    ]) {
+    for (const size of [SCREENS.phone, SCREENS.tv]) {
       await page.setViewportSize(size)
       await page.goto('/boards')
       const row = page.locator('[data-testid^="library-row-"]').first()

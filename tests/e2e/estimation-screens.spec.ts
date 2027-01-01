@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { axe, createBoard, join } from './helpers'
+import { SCREENS } from './screens'
 
 /**
  * The phase view on every screen (change board-estimation-phase, tasks 4.1 and 4.2): the page never scrolls, the hand and the dock stay inside the
@@ -7,10 +8,10 @@ import { axe, createBoard, join } from './helpers'
  */
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const SIZES = [
-  { name: 'phone-360', width: 360, height: 640 },
-  { name: 'tablet-768', width: 768, height: 1024 },
-  { name: 'laptop-1280', width: 1280, height: 800 },
-  { name: 'tv-2560', width: 2560, height: 1440 },
+  { name: 'phone', ...SCREENS.phone },
+  { name: 'tablet', ...SCREENS.tablet },
+  { name: 'laptop', ...SCREENS.laptop },
+  { name: 'tv', ...SCREENS.tv },
 ]
 
 /** The document does not scroll; whatever is long scrolls inside the view. */

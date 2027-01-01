@@ -1,8 +1,7 @@
 name: Quality reports
 
-# The slow tail of every commit on main, after the Quality run (quality.yml) finished: the rest of the e2e suite on
-# Chromium, mutation testing with its regression ratchet, and the Allure report (unit and e2e results of the Quality run,
-# plus these) on GitHub Pages, coverage and mutation beside it. Release and Deploy gate on Quality, not on this run:
+# The slow tail of every commit on main, after the Quality run (quality.yml) finished: mutation testing with its regression
+# ratchet, and the Allure report (unit and e2e results of the Quality run, plus these) on GitHub Pages, coverage and mutation beside it. Release and Deploy gate on Quality, not on this run:
 # it used to add 20 to 40 minutes to every release. A failure here shows on main and in the report, it does not stop a release.
 on:
   # zizmor: the jobs only check out and run the main commit the Quality run was for (branches: main), never code from a
@@ -33,55 +32,6 @@ env:
   PAGES_URL: https://maoudia.github.io/RetroBoard
 
 jobs:
-  # Every e2e spec outside the push gate, on Chromium, so the Allure report holds the whole suite. It does not gate the
-  # run (continue-on-error): the core job above is the gate, a failure here shows in the report and in the nightly run.
-  e2e-rest:
-    if: github.event.workflow_run.conclusion != 'cancelled'
-    name: Playwright rest of the suite (chromium ${{ matrix.shard }})
-    runs-on: ubuntu-latest
-    # Ready-made browsers: no apt packages to download (the Ubuntu mirrors failed for hours and blocked every run).
-    # Keep the tag equal to @playwright/test in pnpm-lock.yaml and bump the digest with it (same image in e2e.yml,
-    # quality.yml and nightly.yml): docker buildx imagetools inspect mcr.microsoft.com/playwright:v<version>-noble
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
-      options: --ipc=host --init
-    timeout-minutes: 30
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ['1/5', '2/5', '3/5', '4/5', '5/5']
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || inputs.sha }}
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm generate
-      - run: pnpm e2e:rest --project=chromium --shard=${{ matrix.shard }}
-        env:
-          ALLURE_RESULTS_DIR: allure-results/e2e-rest-${{ strategy.job-index }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: allure-results-e2e-rest-${{ strategy.job-index }}
-          path: allure-results/e2e-rest-${{ strategy.job-index }}
-          retention-days: 7
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: playwright-rest-${{ strategy.job-index }}
-          path: |
-            playwright-report
-            test-results
-          retention-days: 14
-
   # One full Stryker pass per package, in parallel (the two biggest packages in several shards balanced by file size):
   # the whole run did not fit in 45 minutes on one runner.
   mutation:
@@ -173,7 +123,7 @@ jobs:
 
   pages:
     name: Publish reports to GitHub Pages
-    needs: [e2e-rest, mutation-ratchet]
+    needs: [mutation-ratchet]
     # Publish even when a test job failed: the reports are how humans see why.
     if: always() && github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest

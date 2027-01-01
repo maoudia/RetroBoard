@@ -54,14 +54,8 @@ describe('container image pins (openspec scorecard-hardening)', () => {
   it('installs packages with npm ci from a lockfile, never npm install <package>', () => {
     expect(dockerfile).not.toMatch(/(^|[^p])npm install\b/m)
     expect(dockerfile).not.toMatch(/corepack@latest/)
-    expect(dockerfile.match(/npm ci /g)?.length).toBe(3)
-    expect(dockerfile.match(/npm ci [^\n]*--omit=dev --ignore-scripts/g)?.length).toBe(3)
-  })
-
-  it('keeps Wrangler at the version of the workspace', () => {
-    const wanted = exact(at('package.json', 'devDependencies', 'wrangler'))
-    expect(at('docker/runtime/package.json', 'dependencies', 'wrangler')).toBe(wanted)
-    expect(at('docker/runtime/package-lock.json', 'packages', 'node_modules/wrangler', 'version')).toBe(wanted)
+    expect(dockerfile.match(/npm ci /g)?.length).toBe(2)
+    expect(dockerfile.match(/npm ci [^\n]*--omit=dev --ignore-scripts/g)?.length).toBe(2)
   })
 
   it('keeps ws at the version of the relay', () => {
@@ -71,7 +65,7 @@ describe('container image pins (openspec scorecard-hardening)', () => {
   })
 
   it('pins every locked package by integrity hash', () => {
-    for (const dir of ['runtime', 'relay', 'tools']) {
+    for (const dir of ['relay', 'tools']) {
       const packages = json(`docker/${dir}/package-lock.json`).packages as Record<string, { integrity?: string }>
       const entries = Object.entries(packages).filter(([name]) => name !== '')
       expect(entries.length).toBeGreaterThan(0)
@@ -82,6 +76,6 @@ describe('container image pins (openspec scorecard-hardening)', () => {
   it('has Dependabot watch the base image and each lockfile directory', () => {
     const dependabot = read('.github/dependabot.yml')
     expect(dependabot).toMatch(/package-ecosystem: docker/)
-    for (const dir of ['/docker/runtime', '/docker/relay', '/docker/tools']) expect(dependabot).toContain(dir)
+    for (const dir of ['/docker/relay', '/docker/tools']) expect(dependabot).toContain(dir)
   })
 })

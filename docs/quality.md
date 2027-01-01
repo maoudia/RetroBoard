@@ -1,13 +1,12 @@
 # Quality reports
 
 Every commit on `main` runs `.github/workflows/quality.yml` (unit tests and the core e2e specs: the gate of Release and Deploy, about 6 minutes)
-and then `.github/workflows/quality-reports.yml` (the slow tail: the rest of the e2e suite, mutation, the Allure report; it does not gate a release):
+and then `.github/workflows/quality-reports.yml` (the slow tail: mutation, the Allure report; it does not gate a release):
 
 | Job (workflow) | What | Kept as |
 |---|---|---|
 | Unit tests and coverage (quality) | Vitest with v8 coverage and the coverage ratchets | Pages `coverage/`, `unit/results.json`; artifact `quality-unit` |
-| Playwright core (chromium, 6 shards; quality, e2e) | The push gate: the specs of `tests/e2e/core.json` against the Node adapter (`E2E_TARGET=node`), then a short run against `wrangler dev` (the `workerd` list of `core.json`: encryption, sync, reconnection, one create-and-join) in the job "Playwright wrangler (short)". On a pull request the required checks "Playwright (chromium 1/2)" and "2/2" are gate jobs that need the six shards (`scripts/ci/scope.mjs`) and pass without them for a documentation-only change (docs/**, openspec/**, root *.md that no build or spec reads) | The Allure report; artifact `playwright-<project>-<n>` (HTML report, JSON, traces) |
-| Playwright rest of the suite (chromium, 5 shards; reports) | Every spec outside the gate (`pnpm e2e:rest`), so Allure holds the whole suite once. Does not gate the run (`continue-on-error`); the nightly run repeats it on every browser | The Allure report; artifact `playwright-rest-<n>` |
+| Playwright core (chromium, 4 shards; `e2e.yml`, which `quality.yml` calls on main) | The push gate: the specs of `tests/e2e/core.json` against the Node adapter (`E2E_TARGET=node`), then a short run against `wrangler dev` (the `workerd` list of `core.json`: encryption, sync, reconnection, one create-and-join) in the job "Playwright wrangler (short)". On a pull request the required checks "Playwright (chromium 1/2)" and "2/2" are gate jobs that need the four shards (`scripts/ci/scope.mjs`) and pass without them for a documentation-only change (docs/**, openspec/**, root *.md that no build or spec reads) and for a release branch that only moves the version and the changelog | The Allure report; artifact `playwright-<project>-<n>` (HTML report, JSON, traces) |
 | Mutation testing (reports) | Stryker on the pure packages, one full pass per package in parallel (6 shards), merged and compared with the floors by the ratchet job | Pages `mutation/` (one report per package); artifacts `mutation-shard-<package>`, `quality-mutation` |
 | Allure report (unit + every e2e shard + mutation) | `allure-vitest` and `allure-playwright` write raw results when `ALLURE_RESULTS_DIR` is set; `allure generate` aggregates them with a history file kept on Pages; `scripts/quality/mutation-allure.mjs` turns the Stryker report into results (one per package, one failed result per undetected mutant) | Pages `allure/` (report and `history.jsonl`); artifacts `allure-results-*` |
 | Image scan, signature, SBOM | On release: Trivy scan before the push, cosign signature, build provenance attestation, SBOM on the GitHub Release (`release.yml`) | Code scanning; release assets |
@@ -54,14 +53,14 @@ E2E_TARGET=node pnpm e2e:core                           # the push gate against 
 generated site with its per-address caps off (every test comes from 127.0.0.1) and the specs run unchanged. The contract script takes any base URL;
 `apps/relay/test/node.test.ts` also runs it against an in-process adapter, and fails when the limits the script mirrors drift from `LIMITS`.
 
-In CI (`e2e.yml` on pull requests, `quality.yml` on main, `nightly.yml`):
+In CI (`e2e.yml` on pull requests and, called by `quality.yml`, on main; `nightly.yml`):
 
 | Job | Runs |
 |---|---|
 | `Playwright (chromium 1/2)`, `(2/2)` (the required checks) | `pnpm e2e:core` with `E2E_TARGET=node` |
-| `Playwright wrangler (chromium 1/2)`, `(2/2)` | `pnpm e2e:core` against `wrangler dev` (pull requests and main) |
+| `Playwright wrangler (short)` | the `workerd` list of `core.json` against `wrangler dev` (pull requests and main) |
 | `Relay checks (node)`, `Relay checks (workerd)` | `scripts/ci/relay-checks.sh <target>`: starts the target on the generated site, runs the smoke test and the contract |
-| Nightly `Playwright (...)` | the full suite with `E2E_TARGET=workerd`, plus the two `Relay checks` jobs |
+| Nightly `Playwright (...)` | the full suite on Chromium and the layout specs on the other engines and devices, with `E2E_TARGET=workerd` |
 
 The deploy and release gates wait for the whole Quality run, so a regression on either runtime blocks them.
 
@@ -71,7 +70,7 @@ The deploy and release gates wait for the whole Quality run, so a regression on 
 fails on an axe violation on any route or dialog, on a theme whose text falls under 4.5:1, or on a keyboard regression, on Chromium. Cost, measured on
 Chromium against the Node adapter on 2026-11-14: the three specs are 60 tests and took 2.2 minutes on one worker (the worker count of CI), so about
 1.1 minutes more per shard of `Playwright (chromium 1/2)` and `(2/2)`, and the same on `Playwright wrangler`. The core suite is 151 tests and took
-1.8 minutes with the parallel workers of a developer machine. The other browsers and viewports run the same specs nightly.
+1.8 minutes with the parallel workers of a developer machine. The nightly runs them on Chromium with the rest of the suite.
 
 ## Nightly gate
 
@@ -91,7 +90,8 @@ accessibility; a format page and the What's new page need the same, plus an SEO 
 `release.yml` opens the release PR (version and changelog only) once Checks and Quality are green on main (Quality is the unit tests and the core e2e specs, the slow tail runs in `quality-reports.yml` and does not hold the release), then merges it
 by itself. The PR is opened with the Actions token, so GitHub holds its own `pull_request` runs at `action_required` until
 someone approves them; the workflow therefore dispatches the required checks on the release branch (Checks, E2E, Security,
-ADR: about 5 minutes together) and deletes the held runs. No click, no second full suite. Mutants, Spec gate and
+ADR: about 6 minutes together; E2E skips its browser jobs when the branch only moves the version and the changelog, because its parent
+passed them on main, `scripts/ci/scope.mjs`) and deletes the held runs. No click, no second full suite. Mutants, Spec gate and
 Dependency review always run and pass with nothing to do outside a pull request: a required check that is skipped is not a
 result the merge box accepts.
 
@@ -117,9 +117,26 @@ copies their results and merges. If the held runs could not be deleted or the st
 fallback is a GitHub App token for release-please (a secret only the owner can add): its pull request starts its own
 `pull_request` runs and none of this is needed.
 
-### Nightly timing (measured 2026-11-12 and 2026-11-13)
+### Test matrix (reduced 2027-01-01, owner decision)
 
-The nightly was 29 jobs of 9 to 19 minutes each (about 400 job-minutes in total) until 2026-12-23, when the width projects became device classes: it is now 17 jobs (the nightly matrix lists them) on a plan that runs 20 jobs at a time, so
+One list of screens, one job per device or engine:
+
+| Project | Screen | Runs |
+|---|---|---|
+| `chromium` | desktop, 1280 x 720 | every spec, 3 shards nightly; the core specs on every pull request and on main, 4 shards |
+| `phone` | Pixel 7, 412 x 839 | the layout specs (`tests/e2e/layout.json`), nightly |
+| `tablet` | 768 x 1024 | the layout specs, nightly |
+| `tv` | 2560 x 1440 | the layout specs, nightly |
+| `firefox`, `webkit` | desktop | the layout specs, nightly; WebKit reports and does not gate |
+
+A spec that checks several sizes by itself loops over `tests/e2e/screens.ts` (phone 360 x 740, tablet 768 x 1024, laptop 1440 x 900,
+TV 2560 x 1440) and stays out of `layout.json`: desktop Chromium already runs it on each of them. The nightly went from 17 Playwright jobs to
+8, and the five jobs that ran the rest of the suite after every merge are gone (the nightly runs those specs). What this gives up: Firefox
+and WebKit no longer run the specs outside the layout list.
+
+### Nightly timing (measured 2026-11-12 and 2026-11-13, before the matrix was reduced)
+
+The nightly was 29 jobs of 9 to 19 minutes each (about 400 job-minutes in total) until 2026-12-23, when the width projects became device classes: it was then 17 jobs on a plan that runs 20 jobs at a time, so
 a run takes the longest of: total work divided by 20 (about 20 minutes), and the slowest job plus the wait of the jobs
 that started in a second wave. Last green nightly (run 43310995127): 30.4 minutes, of which the last 9 jobs waited up to
 13.5 minutes in the queue. What was tried:

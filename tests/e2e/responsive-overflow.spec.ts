@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { axe, createBoard, overflowing, publishNote } from './helpers'
+import { SCREENS } from './screens'
 
 /**
  * Overflow check (change responsive-and-i18n-hardening, task 2.2): at 360, 768 and 1440 px, in French, English and the
  * pseudo-locale (`?lang=pseudo`, about 40% longer), nothing leaves the screen sideways and no control is cut off.
  * A strip that scrolls on purpose (overflow-x auto or scroll) is fine as long as the strip itself fits the screen.
  */
-const WIDTHS = [360, 768, 1440] as const
+const SIZES = [SCREENS.phone, SCREENS.tablet, SCREENS.laptop]
 /** The browser language picks fr or en; the pseudo-locale is the French interface lengthened (`?lang=pseudo`). */
 const LANGS = [
   { id: 'fr', locale: 'fr-FR', query: '' },
@@ -18,9 +19,9 @@ test.describe('overflow at 360, 768 and 1440 px in fr, en and pseudo (change res
   for (const lang of LANGS) {
     test.describe(lang.id, () => {
       test.use({ locale: lang.locale })
-      for (const width of WIDTHS) {
+      for (const { width, height } of SIZES) {
         test(`the board fits ${width} px`, async ({ page }) => {
-          await page.setViewportSize({ width, height: width < 600 ? 740 : 900 })
+          await page.setViewportSize({ width, height })
           await createBoard(page, { template: 'start-stop-continue', name: 'Alice', title: 'Rétrospective du sprint' })
           await publishNote(page, 0, 'Un retour assez long pour que la carte passe à la ligne sur un petit écran')
           // The board lives in this browser (a relay keeps nothing): reload the same page with the language switch.
@@ -69,9 +70,9 @@ test.describe('overflow at 360, 768 and 1440 px in fr, en and pseudo (change res
     ).toEqual([])
   })
 
-  for (const width of WIDTHS) {
+  for (const { width, height } of SIZES) {
     test(`the landing and creation pages fit ${width} px in pseudo`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 })
+      await page.setViewportSize({ width, height })
       for (const path of ['/?lang=pseudo', '/new?lang=pseudo']) {
         await page.goto(path)
         await page.waitForLoadState('networkidle')

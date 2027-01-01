@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Decides what the browser jobs of a pull request do (e2e.yml).
 //   node scripts/ci/scope.mjs detect   writes `docs-only=true|false` to $GITHUB_OUTPUT (the changed files come from the
-//                                      GitHub API for a pull request; any other event, or any failure, means false)
+//                                      GitHub API for a pull request; the release branch counts when it only moves the
+//                                      version and the changelog; any other event, or any failure, means false)
 //   node scripts/ci/scope.mjs gate     exits 1 unless the shards passed, or were skipped on a positive docs-only answer
 import { execFileSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
@@ -16,7 +17,23 @@ export const docsOnly = (files) =>
   files.length > 0 &&
   files.every((f) => typeof f === 'string' && !CONSUMED.has(f) && /^((docs|openspec)\/.+|[^/]+\.md)$/.test(f))
 
-/** The required Playwright check: green when every shard passed, or when they were skipped because only docs changed. */
+const RELEASE_FILES = new Set(['.release-please-manifest.json', 'CHANGELOG.md', 'package.json'])
+const VERSION_LINE = /^[+-] {2}"version": "\d+\.\d+\.\d+",?$/
+
+/** True only when the release branch moves the version and the changelog and nothing else (package.json: the version line alone). */
+export const releaseOnly = (files) =>
+  Array.isArray(files) &&
+  files.length > 0 &&
+  files.every(({ filename, patch }) => {
+    if (!RELEASE_FILES.has(filename)) return false
+    if (filename !== 'package.json') return true
+    const changed = String(patch ?? '')
+      .split('\n')
+      .filter((line) => /^[+-]/.test(line))
+    return changed.length === 2 && changed.every((line) => VERSION_LINE.test(line))
+  })
+
+/** The required Playwright check: green when every shard passed, or when they were skipped because no code changed. */
 export const gate = ({ docsOnly: docs, shards }) => shards === 'success' || (shards === 'skipped' && docs === 'true')
 
 const changedFiles = (env) =>
@@ -26,10 +43,24 @@ const changedFiles = (env) =>
     .split('\n')
     .filter(Boolean)
 
-export function detect(env, list = changedFiles) {
-  if (env.EVENT_NAME !== 'pull_request') return false
+const releaseFiles = (env) =>
+  JSON.parse(
+    execFileSync(
+      'gh',
+      ['api', `repos/${env.REPO}/compare/main...${env.REF_NAME}`, '--jq', '[.files[] | {filename, patch}]'],
+      {
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    ),
+  )
+
+export function detect(env, list = changedFiles, release = releaseFiles) {
   try {
-    return docsOnly(list(env))
+    if (env.EVENT_NAME === 'pull_request') return docsOnly(list(env))
+    if (env.EVENT_NAME === 'workflow_dispatch' && env.REF_NAME?.startsWith('release-please--'))
+      return releaseOnly(release(env))
+    return false
   } catch {
     return false
   }

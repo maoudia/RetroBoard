@@ -51,8 +51,8 @@ on 30 boards saturates the single local process (p50 ~200 ms) and says nothing a
 
 Measured on 2026-11-14 with `pnpm load:relay --clients 30 --boards 1 --seconds 10` (one board of 30 people, the
 scenario above) against the self-host image running each adapter ([ADR-0036](adr/0036-cloudflare-is-one-deploy-target-relay-core-runtime-neutral.md)),
-on an arm64 Podman VM with 2 GB of memory. The `:node` image is the default of the `Dockerfile`; the workerd image is
-`docker build --target workerd .` (published as the `:workerd` tag for one release).
+on an arm64 Podman VM with 2 GB of memory. The `:node` image is the default of the `Dockerfile`; the workerd image was
+the previous one (the `:workerd` tag, no longer built).
 
 | | Node adapter (default image) | workerd (`:workerd` image) |
 |---|---|---|

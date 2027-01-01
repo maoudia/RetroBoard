@@ -1,24 +1,27 @@
 name: E2E
 
-# Pull requests. Commits on main run the same matrix in quality.yml, the reports are published by quality-reports.yml.
+# The browser gate, defined once: on pull requests, and on main when quality.yml calls it.
 on:
   pull_request:
+  workflow_call:
   # By hand, and by release.yml on the release branch: the pull request of the release is opened with the Actions token,
   # which starts no workflow, so the release run dispatches the required checks itself.
   workflow_dispatch:
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  # github.workflow is the caller when quality.yml calls this file, so a run by hand never cancels the gate of main.
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # Documentation-only pull requests (docs/**, openspec/**, root *.md that no build or spec reads) skip the browser work.
+  # Documentation-only pull requests (docs/**, openspec/**, root *.md that no build or spec reads) skip the browser work, and
+  # so does the release branch when it only moves the version and the changelog: its parent passed this gate on main.
   # Any other change, a failed detection and every other event run it all. Decision and tests: scripts/ci/scope.mjs.
   changes:
-    name: Detect a documentation-only change
+    name: Detect a change without code
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -37,17 +40,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
 
-  # The core gate in six parallel shards of one worker each (a second worker was flaky, see playwright.config.ts).
+  # The core gate in four parallel shards of one worker each (a second worker was flaky, see playwright.config.ts).
   shard:
     name: Playwright shard (${{ matrix.project }} ${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     # Ready-made browsers: no apt packages to download (the Ubuntu mirrors failed for hours and blocked every run).
-    # Keep the tag equal to @playwright/test in pnpm-lock.yaml and bump the digest with it (same image in e2e.yml,
-    # quality.yml and nightly.yml): docker buildx imagetools inspect mcr.microsoft.com/playwright:v<version>-noble
+    # Keep the tag equal to @playwright/test in pnpm-lock.yaml and bump the digest with it (same image in e2e.yml
+    # and nightly.yml): docker buildx imagetools inspect mcr.microsoft.com/playwright:v<version>-noble
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --ipc=host --init
@@ -55,9 +59,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PR gate: Chromium only. Firefox, phone, tablet, tv and WebKit run nightly (nightly.yml).
+        # Chromium only. Firefox, WebKit, phone, tablet and tv run nightly (nightly.yml).
         project: [chromium]
-        shard: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6']
+        shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,11 +76,20 @@ jobs:
       # Core specs only (tests/e2e/core.json): the full suite runs nightly on every browser.
       - run: pnpm e2e:core --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         env:
+          ALLURE_RESULTS_DIR: allure-results/e2e-${{ strategy.job-index }}
           # The push gate runs on the Node adapter (change portable-relay-core): Cloudflare is one deploy target, not a requirement.
           E2E_TARGET: node
       - name: Slowest tests
         if: always()
         run: node scripts/quality/slow-tests.mjs
+      # Read by quality-reports.yml for the run of main.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: allure-results-e2e-${{ strategy.job-index }}
+          path: allure-results/e2e-${{ strategy.job-index }}
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
