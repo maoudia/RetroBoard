@@ -184,7 +184,8 @@ describe('parsePastedInvitation: fields', () => {
     const y = new Date().getFullYear()
     const start = ok('Retro\n31 Dec 23:00 - 23:30', undefined as unknown as number).meeting.start
     expect(start).not.toBeNull()
-    expect([y, y + 1]).toContain(new Date(start!).getFullYear())
+    // On 1 January the nearest 31 December is the day before.
+    expect([y - 1, y, y + 1]).toContain(new Date(start!).getFullYear())
   })
 
   it('reads clock ranges in every notation', () => {
