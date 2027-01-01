@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { overflowing } from './helpers'
+import { SCREENS } from './screens'
 
 /**
  * Overflow of the Scrum Poker routes (change poker-design-v2, task 6.2, K12): at one width per device class (360 phone, 768 tablet, 1024 desktop), in French, English and the pseudo-locale
@@ -7,8 +8,7 @@ import { overflowing } from './helpers'
  * button label stays on one line and a hint takes two lines at most, on the start page, the name step and the room in every state. The eight
  * voters are eight tabs of one browser (the seat lives in the tab's session storage).
  */
-// One size per device class (phone, tablet, desktop): 390, 1000 and 1440 sit in the same screen class as one of these.
-const WIDTHS = [360, 768, 1024] as const
+const SIZES = [SCREENS.phone, SCREENS.tablet, SCREENS.laptop]
 const LANGS = [
   { id: 'fr', locale: 'fr-FR', query: '' },
   { id: 'en', locale: 'en-US', query: '' },
@@ -54,12 +54,12 @@ async function crowded(page: Page): Promise<string[]> {
 
 for (const lang of LANGS) {
   test.describe(`poker, ${lang.id}`, () => {
-    for (const width of WIDTHS) {
+    for (const { width, height } of SIZES) {
       test(`the start page, the name step and a room of eight with 24-character names fit ${width} px`, async ({
         browser,
       }) => {
         const ctx = await browser.newContext({
-          viewport: { width, height: width < 600 ? 700 : 900 },
+          viewport: { width, height },
           locale: lang.locale,
           reducedMotion: 'reduce',
         })

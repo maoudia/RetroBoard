@@ -1,13 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
+import { SCREENS } from './screens'
 
 /**
  * The primary action of every creation journey is in view, uncovered and clickable (change create-actions-visible): at a phone and a laptop size the
  * Create or Next button is inside the viewport before any scroll, and the element at its centre is the button itself.
  */
-const SIZES = [
-  { width: 390, height: 844 },
-  { width: 1280, height: 720 },
-]
+const SIZES = [SCREENS.phone, SCREENS.laptop]
 const JOURNEYS = [
   { name: 'retro, simple', path: '/new', mode: 'simple', action: 'setup-submit' },
   { name: 'retro, advanced', path: '/new', mode: 'advanced', action: 'step-next' },

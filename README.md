@@ -158,12 +158,12 @@ pnpm dev          # http://localhost:3000
 pnpm verify        # lint, typecheck, architecture rules, duplication, unused code, ADRs, WIP ceiling, guide check, unit tests, OpenSpec
 pnpm prepush       # the whole local gate before any push: verify, generate, bundle budget, commits, core e2e, mutation of the changed files
 pnpm e2e:core      # the push gate: core specs against `wrangler dev` (the WebRTC ones are skipped on a laptop, CI runs them)
-pnpm e2e           # the full suite, every spec; nightly on every browser (Chromium, Firefox, WebKit, phone, TV)
+pnpm e2e           # the full suite, every spec; nightly, with the layout specs on Firefox, WebKit, phone, tablet and TV
 pnpm mutation:changed   # Stryker on the files you changed; every package is at 100% and any survivor fails the build
 pnpm docs:tour && pnpm docs:guide   # regenerate the user guide from the real app
 ```
 
-Everything is verified on your machine first; CI confirms. Workflows (`.github/workflows/`): `checks.yml` (lint, types, architecture, unit with coverage ratchets, build, spec gate, commit check), `e2e.yml` (pull request gate), `quality.yml` (every commit on main: unit tests and the core e2e specs, the gate of releases and deploys), `quality-reports.yml` (after it: the rest of the e2e suite, mutation in parallel shards, the [Allure report](https://maoudia.github.io/RetroBoard/) on GitHub Pages), `security.yml` (CodeQL, dependency review, OSV), `nightly.yml` (every browser and viewport), `scorecard.yml`, `release.yml` (automatic semantic releases and the signed image), `deploy.yml`, and the agent workflows. `main` is protected: pull requests only, merged by a bot once the required checks pass. See [docs/quality.md](docs/quality.md).
+Everything is verified on your machine first; CI confirms. Workflows (`.github/workflows/`): `checks.yml` (lint, types, architecture, unit with coverage ratchets, build, spec gate, commit check), `e2e.yml` (pull request gate), `quality.yml` (every commit on main: unit tests and the core e2e specs, the gate of releases and deploys), `quality-reports.yml` (after it: mutation in parallel shards, the [Allure report](https://maoudia.github.io/RetroBoard/) on GitHub Pages), `security.yml` (CodeQL, dependency review, OSV), `nightly.yml` (every spec, browser and device), `scorecard.yml`, `release.yml` (automatic semantic releases and the signed image), `deploy.yml`, and the agent workflows. `main` is protected: pull requests only, merged by a bot once the required checks pass. See [docs/quality.md](docs/quality.md).
 
 ## Deploy
 

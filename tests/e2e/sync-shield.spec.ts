@@ -1,5 +1,6 @@
 import { type BrowserContext, type Page, expect, test } from '@playwright/test'
 import { axe, createBoard, publishNote } from './helpers'
+import { SCREENS } from './screens'
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const WEBKIT_NO_OPFS =
@@ -280,10 +281,10 @@ test('a running phase shows no nudge', async ({ page, context }) => {
   await expect(page.getByTestId('sync-nudge')).toHaveCount(0)
 })
 
-for (const width of [360, 768, 1280, 2560]) {
+for (const { width, height } of Object.values(SCREENS)) {
   test(`the shield stays reachable and the toolbar does not overflow at ${width} px`, async ({ page }) => {
     await page.route('**/providers.json', (route) => route.fulfill({ json: {} }))
-    await page.setViewportSize({ width, height: width < 600 ? 740 : 900 })
+    await page.setViewportSize({ width, height })
     await createBoard(page, {
       template: 'start-stop-continue',
       name: 'Alice',

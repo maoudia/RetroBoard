@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import { axe, createBoard, noteByText, publishNote } from './helpers'
+import { SCREENS } from './screens'
 
 // Change fix-group-with-menu-layout: the "Group with..." list of the note menu stays inside its panel (geometry, not looks).
 // The longest idea a new board accepts is 160 characters.
 const LONG = `W${'x'.repeat(149)}`
 const sizes = [
-  { name: 'phone', width: 360, height: 740 },
-  { name: 'tablet', width: 768, height: 1024 },
-  { name: 'tv', width: 2560, height: 1440 },
+  { name: 'phone', ...SCREENS.phone },
+  { name: 'tablet', ...SCREENS.tablet },
+  { name: 'tv', ...SCREENS.tv },
 ]
 
 async function openGroupWith(page: Page, text: string) {

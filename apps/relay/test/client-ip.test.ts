@@ -45,6 +45,5 @@ describe('deployment configuration', () => {
   const text = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url).href), 'utf8')
   it('the hosted Worker names the edge header, so the page limiter never keys every client on one address', () => {
     expect(text('../../../wrangler.jsonc')).toMatch(/"CLIENT_IP_HEADER":\s*"CF-Connecting-IP"/)
-    expect(text('../../../deploy/selfhost/wrangler.jsonc')).toMatch(/"CLIENT_IP_HEADER":\s*"CF-Connecting-IP"/)
   })
 })

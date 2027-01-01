@@ -1,7 +1,7 @@
 name: Quality
 
-# Every commit on main: unit tests with coverage and the core e2e specs (the push gate). The slow tail, the rest of the
-# e2e suite, mutation testing with its regression ratchet and the Allure report on GitHub Pages, runs after this
+# Every commit on main: unit tests with coverage and the core e2e specs (the push gate, e2e.yml). The slow tail,
+# mutation testing with its regression ratchet and the Allure report on GitHub Pages, runs after this
 # workflow in quality-reports.yml, so the Release and Deploy gates (which wait for this run) do not wait for it.
 on:
   push:
@@ -54,115 +54,13 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The browser gate of the pull requests, on the merged commit.
   e2e:
-    name: Playwright (${{ matrix.project }}${{ matrix.shard != '1/1' && format(' {0}', matrix.shard) || '' }})
-    runs-on: ubuntu-latest
-    # Ready-made browsers: no apt packages to download (the Ubuntu mirrors failed for hours and blocked every run).
-    # Keep the tag equal to @playwright/test in pnpm-lock.yaml and bump the digest with it (same image in e2e.yml,
-    # quality.yml and nightly.yml): docker buildx imagetools inspect mcr.microsoft.com/playwright:v<version>-noble
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
-      options: --ipc=host --init
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        # The push gate is Chromium only. Firefox, phone, tv and WebKit run nightly (nightly.yml):
-        # four projects on every push made the loop 27 minutes for differences that rarely appear.
-        project: [chromium]
-        # Six shards of one worker each (a second worker was flaky): the same split as the pull request gate (e2e.yml).
-        shard: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6']
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm generate
-      # Core specs only (tests/e2e/core.json): the full suite runs nightly on every browser.
-      - run: pnpm e2e:core --project=${{ matrix.project }} --shard=${{ matrix.shard }}
-        env:
-          ALLURE_RESULTS_DIR: allure-results/e2e-${{ matrix.project }}-${{ strategy.job-index }}
-          # The push gate runs on the Node adapter (change portable-relay-core); e2e-workerd below covers `wrangler dev`.
-          E2E_TARGET: node
-      - name: Slowest tests
-        if: always()
-        run: node scripts/quality/slow-tests.mjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: allure-results-e2e-${{ matrix.project }}-${{ strategy.job-index }}
-          path: allure-results/e2e-${{ matrix.project }}-${{ strategy.job-index }}
-          retention-days: 7
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: playwright-${{ matrix.project }}${{ matrix.shard != '1/1' && format('-{0}', strategy.job-index) || '' }}
-          path: |
-            playwright-report
-            test-results
-          retention-days: 30
-
-  # The smoke test and the relay contract (scripts/relay-contract.mjs) against each runtime of the relay: the Node adapter and
-  # `wrangler dev` (the Worker and the Durable Object). Change portable-relay-core, task 4.2.
-  relay-checks:
-    name: Relay checks (${{ matrix.target }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [node, workerd]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm generate
-      - run: scripts/ci/relay-checks.sh ${{ matrix.target }}
-
-  # A short run against `wrangler dev`, the runtime of the hosted service (the shards above use the Node adapter): the
-  # encryption, sync and reconnection specs and one create-and-join journey (`workerd` in tests/e2e/core.json).
-  e2e-workerd:
-    name: Playwright wrangler (short)
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
-      options: --ipc=host --init
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm generate
-      - run: pnpm e2e:core --project=chromium
-        env:
-          E2E_TARGET: workerd
-          E2E_SUBSET: workerd
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: playwright-workerd-short
-          path: |
-            playwright-report
-            test-results
-          retention-days: 30
+    name: Browsers
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/e2e.yml # zizmor: ignore[self-repository] the same commit is the point: one gate per change
 
   # A run dispatched by the Actions token (agent-automerge.yml starts it after a bot merge) starts no workflow_run
   # workflow when it ends: Release, Deploy and Quality reports would never follow, and a maintainer had to start the
@@ -170,7 +68,7 @@ jobs:
   # workflow_run as usual, so nothing starts twice.
   follow-up:
     name: Start the release, the deploy and the reports
-    needs: [unit, e2e, relay-checks, e2e-workerd]
+    needs: [unit, e2e]
     if: github.event_name == 'workflow_dispatch' && github.actor_id == '41898282'
     runs-on: ubuntu-latest
     timeout-minutes: 5

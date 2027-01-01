@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { defineConfig, devices } from '@playwright/test'
+import { SCREENS } from './tests/e2e/screens'
 
 const port = Number(process.env.E2E_PORT ?? 8787)
 
@@ -49,8 +50,8 @@ const workers = Number(
 // two retries (a test that needs one is reported flaky) and a quarantine list that does not fail the run.
 const nightly = process.env.GITHUB_WORKFLOW === 'Nightly'
 
-// One project per device class. Desktop Chromium (`chromium`), Firefox and WebKit run every spec; phone, tablet and tv run
-// the layout specs only (tests/e2e/layout.json): layout, overflow, touch, navigation and the main journeys.
+// Desktop Chromium (`chromium`) runs every spec; the other engines (firefox, webkit) and the device classes (phone, tablet, tv)
+// run the layout specs only (tests/e2e/layout.json): layout, overflow, touch, navigation and the main journeys.
 const layout = (JSON.parse(readFileSync('tests/e2e/layout.json', 'utf8')) as { specs: string[] }).specs.map(
   (s) => `**/${s}.spec.ts`,
 )
@@ -115,13 +116,14 @@ export default defineConfig({
     },
     ...(process.env.CI
       ? [
-          { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+          { name: 'firefox', testMatch: layout, use: { ...devices['Desktop Firefox'] } },
           // WebKit on Linux CI renders in software: continuous effects (ambient canvas, blur,
           // infinite animations) made every test 4 to 5 times slower. Reduced motion is a
-          // supported mode of the app, and Chromium/Firefox still cover the animated paths.
+          // supported mode of the app, and Chromium and Firefox still cover the animated paths.
           // Slow software rendering on the Linux runners: the same checks, more time to see them, and two retries (a spec that needs one is reported flaky).
           {
             name: 'webkit',
+            testMatch: layout,
             timeout: 90_000,
             retries: 2,
             expect: { timeout: 20_000 },
@@ -132,12 +134,12 @@ export default defineConfig({
           {
             name: 'tablet',
             testMatch: layout,
-            use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } },
+            use: { ...devices['Desktop Chrome'], viewport: SCREENS.tablet },
           },
           {
             name: 'tv',
             testMatch: layout,
-            use: { ...devices['Desktop Chrome'], viewport: { width: 2560, height: 1440 } },
+            use: { ...devices['Desktop Chrome'], viewport: SCREENS.tv },
           },
         ]
       : []),

@@ -21,10 +21,10 @@ required checks.
 
 ## What the nightly run adds
 
-`.github/workflows/nightly.yml` runs the whole suite on Chromium, Firefox, WebKit (reports, does not gate), the phone, the tv and the
-tablet, laptop and narrow widths. For accessibility that means:
+`.github/workflows/nightly.yml` runs the whole suite on Chromium, and the layout specs on Firefox, WebKit (reports, does not gate), the
+phone, the tablet and the tv. For accessibility that means:
 
-- `a11y.spec.ts` and the other axe checks on every browser and viewport.
+- `a11y.spec.ts` and the other axe checks on Chromium.
 - `tests/e2e/contrast-themes.spec.ts`: contrast measured on the computed colours of every theme (also from `THEMES`), in states axe does
   not reach (#225): the character counter, the locked board with the vote bar disabled and pressed, a toolbar panel (the filter bar), the chat
   unread count and the open chat panel.

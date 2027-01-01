@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { addDraft, axe, column, columnId, createBoard, noteByText, settle } from './helpers'
+import { SCREENS } from './screens'
 
 /**
  * The writing zone sits at the foot of its column (change writing-zone-at-column-bottom): below the published notes on every
@@ -21,8 +22,8 @@ async function fillColumn(page: Page, n: number) {
 }
 
 const sizes = [
-  { name: 'desktop', viewport: { width: 1280, height: 800 } },
-  { name: 'tablet', viewport: { width: 800, height: 900 } },
+  { name: 'desktop', viewport: SCREENS.laptop },
+  { name: 'tablet', viewport: SCREENS.tablet },
 ]
 for (const { name, viewport } of sizes) {
   test.describe(`${name} ${viewport.width} px`, () => {

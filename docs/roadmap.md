@@ -15,8 +15,8 @@ adding or re-planning a change; the `Project roadmap` workflow then puts the iss
 
 ## Nightly gate (R1 and R2)
 
-The nightly (`.github/workflows/nightly.yml`, every day at 02:41 UTC) runs the whole e2e suite on desktop Chromium, Firefox and
-WebKit (8 jobs), and the layout specs (`tests/e2e/layout.json`) on one project per device class: phone (Pixel 7), tablet
+The nightly (`.github/workflows/nightly.yml`, every day at 02:41 UTC) runs the whole e2e suite on desktop Chromium
+and the layout specs (`tests/e2e/layout.json`) on Firefox, WebKit and one project per device class: phone (Pixel 7), tablet
 (768 x 1024) and TV (2560 x 1440). New tests target a device class, never a pixel width. A **night is green** when:
 
 1. every job outside WebKit succeeded **after the retries**: the nightly retries a failed test twice (`playwright.config.ts`),

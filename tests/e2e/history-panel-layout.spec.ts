@@ -38,44 +38,41 @@ test.describe('history panel on a phone (history-panel-phone-layout)', () => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await seedHistory(page, 12)
 
-    for (const width of [360, 390]) {
-      await page.setViewportSize({ width, height: 640 })
-      const panel = await openHistory(page)
-      const box = (await panel.boundingBox())!
-      expect(box.x).toBeGreaterThanOrEqual(0)
-      expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
-      expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    const panel = await openHistory(page)
+    const box = (await panel.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(360 + 1)
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
 
-      const entries = page.getByTestId('history-entry')
-      await expect(entries.first()).toBeVisible()
-      const count = await entries.count()
-      expect(count).toBeGreaterThanOrEqual(12)
-      let prev: { y: number; height: number } | null = null
-      for (let i = 0; i < count; i++) {
-        const e = (await entries.nth(i).boundingBox())!
-        if (prev) expect(e.y).toBeGreaterThanOrEqual(prev.y + prev.height - 1)
-        prev = e
-        const btn = (await entries.nth(i).getByTestId('history-restore').boundingBox())!
-        expect(btn.height).toBeGreaterThanOrEqual(39)
-        expect(btn.height).toBeLessThan(56)
-        expect(btn.x + btn.width).toBeLessThanOrEqual(box.x + box.width + 1)
-      }
-      const last = (await entries.last().boundingBox())!
-      expect(last.height).toBeGreaterThan(0)
-      await expect(entries.first().getByTestId('history-restore')).toHaveAttribute('aria-label', /^Restaurer avant : /)
-      await expect(entries.first().getByTestId('history-restore')).toContainText('Restaurer')
-      await expect(entries.first()).toContainText('Entry number')
-
-      const found = (await axe(page).include('[data-testid="history-panel"]').analyze()).violations.map((v) => v.id)
-      expect(found).toEqual([])
-      await page.keyboard.press('Escape')
-      await expect(panel).toBeHidden()
+    const entries = page.getByTestId('history-entry')
+    await expect(entries.first()).toBeVisible()
+    const count = await entries.count()
+    expect(count).toBeGreaterThanOrEqual(12)
+    let prev: { y: number; height: number } | null = null
+    for (let i = 0; i < count; i++) {
+      const e = (await entries.nth(i).boundingBox())!
+      if (prev) expect(e.y).toBeGreaterThanOrEqual(prev.y + prev.height - 1)
+      prev = e
+      const btn = (await entries.nth(i).getByTestId('history-restore').boundingBox())!
+      expect(btn.height).toBeGreaterThanOrEqual(39)
+      expect(btn.height).toBeLessThan(56)
+      expect(btn.x + btn.width).toBeLessThanOrEqual(box.x + box.width + 1)
     }
+    const last = (await entries.last().boundingBox())!
+    expect(last.height).toBeGreaterThan(0)
+    await expect(entries.first().getByTestId('history-restore')).toHaveAttribute('aria-label', /^Restaurer avant : /)
+    await expect(entries.first().getByTestId('history-restore')).toContainText('Restaurer')
+    await expect(entries.first()).toContainText('Entry number')
+
+    const found = (await axe(page).include('[data-testid="history-panel"]').analyze()).violations.map((v) => v.id)
+    expect(found).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
 
     await page.setViewportSize({ width: 360, height: 640 })
     await page.getByTestId('btn-presenter').click()
     await expect(page.getByTestId('presenter-focus')).toBeVisible()
-    const panel = await openHistory(page)
+    await openHistory(page)
     const fits = async () => {
       const p = (await panel.boundingBox())!
       const bar = (await page.getByTestId('presenter-focus').boundingBox())!

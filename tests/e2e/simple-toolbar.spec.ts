@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { axe, createBoard, join, noteByText, publishNote, setMode } from './helpers'
+import { SCREENS } from './screens'
 
 /** The simple toolbar and its More menu (change simple-mode-ux-pass, 6.2). */
 async function simpleBoard(page: Page, autoAgenda = false) {
@@ -62,7 +63,9 @@ test('simple mode keeps the essential tools in view, advanced keeps every button
   await setMode(page.getByRole('dialog'), 'advanced')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('btn-more')).toHaveCount(0)
-  for (const id of ['btn-history', 'btn-filter', 'btn-writing', 'btn-activity', 'btn-boards', 'btn-variant'])
+  // A phone has no room for the boards menu beside the mark (AppToolbar.vue).
+  const boards = page.viewportSize()!.width > 600 ? ['btn-boards'] : []
+  for (const id of ['btn-history', 'btn-filter', 'btn-writing', 'btn-activity', 'btn-variant', ...boards])
     await expect(page.getByTestId(id)).toBeVisible()
 })
 
@@ -169,8 +172,8 @@ test('the tools never cover the agenda timer', async ({ page }) => {
 })
 
 for (const [name, size] of [
-  ['phone', { width: 360, height: 740 }],
-  ['TV', { width: 2560, height: 1440 }],
+  ['phone', SCREENS.phone],
+  ['TV', SCREENS.tv],
 ] as const) {
   test(`the More menu fits on a ${name}`, async ({ page }) => {
     await simpleBoard(page)
