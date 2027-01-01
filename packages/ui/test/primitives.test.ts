@@ -24,6 +24,7 @@ describe('packages/ui', () => {
       'Select.vue',
       'Toggle.vue',
       'controls.css',
+      'material.css',
       'tokens.css',
     ])
   })
@@ -34,7 +35,7 @@ describe('packages/ui', () => {
       expect(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [], `${n}: hex colour`).toEqual([])
       const sizes = [...css.matchAll(/font-size: *([^;}]+)/g)].map((m) => m[1]!.trim())
       expect(
-        sizes.filter((v) => !/^(var\(--fs-(xs|sm|md|lg|xl|2xl|3xl)\)|inherit)$/.test(v)),
+        sizes.filter((v) => !/^(var\(--fs-(xs|sm|md|lg|xl|2xl|3xl|display|hero)\)|inherit)$/.test(v)),
         `${n}: font size`,
       ).toEqual([])
     }

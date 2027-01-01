@@ -34,7 +34,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="check" data-testid="browser-check" :data-ready="done ? String(ready) : undefined">
+  <main class="check brand-doc pane" data-testid="browser-check" :data-ready="done ? String(ready) : undefined">
+    <BrandSky />
     <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ t('check.back') }}</NuxtLink>
     <h1>{{ t('check.title') }}</h1>
     <p class="lead">{{ t('check.lead') }}</p>

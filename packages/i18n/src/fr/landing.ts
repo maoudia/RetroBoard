@@ -115,6 +115,8 @@ export const frLanding = {
   'landing.final': 'Prêt pour la prochaine rétro ?',
   'landing.check': 'Vérifier mon navigateur',
   'landing.footer': 'RetroBoard, code source disponible (PolyForm Noncommercial)',
+  'brand.page.footer': 'Charte de marque',
+  'landing.maker': 'Un produit de Moncef AOUDIA',
   'landing.mock.sprint': 'Sprint 42',
   'landing.mock.n1': 'Pair programming le mardi',
   'landing.mock.n2': 'Démos de 15 min',

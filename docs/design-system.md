@@ -83,6 +83,18 @@ Type roles: body `--fs-md`; secondary text and hints `--fs-sm` in `--muted`; bad
 
 The token layer and the guard exist. The component primitives (Button, Segmented, Menu as Vue components in `packages/ui`) and the choice of a base library are tracked in the `design-system-components` change (spike and ADR first). The landing (`pages/index.vue`, `components/Landing*`) follows the same rules as the product (change landing-redesign): no hex colour, radii and sizes from the tokens, light and dark from the theme. It pins the Studio theme (the brand charter) in the visitor's variant, so a board theme never restyles it; its first paint uses the Studio values in `rgb()` until the theme is written on `<html>`.
 
+## The brand material (change maoudia-brand-family)
+
+`packages/ui/src/material.css` holds the look shared with maoudia.com (`docs/brand.md`). A page of the brand contains `<BrandSky />` (the landing carries the class itself); a board never does.
+
+- **Plates**: `.pane` is a sheet of glass, `.pane-float` the floating bar, `.pane-night` the one dark plate of a page with its own text and accent colours. Never a pane inside a pane.
+- **Headlines**: `.display` with `.display-xl` (one per page) or `.display-lg`. `--fs-hero` and `--fs-display` exist on brand pages only.
+- **A page of text** is `<main class="brand-doc pane">`: one sheet, so long text never depends on the sky behind it.
+- **Colour has a meaning**: `--person` (orange) and `--agent` (blue) are for drawings, never for text.
+- **The chosen segment is a raised neutral chip, not a blue fill**: blue stays for the one action of the view.
+- **No `light-dark()` in CSS files**: the build compiles it against `color-scheme` declarations, which misses the variant a visitor chose. Use `html[data-variant='dark']`, and `prefers-color-scheme` only while `data-theme` is not written yet.
+- `prefers-reduced-transparency` turns the glass into plain surfaces.
+
 ## Switches, state icons and in-place controls (feedback-wave-4)
 
 - **One on/off control.** Every setting that is on or off uses `ToggleSwitch` (label, optional hint and icon, `role="switch"`); `plain` inside a settings list, the padded form inside menus. No other checkbox-as-switch, no on/off written in the label ("Secret voting: off" becomes a switch labelled "Secret votes"). `data-testid` lands on the input.

@@ -56,7 +56,7 @@ for (const locale of ['fr', 'en'] as const) {
         }
         await expect(page.locator('html')).toHaveAttribute('data-variant', variant)
         const shown = await page
-          .locator('img:visible')
+          .locator('.shot img:visible')
           .evaluateAll((imgs) => (imgs as HTMLImageElement[]).map((i) => i.src))
         expect(shown.length).toBeGreaterThan(0)
         expect(shown.filter((s) => !s.includes(`/${variant}/`))).toEqual([])
@@ -73,7 +73,7 @@ test('the guide switch changes the variant, remembers it, and the other language
   await expect(page.locator('html')).toHaveAttribute('data-variant', 'light')
   await page.locator('#variant').click()
   await expect(page.locator('html')).toHaveAttribute('data-variant', 'dark')
-  await expect(page.locator('img:visible').first()).toHaveAttribute('src', /\/dark\//)
+  await expect(page.locator('.shot img:visible').first()).toHaveAttribute('src', /\/dark\//)
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-variant', 'dark')
   await page.getByRole('link', { name: 'Français' }).click()

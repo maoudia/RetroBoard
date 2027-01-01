@@ -8,7 +8,7 @@ export interface ThemeText {
 /** English texts of the themes. French lives next to each theme definition. */
 export const THEMES_EN: Readonly<Record<string, ThemeText>> = {
   studio: {
-    tagline: 'White and grey, clean',
+    tagline: 'Clear sky, blue and orange',
     hero: 'A clear, real-time retrospective. The link is all you need.',
     emptyColumn: 'Nothing here yet.',
     privateHint: 'Only visible to you until you publish.',

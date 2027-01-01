@@ -12,7 +12,7 @@ vi.mock('@retroboard/crypto', () => ({
   },
 }))
 vi.mock('../app/utils/invite', () => ({ inviteFromHash: (h: string) => (h === '#ok' ? { kind: 'x' } : null) }))
-vi.mock('@fontsource-variable/inter/index.css', () => ({}))
+vi.mock('@fontsource-variable/mona-sans/index.css', () => ({}))
 
 const state = {
   locale: ref('en'),

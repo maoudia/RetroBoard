@@ -16,7 +16,8 @@ useShareText(
 </script>
 
 <template>
-  <main class="legal" :data-testid="`page-${doc}`">
+  <main class="legal brand-doc pane" :data-testid="`page-${doc}`">
+    <BrandSky />
     <NuxtLink to="/" class="back"><Icon name="lucide:arrow-left" /> {{ t('check.back') }}</NuxtLink>
     <h1>{{ td(`${doc}.title`) }}</h1>
     <p class="lead">{{ td(`${doc}.lead`) }}</p>

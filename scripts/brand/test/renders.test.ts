@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error plain node module shared with the render script
-import { accent, brandName, OTHER_OUTPUTS, RENDERS, SCREENSHOTS, sourceHashes, VARIANTS } from '../lib.mjs'
+import { accent, brandName, OTHER_OUTPUTS, PUBLISHED, RENDERS, SCREENSHOTS, sourceHashes, VARIANTS } from '../lib.mjs'
 
 // The committed renders are made from the SVG sources by `pnpm brand:render` (change brand-identity): a source that changed
 // without a new render fails here, with the command to run.
@@ -30,6 +30,11 @@ describe('brand renders', () => {
 
   it('keeps the share images under 200 kB', () => {
     for (const lang of ['fr', 'en']) expect(statSync(`apps/web/public/og/${lang}.png`).size).toBeLessThan(200_000)
+  })
+
+  it('serves the brand kit files as the charter holds them', () => {
+    for (const f of PUBLISHED as string[])
+      expect(readFileSync(`apps/web/public/brand/${f}`).equals(readFileSync(`docs/brand/${f}`)), f).toBe(true)
   })
 
   it('writes the other outputs', () => {
