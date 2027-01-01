@@ -12,7 +12,7 @@
   "dependencies": {
     "@retroboard/domain": "workspace:*",
     "@retroboard/protocol": "workspace:*",
-    "ws": "8.23.2"
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/ws": "8.18.2",
