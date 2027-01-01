@@ -118,7 +118,7 @@ const expanded = computed(() =>
   <section
     ref="colEl"
     tabindex="-1"
-    class="col"
+    class="col plate"
     data-drop
     :class="{ over }"
     :data-focused="ui.presenter && ui.focusColumn === index ? '' : undefined"
@@ -343,11 +343,10 @@ const expanded = computed(() =>
   flex: 1 1 340px;
   min-width: min(340px, 86vw);
   max-width: none; /* use the whole width: no empty strip at the right of the board (change feedback-wave-7) */
-  background: color-mix(in oklab, var(--surface) 88%, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow-1);
-  border-top: 3px solid var(--col);
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--col) var(--col-tint), var(--surface)), transparent 7rem),
+    var(--plate);
+  border-radius: calc(var(--r-card) + 4px);
   transition:
     border-color 0.2s,
     box-shadow 0.2s,
@@ -433,9 +432,10 @@ header {
   height: 38px;
   flex: none;
   font-size: var(--fs-xl);
-  border-radius: var(--r-card);
+  border-radius: 50%;
   background: var(--col);
   color: var(--note-ink);
+  box-shadow: var(--rim), var(--chip-shadow);
 }
 .titles {
   flex: 1;
@@ -457,8 +457,7 @@ h2 {
 .count {
   padding: 0.1rem 0.55rem;
   border-radius: var(--r-pill);
-  background: var(--surface2);
-  border: 1px solid var(--border);
+  background: var(--hollow);
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
 }

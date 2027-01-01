@@ -1,6 +1,90 @@
 /* The look of the shared controls (change ui-component-adoption): one definition for the button, the chip, the pill, the count badge and
    the segmented choice. The components of this package and the few elements that cannot be a component (a link that looks like a
    button) use these classes; nothing else restyles them. Colours, radii and sizes come from the theme tokens. */
+/* The material of every theme (change component-material): light from above, a shade of the theme under what floats, plates that let the
+   background through, hollows with a raised chip for the choice made. */
+:root {
+  --lit: rgb(255 255 255 / 0.14);
+  --col-tint: 22%; /* the colour of a column in the top of its plate; more in light, where it stays clean */
+  --shade: color-mix(in oklab, var(--bg) 40%, rgb(0 0 0));
+  --plate: color-mix(in oklab, var(--surface) 84%, transparent);
+  --hollow: color-mix(in oklab, var(--text) 9%, transparent);
+  --hollow-in: inset 0 1px 3px color-mix(in oklab, var(--shade) 50%, transparent);
+  --rim: inset 0 0 0 1px color-mix(in oklab, var(--lit) 70%, transparent), inset 0 1px 0 var(--lit);
+  --key-rim: inset 0 0 0 1.5px rgb(255 255 255 / 0.26), inset 0 1px 1px rgb(255 255 255 / 0.45);
+  --chip-bg: color-mix(in oklab, var(--text) 20%, var(--surface2));
+  --chip-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 14%, transparent), 0 3px 8px -2px rgb(0 0 0 / 0.5);
+  --shadow-1:
+    0 1px 2px color-mix(in oklab, var(--shade) 40%, transparent),
+    0 0.9rem 1.6rem -1rem color-mix(in oklab, var(--shade) 80%, transparent);
+  --shadow-2:
+    0 2px 5px color-mix(in oklab, var(--shade) 30%, transparent),
+    0 1.6rem 3rem -1rem color-mix(in oklab, var(--shade) 85%, transparent);
+}
+html[data-variant='light'] {
+  --lit: rgb(255 255 255 / 0.95);
+  --col-tint: 42%;
+  --shade: color-mix(in oklab, var(--accent) 34%, var(--muted));
+  --hollow-in: inset 0 1px 3px color-mix(in oklab, var(--shade) 32%, transparent);
+  --chip-bg: var(--surface);
+  --chip-shadow:
+    0 0 0 1px color-mix(in oklab, var(--text) 9%, transparent),
+    0 3px 8px -2px color-mix(in oklab, var(--shade) 60%, transparent);
+  --shadow-1:
+    0 1px 2px color-mix(in oklab, var(--shade) 20%, transparent),
+    0 1rem 1.8rem -1.1rem color-mix(in oklab, var(--shade) 55%, transparent);
+  --shadow-2:
+    0 2px 5px color-mix(in oklab, var(--shade) 16%, transparent),
+    0 1.8rem 3.2rem -1.1rem color-mix(in oklab, var(--shade) 62%, transparent);
+}
+/* A surface that holds content. */
+.plate,
+.card {
+  border: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
+  background: var(--plate);
+  box-shadow: var(--rim), var(--shadow-1);
+}
+/* A bar floats over the page, it is not a strip. */
+.glass.bar {
+  margin: 0.6rem 0.75rem 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: calc(var(--r-card) + 8px);
+  box-shadow: var(--rim), var(--shadow-1);
+}
+@media (max-width: 600px) {
+  .glass.bar {
+    margin: 0.4rem 0.5rem 0;
+    padding-inline: 0.6rem;
+  }
+}
+/* A place to choose in, and the chosen one raised in it. */
+.hollow {
+  padding: 4px;
+  border-radius: calc(var(--r-card) + 4px);
+  background: var(--hollow);
+  box-shadow: var(--hollow-in);
+}
+.hollow > button {
+  border: 0;
+  background: transparent;
+}
+.hollow > button:hover:not(.on, [aria-pressed='true']) {
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+}
+.hollow > button:is(.on, [aria-pressed='true']) {
+  background: var(--chip-bg);
+  box-shadow: var(--chip-shadow);
+}
+/* One line of text is a capsule, as every control; a text area keeps the corner of a panel. */
+input.field {
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+  border-radius: var(--r-pill);
+}
+/* A labelled tool that is on or open: the chip is in base.css, its icon takes the accent. */
+.icon-btn:is([aria-pressed='true'], [aria-expanded='true']) .ico {
+  color: var(--accent);
+}
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -10,12 +94,17 @@
   cursor: pointer;
   padding: 0.55rem 1rem;
   border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: var(--surface2);
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  background: linear-gradient(180deg, var(--surface), color-mix(in oklab, var(--surface) 55%, var(--surface2)));
   color: var(--text);
   font-weight: var(--fw-semi);
   line-height: 1.1;
   text-decoration: none;
+  /* A plate of glass: lit at the top, a soft shade under it. */
+  box-shadow:
+    var(--rim),
+    0 1px 2px color-mix(in oklab, var(--shade) 22%, transparent),
+    0 0.5rem 0.9rem -0.55rem color-mix(in oklab, var(--shade) 50%, transparent);
   transition:
     transform var(--dur-fast),
     background var(--dur-fast),
@@ -37,6 +126,7 @@
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
 }
 .btn-primary {
   background: var(--accent);
@@ -44,8 +134,7 @@
   color: var(--accent-ink);
   /* A key of coloured glass: a rim of light, a brighter top edge, its own colour under it. */
   box-shadow:
-    inset 0 0 0 1.5px rgb(255 255 255 / 0.26),
-    inset 0 1px 1px rgb(255 255 255 / 0.45),
+    var(--key-rim),
     0 0.6rem 1.1rem -0.6rem var(--accent);
 }
 .btn-primary:hover:not(:disabled) {
@@ -59,6 +148,7 @@
 .btn-ghost {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 .btn-ghost:hover:not(:disabled) {
   background: var(--accent-soft);
@@ -85,6 +175,7 @@
   border: 0;
   background: none;
   padding: 0;
+  box-shadow: none;
   color: var(--accent);
   text-decoration: underline;
   cursor: pointer;
@@ -144,8 +235,8 @@
   max-width: 100%;
   padding: 3px;
   border-radius: var(--r-pill);
-  background: color-mix(in oklab, var(--text) 7%, var(--surface2));
-  box-shadow: inset 0 1px 3px color-mix(in oklab, var(--text) 16%, transparent);
+  background: var(--hollow);
+  box-shadow: var(--hollow-in);
 }
 .pick-seg button {
   display: inline-flex;
@@ -174,31 +265,24 @@
   cursor: default;
 }
 .pick-seg button.on {
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--text) 12%, transparent),
-    0 2px 6px -1px rgb(0 0 0 / 0.28);
+  background: var(--chip-bg);
+  box-shadow: var(--chip-shadow);
 }
-html[data-variant='dark'] .pick-seg button.on {
-  background: color-mix(in oklab, var(--text) 24%, var(--surface2));
-}
-/* Icon-only size controls (change feedback-wave-7): outlined rectangles, the selected one is filled with the accent on a tinted button.
-   Same look for the writing size and the column width, readable in every theme (no ink-on-accent mix, no shadow). */
+/* Icon-only size controls (change feedback-wave-7): outlined rectangles, the selected one is filled with the accent on the raised chip.
+   Same look for the writing size and the column width, readable in every theme. */
 .seg-rects button {
   display: grid;
   place-items: center;
   padding: 0;
   width: 38px;
-  min-height: 32px;
-  background: var(--surface);
+  min-height: 30px;
+  background: transparent;
   color: var(--muted);
 }
 .seg-rects button:hover:not(.on) {
   color: var(--text);
-  background: var(--surface2);
 }
 .seg-rects button.on {
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
   color: var(--accent);
 }
 .rect {
@@ -260,13 +344,13 @@ html[data-variant='dark'] .pick-seg button.on {
 select.field {
   appearance: none;
   -webkit-appearance: none;
-  min-height: 40px;
-  padding: 0.45rem 2.4rem 0.45rem 1rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 2.4rem 0.45rem 1.1rem;
   border-radius: var(--r-pill);
   font-weight: var(--fw-semi);
   cursor: pointer;
   border: 1px solid var(--control, var(--border));
-  background-color: var(--surface2);
+  background-color: color-mix(in oklab, var(--surface) 88%, var(--bg));
   color: var(--text);
   text-overflow: ellipsis;
   background-image:

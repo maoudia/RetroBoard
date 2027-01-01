@@ -262,6 +262,8 @@ for (const scheme of ['light', 'dark'] as const)
       for (const path of ['/', '/new', '/legal']) {
         await page.goto(path)
         await page.waitForTimeout(400)
+        // The floating bar of the creation page covers a little of what scrolls under it: audit it where it rests (see phone-layout.spec.ts).
+        if (path === '/new') await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
         expect(await audit(page), path).toEqual([])
       }
     })

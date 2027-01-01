@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import Button from '@retroboard/ui/Button.vue'
+import Segmented from '@retroboard/ui/Segmented.vue'
 import type { LibraryEntry } from '@retroboard/application'
 import { getTheme } from '@retroboard/themes'
+import { segOptions } from '~/utils/segments'
 import { lastOpenedLabel } from '~/utils/relative-time'
 
 /**
@@ -43,47 +45,40 @@ function forget() {
 
 <template>
   <section class="library" :aria-label="t('library.list')" data-testid="library">
-    <div class="seg" role="group" :aria-label="t('library.filter')">
-      <button
-        type="button"
-        :class="{ on: view === 'active' }"
-        :aria-pressed="view === 'active'"
-        data-testid="library-active"
-        @click="view = 'active'"
-      >
-        {{ t('library.filter.active') }} <span class="n">{{ library.entries.length }}</span>
-      </button>
-      <button
-        type="button"
-        :class="{ on: view === 'archived' }"
-        :aria-pressed="view === 'archived'"
-        data-testid="library-archived"
-        @click="view = 'archived'"
-      >
-        {{ t('library.filter.archived') }} <span class="n">{{ library.archived.length }}</span>
-      </button>
-    </div>
+    <Segmented
+      v-slot="{ option }"
+      v-model="view"
+      class="seg"
+      :label="t('library.filter')"
+      :options="[
+        { value: 'active', testid: 'library-active' },
+        { value: 'archived', testid: 'library-archived' },
+      ]"
+    >
+      {{ t(`library.filter.${option.value}`) }}
+      <span class="n">{{ (option.value === 'active' ? library.entries : library.archived).length }}</span>
+    </Segmented>
 
-    <div class="seg" role="group" :aria-label="t('library.kind.filter')" data-testid="library-kinds">
-      <button
-        v-for="k in ['all', 'retro', 'poker'] as const"
-        :key="k"
-        type="button"
-        :class="{ on: kind === k }"
-        :aria-pressed="kind === k"
-        :data-testid="`library-kind-${k}`"
-        @click="kind = k"
-      >
-        {{ t(`library.kinds.${k}`) }}
-      </button>
-    </div>
+    <Segmented
+      v-model="kind"
+      class="seg"
+      :label="t('library.kind.filter')"
+      :options="
+        segOptions(
+          ['all', 'retro', 'poker'] as const,
+          (k) => t(`library.kinds.${k}`),
+          (k) => `library-kind-${k}`,
+        )
+      "
+      data-testid="library-kinds"
+    />
 
     <p v-if="!library.ready" class="muted" role="status" data-testid="library-loading">{{ t('board.opening') }}</p>
     <p v-else-if="!shown.length" class="muted empty" data-testid="library-empty">
       {{ t(view === 'active' ? 'library.empty' : 'library.empty.archived') }}
     </p>
     <ul v-else class="rows">
-      <li v-for="e in shown" :key="e.boardId" class="row" :data-testid="`library-row-${e.boardId}`">
+      <li v-for="e in shown" :key="e.boardId" class="row plate" :data-testid="`library-row-${e.boardId}`">
         <div class="main">
           <span class="dot" :style="{ background: getTheme(e.themeId).tokens.accent }" aria-hidden="true" />
           <span class="text">
@@ -160,26 +155,11 @@ function forget() {
   gap: var(--sp-4);
 }
 .seg {
-  display: inline-flex;
   width: fit-content;
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  overflow: hidden;
 }
-.seg button {
+.seg :deep(button) {
   min-height: 36px;
-  padding: 0 var(--sp-4);
-  border: 0;
-  background: var(--surface);
-  color: var(--muted);
-  font-weight: var(--fw-semi);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.seg button.on {
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  color: var(--text);
-  box-shadow: inset 0 -3px 0 var(--accent);
+  padding-inline: var(--sp-4);
 }
 .seg .n {
   margin-left: var(--sp-1);
@@ -202,10 +182,7 @@ function forget() {
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
-  border: 1px solid var(--border);
   border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-1);
 }
 .main {
   display: flex;

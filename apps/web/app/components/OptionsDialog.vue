@@ -84,8 +84,8 @@ const saveTitle = () => {
               @keydown.enter.prevent="saveTitle"
             />
           </label>
-          <div class="lbl">
-            {{ t('options.theme') }}
+          <div class="stack">
+            <strong class="muted">{{ t('options.theme') }}</strong>
             <ThemePicker :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
           </div>
           <ToggleSwitch

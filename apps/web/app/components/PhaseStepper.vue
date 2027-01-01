@@ -147,9 +147,7 @@ nav.stepper.stepper {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0 1rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  padding: 0.3rem 1.5rem 0;
 }
 .segs {
   display: flex;
@@ -234,7 +232,7 @@ nav.stepper.stepper {
   position: absolute;
   inset: 0;
   border-radius: var(--r-pill);
-  background: var(--border);
+  background: color-mix(in oklab, var(--text) 18%, transparent);
   overflow: hidden;
 }
 .seg.current .bar {

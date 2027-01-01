@@ -59,8 +59,9 @@ withDefaults(
   background: var(--accent-soft);
 }
 .ui-ibtn[aria-pressed='true'] {
-  background: var(--ctl-hover);
-  box-shadow: inset 0 -3px 0 var(--ctl-on);
+  background: var(--chip-bg, var(--ctl-hover));
+  box-shadow: var(--chip-shadow, none);
+  color: var(--ctl-on);
 }
 .ui-ibtn:focus-visible {
   outline: 2px solid var(--ctl-focus);

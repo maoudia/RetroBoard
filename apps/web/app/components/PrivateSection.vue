@@ -407,7 +407,7 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
               <div class="compose-actions" data-avoid-chat>
                 <span
                   v-if="!editing"
-                  class="sig-group"
+                  class="sig-group hollow"
                   role="group"
                   :aria-label="t('private.signature')"
                   :data-testid="`signature-${column.id}`"
@@ -549,8 +549,10 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
   display: grid;
   gap: 0.6rem;
   padding: 0.75rem;
-  border-top: 1px dashed var(--border);
-  background: color-mix(in oklab, var(--bg) 50%, var(--surface));
+  border-top: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+  background: color-mix(in oklab, var(--bg) 42%, transparent);
 }
 /* Privacy mark on the left, then everything else pushed to the right with the chevron last (smoother than a centred icon). */
 header {
@@ -610,7 +612,9 @@ header > .title {
   width: 100%;
   min-height: 40px;
   border: 0;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -785,17 +789,15 @@ header > .title {
 }
 .sig-group {
   display: inline-flex;
-  border: 1px solid var(--control, var(--border));
-  border-radius: var(--r-pill);
-  overflow: hidden;
 }
 .sig {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  min-height: 28px;
+  width: 34px;
+  min-height: 30px;
   padding: 0;
   border: 0;
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -804,8 +806,7 @@ header > .title {
   background: color-mix(in oklab, var(--accent) 12%, transparent);
 }
 .sig.on {
-  background: var(--accent);
-  color: var(--accent-ink, #fff);
+  color: var(--accent);
 }
 .colour-btn {
   position: relative;
@@ -838,9 +839,7 @@ header > .title {
 }
 .act-publish {
   margin-left: auto;
-  border-color: var(--accent);
   color: var(--accent);
-  background: transparent;
 }
 .act-publish:hover:not(:disabled) {
   background: var(--accent-soft);

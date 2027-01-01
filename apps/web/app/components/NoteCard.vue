@@ -217,12 +217,11 @@ function onDrop() {
   padding: 0.75rem 0.8rem 0.5rem;
   background:
     var(--note-texture, none) 0 0 / var(--note-texture-size, auto),
+    linear-gradient(170deg, rgb(255 255 255 / 0.34), transparent 46%),
     var(--c);
   color: var(--note-ink);
   border-radius: calc(var(--r-card) / 3 + 2px);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 -22px 30px -26px rgb(0 0 0 / 0.25);
+  box-shadow: var(--rim), var(--shadow-1);
   transform: rotate(var(--tilt, 0deg));
   cursor: grab;
   touch-action: manipulation;

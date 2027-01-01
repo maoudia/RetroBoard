@@ -42,7 +42,7 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
 <template>
   <!-- One calm strip: my votes left, the state of voting as ONE clear chip (a facilitator taps it to open or close), then results and options.
        Publishing all drafts lives in the toolbar. The whole bar only exists when voting is enabled on the board. -->
-  <div class="votebar glass" data-testid="votebar">
+  <div class="votebar" data-testid="votebar">
     <div class="mid" aria-live="polite" :title="t('votebar.votes', { n: limit })">
       <!-- Your tickets: a full ticket is a vote you still have, an empty one is spent. Many votes: one ticket and the count. -->
       <span v-if="board.settings?.voteStyle === 'updown'" data-testid="votes-updown"
@@ -146,8 +146,7 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
   display: flex;
   align-items: center;
   gap: 0.6rem 1rem;
-  padding: 0.4rem 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.3rem 1rem 0 1.5rem;
 }
 .right {
   display: flex;
@@ -195,8 +194,9 @@ const revealing = computed(() => !!board.snapshot?.reveal && board.snapshot.reve
   min-height: 36px;
   padding: 0 0.9rem 0 0.75rem;
   border-radius: var(--r-pill);
-  border: 1px solid color-mix(in oklab, var(--tone) 55%, var(--border));
-  background: color-mix(in oklab, var(--tone) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
+  background: color-mix(in oklab, var(--tone) 12%, var(--surface));
+  box-shadow: var(--shadow-1);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-sm);

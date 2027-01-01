@@ -44,15 +44,14 @@ const emit = defineEmits<{ submit: [] }>()
   position: sticky;
   inset-block-end: 0;
   padding: var(--sp-3) var(--sp-4) max(var(--sp-3), env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border);
-  background: var(--bg);
+  /* The key floats: no strip, only a fade so the text under it stays out of the way. */
+  background: linear-gradient(transparent, var(--bg) 45%);
 }
 .foot :deep(.primary) {
   inline-size: 100%;
   min-block-size: 48px;
   justify-content: center;
   font-size: var(--fs-lg);
-  box-shadow: var(--shadow-1);
 }
 @media (min-width: 600px) {
   .body {
@@ -61,7 +60,8 @@ const emit = defineEmits<{ submit: [] }>()
   }
   /* The bar stays at the foot of the screen at every width (change create-actions-visible); its button keeps the column's width. */
   .foot {
-    padding-inline: max(var(--sp-4), calc((100% - 36rem) / 2));
+    padding-inline: max(var(--sp-4), calc((100% - 36rem) / 2 + var(--sp-4)));
+    background: none;
     padding-bottom: var(--sp-4);
   }
   .foot :deep(.primary) {

@@ -7,7 +7,7 @@ defineProps<{ toolsLabel: string }>()
 </script>
 
 <template>
-  <header class="appbar glass" data-testid="app-bar">
+  <header class="appbar glass bar" data-testid="app-bar">
     <BrandLogo />
     <div class="title"><slot name="title" /></div>
     <nav class="tools" :aria-label="toolsLabel">
@@ -27,8 +27,6 @@ defineProps<{ toolsLabel: string }>()
   align-items: center;
   gap: 0.75rem;
   min-height: var(--toolbar-h);
-  padding: 0.35rem 1rem;
-  border-bottom: 1px solid var(--border);
 }
 .title {
   flex: 1;

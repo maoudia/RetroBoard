@@ -192,7 +192,7 @@ defineExpose({
     <div
       ref="panel"
       popover="manual"
-      class="dd-panel"
+      class="dd-panel glass float"
       :class="{ tall }"
       :role="menu ? 'menu' : undefined"
       :style="width ? (fixed ? { width, maxWidth: width } : { minWidth: width }) : undefined"
@@ -220,10 +220,9 @@ defineExpose({
   overflow: auto;
   padding: 0.5rem;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
   border-radius: var(--r-card);
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--rim), var(--shadow-2);
   /* Placed after it opens (popover, then sheet or not): the panel jumps to its place, it never eases there (the reduced-motion rule gives every change a tiny transition that a measure could catch mid-way). */
   transition: none;
   display: none;
