@@ -158,6 +158,13 @@ export default defineNuxtConfig({
         { name: 'referrer', content: 'no-referrer' },
         { name: 'description', content: 'Retrospectives en temps reel, anonymes, avec des themes.' },
       ],
+      // A page is readable before its code is there: a button pressed meanwhile is held, then pressed once for the visitor when
+      // `plugins/theme.client.ts` says the page answers (change every-window). Inline to be there first; the CSP has its hash.
+      script: [
+        {
+          innerHTML: `(()=>{let b;const h=e=>{const t=e.target.closest('button');if(t){e.preventDefault();e.stopPropagation();b=t}};addEventListener('click',h,true);addEventListener('app-ready',()=>{removeEventListener('click',h,true);if(b&&b.isConnected)b.click()},{once:true})})()`,
+        },
+      ],
     },
   },
   hooks: {

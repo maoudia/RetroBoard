@@ -13,6 +13,7 @@ each other, narrow windows that scroll.
 - Names of decks, themes, boards and rounds go to a second line instead of being cut.
 - An empty library has a drawing.
 - Two messages for screen readers that come together are read as one: the second no longer erases the first.
+- A button pressed before the code of a page is there is no longer lost: it is held and pressed once when the page answers.
 
 ## Out of scope
 
@@ -20,4 +21,4 @@ each other, narrow windows that scroll.
 
 ## Impact
 
-- Bounded contexts: none (presentation). `packages/ui/src/windows.css`, `BaseDialog.vue`, `useLiveAnnouncer.ts`. No relay traffic.
+- Bounded contexts: none (presentation). `packages/ui/src/windows.css`, `BaseDialog.vue`, `useLiveAnnouncer.ts`, one inline script in the head (its hash is in the CSP). No relay traffic.
