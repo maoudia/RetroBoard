@@ -81,6 +81,18 @@ test.describe('60 notes in a column', () => {
     const more = column(page, 0).locator('[data-testid^="note-more-"]')
     await expect(async () => expect(await more.count()).toBeGreaterThan(0)).toPass()
     expect(await more.count()).toBeLessThan(60)
+    // A one-line note has nothing more to read, whatever the height of the font (Firefox counts the glyphs that stand out of the line box).
+    const shortOffers = () =>
+      column(page, 0)
+        .locator('article.note')
+        .evaluateAll(
+          (els) =>
+            els.filter((el) => {
+              const line = el.querySelector<HTMLElement>('[data-testid="note-text"]')!
+              return line.clientHeight < 30 && el.querySelector('[data-testid^="note-more-"][aria-expanded="false"]')
+            }).length,
+        )
+    await expect.poll(shortOffers).toBe(0)
     // The text fitting settles over several frames (slow software rendering in WebKit): the notes that are clipped keep changing until it is done, so wait for the first one to hold still and follow it by id.
     const firstMoreId = () => more.first().getAttribute('data-testid')
     await expect(async () => {
@@ -91,23 +103,23 @@ test.describe('60 notes in a column', () => {
     const toggle = page.getByTestId((await firstMoreId())!)
     const longNote = column(page, 0).locator('article.note').filter({ has: toggle })
     const text = longNote.getByTestId('note-text')
-    expect(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true)
+    expect(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 7)).toBe(true)
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(toggle).toHaveText('Lire la suite')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(toggle).toHaveText('Réduire')
-    expect(await text.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+    expect(await text.evaluate((el) => el.scrollHeight <= el.clientHeight + 7)).toBe(true)
     await toggle.click()
     await expect(toggle).toHaveText('Lire la suite')
-    expect(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true)
+    expect(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 7)).toBe(true)
   })
 
   test('a short note is not clipped and has no "read more"', async ({ page }) => {
     await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
     await publishAll(page, 0, ['Bref'])
     await expect(page.locator('[data-testid^="note-more-"]')).toHaveCount(0)
-    expect(await page.getByTestId('note-text').evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+    expect(await page.getByTestId('note-text').evaluate((el) => el.scrollHeight <= el.clientHeight + 7)).toBe(true)
   })
 
   test('an expanded cluster takes the whole width of the column, its notes inside', async ({ page }) => {

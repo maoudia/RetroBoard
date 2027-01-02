@@ -15,3 +15,4 @@
 - [x] 3.1 Icons named in scripts are bundled; verify the icon test of `visual-quality.test.ts` and the Present button of `entry-theme.spec.ts`
 - [x] 3.2 Folded sections, small buttons, deck previews, fan, export pane, column edge and resize line; verify the audit screenshots on five screen sizes
 - [x] 3.3 Design system, guide pictures and launch media; verify `pnpm verify`
+- [x] 3.4 A note offers "read more" only when a line is hidden, in Firefox too; verify `note-layout.spec.ts` in Firefox and Chromium
