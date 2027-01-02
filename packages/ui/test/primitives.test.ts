@@ -25,6 +25,7 @@ describe('packages/ui', () => {
       'Toggle.vue',
       'controls.css',
       'material.css',
+      'table.css',
       'tokens.css',
     ])
   })

@@ -167,3 +167,14 @@ The deck is a thing you look at before you choose it. Code: `apps/web/app/compon
 - Overlays: `Menu` (commands) and `Popover` (free content) are Reka based and not used by a production screen yet; `Dropdown` is the app's menu until the change `ui-component-adoption` (5.2) decides between them. Reka's `Select` injects a style element the strict CSP refuses, and its menu costs 34 kB of the bundle budget, which is why `Select` is native.
 - Themes hold tokens only (change design-system-components, 3.3): a theme file in `packages/themes/src` sets colours, radius, fonts, motion names and textures names, and imports nothing but fonts and the domain; a rule written for one theme in the app may only set custom properties. `apps/web/test/theme-tokens-only.test.ts` fails on a component rule inside a theme.
 - Icon-only controls in columns, notes and the composer are the `IconButton` primitive (`size="sm"`, `active` for a menu trigger whose setting differs from the default).
+
+## Tables and empty places
+
+`packages/ui/src/table.css` (change `living-visuals`) holds the two drawings of the product, in CSS only, from the tokens of the theme:
+
+- **The poker table**: the cloth is the accent of the theme at a fixed depth (`--cloth`, oklch lightness 0.27 and under), so white words are readable
+  on it in every theme. A seat has no box: a card standing at the table and a name plate. The hand is an arc from 1024 px, straight rows below.
+  Motion is one shot (the sweep of light of a full agreement) and never with reduced motion.
+- **An empty column**: two blank notes in the colour of the column, above its sentence. An empty place gets a drawing made of the objects that will
+  fill it, not a picture.
+- Messages of a poker room sit above the dock (at the right on a laptop), never on the table.

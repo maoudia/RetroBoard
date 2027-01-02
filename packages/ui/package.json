@@ -9,7 +9,8 @@
     "./*.vue": "./src/*.vue",
     "./tokens.css": "./src/tokens.css",
     "./controls.css": "./src/controls.css",
-    "./material.css": "./src/material.css"
+    "./material.css": "./src/material.css",
+    "./table.css": "./src/table.css"
   },
   "dependencies": {
     "reka-ui": "^2.12.0"
