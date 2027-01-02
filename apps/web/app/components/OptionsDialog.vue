@@ -86,7 +86,7 @@ const saveTitle = () => {
           </label>
           <div class="stack">
             <strong class="muted">{{ t('options.theme') }}</strong>
-            <ThemePicker :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
+            <ThemePicker heading="h4" :model-value="s.themeId" @update:model-value="set({ themeId: $event })" />
           </div>
           <ToggleSwitch
             v-if="board.snapshot?.agenda"

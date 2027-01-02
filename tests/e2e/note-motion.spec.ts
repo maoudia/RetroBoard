@@ -44,6 +44,7 @@ test.describe('note motion', () => {
     const corner = () => note.evaluate((el) => getComputedStyle(el, '::after').opacity)
     await page.mouse.move(0, 400)
     expect(await corner()).toBe('0')
+    await settle(page) // at rest: the published note flies to its place first
     const before = (await note.getByTestId('note-text').boundingBox())!
     await note.hover()
     await expect(async () => expect(await corner()).toBe('1')).toPass()

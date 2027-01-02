@@ -36,6 +36,15 @@ html:not([data-theme]) {
   --muted: rgb(74 86 110);
   --accent: rgb(36 80 184);
   --accent-ink: rgb(255 255 255);
+  --accent2: rgb(184 67 9);
+  --note-0: rgb(255 245 157);
+  --note-1: rgb(255 196 221);
+  --note-2: rgb(200 240 168);
+  --note-3: rgb(184 220 255);
+  --note-5: rgb(255 208 160);
+  --chip-bg: var(--surface);
+  --r-card: 20px;
+  --r-control: 14px;
   --f-body: 'Mona Sans Variable', system-ui, sans-serif;
   --f-display: var(--f-body);
 }
@@ -50,6 +59,13 @@ html:not([data-theme]) {
     --muted: rgb(174 185 208);
     --accent: rgb(133 176 255);
     --accent-ink: rgb(10 16 34);
+    --accent2: rgb(255 154 82);
+    --note-0: rgb(240 217 90);
+    --note-1: rgb(232 160 192);
+    --note-2: rgb(166 211 127);
+    --note-3: rgb(143 191 238);
+    --note-5: rgb(234 176 122);
+    --chip-bg: color-mix(in oklab, var(--text) 20%, var(--surface2));
     --lit: rgb(255 255 255 / 0.16);
     --shade: rgb(0 0 0);
     --plate: rgb(31 38 66 / 0.72);

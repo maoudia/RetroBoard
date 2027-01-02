@@ -16,3 +16,4 @@
 - [x] 3.2 Folded sections, small buttons, deck previews, fan, export pane, column edge and resize line; verify the audit screenshots on five screen sizes
 - [x] 3.3 Design system, guide pictures and launch media; verify `pnpm verify`
 - [x] 3.4 A note offers "read more" only when a line is hidden, in Firefox too; verify `note-layout.spec.ts` in Firefox and Chromium
+- [x] 3.5 The first paint has the note colours, the raised choice and the corners of Studio before any script; verify `brand-material.test.ts` and the landing page with JavaScript off in WebKit

@@ -4,7 +4,8 @@ import { suggestThemeForDate } from '@retroboard/domain'
 import { themeReasonLabel } from '~/utils/labels'
 const { t } = useT()
 
-defineProps<{ modelValue: string }>()
+/** `heading`: the level of the two groups, one under the title of the place that holds the picker. */
+const { heading = 'h3' } = defineProps<{ modelValue: string; heading?: 'h3' | 'h4' }>()
 const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
 const suggestion = suggestThemeForDate(new Date())
 </script>
@@ -12,10 +13,10 @@ const suggestion = suggestThemeForDate(new Date())
 <template>
   <div class="themes" role="radiogroup" :aria-label="t('theme.label')">
     <section v-for="g in THEME_GROUPS" :key="g.id" class="group">
-      <h3>
+      <component :is="heading" class="head">
         {{ t(g.id === 'pro' ? 'theme.pro' : 'theme.fun') }}
         <small class="muted">{{ t(g.id === 'pro' ? 'theme.pro.hint' : 'theme.fun.hint') }}</small>
-      </h3>
+      </component>
       <div class="grid">
         <button
           v-for="th in THEMES.filter((x) => x.group === g.id)"
@@ -59,7 +60,7 @@ const suggestion = suggestThemeForDate(new Date())
   display: grid;
   gap: 1.1rem;
 }
-h3 {
+.head {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
@@ -71,7 +72,7 @@ h3 {
   letter-spacing: 0.06em;
   color: var(--muted);
 }
-h3 small {
+.head small {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 500;
