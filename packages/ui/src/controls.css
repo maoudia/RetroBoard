@@ -92,6 +92,8 @@ input.field {
   justify-content: center;
   gap: 0.5rem;
   cursor: pointer;
+  min-block-size: 24px; /* WCAG 2.5.8; the sizes below (.btn-sm, .btn-touch) raise it */
+  min-inline-size: 24px;
   padding: 0.55rem 1rem;
   border-radius: var(--r-pill);
   border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
@@ -155,7 +157,8 @@ input.field {
   border-color: transparent;
 }
 .btn-sm {
-  padding: 0.35rem 0.7rem;
+  min-block-size: 2.125rem;
+  padding: 0.35rem 0.8rem;
   font-size: var(--fs-sm);
 }
 /* Button sizes the dialogs use: a full-width left-aligned row, a 44 px target, a button that stays at the start of its grid. */
@@ -168,6 +171,31 @@ input.field {
 }
 .btn-start {
   justify-self: start;
+}
+/* A section that folds: one marker before its title, that turns when it opens (a flex title loses the marker of the browser). */
+summary:not(.btn) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:not(.btn)::before {
+  content: '';
+  flex: none;
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  opacity: 0.7;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast);
+}
+details[open] > summary:not(.btn)::before {
+  transform: rotate(45deg);
 }
 /* Toggle chip: a check in a pill, the input stays a real checkbox laid over it. */
 /* A button that reads as an inline text link. */
@@ -325,11 +353,7 @@ input.field {
     padding-inline: 0.45rem;
   }
 }
-/* WCAG 2.5.8: a button is at least 24 px; 2.5.5: on a touch screen the pick-seg buttons are 44 px. */
-.btn {
-  min-block-size: 24px;
-  min-inline-size: 24px;
-}
+/* WCAG 2.5.5: on a touch screen the pick-seg buttons are 44 px. */
 @media (pointer: coarse) {
   .pick-seg button {
     min-block-size: var(--tap);

@@ -241,7 +241,7 @@ function onSubmit() {
     <PasscodeField v-if="withPasscode" v-show="show('access')" v-model="passcode" :advanced="advanced" />
 
     <section v-show="show('format')" class="block" data-testid="setup-theme">
-      <h3><span class="n">1</span> {{ t('setup.step1') }}</h3>
+      <h2><span class="n">1</span> {{ t('setup.step1') }}</h2>
       <ThemePicker :model-value="themeId" @update:model-value="emit('update:themeId', $event)" />
       <ToggleSwitch
         v-if="advanced"
@@ -256,7 +256,7 @@ function onSubmit() {
     </section>
 
     <section v-show="show('format')" class="block">
-      <h3><span class="n">2</span> {{ t('setup.step2') }}</h3>
+      <h2><span class="n">2</span> {{ t('setup.step2') }}</h2>
       <TemplatePicker
         v-model="templateId"
         :theme-id="themeId"
@@ -401,7 +401,7 @@ function onSubmit() {
     </div>
 
     <section v-if="step === 'review'" class="tile" data-testid="setup-review">
-      <h3>{{ t('setup.review.title') }}</h3>
+      <h2>{{ t('setup.review.title') }}</h2>
       <dl class="review">
         <dt>{{ t('setup.name') }}</dt>
         <dd data-testid="review-title">{{ title.trim() || t('setup.fallbackTitle') }}</dd>
@@ -451,7 +451,7 @@ function onSubmit() {
   display: grid;
   gap: 0.8rem;
 }
-h3 {
+h2 {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -539,9 +539,6 @@ h3 {
 .line > span {
   display: grid;
   gap: 0.15rem;
-}
-.votable summary {
-  cursor: pointer;
 }
 .small {
   font-size: var(--fs-sm);

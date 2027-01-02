@@ -177,7 +177,7 @@ export default defineNuxtConfig({
     serverBundle: 'local',
     // The product pictograms `rb:*` (brand-identity) are bundled like the Lucide icons.
     customCollections: [{ prefix: 'rb', dir: './app/assets/icons/rb' }],
-    clientBundle: { icons: dynamicIcons, scan: true },
+    clientBundle: { icons: dynamicIcons, scan: { globInclude: ['**/*.{vue,ts}'] } },
   },
   runtimeConfig: {
     // Empty: same origin. Set NUXT_PUBLIC_WS_URL=ws://localhost:8787 for `nuxt dev` with `wrangler dev`.

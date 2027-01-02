@@ -399,7 +399,7 @@ const expanded = computed(() =>
   opacity: 0;
   transition: opacity var(--dur-fast);
 }
-.col:hover .col-grip::after,
+.col-grip:hover::after,
 .col-grip:focus-visible::after,
 .col-grip:active::after {
   opacity: 1;

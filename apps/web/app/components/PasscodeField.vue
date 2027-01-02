@@ -274,7 +274,6 @@ watch(style, generate)
   gap: 0;
 } /* the closed content is a zero-height row: its gap would add blank space under the summary */
 .gen summary {
-  cursor: pointer;
   font-weight: var(--fw-bold);
 }
 .opts {

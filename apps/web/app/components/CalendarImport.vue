@@ -170,12 +170,6 @@ function apply() {
 .cal > :not(summary) {
   margin: var(--sp-2) 0 0;
 }
-.cal > summary.lbl {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
 .small {
   font-size: var(--fs-sm);
 }
@@ -206,7 +200,7 @@ function apply() {
   opacity: 0;
   cursor: pointer;
 }
-.lbl {
+label.lbl {
   display: grid;
   gap: var(--sp-1);
 }

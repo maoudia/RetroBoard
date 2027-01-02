@@ -12,10 +12,10 @@ const suggestion = suggestThemeForDate(new Date())
 <template>
   <div class="themes" role="radiogroup" :aria-label="t('theme.label')">
     <section v-for="g in THEME_GROUPS" :key="g.id" class="group">
-      <h4>
+      <h3>
         {{ t(g.id === 'pro' ? 'theme.pro' : 'theme.fun') }}
         <small class="muted">{{ t(g.id === 'pro' ? 'theme.pro.hint' : 'theme.fun.hint') }}</small>
-      </h4>
+      </h3>
       <div class="grid">
         <button
           v-for="th in THEMES.filter((x) => x.group === g.id)"
@@ -59,7 +59,7 @@ const suggestion = suggestThemeForDate(new Date())
   display: grid;
   gap: 1.1rem;
 }
-h4 {
+h3 {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
@@ -71,7 +71,7 @@ h4 {
   letter-spacing: 0.06em;
   color: var(--muted);
 }
-h4 small {
+h3 small {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 500;

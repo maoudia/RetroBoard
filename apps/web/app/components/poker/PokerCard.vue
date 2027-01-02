@@ -104,6 +104,10 @@ const vars = computed(() => ({
 .t-lg .value {
   font-size: var(--fluid-xl);
 }
+:where(.pictured.t-xl) .value {
+  font-size: var(--fluid-xl);
+}
+:where(.pictured).t-lg .value,
 .t-md .value {
   font-size: var(--fluid-lg);
 }
@@ -168,12 +172,6 @@ const vars = computed(() => ({
   .value {
     grid-row: 1 / -1;
   }
-}
-.pictured.t-xl .value {
-  font-size: var(--fluid-xl);
-}
-.pictured.t-lg .value {
-  font-size: var(--fluid-lg);
 }
 
 /* The edge of the face, by the skin of the theme: two lines, or dashes sewn inside. */

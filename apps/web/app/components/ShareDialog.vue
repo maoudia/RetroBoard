@@ -360,11 +360,6 @@ onBeforeUnmount(() => host.stop())
   min-width: 0;
   white-space: nowrap;
 }
-@media (max-width: 600px) {
-  .acts .btn {
-    flex-basis: 100%;
-  }
-}
 .acts a.btn {
   text-decoration: none;
 }
@@ -426,10 +421,6 @@ onBeforeUnmount(() => host.stop())
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
 }
-.fac summary {
-  cursor: pointer;
-  font-weight: var(--fw-semi);
-}
 .small {
   font-size: var(--fs-sm);
   margin: 0;
@@ -479,10 +470,8 @@ h3 {
 }
 /* Small screens: breathing room and full-width, thumb-sized controls instead of a squeezed row of pills. */
 .fac summary {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   min-height: var(--tap);
+  font-weight: var(--fw-semi);
 }
 @media (max-width: 600px) {
   .how {
@@ -510,15 +499,8 @@ h3 {
     width: auto;
     flex: 1 1 100%;
   }
-  .acts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
-  }
   .acts .btn {
-    justify-content: center;
     min-height: var(--tap);
-    white-space: nowrap;
   }
   .jc {
     justify-items: stretch;

@@ -251,10 +251,6 @@ dd {
 .history {
   font-size: calc(var(--fs-sm) * var(--scale));
 }
-.history summary {
-  cursor: pointer;
-  min-block-size: 24px;
-}
 .muted {
   margin: 0;
   font-size: calc(var(--fs-sm) * var(--scale));

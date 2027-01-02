@@ -172,11 +172,8 @@ details {
   padding: var(--sp-2) var(--sp-3);
 }
 summary {
-  cursor: pointer;
   font-weight: var(--fw-semi);
   min-height: 2.75rem;
-  display: flex;
-  align-items: center;
 }
 details p {
   margin: 0 0 var(--sp-2);

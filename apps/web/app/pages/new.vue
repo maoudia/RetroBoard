@@ -10,9 +10,16 @@ import { markSolo } from '~/utils/solo'
 import { boardHash, newKeyRing } from '~/utils/invite'
 import { meetingMinutes, reminderDelayMs, scalePhases, type CloneSpec, type MeetingInfo } from '@retroboard/application'
 import { CLONE_KEY } from '~/utils/clone'
+import { getTheme } from '@retroboard/themes'
 const { t } = useT()
 
 const theme = useThemeStore()
+/** The page is in Studio until a mood is chosen on it (change visual-quality-100); then it previews the mood of the board. */
+const picked = ref(false)
+function pickTheme(id: string) {
+  picked.value = true
+  void theme.use(id, false)
+}
 useSetupAgentTools()
 const settings = useSettingsStore()
 const router = useRouter()
@@ -243,7 +250,8 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
 <template>
   <PokerStart v-if="estimating" />
   <div v-else class="new">
-    <AmbientLayer />
+    <AmbientLayer v-if="picked" />
+    <BrandSky v-else />
     <header class="top">
       <NuxtLink to="/" class="back"
         ><Icon name="lucide:arrow-left" /><BrandMark :size="28" tile /> {{ t('brand.name') }}</NuxtLink
@@ -253,7 +261,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
     <main id="main" class="wrap">
       <h1 data-testid="new-title">{{ t('new.title') }}</h1>
       <KindSwitch kind="retro" />
-      <p class="lede">{{ themeText(theme.theme).hero }}</p>
+      <p class="lede">{{ themeText(picked ? theme.theme : getTheme('studio')).hero }}</p>
       <div class="modebar">
         <p class="muted small" :data-testid="advanced ? 'new-advanced-note' : 'new-simple-note'">
           {{ t(advanced ? 'new.advanced.note' : 'new.simple.note') }}
@@ -355,7 +363,7 @@ async function create({ passcode, maxParticipants, ...form }: SetupResult) {
           :prefill="prefill"
           :series="team.seriesOf(teamChoice)"
           :submit-label="t('new.submit')"
-          @update:theme-id="theme.use($event, false)"
+          @update:theme-id="pickTheme"
           @update:minutes="onMinutes"
           @update:format="onFormat"
           @meeting="onMeeting"
