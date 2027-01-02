@@ -10,6 +10,11 @@ on:
   # which starts no workflow, so the release run dispatches the required checks itself.
   workflow_dispatch:
 
+# A new push to a pull request replaces the scan of the previous one; main, the schedule and the release branch always finish.
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
