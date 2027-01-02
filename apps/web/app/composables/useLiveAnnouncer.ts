@@ -22,6 +22,20 @@ function speak(target: Ref<string>, text: string) {
   })
 }
 
+/** Two messages closer than this are one: the second alone would replace the first before it is read. */
+const JOIN_MS = 1500
+let lastPolite = ''
+let politeSince = 0
+function speakPolitely(text: string, replaces = false) {
+  const now = Date.now()
+  if (!replaces && now - politeSince < JOIN_MS && lastPolite && !lastPolite.includes(text)) lastPolite += `. ${text}`
+  else {
+    lastPolite = text
+    politeSince = now
+  }
+  speak(politeText, lastPolite)
+}
+
 export function useLiveAnnouncer() {
   const { t } = useT()
   const say: AnnounceSay = (key, params) => t(key as never, params as never)
@@ -29,7 +43,7 @@ export function useLiveAnnouncer() {
   function flush() {
     timer = undefined
     const messages = summarizeAnnouncements(pending.splice(0), say)
-    if (messages.length) speak(politeText, messages.join('. '))
+    if (messages.length) speakPolitely(messages.join('. '))
   }
   return {
     politeText,
@@ -39,9 +53,9 @@ export function useLiveAnnouncer() {
       pending.push(item)
       timer ??= setTimeout(flush, ANNOUNCE_WINDOW_MS)
     },
-    /** One polite message now (a view change that is not an event of the room). */
-    polite(text: string) {
-      speak(politeText, text)
+    /** One polite message now (a view change that is not an event of the room); one that `replaces` the last, like a count, is never joined to it. */
+    polite(text: string, replaces = false) {
+      speakPolitely(text, replaces)
     },
     /** Interrupting message: the end of a timer. */
     assertive(text: string) {

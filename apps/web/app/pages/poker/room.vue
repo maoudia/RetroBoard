@@ -379,7 +379,7 @@ const say = (line: Say) => pt(line.key, line.params)
 const announcer = useLiveAnnouncer()
 watch(view, (now, before) => {
   const line = announceOf(before, now!, say)
-  if (line) announcer.polite(say(line))
+  if (line) announcer.polite(say(line), true)
 })
 /** The hand returns with a short rise after a reveal (the next round), not when a person first sits down. */
 const rise = ref(false)
