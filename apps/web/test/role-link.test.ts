@@ -3,8 +3,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { SealedStorage } from '../app/adapters/sealed-storage'
-import { keepModeratorLink } from '../app/poker/moderator-link'
 import { boardHash, newKeyRing } from '../app/utils/invite'
+import { fullHash, keepRoleLink } from '../app/utils/role-link'
 
 const memory = (broken = false): SealedStorage => {
   const m = new Map<string, unknown>()
@@ -23,27 +23,40 @@ const links = () => {
   }
 }
 
-describe('the moderator key leaves the address bar (change moderator-key-out-of-the-address)', () => {
+describe('the key of a role leaves the address bar (changes moderator- and facilitator-key-out-of-the-address)', () => {
   it('shows the participant link, works with the full one, and finds it again after a reload of the tab', async () => {
     const store = memory()
     const { full, shared, secret } = links()
     expect(shared).not.toContain(secret)
-    expect(await keepModeratorLink(full, store)).toEqual({ hash: full, shown: shared })
-    expect(await keepModeratorLink(shared, store)).toEqual({ hash: full, shown: shared })
+    expect(await keepRoleLink(full, store)).toEqual({ hash: full, shown: shared })
+    expect(await keepRoleLink(shared, store)).toEqual({ hash: full, shown: shared })
   })
 
   it('leaves another tab, another room and a link that is no room alone', async () => {
     const store = memory()
-    await keepModeratorLink(links().full, store)
+    await keepRoleLink(links().full, store)
     const other = links().shared
-    expect(await keepModeratorLink(other, store)).toEqual({ hash: other, shown: other })
-    expect(await keepModeratorLink('#nonsense', store)).toEqual({ hash: '#nonsense', shown: '#nonsense' })
+    expect(await keepRoleLink(other, store)).toEqual({ hash: other, shown: other })
+    expect(await keepRoleLink('#nonsense', store)).toEqual({ hash: '#nonsense', shown: '#nonsense' })
+  })
+
+  it('gives the page the full link for the address it shows, and only for that one', async () => {
+    const { full, shared } = links()
+    await keepRoleLink(full, memory())
+    expect([fullHash(shared), fullHash(full), fullHash('#other')]).toEqual([full, full, '#other'])
+  })
+
+  it('finds the role again in the library of this browser, when it is the same room', async () => {
+    const { full, shared } = links()
+    expect((await keepRoleLink(shared, memory(), async () => full)).hash).toBe(full)
+    expect((await keepRoleLink(shared, undefined, async () => links().full)).hash).toBe(shared)
+    expect((await keepRoleLink(shared, memory(), async () => undefined)).hash).toBe(shared)
   })
 
   it('never hides the only copy of the key: no storage, or a write that did not last, keeps the address', async () => {
     const { full } = links()
-    expect(await keepModeratorLink(full, undefined)).toEqual({ hash: full, shown: full })
-    expect(await keepModeratorLink(full, memory(true))).toEqual({ hash: full, shown: full })
+    expect(await keepRoleLink(full, undefined)).toEqual({ hash: full, shown: full })
+    expect(await keepRoleLink(full, memory(true))).toEqual({ hash: full, shown: full })
   })
 })
 

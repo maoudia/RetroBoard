@@ -5,6 +5,7 @@ import { type CloneKind, cloneSpec } from '@retroboard/application'
 import { CLONE_KEY } from '~/utils/clone'
 import { newTarget } from '~/utils/new-target'
 import { boardHash, inviteFromHash } from '~/utils/invite'
+import { fullHash } from '~/utils/role-link'
 
 defineProps<{ row?: boolean }>()
 const { t } = useT()
@@ -28,7 +29,7 @@ function clone(kind: CloneKind) {
   void router.push({ path: '/new', query: { clone: kind } })
 }
 async function saveToLibrary() {
-  const invite = inviteFromHash(route.hash)
+  const invite = inviteFromHash(fullHash(route.hash))
   if (!invite || !board.roomId || !board.settings) return
   await recents.save(board.roomId, board.settings.title, board.settings.themeId, boardHash(invite, 'facilitator'))
   push(t('library.saved.toast'), 'ok')

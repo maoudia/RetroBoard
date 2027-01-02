@@ -5,7 +5,9 @@ import { PAIRING_HASH } from '@retroboard/application'
 import type { SetupResult } from '~/components/BoardSetupForm.vue'
 import { LIMITS, phaseClock } from '@retroboard/domain'
 import { isSolo } from '~/utils/solo'
+import { sealedTabStorage } from '~/adapters/tab-storage'
 import { boardHash, inviteFromHash, inviteRoomId, isRetiredLink } from '~/utils/invite'
+import { fullHash, keepRoleLink } from '~/utils/role-link'
 import { errorLabel } from '~/utils/labels'
 import { safeStorage } from '~/utils/storage'
 const { t, locale } = useT()
@@ -19,10 +21,12 @@ const drafts = useDraftsStore()
 const recents = useRecentsStore()
 const theme = useThemeStore()
 const ui = useUiStore()
+const library = useLibraryStore()
 const layoutStore = useLayoutStore()
 const { push } = useToasts()
 
-const invite = computed(() => inviteFromHash(route.hash))
+/** The link of the board on screen: the address shows the participant link, the facilitator's tab works with the full one. */
+const invite = computed(() => inviteFromHash(fullHash(route.hash)))
 const roomId = computed(() => (invite.value ? inviteRoomId(invite.value) : ''))
 const validRoom = computed(() => invite.value !== null)
 const boardEl = ref<HTMLElement | null>(null)
@@ -84,7 +88,7 @@ watch(
 watch(
   () => board.pokerRoom,
   (v) => {
-    if (v) void navigateTo({ path: '/poker/room', hash: route.hash }, { replace: true })
+    if (v) void navigateTo({ path: '/poker/room', hash: fullHash(route.hash) }, { replace: true })
   },
 )
 
@@ -199,8 +203,23 @@ function takePairingLink(): boolean {
   void navigateTo({ path: route.path }, { replace: true })
   return true
 }
+let opened: { hash: string; shown: string } | null = null
+let opening = 0
+/** Opens the board of the address, whose facilitator key then leaves the address bar. The facilitator's own browser finds the role again. */
+async function openLink() {
+  const mine = ++opening
+  const link = await keepRoleLink(route.hash, sealedTabStorage(), async (id) => {
+    await library.refresh().catch(() => {})
+    return library.get(id)?.fragment
+  })
+  if (mine !== opening) return
+  const same = link.hash === opened?.hash
+  opened = link
+  if (link.shown !== route.hash) await navigateTo({ path: route.path, hash: link.shown }, { replace: true })
+  if (!same) void enter()
+}
 onMounted(() => {
-  if (!takePairingLink()) void enter()
+  if (!takePairingLink()) void openLink()
 })
 // Phones: scrolling down a column folds the menus away, scrolling up brings them back (change mobile-board-space).
 const phone = import.meta.client ? window.matchMedia('(max-width: 600px)') : null
@@ -296,9 +315,9 @@ useBoardAgentTools()
 watch(
   () => route.hash,
   () => {
-    if (takePairingLink()) return
-    passcode.value = null
-    void enter()
+    if (takePairingLink() || (opened && route.hash === opened.shown)) return
+    if (route.hash !== opened?.hash) passcode.value = null
+    void openLink()
   },
 )
 // Anything still waiting to be written is written before the page goes. "Until I leave" needs nothing more:

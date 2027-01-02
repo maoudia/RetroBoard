@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { closeShare, createBoard, enterName, goStep, join, noteByText, publishNote, saveFile } from './helpers'
+import {
+  closeShare,
+  createBoard,
+  enterName,
+  facilitatorLink,
+  goStep,
+  join,
+  noteByText,
+  publishNote,
+  saveFile,
+} from './helpers'
 
 const TEXT = 'Deploy on Fridays'
 const variants = (s: string) => {
@@ -25,7 +35,7 @@ test('the relay only sees ciphertext; the key never leaves the fragment', async 
   page.on('request', (r) => requests.push(`${r.url()} ${JSON.stringify(r.headers())} ${r.postData() ?? ''}`))
 
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
-  const hash = new URL(page.url()).hash
+  const hash = new URL(await facilitatorLink(page)).hash
   // New boards use the post-quantum link: a 22-character room id, a 256-bit room key and a 256-bit facilitator secret (43 characters each).
   const compact = /^#q=([A-Za-z0-9_-]{22})([A-Za-z0-9_-]{43})([A-Za-z0-9_-]{43})&s=3$/.exec(hash)
   const key = compact?.[2]
@@ -39,8 +49,6 @@ test('the relay only sees ciphertext; the key never leaves the fragment', async 
   expect(shared).not.toContain(secret!)
   expect(shared).toContain(`${compact![1]}${key}`)
   await expect(page.getByTestId('share-warn')).toBeVisible()
-  await expect(page.getByTestId('share-facilitator-url')).toHaveCount(0)
-  await page.getByTestId('share-facilitator-toggle').click()
   await expect(page.getByTestId('share-facilitator-url')).toHaveValue(new RegExp(`${key}${secret}(&s=3)?$`))
   const bob = await join(browser, shared, 'Bob')
   await expect(noteByText(bob.page, TEXT)).toBeVisible()
@@ -216,7 +224,7 @@ test('board file: export, then restore into the same link after the board is gon
 }) => {
   await createBoard(page, { template: 'start-stop-continue', name: 'Alice' })
   await publishNote(page, 0, 'Kept in the file')
-  const facilitatorLink = page.url()
+  const full = await facilitatorLink(page)
   await page.getByTestId('btn-export').click()
   await page.getByTestId('export-dest-backup').click()
   const [download] = await Promise.all([page.waitForEvent('download'), saveFile(page, 'export-retro')])
@@ -235,7 +243,7 @@ test('board file: export, then restore into the same link after the board is gon
     ws.send(JSON.stringify({ t: 'welcome', conn: 'abcdefgh12', peers: ['abcdefgh12'] }))
     ws.send(JSON.stringify({ t: 'hist', envs: [], done: true }))
   })
-  await fresh.goto(facilitatorLink)
+  await fresh.goto(full)
   // Nobody holds the board: the facilitator's new browser waits instead of inventing a second board.
   await expect(fresh.getByTestId('board-waiting')).toBeVisible()
   await expect(fresh.getByTestId('board')).toHaveCount(0)

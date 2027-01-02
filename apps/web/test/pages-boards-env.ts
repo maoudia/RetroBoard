@@ -143,6 +143,7 @@ export function makeEnv() {
     copyTo: fn(),
     prune: fn(),
   })
+  const library: Loose = { refresh: fn(async () => {}), get: fn(() => undefined) }
   const recents: Loose = { remove: fn(async () => {}), touch: fn(async () => {}) }
   const theme: Loose = reactive({ themeId: 'classic', use: fn(async () => {}) })
   const layout: Loose = reactive({
@@ -172,6 +173,7 @@ export function makeEnv() {
     useEstimationStore: () => estimation,
     useIdentityStore: () => identity,
     useDraftsStore: () => drafts,
+    useLibraryStore: () => library,
     useRecentsStore: () => recents,
     useThemeStore: () => theme,
     useUiStore: () => ui,
@@ -205,6 +207,7 @@ export function makeEnv() {
     estimation,
     identity,
     drafts,
+    library,
     recents,
     theme,
     layout,
