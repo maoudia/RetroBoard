@@ -24,3 +24,10 @@ The names of decks, themes and boards SHALL go to a second line before they are 
 #### Scenario: A board on a small laptop
 - **WHEN** a board is open from 1280 px wide with every tool on show
 - **THEN** the tools give up their labels before the name of the board gives up its place
+
+### Requirement: No press is lost while a page loads
+A button pressed before a page answers SHALL act once, as soon as it does.
+
+#### Scenario: Profile on a slow connection
+- **WHEN** a visitor presses the profile button while the code of the page is still loading
+- **THEN** the profile opens when the page is ready, and stays open

@@ -91,6 +91,25 @@ test('the name of the board is readable next to the tools on a small laptop, eve
   }
 })
 
+test('a button pressed while the page is still loading acts once, when the page is ready', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/_nuxt/*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await page.getByTestId('btn-profile').click()
+  await expect(page.getByTestId('profile-name')).toHaveCount(0)
+  release()
+  await expect(page.getByTestId('profile-name')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('profile-name')).toBeHidden()
+  // A toggle pressed once is open, not opened and closed.
+  await page.getByTestId('btn-look').click()
+  await expect(page.getByTestId('look-panel')).toBeVisible()
+})
+
 for (const material of ['soft', 'matte'])
   for (const variant of ['light', 'dark'])
     test(`the home page in the ${material} material has no accessibility violation (${variant})`, async ({ page }) => {

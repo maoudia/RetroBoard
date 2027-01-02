@@ -25,5 +25,9 @@ export default defineNuxtPlugin((nuxtApp) => {
     opened()
     theme.brand--
   })
+  // The buttons answer from here: the early press held by the script of the head (nuxt.config.ts) is given back.
+  const ready = () => void window.dispatchEvent(new Event('app-ready'))
+  nuxtApp.hook('app:suspense:resolve', ready)
+  nuxtApp.hook('app:error', ready)
   void theme.use(settings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
 })
