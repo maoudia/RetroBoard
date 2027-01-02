@@ -97,9 +97,19 @@ it('BoardSetupDialog forwards submit and theme changes', async () => {
 it('LibraryPage focuses its heading and sets the title', async () => {
   const w = mount(LibraryPage, {
     attachTo: document.body,
-    global: { stubs: { NuxtLink, Icon, LibraryList: true, LegalLinks: true } },
+    global: {
+      stubs: {
+        NuxtLink,
+        Icon,
+        LibraryList: true,
+        LegalLinks: true,
+        BrandSky: true,
+        AppBar: { template: '<header><slot name="title" /></header>' },
+      },
+    },
   })
   await flushPromises()
+  expect(w.get('header').text()).toBe('brand.name')
   expect(document.activeElement?.tagName).toBe('H1')
   expect(w.get('[data-testid=library-new]').attributes('data-to')).toBe('/new')
   const head = headFn.mock.calls[0]![0] as { title: { value: string } }
