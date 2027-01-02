@@ -46,6 +46,14 @@ describe('useKeyboardInset', () => {
     expect([...listeners.keys()].sort()).toEqual(['resize', 'scroll'])
     k.watchViewport(false)
     expect([k.inset.value, listeners.size]).toEqual([0, 0])
+    // Brave on an iPhone: the page already ends above the keys while the window says 800. Nothing is added a second time.
+    vv.height = 400
+    const shrunk = useKeyboardInset({
+      value: { getBoundingClientRect: () => ({ bottom: 410 }) } as unknown as HTMLElement,
+    })
+    shrunk.watchViewport(true)
+    expect(shrunk.inset.value).toBe(0)
+    shrunk.watchViewport(false)
     unmounted.forEach((f) => f())
     Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true })
     const none = useKeyboardInset()

@@ -174,6 +174,7 @@ export function makeEnv() {
     useIdentityStore: () => identity,
     useDraftsStore: () => drafts,
     useLibraryStore: () => library,
+    usePhoneHeight: fn(),
     useRecentsStore: () => recents,
     useThemeStore: () => theme,
     useUiStore: () => ui,

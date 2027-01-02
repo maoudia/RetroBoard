@@ -169,7 +169,8 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-const { inset, watchViewport } = useKeyboardInset()
+const composeRoot = ref<HTMLElement | null>(null)
+const { inset, watchViewport } = useKeyboardInset(composeRoot)
 /** Opening the sheet, or switching column with a chip, puts the cursor in the field. */
 watch(
   sheeted,
@@ -297,6 +298,7 @@ const chips = computed(() => board.columns.filter((c) => !c.hidden))
         <Teleport to="body" :disabled="!sheeted">
           <div
             v-if="!phone || sheeted"
+            ref="composeRoot"
             class="compose-root"
             :data-sheet="sheeted ? '' : undefined"
             :style="sheeted && inset ? { paddingBottom: `${inset}px` } : undefined"
