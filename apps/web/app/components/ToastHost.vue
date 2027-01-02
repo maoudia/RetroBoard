@@ -144,8 +144,8 @@ const ICONS = { ok: 'lucide:circle-check', warn: 'lucide:triangle-alert', info: 
   transition:
     opacity 0.2s,
     transform 0.2s;
-  position: absolute;
-  width: 100%;
+  /* It keeps its place while it fades, and takes no tap: above the hand of a poker room it used to drop over the cards. */
+  pointer-events: none;
 }
 .toast-leave-to {
   opacity: 0;

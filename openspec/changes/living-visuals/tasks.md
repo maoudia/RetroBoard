@@ -21,3 +21,4 @@
 
 - [x] 4.1 The sheet to write stays above the keyboard and the board fills the screen again after it; verify `phone-keyboard.spec.ts` and `phone-height.test.ts`
 - [x] 4.2 One line at the foot of a note, a readable title and counts beside their icons on a phone; verify `phone-keyboard.spec.ts`
+- [x] 4.3 A message that closes keeps its place and takes no tap meant for a card; verify `poker-table-look.spec.ts`

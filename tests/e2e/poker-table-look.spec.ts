@@ -120,3 +120,32 @@ test('the moderator sheet uses the width of the screen, and the button of the ti
   const body = page.locator('dialog[open] .dlg-body')
   expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
 })
+
+test('a message that closes never takes the tap of a card (change living-visuals)', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.goto('/new?kind=poker')
+  await page.getByTestId('poker-start-action').click()
+  await enter(page, 'Ann')
+  const ctx = await browser.newContext()
+  const bob = await ctx.newPage()
+  await bob.goto(participantLink(page))
+  await enter(bob, 'Bob')
+  const toast = page.getByTestId('toasts').locator('> *').first()
+  await expect(toast).toBeVisible()
+  await settle(page)
+  // Every frame of the closing: the message stays above the hand, and a finger on it reaches what is under it.
+  const seen = await toast.evaluate(async (el) => {
+    const hand = document.querySelector('[data-testid="poker-hand"]')!
+    const frames: string[] = []
+    el.querySelector<HTMLElement>('.x')!.click()
+    while (el.isConnected) {
+      await new Promise(requestAnimationFrame)
+      const [t, h] = [el.getBoundingClientRect(), hand.getBoundingClientRect()]
+      if (t.height && t.bottom > h.top) frames.push(`${t.bottom} over ${h.top}`)
+      if (getComputedStyle(el).pointerEvents === 'auto' && el.isConnected) frames.push('takes a tap')
+    }
+    return frames
+  })
+  expect(seen).toEqual([])
+  await ctx.close()
+})
