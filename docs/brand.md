@@ -15,7 +15,7 @@ Proposed in #451, to confirm or replace. The product name is written `RetroBoard
 
 ## One family with maoudia.com
 
-RetroBoard is a product of maoudia.com and looks like it. Both share the two colours and what they mean (orange is a person, blue is the machine or the shared thing), the typeface, the Ink, and the material: a sky of three soft lights, sheets of pale glass lit from above, a floating capsule bar, one blue key per view and one dark plate for a moment of night. What stays RetroBoard's own: its mark (three notes that make an R), the sticky notes, and the themes of the boards.
+RetroBoard is a product of maoudia.com and looks like it. Both share the two colours and what they mean (orange is a person, blue is the machine or the shared thing), the typeface, and the material: a sky of three soft lights, sheets of pale glass lit from above, a floating capsule bar, one blue key per view and one dark plate for a moment of night. What stays RetroBoard's own: its mark (three notes that make an R), the sticky notes, and the themes of the boards.
 
 The material lives in `packages/ui/src/material.css`. It applies to the pages of the brand only (landing, security, legal, formats, Scrum Poker page, release notes, connection check, error pages): `BrandSky.vue` in a page pins the Studio theme in the visitor's variant and lights the sky, so a seasonal or board theme never restyles the brand. A board keeps the material of its own theme.
 
@@ -25,10 +25,10 @@ The material lives in `packages/ui/src/material.css`. It applies to the pages of
 |---|---|---|
 | A person | Orange | #FF6900 |
 | The shared board, the action | Blue | #2B7FFF |
-| Ink, dark ground | Ink | #020618 |
+| The name, one-colour marks, dark ground | Night blue | #16276B |
 | Light ground | Sky | #E9F0F9 |
 
-The same two colours serve light and dark grounds. Both are graphic colours: never set text in them on a light ground (Orange is 2.8:1 and Blue 3.8:1 on white). Text and controls use the interface colours below, where the accent is a deeper blue.
+There is no black in the brand: the darkest colour is the night blue. In the mark the two colours are gradients lit from the top left: blue `#6DB3FF` to `#1D4ED8` and `#38C6F4` to `#2563EB`, orange `#FFC25C` to `#FF5F00`; the app icon is a blue tile, `#5AA2FF` to `#1E3FAE`. The flat values above are for everything else. The same two colours serve light and dark grounds. Both are graphic colours: never set text in them on a light ground (Orange is 2.8:1 and Blue 3.8:1 on white). Text and controls use the interface colours below, where the accent is a deeper blue.
 
 ## Colours (interface)
 
@@ -70,15 +70,15 @@ Mona Sans (OFL 1.1) is bundled with the site, weight axis only (40 kB): no remot
 
 ## The mark
 
-"The R of notes": three notes on a board, set so that they read as the R of RetroBoard. The tall blue note is the column, the round orange one is the person, the blue foot is the action that follows. Drawn on a 48 grid with an even gap of 2.5 and corners of 4.5: column `x5 y4 14x40`, head `x21.5 y4 21.5x23` with a round right side, foot `x21.5 y29.5 21.5x14.5` with a swept top right. Solid shapes, no outline, so it holds at 16 px. The wordmark is `RetroBoard` in Ink (white on dark grounds). Sources in `docs/brand/`:
+"The R of notes": three notes on a board, set so that they read as the R of RetroBoard. The tall blue note is the column, the round orange one is the person, the blue foot is the action that follows. Drawn on a 48 grid with an even gap of 2.5 and corners of 4.5: column `x5 y4 14x40`, head `x21.5 y4 21.5x23` with a round right side, foot `x21.5 y29.5 21.5x14.5` with a swept top right. Solid shapes, no outline, so it holds at 16 px. The wordmark is `RetroBoard` in night blue (white on dark grounds). Sources in `docs/brand/`:
 
 | File | Use |
 |---|---|
 | [`mark.svg`](brand/mark.svg) | The mark alone, in colour. |
 | [`lockup.svg`](brand/lockup.svg) | The mark and the wordmark, in colour: README, press, share images. |
-| [`mark-mono.svg`](brand/mark-mono.svg) | One colour (Ink), for stamps, fax, embossing, single-colour print. |
+| [`mark-mono.svg`](brand/mark-mono.svg) | One colour (night blue), for stamps, fax, embossing, single-colour print. |
 | [`lockup-mono.svg`](brand/lockup-mono.svg) | The lockup in one colour. |
-| [`favicon.svg`](brand/favicon.svg) | The app icon: the mark on an Ink tile (corner radius 18 of 72). |
+| [`favicon.svg`](brand/favicon.svg) | The app icon: white notes on a blue gradient tile, the person in orange (corner radius 18 of 72). |
 
 The app draws the mark inline (`apps/web/app/components/BrandMark.vue`, in the application bar, the landing nav and the setup page); the sources above are for everything else.
 
@@ -86,10 +86,10 @@ The app draws the mark inline (`apps/web/app/components/BrandMark.vue`, in the a
 
 - **Clear space**: keep at least a quarter of the mark's height free on every side (10 px on the 40 px of the R).
 - **Minimum size**: the mark alone 16 px; the lockup 96 px wide. Below that, use the mark alone.
-- **Monochrome**: on a photo, a busy ground or a one-colour medium, use the `-mono` files in Ink on light grounds and in white on dark grounds (change the fill only).
+- **Monochrome**: on a photo, a busy ground or a one-colour medium, use the `-mono` files in night blue on light grounds and in white on dark grounds (change the fill only).
 - **Grounds**: the mark sits on white, on a pale or a very dark ground. On any other ground use the app icon tile.
-- **App icon**: the mark on an Ink tile. The favicon follows `prefers-color-scheme`: on a dark tab the tile is white.
-- **Do not**: stretch or rotate the mark, swap or change the two colours, move the three notes, close the gaps, add a shadow or a gradient, outline the wordmark, set the wordmark in another typeface.
+- **App icon**: white notes on the blue gradient tile, the person in orange; the same on light and dark tabs.
+- **Do not**: stretch or rotate the mark, swap or change the two colours, move the three notes, close the gaps, add a shadow or another gradient, outline the wordmark, set the wordmark in another typeface.
 
 The public brand kit (`/brand`, `/en/brand`, `BrandPage.vue`) offers these files; `pnpm brand:render` copies them to `apps/web/public/brand/`.
 
@@ -113,7 +113,7 @@ Sources are SVG files in `docs/brand/`; `pnpm brand:render` (`scripts/brand/rend
 
 | File | What |
 |---|---|
-| `docs/brand/favicon.svg` | Source of the favicon: the app icon (mark on Ink), with a white tile on dark tabs through `prefers-color-scheme`. Copied to `apps/web/public/favicon.svg`. |
+| `docs/brand/favicon.svg` | Source of the favicon: the app icon (white notes on the blue gradient tile). Copied to `apps/web/public/favicon.svg`. |
 | `apps/web/public/favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | The icon kit (the maskable icon keeps the mark inside the 80 percent safe zone). |
 | `apps/web/public/manifest.webmanifest` | Name from `brand.name`, `theme_color` from the accent token (written by the render). |
 | `docs/brand/og-template.svg` | Share template with `{title}`, `{signature}` and `{privacy}` placeholders, filled per language. |

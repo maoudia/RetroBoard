@@ -14,6 +14,10 @@ of text, and the shortcut hints of the toolbar covered the icons. The owner aske
 - The table keeps its place between the vote and the reveal, and the messages of a room never cover it.
 - An empty column shows two blank notes of its colour.
 - The shortcut hints stay clear of the icons.
+- The mark is drawn in gradients and the app icon is a blue tile with white notes and the orange person: no black is left in the brand.
+- The home page: links of the bar that answer to hover, press and place on the page, a light or dark switch, and a footer with round icons as on maoudia.com.
+- Every text field, number and list has the look of the theme.
+- The moderator's sheet of a poker room uses the width of the screen, play and pause are solid icons everywhere, and the export lines its passphrase up with its button.
 
 ## Out of scope
 

@@ -107,7 +107,7 @@ const peek = ref(false)
   top: calc(var(--sp-5) * -1);
   border-radius: var(--r-card);
   background: var(--surface);
-  box-shadow: 0 1.4rem 2.4rem -0.9rem rgb(4 8 26 / 0.5);
+  box-shadow: 0 1.4rem 2.4rem -0.9rem rgb(22 39 107 / 0.42);
   overflow: hidden;
   text-align: left;
   color: var(--text);

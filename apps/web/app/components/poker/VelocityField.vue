@@ -26,7 +26,7 @@ function rate(e: Event) {
     <label class="every">
       {{ pt('poker.velocity.rate') }}
       <input
-        class="input"
+        class="field"
         type="number"
         step="0.1"
         :value="modelValue.pointsPerDay"
@@ -52,7 +52,7 @@ function rate(e: Event) {
   min-block-size: var(--tap);
   font-weight: var(--fw-semi);
 }
-.every .input {
+.every .field {
   margin-inline-start: auto;
   inline-size: 6rem;
   min-block-size: var(--tap);

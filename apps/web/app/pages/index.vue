@@ -8,6 +8,7 @@ import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { THEMES } from '@retroboard/themes'
 import { inviteFromHash } from '~/utils/invite'
 import { LANDING_KIND_KEY } from '~/utils/new-target'
+import { FOLLOW_LINKS } from '~/utils/feedback'
 import { normalizeJoinCode } from '~/utils/join-code'
 const { t, locale } = useT()
 /** The source repository: RetroBoard is built in public, every user may read it. */
@@ -18,6 +19,31 @@ const securityHref = computed(() => (locale.value === 'en' ? '/en/security' : '/
 const pokerAboutHref = computed(() => (locale.value === 'en' ? '/en/scrum-poker' : '/scrum-poker'))
 const guideHref = computed(() => `/guide/${locale.value}/`)
 const whatsNewHref = computed(() => (locale.value === 'en' ? '/en/whats-new' : '/whats-new'))
+const OUTSIDE = { rel: 'noopener', target: '_blank' }
+/** The round icons of the footer, as on maoudia.com; each one keeps its name for a pointer that rests on it and for assistive technology. */
+const footIcons = computed(() => [
+  { id: 'github', icon: 'solid:github', label: 'GitHub', href: REPO, out: true },
+  {
+    id: 'linkedin',
+    icon: 'solid:linkedin',
+    label: 'LinkedIn',
+    href: FOLLOW_LINKS.find((l) => l.id === 'linkedin')!.href,
+    out: true,
+  },
+  { id: 'guide', icon: 'lucide:book-open', label: t('guide.open'), href: guideHref.value },
+  { id: 'whats-new', icon: 'lucide:sparkles', label: t('landing.whatsNew'), href: whatsNewHref.value },
+  {
+    id: 'brand',
+    icon: 'lucide:palette',
+    label: t('brand.page.footer'),
+    href: locale.value === 'en' ? '/en/brand' : '/brand',
+  },
+  { id: 'security', icon: 'lucide:shield-check', label: t('security.nav'), href: securityHref.value },
+  { id: 'feedback', icon: 'lucide:bug', label: t('feedback.bug'), href: `${REPO}/issues/new/choose`, out: true },
+])
+/** The part of the page on screen, marked in the bar. */
+const NAV = ['features', 'themes', 'how', 'privacy', 'open'] as const
+const here = ref('')
 
 useHead({
   title: computed(() => t('landing.title')),
@@ -154,6 +180,16 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
   onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+  if ('IntersectionObserver' in window) {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) here.value = e.target.id
+      },
+      { rootMargin: '-30% 0px -65% 0px' },
+    )
+    for (const id of NAV) seen.observe(document.getElementById(id)!)
+    onBeforeUnmount(() => seen.disconnect())
+  }
   // What is on screen plays its entrance from the stylesheet (the prerendered hero needs no script for it); the
   // blocks below the fold wait for the scroll.
   if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -187,13 +223,13 @@ onMounted(() => {
           ><BrandMark :size="36" tile /><span class="name">{{ t('brand.name') }}</span></NuxtLink
         >
         <nav class="links" :aria-label="t('landing.nav.label')">
-          <a href="#features">{{ t('landing.nav.features') }}</a><a href="#themes">{{ t('landing.nav.themes') }}</a
-          ><a href="#how">{{ t('landing.nav.how') }}</a
-          ><a href="#privacy">{{ t('landing.nav.privacy') }}</a
-          ><a href="#open">{{ t('landing.nav.open') }}</a>
+          <a v-for="id in NAV" :key="id" :href="`#${id}`" :aria-current="here === id ? 'true' : undefined">{{
+            t(`landing.nav.${id}`)
+          }}</a>
         </nav>
         <div class="right">
           <LocaleSwitch />
+          <VariantToggle class="lamp" />
           <ProfileButton />
           <NuxtLink
             to="/new"
@@ -454,31 +490,33 @@ onMounted(() => {
       </section>
     </main>
 
-    <footer class="foot">
-      <span>{{ t('landing.footer') }}</span>
-      <a class="maker" href="https://www.maoudia.com" rel="noopener" target="_blank" data-testid="link-maker"
-        ><svg viewBox="0 0 44 28" width="31" height="20" fill="none" stroke-width="5.5" aria-hidden="true">
-          <circle cx="29.5" cy="14" r="10.5" stroke="var(--person)" />
-          <circle cx="14.5" cy="14" r="10.5" stroke="var(--agent)" />
-          <path d="M22 6.65a10.5 10.5 0 0 0-2.95 6.2" stroke="var(--person)" />
-        </svg>
-        {{ t('landing.maker') }}</a
-      >
-      <a :href="guideHref" data-testid="link-guide">{{ t('guide.open') }}</a>
-      <a :href="whatsNewHref" data-testid="link-whats-new">{{ t('landing.whatsNew') }}</a>
-      <a :href="locale === 'en' ? '/en/brand' : '/brand'" data-testid="link-brand">{{ t('brand.page.footer') }}</a>
-      <a :href="securityHref" data-testid="link-security">{{ t('security.nav') }}</a>
-      <a :href="pokerAboutHref" data-testid="link-poker-about">{{ t('landing.kind.poker') }}</a>
-      <NuxtLink to="/check" data-testid="link-check">{{ t('landing.check') }}</NuxtLink>
-      <a href="https://github.com/maoudia/retroboard" rel="noopener" target="_blank">GitHub</a>
-      <a
-        href="https://github.com/maoudia/retroboard/issues/new/choose"
-        rel="noopener"
-        target="_blank"
-        data-testid="link-feedback"
-        >{{ t('feedback.bug') }}</a
-      >
-      <LegalLinks />
+    <footer class="foot pane">
+      <div class="foot-me">
+        <p class="foot-name"><BrandMark :size="36" tile /> RetroBoard</p>
+        <p>{{ t('landing.footer') }}</p>
+        <a class="maker" href="https://www.maoudia.com" rel="noopener" target="_blank" data-testid="link-maker"
+          ><svg viewBox="0 0 44 28" width="31" height="20" fill="none" stroke-width="5.5" aria-hidden="true">
+            <circle cx="29.5" cy="14" r="10.5" stroke="var(--person)" />
+            <circle cx="14.5" cy="14" r="10.5" stroke="var(--agent)" />
+            <path d="M22 6.65a10.5 10.5 0 0 0-2.95 6.2" stroke="var(--person)" />
+          </svg>
+          {{ t('landing.maker') }}</a
+        >
+      </div>
+      <div class="foot-go">
+        <ul class="foot-icons" data-testid="foot-icons">
+          <li v-for="l in footIcons" :key="l.id">
+            <a :href="l.href" :title="l.label" :data-testid="`link-${l.id}`" v-bind="l.out && OUTSIDE"
+              ><Icon :name="l.icon" /><span class="sr-only">{{ l.label }}</span></a
+            >
+          </li>
+        </ul>
+        <nav class="foot-links" :aria-label="t('landing.foot.more')">
+          <a :href="pokerAboutHref" data-testid="link-poker-about">{{ t('landing.kind.poker') }}</a>
+          <NuxtLink to="/check" data-testid="link-check">{{ t('landing.check') }}</NuxtLink>
+          <LegalLinks />
+        </nav>
+      </div>
     </footer>
   </div>
 </template>
@@ -585,19 +623,7 @@ html:has(.lp) {
 }
 .links {
   display: none;
-  gap: var(--sp-5);
-}
-.links a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--tap-min, 24px);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  font-weight: 550;
-  text-decoration: none;
-}
-.links a:hover {
-  color: var(--text);
+  gap: var(--sp-1);
 }
 .right {
   display: flex;
@@ -968,32 +994,6 @@ html:has(.lp) {
 }
 .community h2 {
   font-size: var(--fs-2xl);
-}
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-5);
-  align-items: center;
-  max-width: calc(var(--wrap) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 0 var(--gutter) var(--sp-6);
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.foot a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--tap-min, 24px);
-  color: var(--muted);
-}
-.foot a:hover {
-  color: var(--text);
-}
-.foot .maker {
-  gap: var(--sp-2);
-  color: var(--text);
-  font-weight: var(--fw-semi);
-  text-decoration: none;
 }
 .nav a:focus-visible,
 .foot a:focus-visible,

@@ -100,20 +100,20 @@ body:has(.brand-sky) {
   background: color-mix(in oklab, var(--surface) 72%, transparent);
   backdrop-filter: blur(20px) saturate(1.75);
 }
-/* Night: an ink plate with the two lights of the brand at its edges. It is dark in both variants, so it carries its own inks. */
+/* Night: a deep blue plate with the two lights of the brand at its edges. It is dark in both variants, so it carries its own inks. */
 .pane-night {
   --text: rgb(255 255 255);
   --muted: rgb(199 209 230);
   --accent: rgb(140 184 255);
-  --accent-ink: rgb(4 8 26);
+  --accent-ink: rgb(14 26 76);
   --accent-soft: rgb(140 184 255 / 0.16);
   --border: rgb(255 255 255 / 0.16);
   border-radius: var(--r-pane, 1.5rem);
   color: var(--text);
   background:
     radial-gradient(60% 90% at 100% 110%, oklch(0.62 0.19 46 / 0.55), transparent 70%),
-    radial-gradient(70% 110% at 0% -20%, oklch(0.5 0.2 262 / 0.8), transparent 70%), rgb(4 8 26);
-  box-shadow: 0 2rem 3rem -1.6rem rgb(4 8 26 / 0.6);
+    radial-gradient(70% 110% at 0% -20%, oklch(0.5 0.2 262 / 0.8), transparent 70%), rgb(22 39 107);
+  box-shadow: 0 2rem 3rem -1.6rem rgb(22 39 107 / 0.5);
 }
 /* The big voice of the brand: Mona Sans, wide, heavy and tight. */
 .display {
@@ -220,5 +220,149 @@ main.kit.brand-doc h2 {
     background: var(--surface);
     backdrop-filter: none;
     box-shadow: inset 0 0 0 1px var(--border);
+  }
+}
+
+/* The bar of the home page: a link answers to the hand, and the part of the page on screen wears the raised chip. */
+.lp .links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.25rem;
+  padding-inline: 0.85rem;
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.18s,
+    scale 0.12s;
+}
+.lp .links a:hover {
+  background: color-mix(in oklab, var(--accent) 11%, transparent);
+  color: var(--text);
+}
+.lp .links a[aria-current] {
+  background: var(--chip-bg);
+  color: var(--text);
+  box-shadow: var(--chip-shadow);
+}
+/* Pressed: everything that can be pressed gives a little, in every theme. */
+.lp :is(.links a, .foot-icons a, .brand, .guide-link):active,
+.loc button:active,
+.hollow > button:active {
+  scale: 0.94;
+}
+.loc button,
+.hollow > button {
+  transition-property: background, color, box-shadow, scale;
+  transition-duration: 0.15s;
+}
+.lp .lamp {
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  padding: 0;
+}
+.lp .lamp[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+/* A narrow phone keeps the language; light or dark is in the profile there. */
+@media (max-width: 420px) {
+  .lp .lamp {
+    display: none;
+  }
+}
+
+/* The foot of the home page: a plate with who makes it, a row of round icons and the small print, as on maoudia.com. */
+.lp .foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 34rem);
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--sp-5) var(--sp-6);
+  max-width: var(--wrap);
+  margin: 0 max(var(--gutter), calc((100% - var(--wrap)) / 2)) var(--sp-5);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.lp .foot p {
+  margin: 0 0 var(--sp-2);
+}
+.lp .foot-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-weight: 740;
+  letter-spacing: -0.02em;
+}
+.lp .foot a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min, 24px);
+  color: inherit;
+}
+.lp .foot a:hover {
+  color: var(--text);
+}
+.lp .foot .maker {
+  gap: var(--sp-2);
+  color: var(--text);
+  font-weight: var(--fw-semi);
+  text-decoration: none;
+}
+.lp .foot-go {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: end;
+}
+.lp .foot-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp .foot-icons a {
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  color: var(--text);
+  font-size: var(--fs-xl);
+  transition:
+    background 0.18s,
+    color 0.18s,
+    scale 0.12s;
+}
+.lp .foot-icons a:hover {
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+.lp :is(.foot-links, .foot-links .legal-links) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  justify-content: flex-end;
+}
+@media (max-width: 900px) {
+  .lp .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp .foot-go {
+    justify-items: start;
+  }
+  .lp .foot-icons {
+    gap: 0;
+    margin-inline: -0.65rem;
+  }
+  .lp :is(.foot-links, .foot-links .legal-links) {
+    justify-content: flex-start;
   }
 }

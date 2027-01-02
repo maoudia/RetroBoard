@@ -183,6 +183,7 @@ function pokerStep(id: ReturnType<typeof resolvePokerShortcut>, e: KeyboardEvent
 onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
+usePhoneHeight()
 const identity = useIdentityStore()
 
 const sealed = sealedTabStorage()
@@ -806,7 +807,7 @@ h1 {
 }
 /* In the room: the bar, the middle region and the dock over the dynamic viewport. The middle region is the only thing that scrolls. */
 .room.live {
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: stretch;

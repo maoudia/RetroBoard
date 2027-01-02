@@ -16,7 +16,7 @@ const other: Record<FormatLang, FormatLang> = { fr: 'en', en: 'fr' }
 const title = tr('brand.page.title')
 const description = tr('brand.page.desc')
 
-/** `ground` is the sheet behind the preview: a one colour mark in Ink would vanish on a dark page. */
+/** `ground` is the sheet behind the preview: a one colour mark would vanish on a dark page. */
 const marks = [
   { key: 'mark', file: 'mark.svg', png: 'mark-light.png' },
   { key: 'lockup', file: 'lockup.svg', png: 'lockup-light.png' },
@@ -27,7 +27,7 @@ const marks = [
 const colours = [
   { key: 'orange', hex: '#FF6900' },
   { key: 'blue', hex: '#2B7FFF' },
-  { key: 'ink', hex: '#020618' },
+  { key: 'ink', hex: '#16276B' },
   { key: 'sky', hex: '#E9F0F9' },
 ] as const
 const voice = [1, 2, 3] as const

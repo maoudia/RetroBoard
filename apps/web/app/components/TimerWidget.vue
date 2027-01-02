@@ -75,7 +75,7 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
         :title="board.access.canSteer ? undefined : t('roles.askFacilitator')"
         @click="toggle"
       >
-        <Icon :name="running ? 'lucide:pause' : 'lucide:play'" />
+        <Icon :name="running ? 'solid:pause' : 'solid:play'" />
       </IconButton>
     </span>
     <Dropdown align="start" width="150px" menu>
@@ -152,7 +152,7 @@ const reset = (minutes?: (typeof LIMITS.timerMinutes)[number]) => board.commands
   height: 46px;
   flex: none;
 }
-.dial svg {
+.dial > svg {
   position: absolute;
   inset: 0;
   width: 100%;

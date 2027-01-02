@@ -140,7 +140,7 @@ onBeforeUnmount(stop)
         :aria-label="playing ? t('landing.video.pause') : t('landing.video.play')"
         @click="toggle"
       >
-        <Icon :name="playing ? 'lucide:pause' : 'lucide:play'" />
+        <Icon :name="playing ? 'solid:pause' : 'solid:play'" />
       </button>
       <span class="pips">
         <button

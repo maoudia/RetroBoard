@@ -52,7 +52,11 @@ describe('brand renders', () => {
     expect(manifest).toMatchObject({ name: brandName(), short_name: brandName(), theme_color: accent() })
   })
 
-  it('has a favicon that follows the dark variant', () => {
-    expect(readFileSync('apps/web/public/favicon.svg', 'utf8')).toContain('prefers-color-scheme: dark')
+  it('has no black in the marks: the darkest colour is the night blue of the charter', () => {
+    for (const f of ['favicon', 'mark', 'lockup', 'mark-mono', 'lockup-mono']) {
+      const svg = readFileSync(`docs/brand/${f}.svg`, 'utf8')
+      expect(svg, f).not.toMatch(/#0{3}\b|#0{6}|#020618/i)
+      if (!f.endsWith('mono')) expect(svg, f).toContain('linearGradient')
+    }
   })
 })

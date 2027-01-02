@@ -27,7 +27,7 @@ const toolsEl = useTemplateRef<HTMLElement>('toolsEl')
 /** Room kept for the logo, a few letters of the board title, the shield and the board switch when the tools sit next to them. */
 const MIN_BRAND_PX = 170
 /** Under this width the board title is hidden: too few letters to read and too small to press. */
-const MIN_TITLE_PX = 48
+const MIN_TITLE_PX = 40
 /** The toolbar padding (2 x 1rem) and its three column gaps (1rem each). */
 const BAR_SPACING_PX = 32 + 48
 const stacked = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 1024px)')
