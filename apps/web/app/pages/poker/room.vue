@@ -32,6 +32,7 @@ import PokerStories from '~/components/poker/PokerStories.vue'
 import { createLocalSealer } from '~/adapters/device-key'
 import { createSealedStorage } from '~/adapters/sealed-storage'
 import { pokerLibraryEntry } from '~/poker/library'
+import { keepModeratorLink } from '~/poker/moderator-link'
 import { keyboardOwner } from '~/composables/useShortcuts'
 import { dayOf } from '~/utils/file-kind'
 import { raiseAttention } from '~/utils/attention-bus'
@@ -185,8 +186,25 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 const identity = useIdentityStore()
 
-onMounted(() => {
-  const invite = parseInvite(location.hash)
+/** Values sealed for this tab; none where the browser refuses storage. */
+const tabStore = (() => {
+  try {
+    return sessionStorage
+  } catch {
+    return undefined
+  }
+})()
+const sealed =
+  typeof indexedDB === 'undefined' || !tabStore ? undefined : createSealedStorage(createLocalSealer(), tabStore)
+/** The full link of the room, the moderator key included for the moderator: the address bar only holds the participant link. */
+const roomHash = ref('')
+const router = useRouter()
+
+onMounted(async () => {
+  const link = await keepModeratorLink(location.hash, sealed)
+  roomHash.value = link.hash
+  if (link.shown !== location.hash) await router.replace({ hash: link.shown })
+  const invite = parseInvite(link.hash)
   if (invite?.kind !== 'encrypted') {
     badLink.value = true
     return
@@ -260,14 +278,7 @@ let seeded = false
 async function startClient() {
   const who = name.value.trim()
   client?.close()
-  const store = (() => {
-    try {
-      return sessionStorage
-    } catch {
-      return undefined
-    }
-  })()
-  const init = readPokerInit(store, ring.value!.roomId)
+  const init = readPokerInit(tabStore, ring.value!.roomId)
   const deck = init && isValidDeck(init.deck) ? init.deck : undefined
   const themeId = init?.themeId
   // A family of the gallery brings its look with it.
@@ -286,7 +297,7 @@ async function startClient() {
         ? { look: presetOfId(preset).look }
         : undefined,
     onThrow: fly,
-    sealed: typeof indexedDB === 'undefined' || !store ? undefined : createSealedStorage(createLocalSealer(), store),
+    sealed,
     channel: (signer, handlers) => $ports.pokerChannel(ring.value!, passcode.value ?? undefined, signer, handlers),
     onChange: (v) => {
       view.value = v
@@ -338,7 +349,7 @@ async function listRoom(v: PokerView) {
   try {
     const library = useLibraryStore()
     const entry = pokerLibraryEntry({
-      hash: location.hash,
+      hash: roomHash.value,
       title: pt('poker.library.title', {
         date: new Date().toLocaleDateString(useT().locale.value, { day: 'numeric', month: 'short' }),
       }),
@@ -519,7 +530,7 @@ function importJira(request: ImportRequest) {
   storiesOpen.value = true
 }
 const title = computed(() => pt(round.value?.revote ? 'poker.round.revote' : 'poker.round', { n: round.value?.n ?? 1 }))
-const boardHref = computed(() => `/boards${location.hash}`)
+const boardHref = computed(() => `/boards${roomHash.value}`)
 /** The moderator's filled button while a round is open: Invite when alone and nobody has voted, Reveal as soon as a card is in. */
 const action = computed<'invite' | 'reveal' | null>(() => {
   const v = view.value
@@ -687,6 +698,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }"
         :open="inviteOpen"
         :link="shareUrl"
+        :hash="roomHash"
         :passcode="view.steerer ? passcode : null"
         @update:open="inviteOpen = $event"
       />

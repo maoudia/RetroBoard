@@ -42,6 +42,14 @@ test('the moderator link takes the role back after a hand-over, and a hidden sea
   await expect(row(a, 'Bob').getByTestId('role-unhide')).toBeVisible()
   await row(a, 'Bob').getByTestId('role-unhide').click()
   await expect(row(a, 'Bob').getByTestId('role-hide')).toBeVisible()
+  await a.keyboard.press('Escape')
+  // The address of her room is the participant link; the moderator link is in the share panel.
+  await a.getByTestId('poker-invite').click()
+  await a.getByTestId('share-facilitator-toggle').click()
+  const moderatorLink = await a.getByTestId('share-facilitator-url').inputValue()
+  expect(moderatorLink.length).toBeGreaterThan(a.url().length)
+  await a.keyboard.press('Escape')
+  await a.getByTestId('btn-participants').click()
   // Hand over: Bob moderates, Ann does not.
   await row(a, 'Bob').getByTestId('role-handover').click()
   await a.getByTestId('confirm').click()
@@ -51,7 +59,7 @@ test('the moderator link takes the role back after a hand-over, and a hidden sea
   const ctx = await browser.newContext(test.info().project.use)
   contexts.push(ctx)
   const d = await ctx.newPage()
-  await d.goto(a.url())
+  await d.goto(moderatorLink)
   await d.getByTestId('name-input').fill('Ann')
   await d.getByTestId('name-save').click()
   await expect(d.getByTestId('confirm')).toBeVisible()

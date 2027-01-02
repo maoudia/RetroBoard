@@ -31,6 +31,7 @@ const S = vi.hoisted(() => ({
   validDeck: true,
   clients: [] as Loose[],
   entry: null as Loose,
+  shown: undefined as string | undefined,
   planned: 'planned',
   stub: null as unknown as (name: string) => Loose,
 }))
@@ -107,6 +108,9 @@ vi.mock('../app/poker/strings', async (orig) => ({
   pt: (k: string, p?: unknown) => (p ? `${k}${JSON.stringify(p)}` : k),
 }))
 vi.mock('../app/poker/library', () => ({ pokerLibraryEntry: vi.fn(() => S.entry) }))
+vi.mock('../app/poker/moderator-link', () => ({
+  keepModeratorLink: vi.fn(async (hash: string) => ({ hash, shown: S.shown ?? hash })),
+}))
 vi.mock('../app/poker/init', () => ({ readPokerInit: vi.fn(() => S.init) }))
 vi.mock('../app/poker/import', () => ({
   planStories: vi.fn((plan: unknown, id: () => string) => `${S.planned}:${String(plan)}:${id()}`),
@@ -277,6 +281,7 @@ beforeEach(() => {
     useHead: (h: Loose) => head({ title: h.title.value, meta: h.meta }),
     provide: (k: unknown, v: unknown) => provided.push([k, v]),
     useLayoutStore: () => layout,
+    useRouter: () => ({ replace }),
     useUiStore: () => ui,
     useSettingsStore: () => settings,
     useIdentityStore: () => identity,
@@ -309,6 +314,7 @@ afterEach(() => {
   location.hash = ''
 })
 
+const replace = vi.fn(async () => undefined)
 const stubs = {
   Icon: { props: ['name'], template: '<i :data-icon="name" />' },
   NuxtLink: { props: ['to'], template: '<a class="nuxtlink" :data-to="to"><slot /></a>' },
@@ -327,7 +333,7 @@ const stubs = {
   TalkBanner: { template: '<i class="talk" />' },
   LiveRegions: { template: '<i class="live-regions" />' },
   ShareDialog: {
-    props: ['open', 'link', 'passcode', 'words', 'kind'],
+    props: ['open', 'link', 'hash', 'passcode', 'words', 'kind'],
     emits: ['update:open'],
     template: '<i class="share" />',
   },
@@ -360,6 +366,16 @@ const attrs = (w: VueWrapper, c: Loose) => w.findComponent(c).vm.$attrs as Loose
 const emit = (w: VueWrapper, c: Loose, ev: string, ...a: unknown[]) => w.findComponent(c).vm.$emit(ev, ...a)
 
 describe('entering the room', () => {
+  it('works with the full link and leaves the participant link in the address', async () => {
+    location.hash = '#full'
+    S.shown = '#participant'
+    const w = await live()
+    S.shown = undefined
+    expect(replace).toHaveBeenCalledWith({ hash: '#participant' })
+    expect(w.findComponent(stubs.ShareDialog as Loose).props('hash')).toBe('#full')
+    expect(vi.mocked(pokerLibraryEntry).mock.lastCall![0].hash).toBe('#full')
+  })
+
   it('shows a bad-link callout when the link is not an encrypted invite', async () => {
     S.invite = null
     const w = await open()
@@ -533,8 +549,8 @@ describe('protected rooms', () => {
 
 describe('outside the live room', () => {
   it('says a board link is a board', async () => {
-    const w = await open()
     location.hash = '#abc'
+    const w = await open()
     await push(view({ status: 'board' }))
     expect(w.find('[data-testid="poker-board-hint"]').text()).toContain('poker.board.hint')
     expect(w.find('[data-testid="poker-board-hint"] a').attributes('href')).toBe('/boards#abc')

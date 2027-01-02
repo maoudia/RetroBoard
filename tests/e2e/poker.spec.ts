@@ -258,7 +258,8 @@ test('three people play a round: keys and clicks, the cards stay hidden, the res
   // holds it, and a test below presses Copy to read it from the clipboard).
   const link = participantLink(a!)
   expect(link).toMatch(/\/poker\/room#q=[A-Za-z0-9_-]{65}$/)
-  expect(a!.url().split('#q=')[1]!.length).toBe(108)
+  // And the address bar holds nothing more: a copied address never gives the moderator's seat (change moderator-key-out-of-the-address).
+  expect(a!.url()).toBe(link)
 
   for (const [page, name] of [
     [b!, 'Bob'],
@@ -1149,10 +1150,14 @@ test('the invite sheet: the QR code of the participant link, Copy without showin
   const ctx = await english(browser)
   const page = await ctx.newPage()
   if (browserName === 'chromium') await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
+  // The full link is in the address for the moment the room opens, then only the participant link is.
+  const visited: string[] = []
+  page.on('framenavigated', (f) => visited.push(f.url()))
   await soloRoom(page)
   const link = participantLink(page)
   const key = link.split('#q=')[1]!
-  const secret = page.url().split('#q=')[1]!.slice(65)
+  const secret = visited.map((u) => u.split('#q=')[1]?.slice(65)).find(Boolean)!
+  expect(secret).toMatch(/^[A-Za-z0-9_-]{43}$/)
   // Closed: no element, no value and no attribute of the page holds any part of the link or of the key.
   const printed = () =>
     page.evaluate(
