@@ -1,5 +1,7 @@
 # Proposal
 
+> Replaced by `device-sync-chain` (2027-01-02), which takes over the meeting room described here. Do not implement this change; the owner decides when to delete it.
+
 ## Why
 
 Captain's intent (2026-12-21): "find an easy way to sync our retro vaults with boards and user and teams information ... be super creative to find a real easy solution", on phones too.
