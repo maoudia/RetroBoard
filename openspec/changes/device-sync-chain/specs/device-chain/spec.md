@@ -74,6 +74,21 @@ The application SHALL show the devices of the chain with a name given automatica
 - **WHEN** the chain is shown on a phone 360 px wide
 - **THEN** the devices are stacked, and nothing scrolls sideways
 
+### Requirement: Sync is offered where it is missed
+The sheet to link a device SHALL be reachable in one press from the toolbar of a board and of a poker room, the library, the recent boards of the home page and the profile, always with the same name and the same first screen. An empty library SHALL offer to bring the boards of another device before offering to create one. None of these entries SHALL interrupt a running phase or open by itself.
+
+#### Scenario: A new phone
+- **WHEN** a person opens the library on a phone that has no board
+- **THEN** the page offers "My boards are on another device" and one press opens the scan, with the short code as the other way
+
+#### Scenario: One name everywhere
+- **WHEN** the sheet is opened from the toolbar, the library, the home page or the profile
+- **THEN** it has the same title and shows the same first screen
+
+#### Scenario: Already linked
+- **WHEN** the device belongs to a chain
+- **THEN** every entry opens the chain of devices instead of the offer
+
 ### Requirement: A device can be removed or leave
 Any device of the chain SHALL be able to remove another one or leave. After a removal the key of the chain SHALL change, the removed device SHALL receive nothing written afterwards, and the other devices SHALL continue with no action. The confirmation SHALL say that the removed device keeps what it already has and that the links of its boards still open them.
 

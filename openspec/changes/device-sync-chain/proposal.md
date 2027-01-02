@@ -13,10 +13,11 @@ Most of the machinery exists: the sealed vault and its merge by union, the one-t
 - **Link two devices with one QR code.** The shield opens a sheet that shows a QR code at once. The other device scans it with its camera, each device confirms with one press, and both have the same boards. No account, folder, password or recovery key is asked. Either device can show the code: there is no main device and no choice to get wrong. A short code to type stays for devices with no camera.
 - **The chain keeps syncing.** From then on, linked devices find each other whenever two of them are open, and exchange what each one lacks, without returning to any screen. Each device passes on what it received: the office laptop gets what was written on the home computer through the phone, even if the two computers are never open together.
 - **My devices, in one picture.** The sheet draws the devices as a chain, each with a name given automatically and a state in words: "Up to date", "3 changes waiting: open RetroBoard on iPhone". One press links another, renames, removes or leaves.
+- **Sync is offered where it is missed.** Today it lives behind one shield and deep in the preferences. The same "Link a device" sheet opens from the library (and first of all from an empty one: "Your boards are on another device? Scan its code"), the recent boards of the home page, the profile, the end of a retro and the poker room. The shield says the state in words on first sight.
 - **Removing a device is real.** The chain changes its key, the removed device receives nothing more, and the others follow on their own the next time they meet.
 - **The password moves to where it is needed.** It is asked only when a copy leaves the devices (folder, account, server, vault file), not to link devices. This changes the rule "no sync without a password": a chain is still always encrypted, with a random 256-bit key sealed on each device.
 - **Folders, OneDrive, servers and files stay**, folded under "Other ways". A person who uses one can add a chain, and the two work together.
-- **Replaces `vault-device-rendezvous`** (0 of 7 tasks started), whose meeting room through the relay is task group 2 of this change.
+- **Replaces `vault-device-rendezvous`** (0 of 7 tasks started), whose meeting room through the relay is task group 4 of this change.
 
 ## Out of scope
 
@@ -26,9 +27,9 @@ Most of the machinery exists: the sealed vault and its merge by union, the one-t
 - A chain phrase of 24 words as in Brave: a secret that never expires and opens everything is easy to leak. The code lives two minutes and works once.
 - Changing what the vault holds, the board rooms or the links of boards.
 
-Bounded contexts: team-space (local: the vault, the library and the devices of a person) and access (linking, keys). The relay is unchanged unless the spike of task 1.1 says otherwise.
+Bounded contexts: team-space (local: the vault, the library and the devices of a person) and access (linking, keys). The relay is unchanged unless the spike of task 1.2 says otherwise.
 
-Free-plan budget: one more memory-only room per person with two linked devices open at once, and none for everybody else. Idle: no application message. On arrival: at most 3 small frames per device. After an edit: at most one batch every 5 seconds (12 messages a minute), and none through the relay once the direct channel is open. The estimate is to be checked in task 1.1 before anything else is built.
+Free-plan budget: one more memory-only room per person with two linked devices open at once, and none for everybody else. Idle: no application message. On arrival: at most 3 small frames per device. After an edit: at most one batch every 5 seconds (12 messages a minute), and none through the relay once the direct channel is open. The estimate is to be checked in task 1.2 before anything else is built.
 
 ## Capabilities
 

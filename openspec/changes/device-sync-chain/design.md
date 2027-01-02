@@ -135,14 +135,14 @@ With no copy outside the devices, a chain is as safe as its last device. Browser
 - [Two devices never open together] -> states name the device to open; "Other ways" gives a folder or an account; a third device carries changes.
 - [The camera of an iPhone opens Safari, not the installed application, which has its own storage] -> the installed application offers "Scan a code" where the browser can read one and the typed code elsewhere; the sheet names where it runs.
 - [A person links a shared computer] -> the confirmation names both devices; "Leave" on the device removes the key and, if asked, the boards.
-- [More rooms on the free plan] -> nothing for people without a chain, no poll, leaving when hidden; task 1.1 measures it and stops the change if it does not fit.
+- [More rooms on the free plan] -> nothing for people without a chain, no poll, leaving when hidden; task 1.2 measures it and stops the change if it does not fit.
 - [JavaScript budget nearly used] -> sheet, meeting and key change are lazy chunks; the first load of a board gains less than 1 kB.
 - [Union can bring back a deleted board] -> deletions travel as they do in the vault today; a test covers a device that was away for a month.
 
 ## Migration Plan
 
-1. Groups 1 and 2 ship behind a flag that is off. A vault in a folder or an account is untouched.
-2. Group 3 replaces the order of the sheet; the old "Another device of mine" disappears in the same release, so that two versions never live together.
+1. Groups 2 to 4 ship behind a flag that is off. A vault in a folder or an account is untouched.
+2. Turning the flag on replaces the order of the sheet; the old "Another device of mine" disappears in the same release, so that two versions never live together.
 3. A device with the older version that scans the new code is told to update; nothing is written.
 4. Rollback: the flag off stops the meetings; every device keeps its complete copy.
 
