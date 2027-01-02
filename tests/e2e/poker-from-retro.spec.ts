@@ -191,6 +191,13 @@ test('a board the person cannot write says so and offers the export', async ({ p
   await startPhase(page)
   // Another browser opens the board with the participant link, and the tab that holds the facilitator link goes away: this one cannot write.
   const context = await browser.newContext()
+  // That person keeps the boards they join: the room can then send to this one.
+  await context.addInitScript(() =>
+    localStorage.setItem(
+      'retroboard:settings',
+      JSON.stringify({ uiMode: 'advanced', defaultTheme: 'studio', saveJoinedBoards: true }),
+    ),
+  )
   const guest = await context.newPage()
   await guest.goto(link)
   await enterName(guest, 'Gus')
