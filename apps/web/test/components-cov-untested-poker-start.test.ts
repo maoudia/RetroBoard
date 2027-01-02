@@ -290,3 +290,11 @@ it('hands the velocity of the field to the room and remembers it for the team', 
   expect(init(roomOf().id).velocity).toEqual({ pointsPerDay: 1.7, enabled: true })
   expect(team.update).toHaveBeenCalled()
 })
+
+it('is a brand page until a mood is chosen, then previews that mood', async () => {
+  const w = mount(PokerStart, { global: { stubs: { ...stubs, BrandSky: { template: '<i class="sky" />' } } } })
+  expect(w.find('.sky').exists()).toBe(true)
+  await w.find('.theme-pick').trigger('click')
+  expect(theme.use).toHaveBeenLastCalledWith('ocean', false)
+  expect(w.find('.sky').exists()).toBe(false)
+})
