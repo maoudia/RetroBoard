@@ -19,6 +19,13 @@ import { createIdbTarget } from '~/adapters/sync/idb-target'
 import { createLibraryStore, createLocalVault } from '~/adapters/sync/local-vault'
 import { migrateLegacyLibrary } from '~/adapters/sync/library-migration'
 import { deviceId } from '~/utils/device-id'
+import { inviteFromHash } from '~/utils/invite'
+
+/** The link of an entry that gives the role: a facilitator's or a moderator's. */
+const holdsKey = (fragment: string) => {
+  const invite = inviteFromHash(fragment)
+  return invite?.kind === 'encrypted' && !!invite.ring.facilitatorSecret
+}
 
 /** No IndexedDB (private mode, prerendering): the library lives for the session and nothing is written. */
 function memoryStore(): LibraryStorePort {
@@ -86,7 +93,13 @@ export const useLibraryStore = defineStore('library', () => {
     read: () => store.load(),
     /** Entries that came from another device: merged by last write wins, stamps clamped. */
     mergeRemote: (incoming: Library) => changed(store.update((l) => mergeIncomingLibrary(l, incoming, Date.now()))),
-    save: (input: NewEntry) => changed(saveBoardToLibrary(deps, input)),
+    save: async (input: NewEntry) => {
+      await refresh()
+      const known = get(input.boardId)
+      // The same room opened here by its participant link never erases the key this browser holds: it may be the only copy.
+      const keep = known && holdsKey(known.fragment) && !holdsKey(input.fragment)
+      return changed(saveBoardToLibrary(deps, keep ? { ...input, fragment: known.fragment, role: known.role } : input))
+    },
     touch: (boardId: string, at?: number) => changed(recordBoardActivity(deps, boardId, at)),
     archive: (boardId: string, value = true) => changed(archiveBoard(deps, boardId, value)),
     forget: async (boardId: string, opts: { deleteLocalCopy?: boolean } = {}) => {
