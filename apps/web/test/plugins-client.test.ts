@@ -44,29 +44,35 @@ describe('theme plugin', () => {
     const calls: string[] = []
     const locale = { value: 'x' }
     let watched: (() => unknown)[] = []
-    const hooks: Record<string, () => void> = {}
+    let resolved: (() => void)[] = []
     const settings = {
       s: { defaultTheme },
       apply: () => calls.push('apply'),
       applyLocale: () => calls.push('locale'),
     }
-    const use = vi.fn()
+    const theme = { use: vi.fn(), brand: 0 }
     vi.doMock('~/i18n', () => ({ currentLocale: locale }))
     vi.stubGlobal('defineNuxtPlugin', (fn: unknown) => fn)
     vi.stubGlobal('useSettingsStore', () => settings)
     vi.stubGlobal('useLayoutStore', () => ({ cls: 'phone' }))
-    vi.stubGlobal('useThemeStore', () => ({ use }))
+    vi.stubGlobal('useThemeStore', () => theme)
     vi.stubGlobal('useHead', () => undefined)
     vi.stubGlobal('watch', (...a: (() => unknown)[]) => (watched = a))
     document.documentElement.lang = lang
     const plugin = (await import('../app/plugins/theme.client')).default as (n: unknown) => void
-    plugin({ payload: { serverRendered }, hook: (n: string, f: () => void) => (hooks[n] = f) })
-    return { calls, locale, watched, hooks, use }
+    plugin({
+      payload: { serverRendered },
+      hook: (_n: string, f: () => void) => {
+        resolved.push(f)
+        return () => (resolved = resolved.filter((x) => x !== f))
+      },
+    })
+    return { calls, locale, watched, theme, use: theme.use, resolve: () => resolved.forEach((f) => f()) }
   }
   it('takes the rendered language of a prerendered page and re-applies after the suspense', async () => {
     const r = await run(true, 'en', 'retro')
     expect(r.locale.value).toBe('en')
-    r.hooks['app:suspense:resolve']!()
+    r.resolve()
     expect(r.calls).toEqual(['apply', 'locale'])
     expect(r.watched[0]!()).toBe('phone')
     r.watched[1]!()
@@ -78,9 +84,17 @@ describe('theme plugin', () => {
     expect(r.locale.value).toBe('x')
     expect(r.use).toHaveBeenCalledWith(expect.any(String), false)
   })
+  it('holds Studio until the first page is there, once', async () => {
+    const r = await run(false, 'fr', 'retro')
+    expect(r.theme.brand).toBe(1)
+    r.resolve()
+    r.resolve()
+    expect(r.theme.brand).toBe(0)
+  })
   it('skips the hydration step when the page is not prerendered', async () => {
     const r = await run(false, 'fr', 'retro')
-    expect(r.hooks).toEqual({})
+    r.resolve()
+    expect(r.calls).toEqual(['apply'])
     expect(r.locale.value).toBe('x')
   })
 })

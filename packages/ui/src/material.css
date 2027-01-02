@@ -1,7 +1,7 @@
 /* The brand material (change maoudia-brand-family), shared with maoudia.com: a sky of three soft lights, plates of pale glass lit from above,
    and one dark plate for a moment of night. The pages of the brand use it (`.brand-sky` somewhere in the page) and so does every screen in
    Studio, the theme of the brand; the other themes keep their own background. No `light-dark()`: the CSS build compiles it against `color-scheme`, which misses a variant the visitor chose. */
-html:is([data-theme='studio'], :has(.brand-sky)) {
+html:is([data-theme='studio'], :has(.brand-sky), :not([data-theme])) {
   --lit: rgb(255 255 255 / 0.95);
   --shade: rgb(68 92 138);
   --plate: rgb(253 254 255 / 0.66);
@@ -23,9 +23,9 @@ html[data-variant='dark']:is([data-theme='studio'], :has(.brand-sky)) {
   --sky-b: oklch(0.32 0.09 42);
   --sky-c: oklch(0.3 0.08 220);
 }
-/* The prerendered page before any script: Studio (packages/themes) stands in for the theme in the variant of the device, so the first paint
+/* Every page before any script, prerendered or not: Studio (packages/themes) stands in for the theme in the variant of the device, so the first paint
    is neither the dark fallback nor a flash. */
-html:has(.brand-sky):not([data-theme]) {
+html:not([data-theme]) {
   color-scheme: light dark;
   --bg: rgb(233 240 249);
   --bg2: rgb(244 240 238);
@@ -40,7 +40,7 @@ html:has(.brand-sky):not([data-theme]) {
   --f-display: var(--f-body);
 }
 @media (prefers-color-scheme: dark) {
-  html:has(.brand-sky):not([data-theme]) {
+  html:not([data-theme]) {
     --bg: rgb(13 18 34);
     --bg2: rgb(23 26 48);
     --surface: rgb(26 32 54);
@@ -59,7 +59,7 @@ html:has(.brand-sky):not([data-theme]) {
     --sky-c: oklch(0.3 0.08 220);
   }
 }
-html[data-theme='studio'] body,
+html:is([data-theme='studio'], :not([data-theme])) body,
 body:has(.brand-sky) {
   background-color: var(--bg);
   background-image:

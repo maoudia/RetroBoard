@@ -57,4 +57,24 @@ test.describe('entry pages', () => {
     await page.goto('/new')
     await expect(page.getByTestId('step-nav')).toHaveCSS('backdrop-filter', /blur/)
   })
+
+  test('no entry page opens in the dark or in the theme of the season', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.addInitScript(() => {
+      const seen = ((window as unknown as { seen: string[] }).seen = [] as string[])
+      const look = () => {
+        if (document.body)
+          seen.push(
+            `${document.documentElement.dataset.theme ?? 'studio'} ${getComputedStyle(document.body).backgroundColor}`,
+          )
+        requestAnimationFrame(look)
+      }
+      requestAnimationFrame(look)
+    })
+    for (const url of ['/', '/new', '/new?kind=poker', '/boards', '/poker']) {
+      await page.goto(url, { waitUntil: 'networkidle' })
+      const seen = await page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)])
+      expect(seen, url).toEqual(['studio rgb(233, 240, 249)'])
+    }
+  })
 })
