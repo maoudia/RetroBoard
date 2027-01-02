@@ -138,6 +138,7 @@ export default defineNuxtConfig({
     '@retroboard/ui/material.css',
     '@retroboard/ui/table.css',
     '@retroboard/ui/windows.css',
+    '@retroboard/ui/charts.css',
     '~/assets/css/motion.css',
     '~/assets/css/celebration.css',
     '~/assets/css/textures.css',

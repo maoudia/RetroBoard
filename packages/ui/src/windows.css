@@ -68,9 +68,9 @@ dialog.dlg .dlg-head .ui-ibtn {
     display: none;
   }
 }
-/* On a phone the felt just under the bar says the state of the round: the bar keeps it for a screen reader. */
+/* On a phone the felt just under the bar says the round and its state: the bar, where three letters fit, keeps them for a screen reader. */
 @media (max-width: 600px) {
-  p.status[data-testid='poker-status'] {
+  .titles:has(> [data-testid='poker-status']) {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

@@ -121,7 +121,9 @@ watch(style, generate)
     </div>
     <p id="pass-hint" class="muted small">{{ model ? t('setup.passcode.hint') : t('setup.passcode.none') }}</p>
     <p id="pass-meter" class="meter" :data-strength="model ? strength : 'none'" data-testid="passcode-strength">
-      <span class="bar" aria-hidden="true"><i :style="{ width: `${Math.min(100, (bits / 100) * 100)}%` }" /></span>
+      <span class="bar rail" aria-hidden="true"
+        ><i :data-none="model ? undefined : ''" :style="{ '--v': Math.min(1, bits / 100) }"
+      /></span>
       <span v-if="model">{{ t(`setup.passcode.${strength}`) }} - {{ t('setup.passcode.bits', { n: bits }) }}</span>
       <span v-else>{{ t('setup.passcode.off') }}</span>
     </p>
@@ -246,22 +248,9 @@ watch(style, generate)
 .bar {
   flex: none;
   width: 7rem;
-  height: 6px;
-  border-radius: var(--r-pill);
-  background: var(--border);
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.2s;
 }
 .meter[data-strength='weak'] .bar i {
-  background: var(--danger, #c0392b);
-}
-.meter[data-strength='none'] .bar i {
-  width: 0 !important;
+  --tone: var(--danger, #c0392b);
 }
 .gen {
   display: grid;

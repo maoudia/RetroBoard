@@ -113,10 +113,54 @@
     display: none;
   }
 }
-/* A phone with a small team: cards large enough to be read across a desk. */
+/* The atmosphere of the theme is behind the room, never over a card or a figure. */
+.room {
+  isolation: isolate;
+}
+.room > canvas.ambient {
+  z-index: -1;
+}
+/* A phone with a small team: cards large enough to be read across a desk, the rail of the table clear of the bar, an avatar clear of its card. */
 @media (max-width: 599px) {
+  .room.live .stage[data-phone='true']:not(:has(.seat:nth-child(6))) .felt {
+    margin: var(--sp-2) 0 var(--sp-1);
+  }
+  .room.live .stage[data-phone='true']:not(:has(.seat:nth-child(6))) .seat {
+    --av: 20px;
+    gap: var(--sp-2);
+  }
+  /* The empty seat: the back of a card that waits for its person, and its name under it. */
+  .room.live .stage[data-phone='true'] .ghost {
+    align-content: end;
+    gap: var(--sp-1);
+    padding: 0;
+    border: 0;
+  }
+  .room.live .stage[data-phone='true'] .ghost .plus {
+    box-sizing: border-box;
+    inline-size: var(--seat-card);
+    block-size: calc(var(--seat-card) * 1.4);
+    padding: 20%;
+    border: 2px dashed currentcolor;
+    border-radius: var(--r-sm);
+  }
   .room.live .stage[data-phone='true']:not(:has(.seat:nth-child(6))) {
     --seat-card: 38px;
+  }
+}
+/* A tablet: larger seats and cloth for a small team, in the middle of the room its results leave. */
+@media (min-width: 600px) and (max-width: 1023px) and (min-height: 760px) {
+  .room.live .table {
+    justify-content: center;
+  }
+  .room.live .table > .stage {
+    flex: none;
+  }
+  .room.live .stage:not(:has(.seat:nth-child(7))) {
+    --seat-w: calc(116px * var(--scale));
+  }
+  .room.live .stage:not(:has(.seat:nth-child(7))) .felt {
+    min-block-size: calc(170px * var(--scale));
   }
 }
 @media (min-width: 1024px) and (min-height: 760px) {
@@ -203,6 +247,13 @@ body:has(.room.live .hand) .toasts {
     left: auto;
     width: min(340px, 30vw);
     translate: 0 0;
+  }
+}
+/* Under a laptop the results lie above the dock: a message goes to the top, over the cards they repeat, never over a figure. */
+@media (max-width: 1023px) {
+  body:has(.room.live .results) .toasts {
+    top: calc(var(--toolbar-actual, var(--toolbar-h, 64px)) + env(safe-area-inset-top, 0px) + 0.5rem);
+    bottom: auto;
   }
 }
 
