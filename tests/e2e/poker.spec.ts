@@ -170,10 +170,10 @@ test('a room follows the active theme: the back of a card is the accent of the t
       const back = await backOf(page)
       expect(back, `${theme} ${variant}`).toContain(await accentOf(page))
       seen.add(back)
-      // The surfaces of the room are the theme's tokens too: the seat has the surface colour of the page.
+      // The surfaces of the room are the theme's tokens too: the name plate of a seat has the surface colour of the page.
       expect(
         await page
-          .locator('[data-testid="poker-seat"]')
+          .locator('[data-testid="poker-seat"] .name')
           .first()
           .evaluate((el) => getComputedStyle(el).backgroundColor),
       ).not.toBe('rgba(0, 0, 0, 0)')
@@ -628,16 +628,16 @@ test('the chosen card is a shape, keeps the contrast of its face and is never di
   expect(read.badge).toBe(true)
   expect(read.opacity).toBe(1)
   expect(read.ratio).toBeGreaterThanOrEqual(4.5)
-  // The face: the value large in the middle and twice small in the corners, the second turned 180 degrees; the radius is not a pill.
+  // The face: the value large in the middle; a card of a phone is too narrow for its two corner values (poker-table-look has the laptop); the radius is not a pill.
   expect(read.text).toBe('888')
   const face = await chosen.evaluate((el) => ({
-    corner: getComputedStyle(el.querySelector('.br')!).transform,
+    corner: getComputedStyle(el.querySelector('.br')!).display,
     radius: parseFloat(getComputedStyle(el).borderTopLeftRadius),
     width: el.getBoundingClientRect().width,
     big: parseFloat(getComputedStyle(el.querySelector('.value')!).fontSize),
     small: parseFloat(getComputedStyle(el.querySelector('.tl')!).fontSize),
   }))
-  expect(face.corner).toBe('matrix(-1, 0, 0, -1, 0, 0)')
+  expect(face.corner).toBe('none')
   expect(face.radius).toBeLessThan(face.width / 3)
   expect(face.big).toBeGreaterThan(face.small * 1.5)
   // Picking is a lift of 150 ms or less, and none at all under reduced motion (the WebKit project always prefers it).
@@ -1358,7 +1358,7 @@ test('the reveal flips every card in 280 ms, all within 60 ms of each other, non
 
   // Nothing of any card is in the page while the round is open: not in the text of the table, not in any attribute of its seats.
   const table = page.getByTestId('poker-seats')
-  expect(await table.innerText()).not.toMatch(/\b(5|8|13)\b|\?/)
+  expect((await page.getByTestId('poker-seat').allInnerTexts()).join()).not.toMatch(/\b(5|8|13)\b|\?/)
   const attributes = await table.evaluate((el) =>
     [el, ...el.querySelectorAll('*')]
       .flatMap((e) => [...e.attributes])
@@ -1841,8 +1841,10 @@ test('on a tablet and a laptop the seats sit on a rectangle: the person at the b
       expect(angles, `${where}: clockwise`).toEqual([...angles].sort((a, b) => a - b))
       expect(angles[0]!, `${where}: the next one follows the person to the left`).toBeGreaterThan(0)
       expect(angles[0]!).toBeLessThan(180)
-      // The seats are 96, 80 and 64 px wide by count (the type scale of these screens is 1).
-      expect(Math.round(me.r - me.l), where).toBe(count <= 8 ? 96 : count <= 14 ? 80 : 64)
+      // The seats are 116 (up to six, on a screen of 760 px high or more), 96, 80 and 64 px wide by count (the type scale of these screens is 1).
+      expect(Math.round(me.r - me.l), where).toBe(
+        count <= 6 && g.width >= 1024 && g.height >= 760 ? 116 : count <= 8 ? 96 : count <= 14 ? 80 : 64,
+      )
       // The page never scrolls (only the middle region may), and the hand and the dock are inside the viewport.
       expect(g.pageScrolls, `${where}: the page does not scroll`).toBe(false)
       expect(g.dock!.b, `${where}: the dock`).toBeLessThanOrEqual(g.height + 0.5)
@@ -1949,7 +1951,7 @@ test('on a tablet the round and the primary action are in the middle of the tabl
     page
       .getByTestId('poker-card-0')
       .locator('xpath=following-sibling::span')
-      .evaluate((el) => Math.round(el.getBoundingClientRect().width))
+      .evaluate((el) => (el as HTMLElement).offsetWidth)
   expect(await cardWidth()).toBe(60)
   await resize(page, LAPTOP)
   expect(await cardWidth()).toBe(72)

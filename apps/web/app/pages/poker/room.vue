@@ -592,12 +592,12 @@ const action = computed<'invite' | 'reveal' | null>(() => {
             <span v-else-if="view.story.key" class="key">{{ view.story.key }}</span> {{ view.story.title }}
           </p>
           <PokerTable :seats="view.seats" :revealed="!!round?.revealed" @invite="openInvite">
-            <template v-if="oval" #center>
+            <template #center>
               <p class="round">{{ title }}</p>
               <p class="muted">{{ status }}</p>
               <Button
                 variant="primary"
-                v-if="action === 'reveal'"
+                v-if="oval && action === 'reveal'"
                 class="act"
                 data-testid="poker-reveal"
                 @click="client?.reveal()"
@@ -606,7 +606,7 @@ const action = computed<'invite' | 'reveal' | null>(() => {
               </Button>
               <Button
                 variant="primary"
-                v-else-if="action === 'invite'"
+                v-else-if="oval && action === 'invite'"
                 class="act"
                 data-testid="poker-invite-cta"
                 @click="openInvite"

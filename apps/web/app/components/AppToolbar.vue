@@ -394,8 +394,6 @@ onBeforeUnmount(() => {
   min-width: var(--tap);
 }
 .toolbar[data-compact] :deep(.icon-btn:not(.more-menu *) .keycap) {
-  top: -2px;
-  right: -2px;
   min-width: 14px;
   padding: 0 3px;
 }

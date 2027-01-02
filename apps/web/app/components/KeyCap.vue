@@ -13,10 +13,10 @@ const settings = useSettingsStore()
 <style scoped>
 .keycap {
   position: absolute;
-  top: 1px;
-  right: 1px;
-  min-width: 16px;
-  padding: 0 4px;
+  top: -2px;
+  right: -5px;
+  min-width: 15px;
+  padding: 0 3px;
   border: 1px solid var(--border);
   border-bottom-width: 2px;
   border-radius: var(--r-xs);

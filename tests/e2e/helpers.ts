@@ -392,9 +392,20 @@ export async function scrollNotes(page: Page, colIndex: number, where: 'top' | '
 /** Text that stays dark on dark (or light on light) in a state axe does not reach (#225): the ratio of every visible text against what is behind it. */
 export async function lowContrast(page: Page, edges?: string): Promise<string[]> {
   return page.evaluate((edgeSelector) => {
+    // A colour the browser reports in another space (color-mix, oklch) is read from a pixel.
+    const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', {
+      willReadFrequently: true,
+    })!
+    const pixel = (c: string) => {
+      pen.clearRect(0, 0, 1, 1)
+      pen.fillStyle = c
+      pen.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data
+      return { r: r!, g: g!, b: b!, a: a! / 255 }
+    }
     const parse = (c: string) => {
       const m = c.match(/rgba?\(([^)]+)\)/)
-      if (!m) return null
+      if (!m) return /^(oklab|oklch|color|lab|lch)\(/.test(c) ? pixel(c) : null
       const p = m[1]!
         .split(/[ ,/]+/)
         .filter(Boolean)

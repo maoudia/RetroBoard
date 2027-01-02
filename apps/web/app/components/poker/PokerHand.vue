@@ -96,6 +96,7 @@ onBeforeUnmount(() => {
         :key="card"
         class="pick"
         :class="{ apart: i === firstSpecial }"
+        :style="{ '--i': i, '--n': deck.length }"
         :title="isSpecialCard(card) ? cardLabel(card) : undefined"
         @pointerenter="$event.pointerType === 'mouse' && point(card)"
         @pointerleave="point(null)"

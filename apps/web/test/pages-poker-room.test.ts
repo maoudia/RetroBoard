@@ -650,7 +650,9 @@ describe('layout', () => {
     const w = await live(view({ moderator: true, seats: [seat('Ann', { me: true })] }))
     expect(supports).toHaveBeenCalled()
     expect(w.find('[data-testid="poker-invite-cta"]').exists()).toBe(true)
-    expect(w.findComponent(PokerTable).text()).toBe('')
+    // The table says the round; its button waits in the dock.
+    expect(w.findComponent(PokerTable).text()).toContain('poker.round')
+    expect(w.findComponent(PokerTable).find('[data-testid="poker-invite-cta"]').exists()).toBe(false)
     expect(w.findComponent(PokerThrows).exists()).toBe(false)
   })
 
