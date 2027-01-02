@@ -24,8 +24,13 @@ test('on a phone the toolbar tools slide sideways on one row and leave the colum
   // A tool far to the right is reachable: focusing it scrolls the row.
   await page.getByTestId('btn-options').focus()
   await expect.poll(() => tools.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
-  const r = (await page.getByTestId('btn-options').boundingBox())!
-  expect(r.x + r.width).toBeLessThanOrEqual(360)
+  // The row slides smoothly: wait for the end of the move, not for its start.
+  await expect
+    .poll(async () => {
+      const r = (await page.getByTestId('btn-options').boundingBox())!
+      return r.x + r.width
+    })
+    .toBeLessThanOrEqual(360)
 
   // A menu opened from the scrolled row is not clipped by it.
   await page.getByTestId('btn-actions').click()

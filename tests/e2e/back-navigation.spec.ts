@@ -41,7 +41,8 @@ test.describe('the board survives history navigation (#222)', () => {
     await publishNote(page, 0, 'Keep me')
     const board = page.url()
     await page.goBack()
-    await page.reload()
+    // Forward before the page has started would be undone by the first navigation of its router.
+    await page.reload({ waitUntil: 'networkidle' })
     await page.goForward()
     await expect(page).toHaveURL(sameBoard(board))
     await alive(page, 'Keep me')
