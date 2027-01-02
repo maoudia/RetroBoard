@@ -14,6 +14,10 @@ application SHALL NOT cover a seat or the table.
 - **WHEN** a message says that a person joined
 - **THEN** the message covers neither the table nor a seat
 
+#### Scenario: A message closes while a person votes
+- **WHEN** a message fades out above the hand and the person taps a card
+- **THEN** the card takes the tap, and the message never moves over the hand
+
 ### Requirement: The table wears the theme
 The table SHALL take its colour from the accent of the theme at a depth on which white words have a contrast of at least 4.5:1, and the value
 of a card SHALL never be covered by its corners.
