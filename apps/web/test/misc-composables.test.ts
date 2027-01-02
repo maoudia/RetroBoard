@@ -82,8 +82,26 @@ describe('useLiveAnnouncer', () => {
     expect(a.politeText.value).not.toBe('hello')
   })
 
+  it('joins two polite messages that come together, so the second does not erase the first before it is read', async () => {
+    vi.useFakeTimers({ now: Date.now() + 60_000 })
+    const { useLiveAnnouncer } = await import('../app/composables/useLiveAnnouncer')
+    const a = useLiveAnnouncer()
+    a.polite('Voting is open')
+    vi.advanceTimersByTime(300)
+    a.polite('Writing areas hidden')
+    await nextTick()
+    expect(a.politeText.value).toBe('Voting is open. Writing areas hidden')
+    a.polite('2 of 3 voted', true)
+    await nextTick()
+    expect(a.politeText.value).toBe('2 of 3 voted')
+    vi.advanceTimersByTime(3000)
+    a.polite('Later')
+    await nextTick()
+    expect(a.politeText.value).toBe('Later')
+  })
+
   it('says nothing when a window held no event it can word', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: Date.now() + 120_000 })
     const { useLiveAnnouncer } = await import('../app/composables/useLiveAnnouncer')
     const a = useLiveAnnouncer()
     a.polite('before')

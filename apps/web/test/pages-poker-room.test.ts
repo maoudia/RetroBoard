@@ -1174,7 +1174,7 @@ describe('library, tools, theme and announcements', () => {
     await live(view())
     expect(announcer.polite).not.toHaveBeenCalled()
     await push(view({ round: round({ n: 2 }) }))
-    expect(announcer.polite).toHaveBeenCalledWith('poker.announce.round{"n":2}')
+    expect(announcer.polite).toHaveBeenCalledWith('poker.announce.round{"n":2}', true)
     await push(view({ round: round({ n: 2 }) }))
     expect(announcer.polite).toHaveBeenCalledTimes(1)
   })
