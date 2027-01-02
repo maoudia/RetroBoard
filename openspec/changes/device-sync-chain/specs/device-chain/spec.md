@@ -36,6 +36,17 @@ The device that shows the code SHALL add the other one only after the person pre
 - **WHEN** a code is used a second time or after two minutes
 - **THEN** the device says that the code is no longer valid and how to get a new one
 
+### Requirement: The chain is always encrypted and post-quantum
+Linking, exchanging, storing and changing the key of a chain SHALL use the post-quantum hybrid suites of the product, for a scanned and for a typed code. There SHALL be no classical fallback and no setting to turn encryption off.
+
+#### Scenario: Recorded today, attacked later
+- **WHEN** somebody records a linking and its exchanges, and later breaks every classical key agreement and signature in it
+- **THEN** they recover neither the key of the chain nor any content
+
+#### Scenario: An older device
+- **WHEN** a device or a vault that lacks the post-quantum suites is asked to link
+- **THEN** it is told to update or upgrade first, and nothing is exchanged
+
 ### Requirement: Linked devices keep syncing
 Linked devices SHALL exchange what each one lacks whenever at least two of them are open and connected, with no screen to open and nothing to press, and SHALL pass on what they received from other devices. The relay SHALL store nothing and SHALL see only sealed frames in a room whose identifier changes every day.
 

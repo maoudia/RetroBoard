@@ -12,7 +12,7 @@ The interface leads: group 1 is accepted by the owner before the engine is touch
 
 - [ ] 2.1 A vault without a password, its key sealed by the device; the password asked when a place is added; verify unit tests and an e2e that adds a folder to a chain
 - [ ] 2.2 `Chain` in the application layer: the five cases of linking, the signed member list, the limit of 10; verify unit tests, one per row of the table of decision 1
-- [ ] 2.3 Crypto: 256-bit secret of the QR code in the key schedule, two words of a session; verify unit tests with fixed vectors, and a recording-relay test that finds no key
+- [ ] 2.3 Crypto: hybrid key agreement inside the pairing for both codes, 256-bit secret of the QR code in the key schedule, two words of a session, no classical path; verify unit tests with fixed vectors, and a recording-relay test where an attacker who knows every classical secret still finds no key
 - [ ] 2.4 Sheet "My devices": QR code at once, typed code, "Scan a code", "Other ways" folded; the old pairing entry removed; fr and en; verify e2e (three presses, no typing, under 30 s), axe, 360 px and the lengthened pseudo-locale
 - [ ] 2.5 Link and Add confirmations with the two words and pictures, refusal, expiry, "Already linked", joining from another chain; verify e2e, one per outcome
 
@@ -30,7 +30,7 @@ The interface leads: group 1 is accepted by the owner before the engine is touch
 
 ## 5. Remove and leave
 
-- [ ] 5.1 Change of key on removal, members that were away, two removals at once; verify application tests with an away member, a removed member and concurrent removals
+- [ ] 5.1 Change of key on removal, sealed to the hybrid key of each member and signed with the hybrid profile, members that were away, two removals at once; verify application tests with an away member, a removed member and concurrent removals
 - [ ] 5.2 "Remove" and "Leave this chain" with their plain words, and "Move the team to a fresh link" offered for a lost device; verify e2e: the removed device receives nothing more and says so, the others keep syncing
 - [ ] 5.3 A connected place follows the change of key (password asked); verify integration test on the memory target
 
