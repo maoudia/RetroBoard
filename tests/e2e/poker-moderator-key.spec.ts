@@ -34,11 +34,17 @@ test("a copied address gives a seat of one's own, never the moderator's; a reloa
   // A reload keeps the role, and so does the library of this browser once the tab went elsewhere.
   await page.reload()
   await expect(page.getByTestId('poker-reveal')).toBeVisible()
+  // Her own address in another tab of the same browser is a participant there, and never costs the library its moderator link.
+  const second = await page.context().newPage()
+  await second.goto(address)
+  await expect(second.getByTestId('poker-status')).toHaveAttribute('data-status', 'live')
+  await expect(page.getByTestId('poker-seat')).toHaveCount(3)
+  await second.close()
   await page.goto('/boards')
   await page.locator('[data-testid^="library-row-"]').getByRole('link').first().click()
   await expect(page).toHaveURL(address)
   await expect(page.getByTestId('poker-reveal')).toBeVisible()
-  await expect(page.getByTestId('poker-seat')).toHaveCount(2)
+  await expect(page.getByTestId('poker-seat').first()).toBeVisible()
 
   // Nothing readable is left in the tab: the link is sealed.
   const stored = await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))

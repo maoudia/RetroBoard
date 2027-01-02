@@ -30,6 +30,23 @@ const entry = (id: string, over: Loose = {}) => ({
 })
 
 describe('library store (a session without IndexedDB)', () => {
+  it('never replaces the link that gives a role by the participant link of the same room', async () => {
+    const { useLibraryStore } = await import('../app/stores/library')
+    const { boardHash, newKeyRing } = await import('../app/utils/invite')
+    const lib = useLibraryStore()
+    const ring = newKeyRing()
+    const [full, shared] = (['facilitator', 'participant'] as const).map((r) =>
+      boardHash({ kind: 'encrypted', ring }, r),
+    )
+    await lib.save(entry('a', { fragment: full }) as never)
+    await lib.save(entry('a', { fragment: shared, role: 'participant', title: 'Renamed' }) as never)
+    expect(lib.get('a')).toMatchObject({ fragment: full, role: 'facilitator', title: 'Renamed' })
+    // The other way round the role is gained.
+    await lib.save(entry('b', { fragment: shared, role: 'participant' }) as never)
+    await lib.save(entry('b', { fragment: full }) as never)
+    expect(lib.get('b')).toMatchObject({ fragment: full, role: 'facilitator' })
+  })
+
   it('lists, finds, archives, touches and forgets boards', async () => {
     const { useLibraryStore } = await import('../app/stores/library')
     const lib = useLibraryStore()

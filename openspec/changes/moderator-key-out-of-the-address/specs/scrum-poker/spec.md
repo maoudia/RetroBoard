@@ -22,3 +22,7 @@ as it was opened.
 #### Scenario: No storage
 - **WHEN** the browser refuses storage
 - **THEN** the address keeps the moderator link and a reload still moderates
+
+#### Scenario: The participant link in the same browser
+- **WHEN** the moderator opens the address of the room in another tab of the browser that created it
+- **THEN** that tab is a participant, and the library keeps the moderator link

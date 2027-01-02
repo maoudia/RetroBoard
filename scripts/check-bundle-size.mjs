@@ -136,7 +136,9 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // 2026-12-19 (poker-in-retroboard 7.2): entry raised from 356.1 to 356.4 kB and total from 615.3 to 616.0 kB (356.2 and 615.8 locally, CI reads up to 0.1 kB higher) for the two entry points of estimation in the menus of an idea and of an action.
 // 2027-01-01 (maoudia-brand-family): total raised from 616.0 to 619.0 kB (618.5 measured) for the brand kit page (`/brand`, `/en/brand`, its fr and en
 // strings, a lazy prerendered route) and the shared brand material of the public pages; the entry stays inside 356.4. To confirm by the owner.
-const BUDGET = { entryKb: 356.4, totalKb: 619.0 }
+// 2027-01-02 (moderator-key-out-of-the-address): total raised from 619.0 to 620.0 kB (619.0 measured locally, CI reads up to 0.1 kB higher) for the key
+// of a room kept out of the address and the library that never loses it, and for the poker table (living-visuals); the entry stays inside 356.4.
+const BUDGET = { entryKb: 356.4, totalKb: 620.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the
