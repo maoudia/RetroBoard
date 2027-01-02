@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.111.0](https://github.com/maoudia/RetroBoard/compare/v1.110.0...v1.111.0) (2027-01-02)
+
+
+### Features
+
+* **web:** a gradient mark without black, a home page that answers, and room in the windows and bars ([20e34a0](https://github.com/maoudia/RetroBoard/commit/20e34a0ee80712835ebed983e40330dc02c5a16d))
+* **web:** a real poker table in the colours of each theme, and drawings for empty columns ([7c21bf1](https://github.com/maoudia/RetroBoard/commit/7c21bf1e3511ecc46824e37e20a6e328a0d1df90))
+
+
+### Bug Fixes
+
+* **web:** keep the facilitator key of a board out of the address bar ([1f6ec49](https://github.com/maoudia/RetroBoard/commit/1f6ec49b553e2f379b11f7a7b466390fb73cc77c))
+* **web:** keep the moderator key of a poker room out of the address bar ([145af25](https://github.com/maoudia/RetroBoard/commit/145af255a2417754d87cdee34aed4eaca2788a13))
+* **web:** keep the writing sheet above the keyboard of an iPhone and give the board its full height back after it ([39afd84](https://github.com/maoudia/RetroBoard/commit/39afd84bdb26c3977b2e3e9782d7946296ebee37))
+* **web:** never replace the link that gives a role in the library by the participant link of the same room ([df0b569](https://github.com/maoudia/RetroBoard/commit/df0b5690c82f55e160aef6ec01a4b6a3fd1508b2))
+* **web:** raise no error when a dialog closes after its page went away ([400e039](https://github.com/maoudia/RetroBoard/commit/400e0399485ff79eaa9b9b80c20b138625b10a26))
+
 ## [1.110.0](https://github.com/maoudia/RetroBoard/compare/v1.109.0...v1.110.0) (2027-01-02)
 
 
