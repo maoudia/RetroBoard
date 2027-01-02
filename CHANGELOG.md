@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.112.0](https://github.com/maoudia/RetroBoard/compare/v1.111.0...v1.112.0) (2027-01-02)
+
+
+### Features
+
+* **web:** windows that use the screen, and knobs, materials and flags on the home page ([8bab97c](https://github.com/maoudia/RetroBoard/commit/8bab97ca214482edffc8699c65e5dab8dd8fcb1f))
+
+
+### Bug Fixes
+
+* **web:** keep a button press made while the page is still loading and act on it once ([b649eab](https://github.com/maoudia/RetroBoard/commit/b649eab3346286e67af45b9e279c3a24a98174c8))
+* **web:** read two polite messages that come together instead of losing the first ([4f2f4e5](https://github.com/maoudia/RetroBoard/commit/4f2f4e5f8a1c45cdcd074ce5b870d392a238ba8b))
+
 ## [1.111.0](https://github.com/maoudia/RetroBoard/compare/v1.110.0...v1.111.0) (2027-01-02)
 
 
