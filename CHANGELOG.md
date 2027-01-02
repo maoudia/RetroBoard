@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.110.0](https://github.com/maoudia/RetroBoard/compare/v1.109.0...v1.110.0) (2027-01-02)
+
+
+### Features
+
+* **web:** show the brand on every entry page, blur the glass bars and fix the visual defects of 33 screens ([be7a8a3](https://github.com/maoudia/RetroBoard/commit/be7a8a34fa477cf35d5abd72801b64e1bf30b3d4))
+
+
+### Bug Fixes
+
+* **web:** offer "read more" only when a line of the note is hidden, in Firefox too ([bbf257f](https://github.com/maoudia/RetroBoard/commit/bbf257f7ec5aa18a22bfd63ed4d683aab1e74a2f))
+* **web:** open every entry page in the colours of the brand, without a dark or seasonal first frame ([c17d2fb](https://github.com/maoudia/RetroBoard/commit/c17d2fb5f64be368104cecc92926685df3d67cbc))
+* **web:** paint the notes, the raised choice and the corners of the brand before any script ([eca3ce5](https://github.com/maoudia/RetroBoard/commit/eca3ce5f160885e9dc0dc2a82df400b78c487a2c))
+
 ## [1.109.0](https://github.com/maoudia/RetroBoard/compare/v1.108.1...v1.109.0) (2027-01-02)
 
 
