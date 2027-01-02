@@ -44,7 +44,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="cat" data-testid="ui-catalogue" :data-themes="THEMES.map((t) => t.id).join(',')">
+  <main id="main" class="cat" data-testid="ui-catalogue" :data-themes="THEMES.map((t) => t.id).join(',')">
     <h1>Components</h1>
     <section aria-labelledby="c-btn">
       <h2 id="c-btn">Buttons</h2>

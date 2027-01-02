@@ -41,6 +41,11 @@ Every control is made of four things, the same as on maoudia.com, and nothing el
 
 Shared classes: `.plate` (and `.card`), `.glass.bar`, `.hollow` (its chosen `button` becomes the chip), `Segmented` for two to four words. They live in `packages/ui/src/controls.css`.
 
+- **Folded sections** are a plain `<details>`: the shared `summary` style draws the marker that turns. A component only sets the weight or the height of its summary.
+- **Small buttons** (`.btn-sm`) are 34 px high, `.btn-touch` 44 px. Nothing after them in the stylesheet may set the height of `.btn` again.
+- **`backdrop-filter` is written without its prefix**: the build adds `-webkit-`, and drops the standard property when the prefix is written after it (no bar was blurred in Chrome and Firefox for that reason).
+- **Icons** can be named in `.vue` and `.ts` files: the bundle scans both. A name built at run time goes in `dynamicIcons` (`nuxt.config.ts`).
+
 Bars float: they are plates with a margin, not strips with a border, and no full-width band sits behind an action.
 
 ## 3. Components and states
@@ -99,7 +104,7 @@ The token layer and the guard exist. The component primitives (Button, Segmented
 
 ## The brand material (change maoudia-brand-family)
 
-`packages/ui/src/material.css` holds the look shared with maoudia.com (`docs/brand.md`). A page of the brand contains `<BrandSky />` (the landing carries the class itself); a board never does.
+`packages/ui/src/material.css` holds the look shared with maoudia.com (`docs/brand.md`). A page of the brand contains `<BrandSky />` (the landing carries the class itself); a board never does. The pages where a person starts (`/new`, `/poker`, the library) are brand pages too: the creation pages drop it once a mood is chosen, to preview that mood (change visual-quality-100).
 
 - **Plates**: `.pane` is a sheet of glass, `.pane-float` the floating bar, `.pane-night` the one dark plate of a page with its own text and accent colours. Never a pane inside a pane.
 - **Headlines**: `.display` with `.display-xl` (one per page) or `.display-lg`. `--fs-hero` and `--fs-display` exist on brand pages only.

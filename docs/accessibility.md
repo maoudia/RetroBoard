@@ -31,7 +31,7 @@ phone, the tablet and the tv. For accessibility that means:
 - `tests/e2e/live-regions.spec.ts` and `drag-alternatives.spec.ts`: announcements and drag alternatives.
 - `tests/e2e/forced-colors.spec.ts`: controls and focus in forced colours.
 
-Lighthouse (budgets of `quality/lighthouse-budgets.json`, the landing above 95 for performance and 100 for accessibility on a mobile
+Lighthouse (budgets of `quality/lighthouse-budgets.json`, 100 for accessibility on every page, the landing above 95 for performance on a mobile
 profile) is `pnpm lighthouse` (by hand against `pnpm dev:worker`) and the nightly job `Lighthouse`, which fails the night on a miss.
 
 Automated checks find part of the problems only. The manual checklist below is run before each

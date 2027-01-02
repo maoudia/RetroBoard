@@ -8,25 +8,36 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
 </script>
 
 <template>
-  <main class="library-page" data-testid="library-page">
-    <header class="head">
-      <h1 ref="heading" tabindex="-1">{{ t('library.title') }}</h1>
-      <p class="lead muted">{{ t('library.lead') }}</p>
-      <div class="actions">
-        <NuxtLink class="btn btn-primary" :to="newTarget()" data-testid="library-new"
-          ><Icon name="lucide:plus" /> {{ t('library.new') }}</NuxtLink
-        >
-        <NuxtLink class="btn" to="/"><Icon name="lucide:house" /> {{ t('service.home') }}</NuxtLink>
-      </div>
-    </header>
-    <LibraryList />
-    <LegalLinks />
-  </main>
+  <div class="scroller">
+    <BrandSky />
+    <AppBar :tools-label="t('library.title')"
+      ><template #title
+        ><strong>{{ t('brand.name') }}</strong></template
+      ></AppBar
+    >
+    <main id="main" class="library-page" data-testid="library-page">
+      <header class="head">
+        <h1 ref="heading" tabindex="-1">{{ t('library.title') }}</h1>
+        <p class="lead muted">{{ t('library.lead') }}</p>
+        <div class="actions">
+          <NuxtLink class="btn btn-primary" :to="newTarget()" data-testid="library-new"
+            ><Icon name="lucide:plus" /> {{ t('library.new') }}</NuxtLink
+          >
+          <NuxtLink class="btn" to="/"><Icon name="lucide:house" /> {{ t('service.home') }}</NuxtLink>
+        </div>
+      </header>
+      <LibraryList />
+      <LegalLinks />
+    </main>
+  </div>
 </template>
 
 <style scoped>
+.scroller {
+  height: 100%; /* the page around it is one screen that does not scroll (a board): the library scrolls in it */
+  overflow-y: auto;
+}
 .library-page {
-  min-height: 100dvh;
   display: grid;
   align-content: start;
   gap: var(--sp-5);
@@ -41,9 +52,6 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
 h1 {
   font-size: var(--fs-2xl);
   outline: none;
-}
-.lead {
-  max-width: 60ch;
 }
 .actions {
   display: flex;

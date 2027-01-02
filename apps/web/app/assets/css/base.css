@@ -327,7 +327,6 @@ label.lbl {
 .glass {
   background: var(--glass);
   backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 /* The pill text leans towards --text: accent on accent-soft fell under 4.5:1 on the phone sheets. */
 .muted {

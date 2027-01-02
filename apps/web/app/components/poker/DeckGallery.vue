@@ -104,9 +104,6 @@ const ICON = { info: 'circle-help', pass: 'skip-forward', split: 'split', known:
 }
 .specials summary {
   min-block-size: var(--tap);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
   font-size: var(--fs-sm);
 }
 .toggles {

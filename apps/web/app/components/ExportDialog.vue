@@ -291,7 +291,7 @@ async function postSlack() {
         </button>
       </nav>
 
-      <section class="pane">
+      <section class="dest-body">
         <FilePreview v-if="staged" :file="staged" @save="saveStaged" @back="staged = null" />
         <!-- Kept mounted behind the preview: "Back" finds the chosen format and typed values again. -->
         <div v-show="!staged" class="stack">
@@ -572,7 +572,7 @@ async function postSlack() {
 .dest[aria-pressed='true'] small {
   color: var(--text);
 }
-.pane {
+.dest-body {
   display: grid;
   gap: 0.7rem;
   align-content: start;

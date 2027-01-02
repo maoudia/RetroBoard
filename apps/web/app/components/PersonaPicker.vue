@@ -45,10 +45,7 @@ const { t } = useT()
 
 <style scoped>
 .personas summary {
-  cursor: pointer;
   min-height: var(--tap);
-  display: flex;
-  align-items: center;
   font-weight: var(--fw-semi);
 }
 .grid {

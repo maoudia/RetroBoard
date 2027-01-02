@@ -26,11 +26,9 @@ const envRuns = Number(process.env.LIGHTHOUSE_RUNS ?? 1)
 const extraRuns = Math.max(0, Number(process.env.LIGHTHOUSE_EXTRA_RUNS ?? 10))
 const file = JSON.parse(readFileSync(new URL('../../quality/lighthouse-budgets.json', import.meta.url), 'utf8'))
 // SEO is scored on every page but gated only once the owner switches indexing on (apps/web/site.json): while the site is noindex the crawlable audit
-// fails by design. From then on a format page and the What's new page must score 100 (change public-launch).
+// fails by design. From then on every page must score 100 (changes public-launch and visual-quality-100).
 const site = JSON.parse(readFileSync(new URL('../../apps/web/site.json', import.meta.url), 'utf8'))
-for (const ff of FORM_FACTORS)
-  for (const page of ['format', 'whatsnew'])
-    forFormFactor(file, ff).pages[page].seo = site.indexing === 'public' ? 1 : 0
+for (const ff of FORM_FACTORS) forFormFactor(file, ff).seo = site.indexing === 'public' ? 1 : 0
 const PAGES = [
   ['landing', '/'],
   ['new', '/new'],

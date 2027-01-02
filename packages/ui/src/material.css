@@ -82,7 +82,6 @@ body:has(.brand-sky) {
 /* What floats over the page blurs it. */
 .pane-float {
   background: color-mix(in oklab, var(--surface) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.75);
   backdrop-filter: blur(20px) saturate(1.75);
 }
 /* Night: an ink plate with the two lights of the brand at its edges. It is dark in both variants, so it carries its own inks. */
@@ -131,6 +130,9 @@ main.brand-doc h1 {
   letter-spacing: -0.032em;
   line-height: 1.04;
 }
+.brand-doc .back {
+  margin-bottom: var(--sp-4);
+}
 .brand-doc h1 > * {
   letter-spacing: normal;
 }
@@ -155,6 +157,9 @@ main.kit.brand-doc.pane {
   justify-content: flex-start;
 }
 .kit-top a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
   color: inherit;
   min-height: 2.75rem;
 }
@@ -197,7 +202,6 @@ main.kit.brand-doc h2 {
   .pane,
   .pane-float {
     background: var(--surface);
-    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: inset 0 0 0 1px var(--border);
   }

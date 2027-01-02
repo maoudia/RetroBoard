@@ -11,7 +11,7 @@ const entries = [
 </script>
 
 <template>
-  <main class="cat">
+  <main id="main" class="cat">
     <h1>Service pages</h1>
     <p>Development only. Toggle light/dark and the locale from the landing page, then open each page.</p>
     <ul data-testid="service-catalogue">

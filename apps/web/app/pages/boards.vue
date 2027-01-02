@@ -684,7 +684,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
 
 <template>
   <div class="page" :class="{ 'chrome-hidden': ui.chromeHidden }" :data-locked="board.locked">
-    <AmbientLayer />
+    <AmbientLayer v-if="route.hash" />
 
     <!-- No board link: the library of boards this person created or saved. -->
     <LibraryPage v-if="!route.hash" />
@@ -795,6 +795,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       <EstimationTabs v-if="board.ready && estimation.running" />
       <main
         v-if="board.ready && estimation.running && estimation.tab === 'phase'"
+        id="main"
         class="estimation"
         data-testid="estimation"
       >
@@ -802,6 +803,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
       </main>
       <main
         v-else-if="board.ready"
+        id="main"
         ref="boardEl"
         class="board"
         data-testid="board"
@@ -1006,7 +1008,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
-  align-items: stretch;
+  scroll-padding-inline: 1rem;
 }
 .board > .col {
   scroll-snap-align: start;

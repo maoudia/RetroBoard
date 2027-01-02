@@ -19,6 +19,7 @@ function start() {
 
 <template>
   <main id="main" class="poker-public" data-testid="poker-public">
+    <BrandSky />
     <PokerStep @submit="start">
       <h1>{{ pt('poker.start.title') }} <BetaTag /></h1>
       <p class="lead">{{ pt('poker.start.lead') }}</p>

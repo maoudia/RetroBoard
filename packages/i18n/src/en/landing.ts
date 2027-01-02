@@ -8,7 +8,7 @@ export const enLanding: Record<keyof typeof frLanding, string> = {
   'landing.nav.themes': 'Themes',
   'landing.nav.how': 'How it works',
   'landing.nav.privacy': 'Privacy',
-  'landing.nav.create': 'Start',
+  'landing.nav.create': 'Create',
   'landing.nav.createLabel': 'Start a retro',
   'landing.eyebrow': 'New: Scrum Poker and post-quantum encryption',
   'landing.hero.a': 'Retros people',

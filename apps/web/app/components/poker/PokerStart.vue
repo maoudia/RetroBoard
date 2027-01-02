@@ -111,6 +111,12 @@ watch(protect, (on) => {
 const { $ports } = useNuxtApp()
 /** The room's theme: the picker previews it here, it is written into the room by the moderator (task 1.3). It starts from the theme this device shows (its default or the season's). */
 const theme = useThemeStore()
+/** In Studio until a mood is chosen here, as the page of a retro (change visual-quality-100). */
+const picked = ref(false)
+function pickTheme(id: string) {
+  picked.value = true
+  void theme.use(id, false)
+}
 const settings = useSettingsStore()
 const { t } = useT()
 /** "Everyone moderates" (advanced): off by default for a room. */
@@ -185,6 +191,7 @@ async function start() {
 
 <template>
   <div class="poker-start" data-testid="poker-start">
+    <BrandSky v-if="!picked" />
     <PokerStep wide @submit="submit">
       <h1>{{ pt('poker.start.title') }} <BetaTag /></h1>
       <KindSwitch kind="poker" />
@@ -203,8 +210,8 @@ async function start() {
       </section>
 
       <section class="theme" data-testid="poker-theme">
-        <h3>{{ pt('poker.theme.title') }}</h3>
-        <ThemePicker :model-value="theme.themeId" @update:model-value="theme.use($event, false)" />
+        <h2>{{ pt('poker.theme.title') }}</h2>
+        <ThemePicker :model-value="theme.themeId" @update:model-value="pickTheme" />
         <ToggleSwitch
           v-if="settings.s.uiMode === 'advanced'"
           plain
@@ -267,7 +274,7 @@ async function start() {
   display: grid;
   gap: var(--sp-3);
 }
-.theme h3 {
+.theme h2 {
   margin: 0;
   font-size: var(--fs-lg);
 }

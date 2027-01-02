@@ -205,7 +205,6 @@ const surfaces = computed(() =>
   gap: 0.6rem;
 }
 .board-box summary {
-  cursor: pointer;
   font-weight: var(--fw-semi);
 }
 .board-box .line {

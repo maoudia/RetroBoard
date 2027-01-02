@@ -11,7 +11,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
 </script>
 
 <template>
-  <main class="service" :data-testid="testid ?? 'service-page'" :data-code="code">
+  <main id="main" class="service" :data-testid="testid ?? 'service-page'" :data-code="code">
     <BrandSky />
     <Icon :name="icon" class="ico" aria-hidden="true" />
     <p v-if="code" class="code mono" aria-hidden="true">{{ code }}</p>

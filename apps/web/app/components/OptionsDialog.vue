@@ -664,10 +664,10 @@ h3 {
 }
 .danger-zone h3 {
   color: var(--danger);
-  display: inline;
 }
-.danger-zone summary {
-  cursor: pointer;
+.stack {
+  display: grid;
+  gap: var(--sp-2);
 }
 .dz-body {
   display: grid;

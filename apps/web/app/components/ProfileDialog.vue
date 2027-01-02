@@ -176,7 +176,7 @@ async function wipe() {
         <TeamSwitcher />
         <RecentBoards removable testid="recents" @open="ui.close()" />
       </template>
-      <NuxtLink class="btn btn-sm" to="/boards" data-testid="profile-library" @click="ui.close()"
+      <NuxtLink class="btn btn-sm btn-start" to="/boards" data-testid="profile-library" @click="ui.close()"
         ><Icon name="lucide:library" /> {{ t('library.all') }}</NuxtLink
       >
       <ToggleSwitch

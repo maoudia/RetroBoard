@@ -250,7 +250,6 @@ li {
   padding: 0.3rem 0 0.5rem;
 }
 .pol > summary {
-  cursor: pointer;
   font-size: var(--fs-sm);
 }
 .pol .btn {

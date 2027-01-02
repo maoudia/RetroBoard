@@ -1,39 +1,33 @@
 {
   "mobile": {
     "performance": 0.8,
-    "accessibility": 0.95,
+    "accessibility": 1,
     "best-practices": 0.9,
     "pages": {
       "landing": {
-        "performance": 0.95,
-        "accessibility": 1
+        "performance": 0.95
       },
       "format": {
-        "performance": 0.95,
-        "accessibility": 1
+        "performance": 0.95
       },
       "whatsnew": {
-        "performance": 0.95,
-        "accessibility": 1
+        "performance": 0.95
       }
     }
   },
   "desktop": {
     "performance": 0.8,
-    "accessibility": 0.95,
+    "accessibility": 1,
     "best-practices": 0.9,
     "pages": {
       "landing": {
-        "performance": 0.95,
-        "accessibility": 1
+        "performance": 0.95
       },
       "format": {
-        "performance": 0.95,
-        "accessibility": 1
+        "performance": 0.95
       },
       "whatsnew": {
-        "performance": 0.95,
-        "accessibility": 1
+        "performance": 0.95
       }
     }
   }

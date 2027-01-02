@@ -39,7 +39,4 @@ const scalar = computed(() => JSON.stringify(props.value))
 .k {
   font-weight: var(--fw-semi);
 }
-summary {
-  cursor: pointer;
-}
 </style>

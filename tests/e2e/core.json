@@ -1,6 +1,15 @@
 {
   "comment": "The push gate: data loss, encryption, sync, the daily flow, facilitation and accessibility (axe on every route and dialog, theme contrast, keyboard). Everything else runs nightly (pnpm e2e).",
-  "workerd": ["encryption", "post-quantum", "sync-field", "sync-shield", "fresh-link", "lifecycle", "takeover", "presence"],
+  "workerd": [
+    "encryption",
+    "post-quantum",
+    "sync-field",
+    "sync-shield",
+    "fresh-link",
+    "lifecycle",
+    "takeover",
+    "presence"
+  ],
   "specs": [
     "poker-deck-themes",
     "mobile-visual",
@@ -55,7 +64,8 @@
     "poker-summary",
     "poker-export",
     "note-zoom",
-    "note-edit-unpublish"
+    "note-edit-unpublish",
+    "entry-theme"
   ],
   "needsWebRTC": [
     "board events travel peer to peer",

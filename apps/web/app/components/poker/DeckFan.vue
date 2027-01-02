@@ -17,14 +17,14 @@ const shown = computed(() => fanCards(scaleOf(props.cards), props.size === 'hero
 
 <style scoped>
 .fan {
-  --poker-card-w: 26px;
+  --poker-card-w: 32px;
   display: inline-flex;
   justify-content: center;
   align-items: flex-end;
   padding-block-start: 0.5rem;
 }
 .fan.is-hero {
-  --poker-card-w: 64px;
+  --poker-card-w: 56px;
   padding-block-start: 1.5rem;
 }
 @media (min-width: 600px) {
@@ -34,7 +34,7 @@ const shown = computed(() => fanCards(scaleOf(props.cards), props.size === 'hero
 }
 @media (min-width: 1024px) {
   .fan.is-hero {
-    --poker-card-w: 96px;
+    --poker-card-w: 88px;
   }
 }
 .fan > :deep(.pcard) {
