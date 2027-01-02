@@ -3,6 +3,7 @@ import { COLUMN_ICONS, TEMPLATES } from '@retroboard/domain'
 import { formatPath, parseIndexing } from '@retroboard/protocol'
 import { parseChangelog } from './app/utils/changelog'
 import { PERSONA_ICONS } from './app/utils/avatar'
+import { LOOK_KEY } from './app/utils/look'
 
 const appVersion = (
   JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
@@ -164,6 +165,12 @@ export default defineNuxtConfig({
       script: [
         {
           innerHTML: `(()=>{let b;const h=e=>{const t=e.target.closest('button');if(t){e.preventDefault();e.stopPropagation();b=t}};addEventListener('click',h,true);addEventListener('app-ready',()=>{removeEventListener('click',h,true);if(b&&b.isConnected)b.click()},{once:true})})()`,
+        },
+        // A prerendered page of the brand is matte from its stylesheet; a visitor who chose another material gets it before the first paint
+        // (change home-look). At the end of the body, so the mark of a brand page is there; a board has none and is left alone.
+        {
+          tagPosition: 'bodyClose',
+          innerHTML: `try{const m=JSON.parse(localStorage.getItem('${LOOK_KEY}')).material;if((m==='glass'||m==='soft')&&document.querySelector('.brand-sky'))document.documentElement.dataset.material=m}catch{}`,
         },
       ],
     },

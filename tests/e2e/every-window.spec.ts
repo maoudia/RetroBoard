@@ -78,6 +78,7 @@ test('the knobs change the pages of the brand, by hand and by keyboard, stay aft
   await page.getByTestId('btn-look').click()
   await page.getByTestId('look-reset').click()
   await expect(html).not.toHaveAttribute('data-look')
+  await expect(html).toHaveAttribute('data-material', 'matte')
 })
 
 test('the name of the board is readable next to the tools on a small laptop, every tool on show', async ({ page }) => {
@@ -110,7 +111,31 @@ test('a button pressed while the page is still loading acts once, when the page 
   await expect(page.getByTestId('look-panel')).toBeVisible()
 })
 
-for (const material of ['soft', 'matte'])
+test('the home page is matte before any script, and a stored material wins', async ({ browser, page }) => {
+  const bare = await browser.newContext({ javaScriptEnabled: false })
+  const still = await bare.newPage()
+  await still.goto('/')
+  await expect(still.locator('.pane').first()).toHaveCSS('border-top-width', '2px')
+  await bare.close()
+  await page.addInitScript(() => localStorage.setItem('retroboard:look', JSON.stringify({ material: 'glass' })))
+  // The app's own scripts are held back: the choice is on the page from the HTML alone.
+  await page.route('**/_nuxt/*.js', (route) => route.abort())
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-material', 'glass')
+  await expect(page.locator('.pane').first()).toHaveCSS('border-top-width', '0px')
+})
+
+test('on a phone the mark of the bar is never under the languages', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: 'en-US' })
+  const page = await context.newPage()
+  await page.goto('/')
+  const mark = (await page.locator('.nav-in .brand svg').first().boundingBox())!
+  const languages = (await page.locator('.nav-in .loc').boundingBox())!
+  expect(mark.x + mark.width).toBeLessThanOrEqual(languages.x)
+  await context.close()
+})
+
+for (const material of ['glass', 'soft', 'matte'])
   for (const variant of ['light', 'dark'])
     test(`the home page in the ${material} material has no accessibility violation (${variant})`, async ({ page }) => {
       await page.addInitScript(

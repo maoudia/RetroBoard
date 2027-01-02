@@ -30,9 +30,10 @@ describe('the look of the pages of the brand (change home-look)', () => {
 
   it('reads whatever was stored', () => {
     expect(parseLook({ material: 'matte' }).material).toBe('matte')
-    expect(parseLook({ material: 'gold' }).material).toBe('glass')
+    expect(parseLook({ material: 'gold' }).material).toBe('matte')
+    expect(parseLook({ material: 'glass' }).material).toBe('glass')
     for (const bad of [null, 'x', 3, { hour: 99, hue: -1, depth: 'deep' }]) expect(parseLook(bad)).toEqual(DEFAULT_LOOK)
-    expect(parseLook({ hour: 8, hue: 40, depth: 0 })).toEqual({ material: 'glass', hour: 8, hue: 40, depth: 0 })
+    expect(parseLook({ hour: 8, hue: 40, depth: 0 })).toEqual({ material: 'matte', hour: 8, hue: 40, depth: 0 })
   })
 
   it('writes nothing for the look of the brand, turns every colour, warms dawn and flattens without depth', () => {
@@ -67,12 +68,14 @@ describe('the look of the pages of the brand (change home-look)', () => {
     reset()
     await nextTick()
     expect(root.style.getPropertyValue('--look-hue')).toBe('')
-    expect('look' in root.dataset || 'material' in root.dataset).toBe(false)
+    expect('look' in root.dataset).toBe(false)
+    expect(root.dataset.material).toBe('matte')
     expect(localStorage.getItem(LOOK_KEY)).toBeNull()
     set({ hue: 10 })
     await nextTick()
     unmount()
     expect(root.style.getPropertyValue('--sky-a')).toBe('')
+    expect('material' in root.dataset).toBe(false)
   })
 })
 

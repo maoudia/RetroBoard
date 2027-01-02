@@ -14,7 +14,7 @@ export interface Look {
   /** How far the plates stand from the sky, 0 to 1. */
   depth: number
 }
-export const DEFAULT_LOOK: Look = { material: 'glass', hour: 12, hue: 0, depth: 0.5 }
+export const DEFAULT_LOOK: Look = { material: 'matte', hour: 12, hue: 0, depth: 0.5 }
 export const LOOK_KEY = 'retroboard:look'
 
 const within = (v: unknown, max: number, fallback: number) =>
