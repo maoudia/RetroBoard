@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.114.0](https://github.com/maoudia/RetroBoard/compare/v1.113.0...v1.114.0) (2027-01-02)
+
+
+### Features
+
+* **web:** start the pages of the brand in matte ([72f35ee](https://github.com/maoudia/RetroBoard/commit/72f35eeff27bf385d374d5b061f81c47fcda0fd1))
+
 ## [1.113.0](https://github.com/maoudia/RetroBoard/compare/v1.112.0...v1.113.0) (2027-01-02)
 
 
