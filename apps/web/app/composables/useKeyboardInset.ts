@@ -1,9 +1,14 @@
-/** The phone sheet sits above the on-screen keyboard: the visual viewport tells how much of the screen the keyboard takes. */
-export function useKeyboardInset() {
+/**
+ * The phone sheet sits above the on-screen keyboard: the visual viewport tells how much of the screen the keyboard takes. Some browsers (Brave on an
+ * iPhone) already shrink the page for the keyboard and still report the whole window: what counts is what the keyboard covers of the sheet itself,
+ * so the distance is measured from the foot of its box, never from the window.
+ */
+export function useKeyboardInset(sheet?: { readonly value: HTMLElement | null }) {
   const inset = ref(0)
   function syncInset() {
     const vv = window.visualViewport
-    inset.value = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0
+    const foot = sheet?.value?.getBoundingClientRect().bottom ?? window.innerHeight
+    inset.value = vv ? Math.max(0, Math.round(foot - vv.height - vv.offsetTop)) : 0
   }
   function watchViewport(on: boolean) {
     const vv = window.visualViewport

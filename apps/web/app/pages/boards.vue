@@ -77,6 +77,7 @@ watch(
   },
 )
 useDurabilityProposal(roomId)
+usePhoneHeight()
 watch(
   () => board.settings?.destroyed,
   (v) => {
@@ -967,7 +968,7 @@ const offline = computed(() => board.status === 'reconnecting' || board.status =
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
 }
 .page > :not(.ambient, .chat, .bubble, .bubble-box, .bubble-dock, .talk, .talkq, .newer) {
