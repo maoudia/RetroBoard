@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.113.0](https://github.com/maoudia/RetroBoard/compare/v1.112.0...v1.113.0) (2027-01-02)
+
+
+### Features
+
+* **web:** one family of charts, and a poker table that breathes on a phone ([eb78f26](https://github.com/maoudia/RetroBoard/commit/eb78f26a3ca1601464295106f67ef897aefafe26))
+
+
+### Bug Fixes
+
+* **web:** keep a closing message in its place so that it never takes the tap of a poker card ([2c0e969](https://github.com/maoudia/RetroBoard/commit/2c0e969dd3608a2db247b291a25e6b1332291baf))
+
 ## [1.112.0](https://github.com/maoudia/RetroBoard/compare/v1.111.0...v1.112.0) (2027-01-02)
 
 
