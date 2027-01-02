@@ -345,8 +345,7 @@ export const pokerFr = {
     "Des estimations d'une salle attendent : elles s'écrivent quand la phase d'estimation de ce board démarre.",
   'poker.retro.locked':
     "Ce board a un code d'accès que cet appareil ne retient pas : ouvre-le une fois ici, puis reviens.",
-  'poker.durability.propose':
-    'Seul ce navigateur garde cette salle, et il peut la vider. Enregistre un fichier pour en garder une copie.',
+  'poker.durability.propose': 'Seul ce navigateur garde cette salle, et il peut la vider. Garde une copie.',
   'poker.durability.save': 'Enregistrer',
   'poker.jira.title': 'Reporter dans Jira',
   'poker.jira.hint':
@@ -729,7 +728,7 @@ export const pokerEn: Record<PokerKey, string> = {
   'poker.back.wait':
     'Estimates from a room are waiting: they are written when the estimation phase of this board starts.',
   'poker.retro.locked': 'This board has a passcode this device does not remember: open it here once, then come back.',
-  'poker.durability.propose': 'Only this browser holds this room, and it may clear it. Save a file to keep a copy.',
+  'poker.durability.propose': 'Only this browser holds this room, and it may clear it. Keep a copy.',
   'poker.durability.save': 'Save file',
   'poker.jira.title': 'Back to Jira',
   'poker.jira.hint':

@@ -1843,7 +1843,7 @@ test('on a tablet and a laptop the seats sit on a rectangle: the person at the b
       expect(angles[0]!).toBeLessThan(180)
       // The seats are 116 (up to six, on a screen of 760 px high or more), 96, 80 and 64 px wide by count (the type scale of these screens is 1).
       expect(Math.round(me.r - me.l), where).toBe(
-        count <= 6 && g.width >= 1024 && g.height >= 760 ? 116 : count <= 8 ? 96 : count <= 14 ? 80 : 64,
+        count <= 6 && g.height >= 760 ? 116 : count <= 8 ? 96 : count <= 14 ? 80 : 64,
       )
       // The page never scrolls (only the middle region may), and the hand and the dock are inside the viewport.
       expect(g.pageScrolls, `${where}: the page does not scroll`).toBe(false)

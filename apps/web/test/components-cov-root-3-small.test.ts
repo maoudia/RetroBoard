@@ -77,16 +77,19 @@ it('ChartBars draws rows with slots, hints, highlight and minimum width', () => 
   expect(w.find('ol').attributes('aria-label')).toBe('L')
   expect(w.find('[data-testid="bar-a"]').attributes('data-x')).toBe('1')
   expect(w.find('small').text()).toContain('h')
-  const fills = w.findAll('rect.fill')
-  expect(fills.map((f) => f.attributes('width'))).toEqual(['0', '2', '50'])
+  const fills = w.findAll('.rail > i')
+  expect(fills.map((f) => f.attributes('data-none') !== undefined)).toEqual([true, false, false])
+  expect(fills[2]!.attributes('style')).toContain('--v: 0.5')
+  expect(w.find('ol').classes()).not.toContain('up')
   expect(fills[1]!.classes()).toContain('hl')
   const s = mount(ChartBars, {
-    props: { rows: [rows[2]!], label: 'L' },
+    props: { rows: [rows[2]!], label: 'L', up: true },
     slots: {
       label: '<template #label="{ row }">[{{ row.id }}]</template>',
       value: '<template #value="{ row }">v{{ row.id }}</template>',
     },
   })
+  expect(s.find('ol').classes()).toContain('up')
   expect(s.text()).toContain('[c]')
   expect(s.text()).toContain('vc')
 })

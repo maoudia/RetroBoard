@@ -30,17 +30,17 @@ const open = computed(() => props.session.stories.filter((x) => x.status === 'pa
     </header>
     <section>
       <div class="kpis">
-        <div class="kpi" data-testid="poker-kpi-participants">
+        <div class="kpi stat" data-testid="poker-kpi-participants">
           <b>{{ session.participants }}</b>{{ pt('poker.report.participants') }}
         </div>
-        <div class="kpi">
+        <div class="kpi stat">
           <b>{{ session.estimated }} / {{ session.stories.length }}</b
           >{{ pt('poker.report.estimated') }}
         </div>
-        <div class="kpi">
+        <div class="kpi stat">
           <b>{{ session.rounds }}</b>{{ pt('poker.report.rounds') }}
         </div>
-        <div class="kpi">
+        <div class="kpi stat">
           <b>{{ session.total }}</b>{{ pt('poker.report.total') }}
         </div>
       </div>
@@ -111,14 +111,7 @@ h3 {
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: 0.5rem;
 }
-.kpi {
-  border: 1px solid var(--border);
-  border-radius: var(--r-control);
-  padding: 0.5rem 0.7rem;
-  font-size: var(--fs-sm);
-}
 .kpi b {
-  display: block;
   font-size: var(--fs-2xl);
 }
 ul {

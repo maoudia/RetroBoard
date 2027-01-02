@@ -24,6 +24,7 @@ describe('packages/ui', () => {
       'Segmented.vue',
       'Select.vue',
       'Toggle.vue',
+      'charts.css',
       'controls.css',
       'material.css',
       'table.css',

@@ -91,11 +91,11 @@ const far = computed(
 <template>
   <section class="results" :aria-label="pt('poker.results.title')" data-testid="poker-results">
     <dl v-if="stats.counted > 0" class="numbers">
-      <div v-if="stats.average !== null">
+      <div v-if="stats.average !== null" class="stat">
         <dt>{{ pt('poker.results.average') }}</dt>
         <dd data-testid="poker-average">{{ figure(stats.average) }}</dd>
       </div>
-      <div v-if="median !== null">
+      <div v-if="median !== null" class="stat">
         <dt>{{ pt('poker.results.median') }}</dt>
         <dd data-testid="poker-median">{{ median }}</dd>
       </div>
@@ -117,7 +117,7 @@ const far = computed(
       <p class="caption">{{ words }}</p>
     </div>
     <div class="distribution" data-testid="poker-distribution">
-      <ChartBars :rows="bars" :label="pt('poker.results.distribution')">
+      <ChartBars up :rows="bars" :label="pt('poker.results.distribution')">
         <template #label="{ row }">
           <PokerCard class="mini" variant="face" :value="row.id" aria-hidden="true" />
           <span class="sr-only">{{ said(row.id, Number(row.value)) }}</span>
@@ -180,24 +180,12 @@ const far = computed(
 .results {
   --scale: var(--type-scale, 1);
   display: grid;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
+  gap: var(--sp-3);
+  padding: var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: var(--shadow-1);
-}
-.numbers {
-  margin: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: var(--sp-3);
-  text-align: center;
-}
-.numbers div {
-  display: grid;
-  gap: 0;
 }
 dt {
   font-size: calc(var(--fs-sm) * var(--scale));
@@ -222,6 +210,7 @@ dd {
 }
 .far li {
   display: flex;
+  min-block-size: 22px;
   align-items: center;
   gap: var(--sp-1);
   min-inline-size: 0;
@@ -257,48 +246,13 @@ dd {
   color: var(--muted);
   text-align: center;
 }
-/* The room fits one viewport: the gauge sits beside its caption and the bars wrap in a row of columns (the shared parts, sized here). */
+.n,
 .meter {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: calc(var(--fs-sm) * var(--scale));
-}
-.meter :deep(.gauge) {
-  inline-size: calc(80px * var(--scale));
-}
-.n {
   font-size: calc(var(--fs-sm) * var(--scale));
 }
 .caption {
   margin: 0;
   font-weight: var(--fw-bold);
-}
-.distribution :deep(.bars) {
-  grid-template-columns: repeat(auto-fit, minmax(calc(64px * var(--scale)), 1fr));
-  gap: var(--sp-1) var(--sp-2);
-}
-.mini {
-  --poker-card-w: calc(24px * var(--scale));
-  --poker-card-k: 0.3;
-}
-/* A tablet in portrait: the results sit under the table in two columns, the numbers, the meter and the outliers at the left, the distribution at the right. */
-@media (min-width: 600px) and (max-width: 1024px) {
-  .results {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: var(--sp-4);
-    align-items: center;
-    padding: var(--sp-3) var(--sp-4);
-  }
-  .results > * {
-    grid-column: 1;
-  }
-  .results > .distribution {
-    grid-column: 2;
-    grid-row: 1 / span 4;
-    align-self: center;
-  }
 }
 /* A short phone: the line of the special cards fits by tightening the rows. */
 @media (max-height: 700px) {
