@@ -20,7 +20,8 @@ const queue = new Set<Job>()
 let frame = 0
 let sizes: ResizeObserver | null = null
 
-const overflows = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1
+/** Clipped means a whole line is hidden: Firefox also counts the tall glyphs of a font that stand out of the line box by a few pixels. */
+const overflows = (el: HTMLElement) => el.scrollHeight - el.clientHeight > parseFloat(getComputedStyle(el).fontSize) / 2
 
 function flush() {
   frame = 0

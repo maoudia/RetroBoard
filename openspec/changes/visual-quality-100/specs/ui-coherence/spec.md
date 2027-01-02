@@ -36,3 +36,10 @@ A bar or a panel that floats over the page SHALL blur the content under it in ev
 #### Scenario: Steps of the creation page
 - **WHEN** a visitor scrolls the creation page and a label passes under the bar of the steps
 - **THEN** the label is blurred and the words of the bar stay readable
+
+### Requirement: "Read more" only when a line is hidden
+A note SHALL step its text down and offer "read more" only when at least one line of its text is hidden, whatever the font and the engine.
+
+#### Scenario: One-line note in Firefox
+- **WHEN** a note of one line is shown at the dense level in Firefox
+- **THEN** the text keeps its size and the note shows no "read more"

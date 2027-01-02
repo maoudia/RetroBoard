@@ -311,6 +311,7 @@ describe('useNoteFit', () => {
   })
   const textEl = (scroll: number, client: number) => {
     const el = document.createElement('p')
+    el.style.fontSize = '14px'
     document.body.appendChild(el)
     Object.defineProperty(el, 'scrollHeight', { get: () => scroll })
     Object.defineProperty(el, 'clientHeight', { get: () => client })
@@ -341,6 +342,16 @@ describe('useNoteFit', () => {
     observers[0]!.cb([{ target: document.createElement('i'), contentRect: { width: 1 } }])
     run()
     expect([short.dataset.fit, fit.clipped.value]).toEqual(['base', false])
+  })
+
+  it('does not take the glyphs that stand out of a line for a hidden line (Firefox)', async () => {
+    const { useNoteFit } = await import('../app/composables/useNoteFit')
+    const line = textEl(20, 18)
+    const fit = useNoteFit(ref<HTMLElement | null>(line), () => 'Short')
+    await nextTick()
+    mounted.forEach((f) => f())
+    run()
+    expect([line.dataset.fit, fit.clipped.value]).toEqual(['base', false])
   })
 
   it('leaves an opened note alone, measures again on a new text, and cleans up', async () => {
