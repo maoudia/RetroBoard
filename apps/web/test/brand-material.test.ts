@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
+import { stickyColor } from '../../../packages/themes/src/sticky'
 import { studio } from '../../../packages/themes/src/studio'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { onMounted } from 'vue'
@@ -46,11 +47,19 @@ describe('the material of the brand (change maoudia-brand-family)', () => {
       muted: 'muted',
       accent: 'accent',
       'accent-ink': 'accentInk',
+      accent2: 'accent2',
     } as const
     for (const [name, key] of Object.entries(keys)) {
       expect(light, name).toContain(`--${name}: ${rgb(studio.tokens[key]!)};`)
       expect(dark, name).toContain(`--${name}: ${rgb(studio.alt[key]!)};`)
     }
+    // The notes of the landing demo and the corners: without them a slow connection shows a demo with no colour.
+    for (const i of [0, 1, 2, 3, 5]) {
+      expect(light, `note ${i}`).toContain(`--note-${i}: ${rgb(stickyColor(i, 'light'))};`)
+      expect(dark, `note ${i}`).toContain(`--note-${i}: ${rgb(stickyColor(i, 'dark'))};`)
+    }
+    expect(light).toContain(`--r-card: ${studio.radius.card}px;`)
+    expect(light).toContain(`--r-control: ${studio.radius.control}px;`)
   })
 })
 

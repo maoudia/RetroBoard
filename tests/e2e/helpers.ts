@@ -139,7 +139,9 @@ export async function settle(page: Page) {
         .filter(
           (a) =>
             (a.effect?.getComputedTiming().iterations ?? 1) !== Infinity &&
-            Number(a.effect?.getComputedTiming().duration ?? 0) < 3000,
+            Number(a.effect?.getComputedTiming().duration ?? 0) < 3000 &&
+            // Chromium may never settle the transition of an element that is not drawn (a folded section).
+            (a.effect as KeyframeEffect | null)?.target?.checkVisibility() !== false,
         )
         .map((a) => a.finished.catch(() => undefined)),
     ),
