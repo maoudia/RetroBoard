@@ -3,6 +3,7 @@ import Button from '@retroboard/ui/Button.vue'
 import IconButton from '@retroboard/ui/IconButton.vue'
 import { POST_QUANTUM_SHIPPED } from '@retroboard/crypto'
 import { inviteFromHash } from '~/utils/invite'
+import { fullHash } from '~/utils/role-link'
 const { t, locale } = useT()
 const securityHref = computed(() => (locale.value === 'en' ? '/en/security' : '/security'))
 
@@ -11,7 +12,7 @@ const securityHref = computed(() => (locale.value === 'en' ? '/en/security' : '/
  * encrypted, an open shield when it is not. Hover or focus shows a short tooltip, a tap opens the explanation.
  */
 const route = useRoute()
-const invite = computed(() => (import.meta.client ? inviteFromHash(route.hash) : null))
+const invite = computed(() => (import.meta.client ? inviteFromHash(fullHash(route.hash)) : null))
 const encrypted = computed(() => invite.value?.kind === 'encrypted')
 const passcode = computed(() => invite.value?.kind === 'encrypted' && !!invite.value.ring.passcode)
 /** A `q=` link is a post-quantum board; only the link syntax says so, and a board of an older syntax never shows this state. */

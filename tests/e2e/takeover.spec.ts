@@ -1,15 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createBoard, cursorsOn, enterName } from './helpers'
-
-async function facilitatorLink(page: import('@playwright/test').Page) {
-  await page.getByTestId('btn-share').click()
-  // One facilitator: the link has its own card; open boards keep it under Advanced.
-  const toggle = page.getByTestId('share-facilitator-toggle')
-  if (await toggle.count()) await toggle.click()
-  const url = await page.getByTestId('share-facilitator-url').inputValue()
-  await page.keyboard.press('Escape')
-  return url
-}
+import { createBoard, cursorsOn, enterName, facilitatorLink } from './helpers'
 
 async function openAs(browser: import('@playwright/test').Browser, url: string, name: string) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })

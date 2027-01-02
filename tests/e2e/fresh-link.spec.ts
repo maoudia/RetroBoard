@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createBoard, join, noteByText, publishNote } from './helpers'
+import { createBoard, join, noteByText, publishNote, facilitatorLink } from './helpers'
 
 async function shareUrl(page: import('@playwright/test').Page) {
   await page.getByTestId('btn-share').click()
@@ -39,12 +39,12 @@ test.describe('move the team to a fresh link (facilitator-moderation)', () => {
     await page.getByTestId('remove-move').click()
 
     // Alice's tab opens the new room: another link that names the signing room of the first, the same notes, still the facilitator.
-    await expect(page).toHaveURL(/#q=[A-Za-z0-9_-]{108}&d=/, { timeout: 20_000 })
+    await expect(page).toHaveURL(/#q=[A-Za-z0-9_-]{65}&d=/, { timeout: 20_000 })
     expect(hashOf(page)).not.toBe(new URL(oldUrl).hash)
     await expect(page.getByTestId('board')).toBeVisible()
     await expect(noteByText(page, 'Before the move')).toBeVisible()
     await expect(noteByText(page, 'Bob idea')).toBeVisible()
-    await expect(page.getByTestId('btn-share')).toBeVisible()
+    expect(await facilitatorLink(page)).toMatch(/#q=[A-Za-z0-9_-]{108}&d=/)
 
     // Bob is sent the participant link and lands on the same board, without the facilitator secret.
     await expect(bob.page).toHaveURL(/#q=[A-Za-z0-9_-]{65}&d=/, { timeout: 20_000 })

@@ -18,5 +18,5 @@ everybody their own seat and rights: in a test with five people, all five sat on
 
 ## Impact
 
-- Bounded context: access. `apps/web/app/poker/moderator-link.ts`, `pages/poker/room.vue`, `ShareDialog.vue`.
+- Bounded context: access. `apps/web/app/utils/role-link.ts`, `pages/poker/room.vue`, `ShareDialog.vue`.
 - No relay traffic. About 300 bytes of JavaScript.

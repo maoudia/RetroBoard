@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { createBoard, publishNote, settle } from './helpers'
+import { createBoard, publishNote, settle, enterName } from './helpers'
 import { wcag } from './poker-room'
 
 /** Stories from a board of the library (change poker-in-retroboard, task 7.1): read once, picked, and nothing is written to the board. */
@@ -183,15 +183,17 @@ test('a board that has not started its estimation keeps the estimates waiting an
   await expect.poll(() => kept(page)).toBe(1)
 })
 
-test('a board the person cannot write says so and offers the export', async ({ page, context }) => {
+test('a board the person cannot write says so and offers the export', async ({ page, browser }) => {
   await createBoard(page, { template: 'backlog-refinement', autoAgenda: true, title: 'Sprint 14', keepShare: true })
   const link = await page.getByTestId('share-url').inputValue()
   await page.keyboard.press('Escape')
   await importTickets(page)
   await startPhase(page)
-  // The same person opens the board with the participant link, and the tab that holds the facilitator link goes away: this tab cannot write.
+  // Another browser opens the board with the participant link, and the tab that holds the facilitator link goes away: this one cannot write.
+  const context = await browser.newContext()
   const guest = await context.newPage()
   await guest.goto(link)
+  await enterName(guest, 'Gus')
   await expect(guest.getByTestId('estimation')).toBeVisible()
   await page.close()
   const room = await context.newPage()
@@ -199,4 +201,5 @@ test('a board the person cannot write says so and offers the export', async ({ p
   await keepAndSend(room)
   await expect(guest.getByTestId('poker-back-export')).toBeVisible()
   expect(await kept(guest)).toBe(0)
+  await context.close()
 })
