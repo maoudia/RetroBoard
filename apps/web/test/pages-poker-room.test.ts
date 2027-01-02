@@ -282,6 +282,7 @@ beforeEach(() => {
     provide: (k: unknown, v: unknown) => provided.push([k, v]),
     useLayoutStore: () => layout,
     useRouter: () => ({ replace }),
+    usePhoneHeight: vi.fn(),
     useUiStore: () => ui,
     useSettingsStore: () => settings,
     useIdentityStore: () => identity,

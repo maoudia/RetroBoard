@@ -100,3 +100,23 @@ test('an empty column draws two blank notes of its colour, and no shortcut hint 
   )
   expect(overlaps).toEqual([])
 })
+
+test('the moderator sheet uses the width of the screen, and the button of the timer points to the right', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/new?kind=poker')
+  await page.getByTestId('poker-start-action').click()
+  await enter(page, 'Ann')
+  // The ring of the dial is turned, its icon is not.
+  await expect(page.getByTestId('timer-toggle').locator('svg')).toHaveCSS('rotate', 'none')
+  await page.getByTestId('poker-roles').click()
+  const themes = page.getByTestId('poker-options-theme').getByRole('radio')
+  await expect(themes.first()).toBeVisible()
+  await settle(page)
+  const tops = await themes.evaluateAll((els) => els.slice(0, 4).map((e) => Math.round(e.getBoundingClientRect().top)))
+  expect(new Set(tops).size).toBe(1)
+  await page.setViewportSize({ width: 360, height: 740 })
+  const body = page.locator('dialog[open] .dlg-body')
+  expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+})

@@ -28,8 +28,8 @@ const font = readFileSync(
 const FACE = `@font-face{font-family:'Mona Sans Variable';font-weight:200 900;src:url(data:font/woff2;base64,${font}) format('woff2')}`
 const escapeXml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
-/** Marks on a dark ground (docs/brand.md): the two colours stay, the ink turns white. */
-const INK = '#020618'
+/** Marks on a dark ground (docs/brand.md): the gradients stay, the night blue turns white. */
+const INK = '#16276B'
 const onDark = (svg) => svg.replaceAll(`"${INK}"`, '"#FFFFFF"')
 
 /** The signature on two balanced lines, as `tspan`s of the template. */
@@ -65,9 +65,11 @@ async function shot(browser, svg, [width, height], { ground = 'transparent', sch
   return png
 }
 
-/** The tile of the installed icon: full bleed Ink ground, the mark at `scale` (the maskable one keeps it inside the 80 percent safe zone). */
+/** The tile of the installed icon: the app icon with square corners, its mark at `scale` (the maskable one keeps it inside the 80 percent safe zone). */
 const tile = (scale) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72"><rect width="72" height="72" fill="${INK}"/><g transform="translate(36 36) scale(${scale}) translate(-24 -24)">${read('docs/brand/mark.svg').replace(/<\/?svg[^>]*>/g, '')}</g></svg>`
+  read('docs/brand/favicon.svg')
+    .replace(' rx="18"', '')
+    .replace(/<g transform="[^"]*">/, `<g transform="translate(36 36) scale(${scale}) translate(-24 -24)">`)
 
 /** A one-image ICO holding a PNG (supported since Windows Vista and by every browser). */
 function ico(png, size) {

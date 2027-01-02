@@ -219,7 +219,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
               :title="t('agenda.pause')"
               @click="board.commands.pauseAgenda()"
             >
-              <Icon name="lucide:pause" />
+              <Icon name="solid:pause" />
             </button>
             <button
               v-else
@@ -230,7 +230,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
               :title="t(agenda.current < 0 ? 'agenda.start' : 'agenda.resume')"
               @click="board.commands.startAgenda()"
             >
-              <Icon name="lucide:play" />
+              <Icon name="solid:play" />
             </button>
           </template>
           <button
@@ -338,7 +338,7 @@ const spent = (ms: number) => (ms < 180 * 60_000 ? `${minutes(ms)} min` : mmss(m
       :title="t(playing ? 'agenda.pause' : agenda.current < 0 ? 'agenda.start' : 'agenda.resume')"
       @click="playing ? board.commands.pauseAgenda() : board.commands.startAgenda()"
     >
-      <Icon :name="playing ? 'lucide:pause' : 'lucide:play'" />
+      <Icon :name="playing ? 'solid:pause' : 'solid:play'" />
     </button>
   </div>
 </template>

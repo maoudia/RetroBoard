@@ -228,3 +228,102 @@ body:has(.room.live .hand) .toasts {
     0 1rem 1.6rem -0.9rem color-mix(in oklab, var(--shade) 70%, transparent);
   opacity: 0.72;
 }
+
+/* The moderator's sheet: two columns of settings where there is room, then the themes over the whole width. */
+.roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--sp-4) var(--sp-6);
+  align-items: start;
+}
+.roles > div {
+  display: grid;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+.roles > .lbl {
+  grid-column: 1 / -1;
+}
+
+/* The passphrase of an export: the field and the button that fills it share a line, the explanation runs under both. */
+.dest-body .pass {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.dest-body .pass > :is(label, p) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+@media (max-width: 599px) {
+  .dest-body .pass {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A choice is as wide as its words, whatever holds it. */
+.dest-body :is(label, .who):has(> input[type='checkbox']) {
+  inline-size: fit-content;
+}
+
+/* The bar of a board on a phone: the title takes two short lines rather than four letters, and a count sits at the corner of its icon, not on it. */
+@media (max-width: 600px) {
+  header.toolbar .title strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--fs-sm);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  header.toolbar .title {
+    padding-inline: 0;
+  }
+  .toolbar .brand {
+    gap: 0.25rem;
+  }
+  /* The shield answers to 44 px and is drawn in 30: its neighbours come closer, its square does not shrink. */
+  .toolbar .brand .sync-shield {
+    margin-inline: -7px;
+  }
+  .toolbar .brand .icon-btn {
+    min-inline-size: 30px;
+    inline-size: 30px;
+    padding: 0;
+  }
+  .toolbar .clockrow {
+    --ring-size: 32px;
+    gap: 0.15rem;
+    padding-inline: 0.2rem;
+  }
+  .toolbar .clockrow .ring {
+    gap: 0.25rem;
+  }
+  .toolbar .clockrow .ring svg {
+    inline-size: 32px;
+    block-size: 32px;
+  }
+  .toolbar .clockrow .go {
+    inline-size: 34px;
+    block-size: 34px;
+  }
+  .toolbar .icon-btn .ui-badge-count {
+    top: 0;
+    right: -2px;
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding: 0 4px;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+}
+/* The thumb has more room than the drawing of the lock: it keeps the size of its neighbours. */
+@media (pointer: coarse) {
+  .note .lock-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+  }
+}

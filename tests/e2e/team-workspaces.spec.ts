@@ -98,6 +98,8 @@ test('the team switcher narrows the recent boards on the home page and in the pr
   await sw.getByRole('button', { name: /Beta|Béta/ }).click()
   await expect(page.getByTestId('landing-recents-list')).toContainText('Beta retro')
   await expect(page.getByTestId('landing-recents-list')).not.toContainText('Alpha retro')
+  // From the top: the bar of the page floats over whatever passes under it.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   expect(
     (await axe(page).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations,
   ).toEqual([])

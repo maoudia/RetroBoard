@@ -30,4 +30,17 @@ describe('visual quality (change visual-quality-100)', () => {
     const last = controls.slice(controls.indexOf('.btn-sm {'))
     expect(last).not.toMatch(/^\.btn \{/m)
   })
+
+  it('gives every text field, number and list the look of the theme (change living-visuals)', () => {
+    // The composers of notes and messages, a title edited in place and the join field of the home page draw their own.
+    const own = ['PrivateSection', 'GroupPanel', 'ChatMessageRow', 'ChatPanel', 'pages/index']
+    const bare: string[] = []
+    for (const f of vue.filter((x) => !own.some((o) => x.includes(o)))) {
+      const template = read(f).slice(read(f).indexOf('<template>'))
+      for (const [tag] of template.matchAll(/<(?:input|textarea|select)\b(?:"[^"]*"|[^>"])*>/g))
+        if (!/type="(checkbox|radio|file|range|color|hidden)"/.test(tag) && !/class="([^"]* )?field[ "]/.test(tag))
+          bare.push(`${f}: ${tag.slice(0, 60)}`)
+    }
+    expect(bare).toEqual([])
+  })
 })

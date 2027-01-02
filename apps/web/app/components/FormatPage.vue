@@ -79,7 +79,7 @@ const goalLabel = (g: Goal) => tr(`goal.${g}`)
         class="btn btn-primary start"
         data-testid="format-start"
       >
-        <Icon name="lucide:play" /> {{ tr('formats.page.start') }}
+        <Icon name="solid:play" /> {{ tr('formats.page.start') }}
       </NuxtLink>
 
       <section>

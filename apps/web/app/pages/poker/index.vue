@@ -29,7 +29,7 @@ function start() {
       >
       <template #foot>
         <Button variant="primary" type="submit" class="primary" data-testid="poker-start-action">
-          <Icon name="lucide:play" /> {{ pt('poker.start.action') }}
+          <Icon name="solid:play" /> {{ pt('poker.start.action') }}
         </Button>
       </template>
     </PokerStep>

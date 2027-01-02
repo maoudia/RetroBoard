@@ -177,7 +177,11 @@ export default defineNuxtConfig({
     fallbackToApi: false,
     serverBundle: 'local',
     // The product pictograms `rb:*` (brand-identity) are bundled like the Lucide icons.
-    customCollections: [{ prefix: 'rb', dir: './app/assets/icons/rb' }],
+    // `solid:*` are the filled ones: play and pause on a coloured disc, and the logos Lucide no longer has (Simple Icons, CC0).
+    customCollections: [
+      { prefix: 'rb', dir: './app/assets/icons/rb' },
+      { prefix: 'solid', dir: './app/assets/icons/solid' },
+    ],
     clientBundle: { icons: dynamicIcons, scan: { globInclude: ['**/*.{vue,ts}'] } },
   },
   runtimeConfig: {

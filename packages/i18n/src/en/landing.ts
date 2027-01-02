@@ -113,6 +113,7 @@ export const enLanding: Record<keyof typeof frLanding, string> = {
   'landing.check': 'Browser check',
   'landing.footer': 'RetroBoard, source available (PolyForm Noncommercial)',
   'brand.page.footer': 'Brand kit',
+  'landing.foot.more': 'More about RetroBoard',
   'landing.maker': 'A product by Moncef AOUDIA',
   'landing.mock.sprint': 'Sprint 42',
   'landing.mock.n1': 'Pair programming on Tuesdays',

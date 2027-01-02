@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 enableAutoUnmount(afterEach)
@@ -126,15 +126,33 @@ describe('landing scroll and reveal', () => {
     window.innerHeight = 768
   })
 
+  it('marks the part of the page on screen in the bar', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const w = mount((await import('../app/pages/index.vue')).default, { global: { stubs, mocks }, attachTo: host })
+    const seen = observers[0]!
+    seen.cb([
+      { isIntersecting: false, target: document.getElementById('how')! },
+      { isIntersecting: true, target: document.getElementById('themes')! },
+    ])
+    await nextTick()
+    expect(w.findAll('.links a[aria-current]').map((a) => a.attributes('href'))).toEqual(['#themes'])
+    w.unmount()
+    host.remove()
+  })
+
   it('skips the reveal without IntersectionObserver', async () => {
     Reflect.deleteProperty(window, 'IntersectionObserver')
     await mountPage()
     expect(observers.length).toBe(0)
+    expect(document.querySelectorAll('.wait')).toHaveLength(0)
   })
 
   it('skips the reveal under reduced motion', async () => {
     reduced(true)
     await mountPage()
-    expect(observers.length).toBe(0)
+    // One observer stays: the part of the page on screen, marked in the bar.
+    expect(observers.length).toBe(1)
+    expect(document.querySelectorAll('.wait')).toHaveLength(0)
   })
 })

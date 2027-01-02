@@ -204,8 +204,12 @@ export async function addDraft(page: Page, colIndex: number, text: string) {
     await page.getByTestId('compose-close').click()
     await expect(page.getByTestId('compose-sheet')).toHaveCount(0)
   } else {
-    await column(page, colIndex).locator('textarea').fill(text)
+    const field = column(page, colIndex).locator('textarea')
+    await field.fill(text)
     await column(page, colIndex).locator('[data-testid^="compose-add-"]').click()
+    // The field is emptied and takes the focus back a moment later: text typed elsewhere before that would land here.
+    await expect(field).toHaveValue('')
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   }
 }
 

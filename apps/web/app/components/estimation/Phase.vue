@@ -56,7 +56,7 @@ const canReveal = computed(
                 data-testid="estimate-open"
                 @click="estimation.startRound(view.item!)"
               >
-                <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
+                <Icon name="solid:play" /> {{ t('estimate.ticket.open') }}
               </Button>
               <Button
                 variant="primary"
@@ -97,7 +97,7 @@ const canReveal = computed(
         data-testid="estimate-open"
         @click="estimation.startRound(view.item!)"
       >
-        <Icon name="lucide:play" /> {{ t('estimate.ticket.open') }}
+        <Icon name="solid:play" /> {{ t('estimate.ticket.open') }}
       </Button>
       <Button variant="primary" v-if="canReveal" class="act" data-testid="poker-reveal" @click="estimation.reveal()">
         <Icon name="lucide:eye" /> {{ pt('poker.reveal') }}
