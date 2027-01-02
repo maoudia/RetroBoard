@@ -112,6 +112,7 @@ test('create a vault in a folder, see the recovery key and the warning, sync, lo
   context,
   browserName,
 }) => {
+  test.slow() // three password derivations and five axe passes: 45 s is the edge on a CI runner
   test.skip(browserName === 'webkit', WEBKIT_NO_OPFS)
   await stubPicker(context)
   await createBoard(page, { template: 'start-stop-continue', name: NAME, title: TITLE })
