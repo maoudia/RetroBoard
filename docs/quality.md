@@ -66,6 +66,8 @@ The gate runs in four shards of three Playwright workers (`E2E_WORKERS` in `e2e.
 `fullyParallel` is on, so a long file is split over the shards. A spec whose tests share something outside the browser (the fake OneDrive
 account) sets `test.describe.configure({ mode: 'default' })`. The nightly keeps one worker per job. Before this (run of 1 January 2027, one
 worker): shards of 879, 797, 829 and 479 s, relay checks on two runners, and the unit tests of a push to main run twice.
+Measured on the pull request (2 January 2027, three workers, job time): 526, 414, 497 and 568 s, so the longest shard went from 14.7 to 9.5
+minutes and the four together from 50 to 33 runner minutes; the short wrangler run stays at 280 s.
 
 The deploy and release gates wait for the whole Quality run, so a regression on either runtime blocks them.
 
