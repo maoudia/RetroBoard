@@ -7,6 +7,7 @@ import { NUDGE_KEY } from '../app/utils/sync-nudge'
 
 enableAutoUnmount(afterEach)
 
+vi.mock('../app/components/BrandSky.vue', () => ({ default: { template: '<i class="brand-sky" />' } }))
 vi.mock('../app/components/poker/PokerStart.vue', () => ({ default: { template: '<i data-testid="poker-start" />' } }))
 
 const st = vi.hoisted(() => ({ solo: [] as string[] }))
@@ -99,7 +100,7 @@ const globals: Record<string, unknown> = {
   watch,
   onMounted,
   onBeforeUnmount,
-  defineAsyncComponent: (f: () => Promise<{ default: unknown }>) =>
+  defineAsyncComponent: ({ loader: f }: { loader: () => Promise<{ default: unknown }> }) =>
     defineComponent({
       setup() {
         void f()

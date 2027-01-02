@@ -12,3 +12,7 @@ The creation page, the start page of Scrum Poker and the library of boards SHALL
 #### Scenario: Choosing a mood
 - **WHEN** the visitor chooses a mood on the creation page
 - **THEN** the page takes the look of that mood at once
+
+#### Scenario: First frames
+- **WHEN** a visitor opens an entry page on a device in light mode
+- **THEN** every frame, from the first one, has the background of Studio: no dark frame and no frame in the theme of the season

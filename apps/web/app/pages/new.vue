@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Select from '@retroboard/ui/Select.vue'
 import Button from '@retroboard/ui/Button.vue'
+import BrandSky from '~/components/BrandSky.vue'
 import { NUDGE_KEY } from '~/utils/sync-nudge'
 import { type ImportedAction, MIN, presetPhases } from '@retroboard/domain'
 import type { AgendaDraft } from '~/components/AgendaEditor.vue'
@@ -36,7 +37,13 @@ watch(
     estimating.value = k === 'poker'
   },
 )
-const PokerStart = defineAsyncComponent(() => import('~/components/poker/PokerStart.vue'))
+const PokerStart = defineAsyncComponent({
+  loader: () => import('~/components/poker/PokerStart.vue'),
+  // The page keeps the brand while the chunk loads; the suspense of the page would ignore a loading component.
+  loadingComponent: BrandSky,
+  delay: 0,
+  suspensible: false,
+})
 const recents = useRecentsStore()
 const advanced = computed(() => settings.s.uiMode === 'advanced')
 useHead({ title: computed(() => t('new.pageTitle')) })

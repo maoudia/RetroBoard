@@ -72,7 +72,13 @@ async function visualDefects(page: Page): Promise<string[]> {
 const defects = async (page: Page) => {
   // A flight or a fade in progress has its own transient shadow: measure the page at rest.
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.effect?.getTiming().iterations === Infinity || a.playState !== 'running'),
+    document.getAnimations().every(
+      (a) =>
+        a.effect?.getTiming().iterations === Infinity ||
+        a.playState !== 'running' ||
+        // Firefox suspends the transition of an element that is not drawn (a folded section) until it is.
+        !((a.effect as KeyframeEffect).target as Element | null)?.checkVisibility(),
+    ),
   )
   return [...(await overflowing(page)), ...(await visualDefects(page))]
 }

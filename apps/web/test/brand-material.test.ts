@@ -36,7 +36,7 @@ describe('the material of the brand (change maoudia-brand-family)', () => {
 
   it('the first paint stands in for Studio with its own values', () => {
     const css = readFileSync(join(__dirname, '../../../packages/ui/src/material.css'), 'utf8')
-    const [light, dark] = css.split(':not([data-theme])').slice(1)
+    const [light, dark] = css.split('html:not([data-theme]) {').slice(1)
     const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(' ')})`
     const keys = {
       bg: 'bg',

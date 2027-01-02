@@ -19,5 +19,11 @@ export default defineNuxtPlugin((nuxtApp) => {
   )
   useHead({ htmlAttrs: { lang: currentLocale } })
   const theme = useThemeStore()
+  // Studio, the look of the page before any script, holds until the first page is there: no frame of another theme in between.
+  theme.brand++
+  const opened = nuxtApp.hook('app:suspense:resolve', () => {
+    opened()
+    theme.brand--
+  })
   void theme.use(settings.s.defaultTheme ?? suggestThemeForDate(new Date()).themeId, false)
 })
