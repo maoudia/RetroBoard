@@ -5,5 +5,6 @@
 export function useLandingTheme() {
   const theme = useThemeStore()
   theme.brand++
+  wearLook(() => theme.variant)
   onBeforeUnmount(() => theme.brand--)
 }

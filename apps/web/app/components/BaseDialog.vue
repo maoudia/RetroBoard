@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import IconButton from '@retroboard/ui/IconButton.vue'
 const { t } = useT()
-const props = withDefaults(defineProps<{ open: boolean; title: string; width?: string; closable?: boolean }>(), {
-  width: '520px',
-  closable: true,
-})
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    title: string
+    width?: string
+    closable?: boolean
+    /** Many short groups: side by side where the screen is wide (packages/ui/src/windows.css). */ columns?: boolean
+  }>(),
+  {
+    width: '520px',
+    closable: true,
+  },
+)
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 const el = ref<HTMLDialogElement | null>(null)
 /** Set when the parent closed the dialog: its 'close' event must not be reported back as a user close. */
@@ -51,6 +60,7 @@ function onBackdrop(e: MouseEvent) {
   <dialog
     ref="el"
     class="dlg"
+    :class="{ columns }"
     v-bind="widthStyle"
     :aria-label="title"
     @close="onClose"

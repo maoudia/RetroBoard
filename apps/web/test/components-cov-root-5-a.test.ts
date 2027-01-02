@@ -215,12 +215,14 @@ describe('LocaleSwitch', () => {
   it('marks the locale and patches the setting', async () => {
     const settings = { patch: vi.fn() }
     vi.stubGlobal('useSettingsStore', () => settings)
-    const w = mount(LocaleSwitch, { props: { testPrefix: 'p-' } })
+    const w = mount(LocaleSwitch, { props: { testPrefix: 'p-' }, global: { stubs } })
     const fr = w.get('[data-testid="p-lang-fr"]')
     expect(fr.attributes('aria-pressed')).toBe('true')
     await w.get('[data-testid="p-lang-en"]').trigger('click')
     expect(settings.patch).toHaveBeenCalledWith({ locale: 'en' })
-    expect(mount(LocaleSwitch).find('[data-testid="lang-fr"]').exists()).toBe(true)
+    expect(fr.text()).toBe('FR')
+    const named = mount(LocaleSwitch, { props: { named: true }, global: { stubs } })
+    expect(named.get('[data-testid="lang-en"]').text()).toBe('English')
   })
 })
 

@@ -1,0 +1,258 @@
+/* The windows of the application (change every-window): they take the room there is, and no name is cut when a second line would show it. */
+dialog.dlg .dlg-head .ui-ibtn {
+  flex: none;
+}
+/* A window made of many short groups reads in columns on a laptop instead of scrolling for ten screens; what comes first spans them. */
+@media (min-width: 1024px) {
+  dialog.dlg.columns .dlg-body {
+    display: block;
+    columns: 20rem;
+    column-gap: 2.5rem;
+  }
+  dialog.dlg.columns .dlg-body > *,
+  dialog.dlg.columns .steer > * {
+    margin-block-end: 1.25rem;
+    break-inside: avoid;
+  }
+  dialog.dlg.columns .dlg-body > :is(.guide-line, .readonly, .intro, [data-testid='settings-search']),
+  dialog.dlg.columns [data-testid='opt-group-retro'] {
+    column-span: all;
+  }
+}
+/* A phone: the window is the screen, with a thin edge that says it can be closed. */
+@media (max-width: 600px) {
+  dialog.dlg {
+    width: calc(100vw - 1rem);
+    max-width: none;
+    max-height: calc(100dvh - 1rem);
+  }
+  /* A message with a button: the words take the whole width, the button goes under them. */
+  .toasts .toast[data-tone='info']:has(.act) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0.1rem;
+  }
+  .toasts .toast[data-tone='info'] .act {
+    grid-area: 2 / 2;
+    justify-self: start;
+    min-block-size: 2.25rem;
+  }
+  .toasts .toast[data-tone='info'] .x {
+    grid-area: 1 / 3;
+  }
+}
+/* Names and descriptions go to a second line. */
+.recent {
+  grid-template-columns: minmax(0, 1fr);
+}
+.themes .theme .meta small,
+.tile > .name {
+  overflow: visible;
+  text-wrap: balance;
+  white-space: normal;
+}
+.tile > .name {
+  line-height: 1.15;
+  text-align: center;
+}
+@media (min-width: 1025px) {
+  header.toolbar .title strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--fs-md);
+    line-height: 1.15;
+    white-space: normal;
+  }
+  header.toolbar .title small {
+    display: none;
+  }
+}
+/* On a phone the felt just under the bar says the state of the round: the bar keeps it for a screen reader. */
+@media (max-width: 600px) {
+  p.status[data-testid='poker-status'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* The file button of the browser takes the shape of our small buttons. */
+input[type='file']::file-selector-button {
+  margin-inline-end: var(--sp-3);
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface2);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--fw-semi);
+  cursor: pointer;
+}
+input[type='file']::file-selector-button:hover {
+  background: var(--accent-soft);
+}
+/* An empty library: the blank notes of an empty column, in the colours of the board to come. */
+[data-testid='library-empty'] {
+  text-align: center;
+}
+[data-testid='library-empty']::before {
+  content: '';
+  display: block;
+  inline-size: 7rem;
+  block-size: 5rem;
+  margin: var(--sp-5) auto var(--sp-5);
+  border-radius: 8px;
+  rotate: -5deg;
+  background:
+    linear-gradient(var(--note-ink), var(--note-ink)) 1rem 1.25rem / 4.4rem 4px no-repeat,
+    linear-gradient(var(--note-ink), var(--note-ink)) 1rem 2.2rem / 3rem 4px no-repeat,
+    linear-gradient(170deg, rgb(255 255 255 / 0.4), transparent 50%),
+    var(--note-0);
+  box-shadow:
+    1.5rem 0.9rem 0 -0.2rem var(--note-3),
+    0 1.4rem 2rem -1rem color-mix(in oklab, var(--shade) 70%, transparent);
+}
+
+/* The knobs of the home page (change home-look). The accent turns with the colour at the same lightness, so words on it stay readable. */
+html[data-look] body {
+  --look-accent: oklch(from var(--accent) l c calc(h + var(--look-hue)));
+}
+html[data-look] body > * {
+  --accent: var(--look-accent);
+}
+.look {
+  box-sizing: border-box;
+  inline-size: min(100%, 21rem);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-2);
+  justify-items: center;
+}
+.look-dials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+  inline-size: 100%;
+}
+.look-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: center;
+}
+.look small {
+  color: var(--muted);
+  text-align: center;
+}
+.lp .nav-in .name {
+  overflow: visible;
+  flex: none;
+}
+@media (max-width: 1340px) {
+  .lp .nav-in .links {
+    gap: 0;
+  }
+}
+
+/* The flags of the languages, round, with a thin edge that keeps the white of France on a white chip. */
+.flag {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 18%, transparent);
+}
+.loc button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* Where the bar is tight a flag is enough to see, and its code stays for a screen reader. */
+@media (max-width: 1340px) {
+  .lp .nav-in > .right > .loc .code {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lp .nav-in > .right > .loc .flag {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+}
+
+/* Three materials for the pages of the brand (change home-look). Glass is the one of material.css; the others give the same tokens another light, so
+   the plates, the buttons, the choices and the knobs all change together. */
+html[data-material='soft'] body > * {
+  --plate: color-mix(in oklab, var(--bg) 86%, var(--surface));
+  --hollow: color-mix(in oklab, var(--bg) 92%, var(--shade));
+  --chip-bg: color-mix(in oklab, var(--bg) 60%, var(--surface));
+  --glow: color-mix(in oklab, var(--lit) 85%, transparent);
+  --rim: inset 0 1px 0 color-mix(in oklab, var(--lit) 70%, transparent);
+  --hollow-in: inset 3px 3px 7px color-mix(in oklab, var(--shade) 38%, transparent), inset -3px -3px 7px var(--glow);
+  --chip-shadow: -2px -2px 5px var(--glow), 3px 3px 7px color-mix(in oklab, var(--shade) 42%, transparent);
+  --shadow-1: -4px -4px 9px var(--glow), 5px 6px 13px color-mix(in oklab, var(--shade) 42%, transparent);
+  --shadow-2: -8px -8px 18px var(--glow), 10px 12px 26px color-mix(in oklab, var(--shade) 46%, transparent);
+}
+/* On a night page the relief comes from the light of the shape: a shadow on near black does not show. */
+html[data-material='soft'][data-variant='dark'] body > * {
+  --plate: var(--surface);
+  --chip-bg: color-mix(in oklab, var(--text) 20%, var(--surface2));
+}
+html[data-material='soft'] :is(.pane, .pane-float):not(.pane-night) {
+  background: var(--plate);
+  backdrop-filter: none;
+  box-shadow: var(--rim), var(--shadow-2);
+}
+:where(html[data-material='soft']) .btn:where(:not(.btn-primary, .btn-ghost)) {
+  border-color: transparent;
+  background: var(--plate);
+  box-shadow: var(--rim), var(--shadow-1);
+}
+:where(html[data-material='soft']) .btn:where(:not(.btn-primary, .btn-ghost)):active {
+  box-shadow: var(--hollow-in);
+}
+html[data-material='matte'] body > * {
+  --print: color-mix(in oklab, var(--accent) 82%, var(--text));
+  --plate: var(--surface);
+  --hollow: var(--surface2);
+  --line: 2px solid var(--print);
+  --rim: inset 0 0 0 2px var(--print);
+  --key-rim: inset 0 0 0 2px var(--print);
+  --hollow-in: inset 0 0 0 2px var(--print);
+  --chip-bg: color-mix(in oklab, var(--accent) 20%, var(--surface));
+  --chip-shadow: none;
+  --shadow-1: 0 0 transparent;
+  --shadow-2: 0 0 transparent;
+  --r-pane: 0.9rem;
+}
+html[data-material='matte'] body {
+  background-image: linear-gradient(160deg, color-mix(in oklab, var(--sky-a) 55%, var(--bg)), var(--bg) 46%);
+}
+html[data-material='matte'] :is(.pane, .pane-float):not(.pane-night) {
+  border: var(--line);
+  background: var(--surface);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-material='matte'] .btn {
+  border: var(--line);
+  background-image: none;
+  box-shadow: none;
+}
+html[data-material='matte'] .btn:active {
+  translate: 0 1px;
+}
+/* The choice made is printed full. */
+html[data-material='matte'] :is(.pick-seg > button.on, .loc button.on, .lp .links a[aria-current]) {
+  background: var(--print);
+  color: var(--accent-ink);
+}
+html[data-material='matte'] .ui-dial-cap {
+  background: color-mix(in oklab, var(--tone) 30%, var(--surface));
+}

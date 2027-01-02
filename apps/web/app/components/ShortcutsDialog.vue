@@ -26,7 +26,7 @@ const rows = (g: ShortcutGroup) =>
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="t('kbd.title')" width="560px">
+  <BaseDialog v-model:open="open" :title="t('kbd.title')" width="900px" columns>
     <p v-if="!settings.s.shortcuts" class="muted" data-testid="kbd-off">{{ t('kbd.off') }}</p>
     <section v-if="poker" class="grp" data-testid="kbd-poker">
       <h3>{{ t('kbd.group.poker') }}</h3>

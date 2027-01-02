@@ -17,6 +17,7 @@ describe('packages/ui', () => {
       'Badge.vue',
       'Button.vue',
       'Chip.vue',
+      'Dial.vue',
       'IconButton.vue',
       'Menu.vue',
       'Popover.vue',
@@ -27,6 +28,7 @@ describe('packages/ui', () => {
       'material.css',
       'table.css',
       'tokens.css',
+      'windows.css',
     ])
   })
 
