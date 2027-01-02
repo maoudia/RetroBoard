@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.109.0](https://github.com/maoudia/RetroBoard/compare/v1.108.1...v1.109.0) (2027-01-02)
+
+
+### Features
+
+* **ui:** give every control and bar the material of the brand, in every theme ([29e255c](https://github.com/maoudia/RetroBoard/commit/29e255c7d080d88d09b73e0e98769aa15c0f7836))
+* **web:** rebuild the brand on the maoudia.com family, with a new mark, glass surfaces and a brand page ([42de422](https://github.com/maoudia/RetroBoard/commit/42de422feffe91625dcb2e62aa2af2b9572151e8))
+
 ## [1.108.1](https://github.com/maoudia/RetroBoard/compare/v1.108.0...v1.108.1) (2026-12-26)
 
 
