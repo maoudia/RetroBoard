@@ -39,7 +39,8 @@ const servers = {
     },
   },
 }
-// CI runners have 2 cores: Chromium is CPU bound there, a second worker gained 12% and made tests flaky, so CI keeps one.
+// CI keeps one worker unless the job says otherwise: the gate of a change sets E2E_WORKERS=3 (e2e.yml, the runners of a public
+// repository have 4 cores), the nightly engines stay at one because WebKit renders in software there.
 // Every test uses its own room, so a developer machine runs a third of its cores (at most 4): the core gate takes a
 // couple of minutes, not a quarter of an hour. E2E_WORKERS overrides both.
 const workers = Number(
@@ -60,7 +61,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 45_000,
   expect: { timeout: 8_000 },
-  fullyParallel: false,
+  // Every test has its own room and its own browser context: tests of one file run side by side and the shards are even.
+  fullyParallel: true,
   workers,
   // Parallel workers load the machine and the dev server: a test that fails once and passes again is reported as flaky.
   retries: nightly ? 2 : process.env.CI || workers > 1 ? 1 : 0,

@@ -59,8 +59,13 @@ In CI (`e2e.yml` on pull requests and, called by `quality.yml`, on main; `nightl
 |---|---|
 | `Playwright (chromium 1/2)`, `(2/2)` (the required checks) | `pnpm e2e:core` with `E2E_TARGET=node` |
 | `Playwright wrangler (short)` | the `workerd` list of `core.json` against `wrangler dev` (pull requests and main) |
-| `Relay checks (node)`, `Relay checks (workerd)` | `scripts/ci/relay-checks.sh <target>`: starts the target on the generated site, runs the smoke test and the contract |
+| `Relay checks (node and workerd)` | `scripts/ci/relay-checks.sh <target>` for each target in turn: starts it on the generated site, runs the smoke test and the contract |
 | Nightly `Playwright (...)` | the full suite on Chromium and the layout specs on the other engines and devices, with `E2E_TARGET=workerd` |
+
+The gate runs in four shards of three Playwright workers (`E2E_WORKERS` in `e2e.yml`: the runners of a public repository have 4 cores) and
+`fullyParallel` is on, so a long file is split over the shards. A spec whose tests share something outside the browser (the fake OneDrive
+account) sets `test.describe.configure({ mode: 'default' })`. The nightly keeps one worker per job. Before this (run of 1 January 2027, one
+worker): shards of 879, 797, 829 and 479 s, relay checks on two runners, and the unit tests of a push to main run twice.
 
 The deploy and release gates wait for the whole Quality run, so a regression on either runtime blocks them.
 

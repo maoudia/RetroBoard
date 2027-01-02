@@ -43,7 +43,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
 
-  # The core gate in four parallel shards of one worker each (a second worker was flaky, see playwright.config.ts).
+  # The core gate in four parallel shards of three workers each (the runners of a public repository have 4 cores).
   shard:
     name: Playwright shard (${{ matrix.project }} ${{ matrix.shard }})
     needs: changes
@@ -79,6 +79,7 @@ jobs:
           ALLURE_RESULTS_DIR: allure-results/e2e-${{ strategy.job-index }}
           # The push gate runs on the Node adapter (change portable-relay-core): Cloudflare is one deploy target, not a requirement.
           E2E_TARGET: node
+          E2E_WORKERS: '3'
       - name: Slowest tests
         if: always()
         run: node scripts/quality/slow-tests.mjs
@@ -126,13 +127,9 @@ jobs:
   # The smoke test and the relay contract (scripts/relay-contract.mjs) against each runtime of the relay: the Node adapter and
   # `wrangler dev` (the Worker and the Durable Object). Change portable-relay-core, task 4.2.
   relay-checks:
-    name: Relay checks (${{ matrix.target }})
+    name: Relay checks (node and workerd)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [node, workerd]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -144,7 +141,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm generate
-      - run: scripts/ci/relay-checks.sh ${{ matrix.target }}
+      # One job for both: each target takes seconds, a second runner only waited in the queue.
+      - run: scripts/ci/relay-checks.sh node
+      - run: scripts/ci/relay-checks.sh workerd
 
   # A short run against `wrangler dev`, the runtime of the hosted service (the shards above use the Node adapter): the
   # encryption, sync and reconnection specs and one create-and-join journey (`workerd` in tests/e2e/core.json). The relay
@@ -173,6 +172,7 @@ jobs:
         env:
           E2E_TARGET: workerd
           E2E_SUBSET: workerd
+          E2E_WORKERS: '3'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

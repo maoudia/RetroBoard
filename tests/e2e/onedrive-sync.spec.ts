@@ -15,6 +15,8 @@ const GRAPH = `http://127.0.0.1:${process.env.E2E_GRAPH_PORT ?? 8789}`
  * as an account of its own, so parallel tests never share a OneDrive. Only a real Microsoft account proves the rest (owner-checks.md).
  */
 
+// One fake account for the whole file: its tests run in order, whatever the configuration says (fullyParallel).
+test.describe.configure({ mode: 'default' })
 let counter = 0
 const newAccount = () => `acct-${Date.now().toString(36)}-${(counter++).toString(36)}-${randomBytes(4).toString('hex')}`
 

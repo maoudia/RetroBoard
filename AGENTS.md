@@ -78,7 +78,7 @@ pnpm verify        # format check + lint + typecheck + arch + duplication (jscpd
 pnpm factory:sync  # regenerate .claude/agents, .opencode/agents, factory skills and the AGENTS.md factory block from factory/
 pnpm generate      # static site + CSP hashes
 pnpm dev:worker    # http://localhost:8787 (site + relay)
-pnpm e2e:core      # the push gate: core specs (tests/e2e/core.json), 248 tests, about 2 minutes with the parallel workers of a developer machine (about 13 on one worker, as in CI)
+pnpm e2e:core      # the push gate: core specs (tests/e2e/core.json), 248 tests, about 2 minutes with the parallel workers of a developer machine (CI: four shards of three workers)
 pnpm e2e           # the full suite (desktop Chromium; firefox, webkit, phone, tablet and tv run the layout specs of `tests/e2e/layout.json`; a spec that loops over sizes uses `tests/e2e/screens.ts`), about 6 minutes locally (Chromium, 4 workers; `E2E_WORKERS` overrides); also nightly. Run `pnpm generate` first and again after each source change
 pnpm commits:check # Conventional Commits of the unpushed commits
 pnpm prepush       # the local gate before any push: verify, generate, bundle budget, commits, e2e:core (about 6 minutes); `--fast` skips the e2e
