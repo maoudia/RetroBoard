@@ -79,9 +79,18 @@ The chain is a vault whose master key (random, 256 bits) is wrapped by the devic
 
 When a person later adds a place (folder, account, server, file), the password and the recovery key are asked exactly as today, because the copy then leaves the devices. Alternative: keep the password for everybody. Rejected: it is the first reason people stop, and it protects a copy that does not exist yet.
 
-### 3. The QR code carries a strong secret, the typed code a short one
+### 3. Post-quantum from the first message
 
-The QR code holds the existing code and a random secret of 256 bits, mixed in the key schedule after CPace; a scan is therefore out of reach of a guess, and of a recording opened later by a quantum computer. The typed code keeps CPace alone, with its known limit (ADR-0050, post-quantum note).
+| Step | Protection |
+|---|---|
+| Linking, QR code or typed code | CPace authenticates the code, then a hybrid key agreement (X25519 and ML-KEM-1024, ADR-0048) inside that channel; the vault key travels only under the hybrid key. The QR code adds a random secret of 256 bits to the key schedule |
+| Members and removals | signed with the hybrid profile (Ed25519 and ML-DSA-65, ADR-0053) |
+| New key after a removal | sealed for each member to its hybrid public key (X25519 and ML-KEM-1024) |
+| Exchange through the relay or directly | each object sealed with AES-256-GCM under keys of 256 bits before it reaches the transport, so the classical handshake of a direct channel protects nothing by itself |
+| Kept on a device and in other places | the vault format of version 2, 256-bit keys |
+| Meeting room id | HMAC of a 256-bit subkey |
+
+The CPace transcript alone must never be enough to recover the vault key: this is the requirement appended to ADR-0050, and a recording-relay test shows it for an attacker who breaks every classical part. A vault of version 1 is upgraded before it joins a chain. Alternative: accept older devices with classical keys and upgrade later. Rejected: a recording made on that day could be opened one day.
 
 Both devices show the same two words with pictures, derived from the session key, and the showing device must press Add. A QR code can be photographed in a meeting room: without that press, the first to scan would receive every board. Alternative: no confirmation, as fast as possible. Rejected for that reason.
 
@@ -128,7 +137,7 @@ With no copy outside the devices, a chain is as safe as its last device. Browser
 - A direct channel shows the network address of a device to the other devices of the same person, as on a board today.
 - An unlocked browser profile of any member opens everything, as it already opens the local boards. "Stay unlocked" does not apply to a chain without a password, and the sheet says that the device is protected by its own lock.
 - Reading the QR code is not enough to join: the press on the showing device is required, and the code is burnt after one attempt or two minutes.
-- The change of key needs the hybrid sealing of ADR-0048 for the members; its independent review is an owner check (`docs/owner-checks.md`) before removal is advertised as protection for a stolen device.
+- The hybrid combiner of ADR-0048 still waits for its independent review (`docs/owner-checks.md`). The chain is built on it from the start; the words of the site claim no more than that review allows.
 
 ## Risks / Trade-offs
 
