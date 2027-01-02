@@ -519,3 +519,14 @@ export async function overflowing(page: Page): Promise<string[]> {
     return out
   })
 }
+
+/** The link that gives the role, from the share panel: the address of the facilitator is the participant link. */
+export async function facilitatorLink(page: Page) {
+  await page.getByTestId('btn-share').click()
+  // One facilitator: the link has its own card; open boards keep it under Advanced.
+  const toggle = page.getByTestId('share-facilitator-toggle')
+  if (await toggle.count()) await toggle.click()
+  const url = await page.getByTestId('share-facilitator-url').inputValue()
+  await page.keyboard.press('Escape')
+  return url
+}

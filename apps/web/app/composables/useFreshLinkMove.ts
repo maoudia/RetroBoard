@@ -1,5 +1,6 @@
 import type { KeyRing } from '@retroboard/domain'
 import { inviteFromHash } from '~/utils/invite'
+import { fullHash } from '~/utils/role-link'
 
 /**
  * Moving the team to a fresh link (ADR-0035), shared by "remove and move" and by the upgrade to post-quantum: what belongs to this board on this
@@ -19,7 +20,7 @@ export function useFreshLinkMove() {
     removing: string | null,
     before: () => boolean = () => true,
   ): Promise<boolean> {
-    const invite = inviteFromHash(route.hash)
+    const invite = inviteFromHash(fullHash(route.hash))
     if (invite?.kind !== 'encrypted') return false
     ui.moving = true
     try {

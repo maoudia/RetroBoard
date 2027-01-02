@@ -29,10 +29,9 @@ import PokerFromRetro from '~/components/poker/PokerFromRetro.vue'
 import PokerToRetro from '~/components/poker/PokerToRetro.vue'
 import PokerImport, { type ImportRequest } from '~/components/poker/PokerImport.vue'
 import PokerStories from '~/components/poker/PokerStories.vue'
-import { createLocalSealer } from '~/adapters/device-key'
-import { createSealedStorage } from '~/adapters/sealed-storage'
+import { sealedTabStorage, tabStorage } from '~/adapters/tab-storage'
 import { pokerLibraryEntry } from '~/poker/library'
-import { keepModeratorLink } from '~/poker/moderator-link'
+import { keepRoleLink } from '~/utils/role-link'
 import { keyboardOwner } from '~/composables/useShortcuts'
 import { dayOf } from '~/utils/file-kind'
 import { raiseAttention } from '~/utils/attention-bus'
@@ -186,22 +185,13 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 const identity = useIdentityStore()
 
-/** Values sealed for this tab; none where the browser refuses storage. */
-const tabStore = (() => {
-  try {
-    return sessionStorage
-  } catch {
-    return undefined
-  }
-})()
-const sealed =
-  typeof indexedDB === 'undefined' || !tabStore ? undefined : createSealedStorage(createLocalSealer(), tabStore)
+const sealed = sealedTabStorage()
 /** The full link of the room, the moderator key included for the moderator: the address bar only holds the participant link. */
 const roomHash = ref('')
 const router = useRouter()
 
 onMounted(async () => {
-  const link = await keepModeratorLink(location.hash, sealed)
+  const link = await keepRoleLink(location.hash, sealed)
   roomHash.value = link.hash
   if (link.shown !== location.hash) await router.replace({ hash: link.shown })
   const invite = parseInvite(link.hash)
@@ -278,7 +268,7 @@ let seeded = false
 async function startClient() {
   const who = name.value.trim()
   client?.close()
-  const init = readPokerInit(tabStore, ring.value!.roomId)
+  const init = readPokerInit(tabStorage(), ring.value!.roomId)
   const deck = init && isValidDeck(init.deck) ? init.deck : undefined
   const themeId = init?.themeId
   // A family of the gallery brings its look with it.
@@ -698,7 +688,6 @@ const action = computed<'invite' | 'reveal' | null>(() => {
         :words="{ title: pt('poker.invite'), intro: pt('poker.invite.hint'), app: pt('poker.pageTitle') }"
         :open="inviteOpen"
         :link="shareUrl"
-        :hash="roomHash"
         :passcode="view.steerer ? passcode : null"
         @update:open="inviteOpen = $event"
       />

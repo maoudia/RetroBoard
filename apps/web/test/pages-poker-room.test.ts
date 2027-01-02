@@ -108,8 +108,8 @@ vi.mock('../app/poker/strings', async (orig) => ({
   pt: (k: string, p?: unknown) => (p ? `${k}${JSON.stringify(p)}` : k),
 }))
 vi.mock('../app/poker/library', () => ({ pokerLibraryEntry: vi.fn(() => S.entry) }))
-vi.mock('../app/poker/moderator-link', () => ({
-  keepModeratorLink: vi.fn(async (hash: string) => ({ hash, shown: S.shown ?? hash })),
+vi.mock('../app/utils/role-link', () => ({
+  keepRoleLink: vi.fn(async (hash: string) => ({ hash, shown: S.shown ?? hash })),
 }))
 vi.mock('../app/poker/init', () => ({ readPokerInit: vi.fn(() => S.init) }))
 vi.mock('../app/poker/import', () => ({
@@ -333,7 +333,7 @@ const stubs = {
   TalkBanner: { template: '<i class="talk" />' },
   LiveRegions: { template: '<i class="live-regions" />' },
   ShareDialog: {
-    props: ['open', 'link', 'hash', 'passcode', 'words', 'kind'],
+    props: ['open', 'link', 'passcode', 'words', 'kind'],
     emits: ['update:open'],
     template: '<i class="share" />',
   },
@@ -369,10 +369,9 @@ describe('entering the room', () => {
   it('works with the full link and leaves the participant link in the address', async () => {
     location.hash = '#full'
     S.shown = '#participant'
-    const w = await live()
+    await live()
     S.shown = undefined
     expect(replace).toHaveBeenCalledWith({ hash: '#participant' })
-    expect(w.findComponent(stubs.ShareDialog as Loose).props('hash')).toBe('#full')
     expect(vi.mocked(pokerLibraryEntry).mock.lastCall![0].hash).toBe('#full')
   })
 
