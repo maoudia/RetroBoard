@@ -119,7 +119,7 @@ export const frLanding = {
   'look.title': "L'ambiance de la page",
   'look.material': 'Matière',
   'look.material.glass': 'Verre',
-  'look.material.soft': 'Doux',
+  'look.material.soft': 'Relief',
   'look.material.matte': 'Mat',
   'look.hour': 'Heure',
   'look.hue': 'Couleur',

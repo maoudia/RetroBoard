@@ -33,3 +33,19 @@ In each material, light and dark, every control of the pages of the brand SHALL 
 #### Scenario: Matte at night
 - **WHEN** a visitor chooses matte and turns the hour past 19:00
 - **THEN** the page has no accessibility violation
+
+### Requirement: Matte is the first material
+A page of the brand SHALL be matte for a visitor who chose no material, from its prerendered HTML on. A stored material SHALL win, and
+"Original" SHALL give matte back. A board SHALL carry no material.
+
+#### Scenario: First visit
+- **WHEN** a visitor who stored nothing opens a page of the brand, scripts run or not
+- **THEN** the page is matte
+
+#### Scenario: Glass chosen
+- **WHEN** a visitor who chose glass opens a page of the brand again
+- **THEN** the page is glass
+
+#### Scenario: Original
+- **WHEN** a visitor who chose another material presses "Original"
+- **THEN** the page is matte

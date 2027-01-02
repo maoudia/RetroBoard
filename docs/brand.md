@@ -15,9 +15,9 @@ Proposed in #451, to confirm or replace. The product name is written `RetroBoard
 
 ## One family with maoudia.com
 
-RetroBoard is a product of maoudia.com and looks like it. Both share the two colours and what they mean (orange is a person, blue is the machine or the shared thing), the typeface, and the material: a sky of three soft lights, sheets of pale glass lit from above, a floating capsule bar, one blue key per view and one dark plate for a moment of night. What stays RetroBoard's own: its mark (three notes that make an R), the sticky notes, and the themes of the boards.
+RetroBoard is a product of maoudia.com and looks like it. Both share the two colours and what they mean (orange is a person, blue is the machine or the shared thing), the typeface, and the materials: a sky of three soft lights, a floating capsule bar, one blue key per view and one dark plate for a moment of night. One material per product tells them apart at first sight: maoudia.com starts in glass, LinkStead in soft and RetroBoard in matte (paper and ink); a visitor can choose any of the three, and that choice always wins. What stays RetroBoard's own: its mark (three notes that make an R), the sticky notes, and the themes of the boards.
 
-The material lives in `packages/ui/src/material.css`. It applies to the pages of the brand only (landing, security, legal, formats, Scrum Poker page, release notes, connection check, error pages): `BrandSky.vue` in a page pins the Studio theme in the visitor's variant and lights the sky, so a seasonal or board theme never restyles the brand. A board keeps the material of its own theme.
+The glass base lives in `packages/ui/src/material.css`, soft and matte (the default) in `packages/ui/src/windows.css`. It applies to the pages of the brand only (landing, security, legal, formats, Scrum Poker page, release notes, connection check, error pages): `BrandSky.vue` in a page pins the Studio theme in the visitor's variant and lights the sky, so a seasonal or board theme never restyles the brand. A board keeps the material of its own theme.
 
 ## Brand palette
 

@@ -185,9 +185,23 @@ html[data-look] body > * {
     block-size: 1.25rem;
   }
 }
+/* On a phone the mark keeps its room: the gaps close up and the main button says its word without its plus. */
+@media (max-width: 400px) {
+  .lp .nav > .nav-in,
+  .lp .nav > .nav-in > .right {
+    gap: var(--sp-1);
+  }
+  .lp .nav-in .brand {
+    flex: none;
+  }
+  .lp .nav-in .cta svg {
+    display: none;
+  }
+}
 
 /* Three materials for the pages of the brand (change home-look). Glass is the one of material.css; the others give the same tokens another light, so
-   the plates, the buttons, the choices and the knobs all change together. */
+   the plates, the buttons, the choices and the knobs all change together. Matte is the first one: a page of the brand with no `data-material` yet
+   (prerendered, before any script) is already matte, and the selector weighs the same either way. */
 html[data-material='soft'] body > * {
   --plate: color-mix(in oklab, var(--bg) 86%, var(--surface));
   --hollow: color-mix(in oklab, var(--bg) 92%, var(--shade));
@@ -217,7 +231,7 @@ html[data-material='soft'] :is(.pane, .pane-float):not(.pane-night) {
 :where(html[data-material='soft']) .btn:where(:not(.btn-primary, .btn-ghost)):active {
   box-shadow: var(--hollow-in);
 }
-html[data-material='matte'] body > * {
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material]))) body > * {
   --print: color-mix(in oklab, var(--accent) 82%, var(--text));
   --plate: var(--surface);
   --hollow: var(--surface2);
@@ -231,28 +245,34 @@ html[data-material='matte'] body > * {
   --shadow-2: 0 0 transparent;
   --r-pane: 0.9rem;
 }
-html[data-material='matte'] body {
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material]))) body {
   background-image: linear-gradient(160deg, color-mix(in oklab, var(--sky-a) 55%, var(--bg)), var(--bg) 46%);
 }
-html[data-material='matte'] :is(.pane, .pane-float):not(.pane-night) {
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material])))
+  :is(.pane, .pane-float):not(.pane-night) {
   border: var(--line);
   background: var(--surface);
   backdrop-filter: none;
   box-shadow: none;
 }
-html[data-material='matte'] .btn {
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material]))) .btn {
   border: var(--line);
   background-image: none;
   box-shadow: none;
 }
-html[data-material='matte'] .btn:active {
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material]))) .btn:active {
   translate: 0 1px;
 }
 /* The choice made is printed full. */
-html[data-material='matte'] :is(.pick-seg > button.on, .loc button.on, .lp .links a[aria-current]) {
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material])))
+  :is(.pick-seg > button.on, .loc button.on, .tabs button[aria-selected='true'], .lp .links a[aria-current]) {
   background: var(--print);
   color: var(--accent-ink);
 }
-html[data-material='matte'] .ui-dial-cap {
+/* A field has one outline, the printed one. */
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material]))) :where(input, select, textarea) {
+  border-color: var(--print);
+}
+html:is([data-material='matte'], :where(:has(.brand-sky):not([data-material]))) .ui-dial-cap {
   background: color-mix(in oklab, var(--tone) 30%, var(--surface));
 }

@@ -39,7 +39,7 @@ export function wearLook(variant: () => 'light' | 'dark') {
       const vars = Object.entries(lookVars(look.value, variant()))
       for (const [k, v] of vars) root.style.setProperty(k, v)
       if (vars.length) root.dataset.look = ''
-      if (look.value.material !== DEFAULT_LOOK.material) root.dataset.material = look.value.material
+      root.dataset.material = look.value.material
     },
     { immediate: true },
   )

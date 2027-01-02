@@ -33,7 +33,7 @@ export const brandEn = {
   'brand.page.letters.mono': 'The monospace of the system: links, codes and keys.',
   'brand.page.material': 'The material',
   'brand.page.material.p':
-    'A sky of three soft lights, sheets of pale glass lit from above, and one dark plate for a moment of night.',
+    'A sky of three soft lights, matte prints like paper and ink, and one dark plate for a moment of night. Each product starts in its own material: maoudia.com in glass, LinkStead in soft, RetroBoard in matte.',
   'brand.page.material.night': 'The night plate',
   'brand.page.voice': 'The voice',
   'brand.page.voice.yes': 'Say',
@@ -88,7 +88,7 @@ export const brandFr: Record<BrandKey, string> = {
   'brand.page.letters.mono': 'La chasse fixe du système : liens, codes et clés.',
   'brand.page.material': 'La matière',
   'brand.page.material.p':
-    'Un ciel de trois lumières douces, des plaques de verre pâle éclairées par le haut, et une seule plaque sombre pour un moment de nuit.',
+    'Un ciel de trois lumières douces, des aplats mats comme du papier et de l’encre, et une seule plaque sombre pour un moment de nuit. Chaque produit commence dans sa matière : maoudia.com en verre, LinkStead en relief, RetroBoard en mat.',
   'brand.page.material.night': 'La plaque de nuit',
   'brand.page.voice': 'La voix',
   'brand.page.voice.yes': 'Dire',

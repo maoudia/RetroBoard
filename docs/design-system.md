@@ -104,9 +104,9 @@ The token layer and the guard exist. The component primitives (Button, Segmented
 
 ## The brand material (change maoudia-brand-family)
 
-`packages/ui/src/material.css` holds the look shared with maoudia.com (`docs/brand.md`). A page of the brand contains `<BrandSky />` (the landing carries the class itself); a board never does. The pages where a person starts (`/new`, `/poker`, the library) are brand pages too: the creation pages drop it once a mood is chosen, to preview that mood (change visual-quality-100).
+`packages/ui/src/material.css` holds the look shared with maoudia.com (`docs/brand.md`), in its glass form; RetroBoard starts in matte (`packages/ui/src/windows.css`), which applies to a brand page with no `data-material`, so the prerendered HTML is matte before any script. One material per product: maoudia.com glass, LinkStead soft, RetroBoard matte, and a visitor's stored choice wins. A page of the brand contains `<BrandSky />` (the landing carries the class itself); a board never does. The pages where a person starts (`/new`, `/poker`, the library) are brand pages too: the creation pages drop it once a mood is chosen, to preview that mood (change visual-quality-100).
 
-- **Plates**: `.pane` is a sheet of glass, `.pane-float` the floating bar, `.pane-night` the one dark plate of a page with its own text and accent colours. Never a pane inside a pane.
+- **Plates**: `.pane` is a plate (a flat outlined print in matte, a sheet of glass in glass), `.pane-float` the floating bar, `.pane-night` the one dark plate of a page with its own text and accent colours. Never a pane inside a pane.
 - **Headlines**: `.display` with `.display-xl` (one per page) or `.display-lg`. `--fs-hero` and `--fs-display` exist on brand pages only.
 - **A page of text** is `<main class="brand-doc pane">`: one sheet, so long text never depends on the sky behind it.
 - **Colour has a meaning**: `--person` (orange) and `--agent` (blue) are for drawings, never for text.
