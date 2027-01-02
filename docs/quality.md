@@ -64,7 +64,7 @@ In CI (`e2e.yml` on pull requests and, called by `quality.yml`, on main; `nightl
 
 The gate runs in four shards of three Playwright workers (`E2E_WORKERS` in `e2e.yml`: the runners of a public repository have 4 cores) and
 `fullyParallel` is on, so a long file is split over the shards. A spec whose tests share something outside the browser (the fake OneDrive
-account) sets `test.describe.configure({ mode: 'default' })`. The nightly keeps one worker per job. Before this (run of 1 January 2027, one
+account) sets `test.describe.configure({ mode: 'default' })`. The nightly gives its Chromium shards two workers (with one, the whole suite ran into the 45-minute limit on 2 January 2027) and one to every other project. Before this (run of 1 January 2027, one
 worker): shards of 879, 797, 829 and 479 s, relay checks on two runners, and the unit tests of a push to main run twice.
 Measured on the pull request (2 January 2027, three workers, job time): 526, 414, 497 and 568 s, so the longest shard went from 14.7 to 9.5
 minutes and the four together from 50 to 33 runner minutes; the short wrangler run stays at 280 s.

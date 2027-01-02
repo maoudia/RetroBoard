@@ -53,6 +53,9 @@ jobs:
           CI: 'true'
           # The full suite runs against `wrangler dev`; the push gate covers the Node adapter.
           E2E_TARGET: workerd
+          # Desktop Chromium runs every spec: with one worker a shard takes 38 to 45 minutes and the time limit cut one off
+          # (2027-01-02). Two workers halve it; the layout specs of the other projects fit in one.
+          E2E_WORKERS: ${{ matrix.project == 'chromium' && '2' || '1' }}
           # The runner sets HOME=/github/home (owned by pwuser) in the container and Firefox refuses to start unless
           # $HOME is owned by the user running it. Playwright docs: set HOME=/root when running in the container.
           HOME: /root
