@@ -24,8 +24,8 @@ const publishOffTitle = computed(() =>
 // The toolbar can wrap on narrow screens: keep the scroll padding (WCAG 2.4.11) equal to its real height.
 const el = useTemplateRef<HTMLElement>('toolbarEl')
 const toolsEl = useTemplateRef<HTMLElement>('toolsEl')
-/** Room kept for the logo, a few letters of the board title, the shield and the board switch when the tools sit next to them. */
-const MIN_BRAND_PX = 170
+/** Room kept for the logo, a readable board title, the shield and the board switch when the tools sit next to them. */
+const MIN_BRAND_PX = 280
 /** Under this width the board title is hidden: too few letters to read and too small to press. */
 const MIN_TITLE_PX = 40
 /** The toolbar padding (2 x 1rem) and its three column gaps (1rem each). */
@@ -41,10 +41,7 @@ function fit() {
   const tools = toolsEl.value
   if (!bar || !tools) return
   bar.removeAttribute('data-compact')
-  // The board title keeps its place while it can show a few letters; a squeezed button is no target (WCAG 2.5.8): it yields to the two shields and the clock, and Options still renames.
   bar.removeAttribute('data-notitle')
-  const title = bar.querySelector<HTMLElement>('.title')
-  if (title && title.offsetWidth < MIN_TITLE_PX) bar.setAttribute('data-notitle', '')
   // At 1024 px and under the tools have their own row; above, they share the row with the brand and the clock.
   const room = stacked?.matches
     ? tools.clientWidth
@@ -55,6 +52,9 @@ function fit() {
       MIN_BRAND_PX
   const compact = tools.scrollWidth > room + 1
   bar.toggleAttribute('data-compact', compact)
+  // The board title keeps its place while it can show a few letters; a squeezed button is no target (WCAG 2.5.8): it yields to the two shields and the clock, and Options still renames. Measured after the labels gave their room.
+  const title = bar.querySelector<HTMLElement>('.title')
+  if (title && title.offsetWidth < MIN_TITLE_PX) bar.setAttribute('data-notitle', '')
   for (const b of tools.querySelectorAll<HTMLElement>('.icon-btn')) {
     if (b.closest('.more-menu')) continue // rows of the More menu always show their name
     if (compact && !b.title) {

@@ -19,6 +19,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   for (const [k, v] of Object.entries({ computed, defineStore, ref, watch, onBeforeUnmount })) vi.stubGlobal(k, v)
   vi.stubGlobal('useSettingsStore', () => settings)
+  vi.stubGlobal('wearLook', (variant: () => string) => expect(variant()).toMatch(/light|dark/))
   vi.stubGlobal('matchMedia', () => ({ matches: dark }))
 })
 afterEach(() => vi.unstubAllGlobals())

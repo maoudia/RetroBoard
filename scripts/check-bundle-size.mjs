@@ -140,7 +140,8 @@ const dir = process.argv[2] ?? 'apps/web/.output/public'
 // of a room kept out of the address and the library that never loses it, and for the poker table (living-visuals); the entry stays inside 356.4.
 // 2027-01-02 (living-visuals): total raised from 620.0 to 622.0 kB (621.0 measured) for the bar and the footer of the home page (two logos, the part of
 // the page on screen), the gradients of the mark and the solid play and pause icons; the entry stays inside 356.4.
-const BUDGET = { entryKb: 356.4, totalKb: 622.0 }
+// 2027-01-02 (home-look): total raised from 622.0 to 626.0 kB (625.2 measured) for the three knobs of the home page (a lazy panel); the entry stays inside 356.4.
+const BUDGET = { entryKb: 356.4, totalKb: 626.0 }
 const OPT_IN = [/initializeWebModelContext/]
 // A small chunk is opt-in only by an exact marker (the size guard below protects the big ones from a stray match). 2026-11-19, user-drive-storage:
 // the chunks that load only once a person connects a sync target are opt-in like the WebMCP polyfill, so they are reported and not counted: the

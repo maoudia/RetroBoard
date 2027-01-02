@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { LOCALES } from '~/i18n'
+import { FLAGS } from '~/utils/flags'
 
 /** A page that is not the landing page names the colours of the pill (its inks come from the page's own tokens) and the prefix of the test ids. */
-defineProps<{ testPrefix?: string }>()
+defineProps<{
+  testPrefix?: string
+  /** The whole names, in the settings of the page. */ named?: boolean
+}>()
 const { t, locale } = useT()
 const settings = useSettingsStore()
 function pick(id: 'fr' | 'en') {
@@ -23,7 +27,9 @@ function pick(id: 'fr' | 'en') {
       :data-testid="`${testPrefix ?? ''}lang-${l.id}`"
       @click="pick(l.id)"
     >
-      {{ l.id.toUpperCase() }}
+      <Icon :name="FLAGS[l.id]" class="flag" aria-hidden="true" /><span class="code">{{
+        named ? l.label : l.id.toUpperCase()
+      }}</span>
     </button>
   </span>
 </template>

@@ -62,7 +62,7 @@ const saveTitle = () => {
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="t('options.title')" width="640px">
+  <BaseDialog v-model:open="open" :title="t('options.title')" width="1080px" columns>
     <template v-if="board.settings">
       <p class="guide-line"><GuideLink chapter="options" step="options" label="learn" /></p>
       <p v-if="!board.access.canSteer" class="readonly" role="note" data-testid="opt-readonly">

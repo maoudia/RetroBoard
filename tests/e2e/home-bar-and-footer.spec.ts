@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('the bar marks the part on screen, its links answer to the hand, and one press turns the page dark for good', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize({ width: 1440, height: 800 })
   await page.goto('/')
   const link = page.locator('.links a[href="#themes"]')
   const ground = () => link.evaluate((el) => getComputedStyle(el).backgroundColor)

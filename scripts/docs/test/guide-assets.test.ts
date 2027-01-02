@@ -25,8 +25,9 @@ describe('guide pictures', () => {
   // 2026-12-19: 4.2 -> 4.4 MB (4.38 measured) for the invite and library steps of the poker chapter (eight pictures).
   // 2026-12-22: 4.4 -> 4.5 MB (4.46 measured) for the velocity step of the poker chapter (four pictures).
   // 2027-01-01: 4.5 -> 4.7 MB (4.64 measured): the pictures were retaken with the brand theme, whose sky of soft gradients compresses less than flat grey.
-  it('weigh 4.7 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
-    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(4.7 * 1024 * 1024)
+  // 2027-01-02: 4.7 -> 4.8 MB (4.72 measured): the windows of the options and of the profile are wider and show more on each picture.
+  it('weigh 4.8 MB in total at most (the entry bundle budget of `pnpm size` is untouched: pictures are static assets)', () => {
+    expect(pictures.reduce((n, f) => n + statSync(f).size, 0)).toBeLessThanOrEqual(4.8 * 1024 * 1024)
   })
 })
 

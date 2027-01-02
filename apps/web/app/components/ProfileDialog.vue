@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FLAGS } from '~/utils/flags'
 import Select from '@retroboard/ui/Select.vue'
 import Segmented from '@retroboard/ui/Segmented.vue'
 import { segOptions } from '~/utils/segments'
@@ -162,7 +163,7 @@ async function wipe() {
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="t('profile.title')" width="620px">
+  <BaseDialog v-model:open="open" :title="t('profile.title')" width="1080px" columns>
     <p class="muted intro"><Icon name="lucide:lock" /> {{ t('profile.intro') }}</p>
     <SettingsSearch v-if="advanced" />
 
@@ -286,7 +287,11 @@ async function wipe() {
             { value: 'auto', label: t('profile.language.auto'), testid: 'lang-auto' },
           ]"
           @update:model-value="set({ locale: $event })"
-        />
+          ><template #default="{ option }"
+            ><Icon v-if="option.value !== 'auto'" :name="FLAGS[option.value]" class="flag" aria-hidden="true" />
+            {{ option.label }}</template
+          ></Segmented
+        >
       </div>
       <div class="line">
         <span

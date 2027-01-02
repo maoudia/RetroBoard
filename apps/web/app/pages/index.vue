@@ -230,6 +230,7 @@ onMounted(() => {
         <div class="right">
           <LocaleSwitch />
           <VariantToggle class="lamp" />
+          <LazyHomeLook />
           <ProfileButton />
           <NuxtLink
             to="/new"

@@ -172,9 +172,7 @@ h1 {
   font-size: var(--fs-sm);
   color: var(--muted);
   line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .name {
   margin: 0;

@@ -330,7 +330,7 @@ describe('AppToolbar fit', () => {
   it('without the timer slot, the unstacked room is the bar minus the rest', () => {
     stores()
     const w = mountBar({ TimerWidget: NoRoot })
-    measure(w, { title: 100, toggle: 0, bar: 1000, tools: 1, scroll: 700 })
+    measure(w, { title: 100, toggle: 0, bar: 1110, tools: 1, scroll: 700 })
     roCallbacks[0]!()
     runFrames()
     expect((w.element as HTMLElement).hasAttribute('data-compact')).toBe(false)
