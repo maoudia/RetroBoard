@@ -13,6 +13,8 @@ const props = defineProps<{
   passcode?: string | null
   /** An estimation room (change poker-in-retroboard, S5): its words, its `/poker/room#` link and its own open state; nothing of the board store. */ kind?: 'poker'
   link?: string
+  /** The full link of the room, for the moderator's card: the address bar does not hold it. */
+  hash?: string
   open?: boolean
   /** The room's own words, given by the room page, whose dictionary is lazy: the dialog of the board pays for none of them. */ words?: {
     title: string
@@ -45,7 +47,7 @@ function makeShareable() {
   push(t('share.solo.done'), 'ok')
 }
 /** Participants' link: never the facilitator secret, whoever opens this dialog. */
-const invite = computed(() => (import.meta.client ? inviteFromHash(route.hash) : null))
+const invite = computed(() => (import.meta.client ? inviteFromHash(props.hash ?? route.hash) : null))
 const encrypted = computed(() => invite.value?.kind === 'encrypted')
 const protectedByPasscode = computed(() => invite.value?.kind === 'encrypted' && !!invite.value.ring.passcode)
 const url = computed(() => {
