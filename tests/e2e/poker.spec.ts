@@ -859,7 +859,9 @@ async function room(
   }
   return { page, others, join, close: () => Promise.all(contexts.map((c) => c.close())) }
 }
-const fits = async (page: Page, where: string) => {
+/** The settled room fits its screen: after a reveal the hand is still leaving on a busy machine, a real overflow stays. */
+const fits = (page: Page, where: string) => expect(() => fitsNow(page, where)).toPass({ timeout: 8_000 })
+const fitsNow = async (page: Page, where: string) => {
   const m = await page.evaluate(() => {
     const box = (sel: string) => {
       const r = document.querySelector(sel)!.getBoundingClientRect()
@@ -1479,8 +1481,8 @@ test('"Use 5" is the moderator\'s alone and shows to everybody; the next round c
   const voters = [bob!, cy!]
   // At most one filled button for the moderator and none for a voter, in every state; labelled buttons have an icon and 44 px.
   const checkButtons = async (where: string) => {
-    expect(await filled(ann), `${where}: the moderator`).toBeLessThanOrEqual(1)
-    for (const v of voters) expect(await filled(v), `${where}: a voter`).toBe(0)
+    await expect.poll(() => filled(ann), `${where}: the moderator`).toBeLessThanOrEqual(1)
+    for (const v of voters) await expect.poll(() => filled(v), `${where}: a voter`).toBe(0)
     for (const p of everyone) {
       for (const b of await p.locator('main button.btn:visible, main a.btn:visible').all()) {
         const box = (await b.boundingBox())!
