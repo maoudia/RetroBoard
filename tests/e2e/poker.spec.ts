@@ -830,6 +830,8 @@ async function room(
     ? await browser.newContext({ viewport: screen, locale })
     : await english(browser, PHONES[0], locale)
   contexts.push(mod)
+  // The line that offers to sync (its own spec: poker-sync) comes after 20 s in the first room and pushes the table down: a slow round would measure it.
+  await mod.addInitScript(() => localStorage.setItem('retroboard:sync-nudge-delay', '600000'))
   const page = await mod.newPage()
   await page.goto('/new?kind=poker')
   if (cards) await buildDeck(page, cards)
@@ -859,9 +861,7 @@ async function room(
   }
   return { page, others, join, close: () => Promise.all(contexts.map((c) => c.close())) }
 }
-/** The settled room fits its screen: after a reveal the hand is still leaving on a busy machine, a real overflow stays. */
-const fits = (page: Page, where: string) => expect(() => fitsNow(page, where)).toPass({ timeout: 8_000 })
-const fitsNow = async (page: Page, where: string) => {
+const fits = async (page: Page, where: string) => {
   const m = await page.evaluate(() => {
     const box = (sel: string) => {
       const r = document.querySelector(sel)!.getBoundingClientRect()
@@ -1481,8 +1481,8 @@ test('"Use 5" is the moderator\'s alone and shows to everybody; the next round c
   const voters = [bob!, cy!]
   // At most one filled button for the moderator and none for a voter, in every state; labelled buttons have an icon and 44 px.
   const checkButtons = async (where: string) => {
-    await expect.poll(() => filled(ann), `${where}: the moderator`).toBeLessThanOrEqual(1)
-    for (const v of voters) await expect.poll(() => filled(v), `${where}: a voter`).toBe(0)
+    expect(await filled(ann), `${where}: the moderator`).toBeLessThanOrEqual(1)
+    for (const v of voters) expect(await filled(v), `${where}: a voter`).toBe(0)
     for (const p of everyone) {
       for (const b of await p.locator('main button.btn:visible, main a.btn:visible').all()) {
         const box = (await b.boundingBox())!
